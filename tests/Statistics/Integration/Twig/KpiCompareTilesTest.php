@@ -84,43 +84,55 @@ final class KpiCompareTilesTest extends KernelTestCase
     }
 
     /**
-     * @return iterable<string, array{string, bool, string, string}>
+     * @return iterable<string, array{string, bool, string}>
      */
     public static function sidesWithoutValue(): iterable
     {
-        yield 'no cases, English' => ['en', false, 'n/a', 'not applicable'];
-        yield 'no cases, German' => ['de', false, "n.\u{00A0}a.", 'nicht anwendbar'];
-        yield 'cases without an age, English' => ['en', true, '–', 'not available'];
-        yield 'cases without an age, German' => ['de', true, '–', 'nicht verfügbar'];
+        yield 'no cases, English' => ['en', false, 'A: no cases'];
+        yield 'no cases, German' => ['de', false, 'A: keine Fälle'];
+        yield 'cases without an age, English' => ['en', true, 'A: not available'];
+        yield 'cases without an age, German' => ['de', true, 'A: nicht verfügbar'];
     }
 
     #[DataProvider('sidesWithoutValue')]
-    public function testASideWithoutValueShowsItsStateAndNoDifference(string $locale, bool $missing, string $short, string $full): void
+    public function testASideWithoutValueIsTheReasonForNoComparison(string $locale, bool $missing, string $reason): void
     {
-        // #1788, #2996: side A has no median age, side B has 40. No "0.0 vs 40", no difference.
-        $tile = new Crawler($this->render($locale, [
-            new BenchmarkMetric(BenchmarkMetricKey::MedianAge, null, 40.0, null, null, null, BenchmarkMetricFormat::Years, primaryMissing: $missing),
-        ]))->filter('[data-testid="test-median_age"]');
+        // #1788, #2996, #3091: side A has no median age, side B has 40. Only the 40 is shown as a value.
+        $tile = $this->tile($locale, new BenchmarkMetric(BenchmarkMetricKey::MedianAge, null, 40.0, null, null, null, BenchmarkMetricFormat::Years, primaryMissing: $missing));
 
-        self::assertSame([$short, $full], [
-            $tile->filter('.h3')->eq(0)->filter('[aria-hidden="true"]')->text(null, false),
-            $tile->filter('.h3')->eq(0)->filter('.visually-hidden')->text(),
-        ]);
-        self::assertStringStartsWith('40', trim($tile->filter('.h3')->eq(1)->text()));
-        self::assertStringNotContainsString('0.0', str_replace('40.0', '', $tile->html()));
+        self::assertSame([$reason], $this->reasons($tile));
+        self::assertSame(['B'], $tile->filter('.badge')->each(static fn (Crawler $badge): string => $badge->text()));
+        self::assertStringContainsString('40', $tile->filter('.mt-auto')->text());
         self::assertStringNotContainsString('ratio-unavailable', $tile->html());
     }
 
-    public function testAHiddenSideShowsNoOtherState(): void
+    public function testAHiddenSideIsTheReasonForNoComparison(): void
     {
         // #2996: a hidden median has no value either, but only the hidden text may appear.
-        $tile = new Crawler($this->render('en', [
-            new BenchmarkMetric(BenchmarkMetricKey::MedianAge, null, 40.0, null, null, null, BenchmarkMetricFormat::Years, primarySuppressionLabel: '< 10'),
-        ]))->filter('[data-testid="test-median_age"]');
+        $tile = $this->tile('en', new BenchmarkMetric(BenchmarkMetricKey::MedianAge, 40.0, null, null, null, null, BenchmarkMetricFormat::Years, comparisonSuppressionLabel: '< 3 hospitals'));
 
-        self::assertSame('< 10', trim($tile->filter('.h3')->eq(0)->text()));
-        self::assertStringNotContainsString('n/a', $tile->text());
-        self::assertStringNotContainsString('–', $tile->text());
+        self::assertStringContainsString('No comparison possible', $tile->text());
+        self::assertSame(['B: < 3 hospitals'], $this->reasons($tile));
+        self::assertSame(['A'], $tile->filter('.badge')->each(static fn (Crawler $badge): string => $badge->text()));
+        self::assertStringNotContainsString('no cases', $tile->text());
+    }
+
+    public function testTwoHiddenSidesShowBothReasonsAndNoValue(): void
+    {
+        $tile = $this->tile('en', new BenchmarkMetric(BenchmarkMetricKey::MedianAge, null, null, null, null, null, BenchmarkMetricFormat::Years, primarySuppressionLabel: '< 10', comparisonSuppressionLabel: 'hidden'));
+
+        self::assertSame(['A: < 10', 'B: hidden'], $this->reasons($tile));
+        self::assertCount(0, $tile->filter('.badge'));
+    }
+
+    public function testTooFewCasesShowBothValuesAndNoDifference(): void
+    {
+        // 25% vs. 20%, but one side has fewer cases than a ratio needs.
+        $tile = new Crawler($this->render('en', [$this->physicianShare()], suppressRatios: true))->filter('[data-testid="test-with_physician"]');
+
+        self::assertSame(['Too few cases'], $this->reasons($tile));
+        self::assertSame(['A', 'B'], $tile->filter('.badge')->each(static fn (Crawler $badge): string => $badge->text()));
+        self::assertStringNotContainsString('+5.0', $tile->text());
     }
 
     public function testDefinedRatioIsShown(): void
@@ -240,10 +252,23 @@ final class KpiCompareTilesTest extends KernelTestCase
         self::assertSame('· from 37 values', trim($crawler->filter('[data-testid="test-median_age-comparison-observations"]')->text()));
     }
 
+    private function tile(string $locale, BenchmarkMetric $metric): Crawler
+    {
+        return new Crawler($this->render($locale, [$metric]))->filter(sprintf('[data-testid="test-%s"]', $metric->key->value));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function reasons(Crawler $tile): array
+    {
+        return array_values($tile->filter('[data-testid$="-no-comparison"] .small')->each(static fn (Crawler $reason): string => $reason->text()));
+    }
+
     /**
      * @param list<BenchmarkMetric> $metrics
      */
-    private function render(string $locale, array $metrics): string
+    private function render(string $locale, array $metrics, bool $suppressRatios = false): string
     {
         self::bootKernel();
         // The switcher sets the translator and the PHP default locale, which format_number reads (#2003).
@@ -254,7 +279,7 @@ final class KpiCompareTilesTest extends KernelTestCase
         return $twig->render('@Statistics/_kpi_compare_tiles.html.twig', [
             'metrics' => $metrics,
             'metricLabelKeys' => [],
-            'suppressRatios' => false,
+            'suppressRatios' => $suppressRatios,
             'sideAShortKey' => 'stats.insights.compare.side_a_short',
             'sideBShortKey' => 'stats.insights.compare.side_b_short',
             'testIdPrefix' => 'test',

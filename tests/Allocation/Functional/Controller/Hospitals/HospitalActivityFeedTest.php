@@ -76,7 +76,7 @@ final class HospitalActivityFeedTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/activity/feed?hospital=0f4c26b3-21d4-4f98-a6d1-fd3cec57623b');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="hospital-activity-empty"] .empty');
+        self::assertSelectorExists('[data-testid="hospital-activity-empty"] .empty-action a[href="/activity"][target="_top"]');
         self::assertSelectorNotExists('[data-testid="activity-timeline-empty"]');
     }
 

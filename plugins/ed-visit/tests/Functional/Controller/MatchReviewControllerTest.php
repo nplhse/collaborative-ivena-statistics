@@ -536,6 +536,7 @@ final class MatchReviewControllerTest extends WebTestCase
         self::assertResponseRedirects($this->hospitalUrl().'?from=2026-10-01&to=2026-10-31&segment=open&kind=conflicts');
         $this->client->followRedirect();
         self::assertSelectorTextContains('body', 'There is nothing to review in this list.');
+        self::assertSelectorExists('.empty-action a[href^="'.$this->hospitalUrl().'/overview"]');
     }
 
     public function testRejectingAPairThatIsNotStoredIsRefused(): void

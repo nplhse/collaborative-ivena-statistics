@@ -5,15 +5,23 @@
                 title="{{ 'activity.hospital.empty'|trans({}, 'content') }}"
                 description="{{ 'activity.hospital.empty_description'|trans({}, 'content') }}"
                 icon="tabler:activity"
-            />
+            >
+                <twig:block name="actions">
+                    <a class="btn" href="{{ path('app_activity_timeline') }}" target="_top">{{ 'activity.timeline.show_all'|trans({}, 'content') }}</a>
+                </twig:block>
+            </twig:EmptyState>
+        </div>
+    {% elseif page.items is empty and query.hasActiveFilters %}
+        <div data-testid="activity-timeline-empty">
+            <twig:EmptyState title="{{ 'activity.timeline.empty_filtered'|trans({}, 'content') }}" icon="tabler:filter-off">
+                <twig:block name="actions">
+                    <a class="btn btn-primary" href="{{ path('app_activity_timeline') }}" target="_top">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
+                </twig:block>
+            </twig:EmptyState>
         </div>
     {% elseif page.items is empty %}
         <div class="card-body py-3 text-secondary" data-testid="activity-timeline-empty">
-            {% if query.hasActiveFilters %}
-                {{ 'activity.timeline.empty_filtered'|trans({}, 'content') }}
-            {% else %}
-                {{ 'activity.timeline.empty'|trans({}, 'content') }}
-            {% endif %}
+            {{ 'activity.timeline.empty'|trans({}, 'content') }}
         </div>
     {% else %}
         <div class="list-group list-group-flush">

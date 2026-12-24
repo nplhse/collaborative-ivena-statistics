@@ -343,7 +343,8 @@ A `*` stands for any part of the path.
 ### Twig components
 
 Every Twig component of the Shared context (`src/Shared/UI/Twig/Components`, for example `Card`, `KpiCard`,
-`DataTable`, `Navigation:Sidebar`) is part of the API. Components of other contexts are not; a component that becomes
+`DataTable`, `Navigation:Sidebar`) is part of the API, except those in
+`PluginApiSurface::EXCLUDED_COMPONENTS`: `ChoiceSwitch` (#3164) and its template. Components of other contexts are not; a component that becomes
 part of the API gets a list in `PluginApiSurface` and here.
 
 ### Twig functions and filters
@@ -588,6 +589,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
   analysis (#2845).
 - Colours of the urgency (#2995): the CSS classes `bg-urgency-1` to `-3`, `badge-urgency-1` to `-3` and
   `badge-urgency-1-lt` to `-3-lt`, and the custom properties `--app-urgency-1` to `-3` are part of the API (minor).
+- `PluginApiSurface::EXCLUDED_COMPONENTS` lists Shared Twig components that are not part of the API, currently
+  `ChoiceSwitch` (#3164) (minor).
 
 ### 1.0.0
 

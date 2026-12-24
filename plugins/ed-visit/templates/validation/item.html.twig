@@ -119,7 +119,11 @@
 
     {% if page is null %}
         <div class="card"><div class="card-body">
-            <twig:EmptyState :title="'encounter.validation.item.gone'|trans({}, 'EdVisit')" icon="tabler:database-off" />
+            <twig:EmptyState :title="'encounter.validation.item.gone'|trans({}, 'EdVisit')" icon="tabler:database-off">
+                <twig:block name="actions">
+                    <a class="btn btn-primary" href="{{ path('app_tools_encounter_validation_sample', {id: hospital.id, sampleId: sample.id}) }}">{{ 'encounter.validation.item.back_to_sample'|trans({}, 'EdVisit') }}</a>
+                </twig:block>
+            </twig:EmptyState>
         </div></div>
     {% else %}
         {# The candidate column: on a pair the sampled visit first, then the alternatives; otherwise the options. #}
@@ -206,7 +210,11 @@
 
                         {% if page.kind != 'pair' and page.options is empty %}
                             <div class="card-body">
-                                <twig:EmptyState :title="('encounter.validation.item.options_none_' ~ page.kind)|trans({}, 'EdVisit')" :icon="page.kind == 'visit' ? 'tabler:ambulance' : 'tabler:link-off'" />
+                                <twig:EmptyState :title="('encounter.validation.item.options_none_' ~ page.kind)|trans({}, 'EdVisit')" :icon="page.kind == 'visit' ? 'tabler:ambulance' : 'tabler:link-off'">
+                                    <twig:block name="actions">
+                                        <a class="btn" href="{{ path('app_tools_encounter_validation_sample', {id: hospital.id, sampleId: sample.id}) }}">{{ 'encounter.validation.item.back_to_sample'|trans({}, 'EdVisit') }}</a>
+                                    </twig:block>
+                                </twig:EmptyState>
                             </div>
                         {% endif %}
                     </div>

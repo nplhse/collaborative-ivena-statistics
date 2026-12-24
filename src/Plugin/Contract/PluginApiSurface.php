@@ -155,6 +155,15 @@ final class PluginApiSurface
     ];
 
     /**
+     * Twig components of the Shared context a plugin may not use yet; all others are part of the API.
+     *
+     * @var list<string>
+     */
+    public const array EXCLUDED_COMPONENTS = [
+        'ChoiceSwitch',
+    ];
+
+    /**
      * Twig functions and filters of the application.
      *
      * @var list<string>

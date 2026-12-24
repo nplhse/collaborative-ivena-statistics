@@ -174,6 +174,35 @@ Three groups:
 </twig:FilterDrawer>
 ```
 
+## ChoiceSwitch
+
+A switch between a few choices of which one is active, for example the period of a page or the type of a chart (#3164).
+From `breakpoint` upward (default `md`) it is a button group. Below it, three or more choices become a dropdown whose button names the
+current choice; two choices stay a button group. The dropdown repeats the choices, so `testId` marks only the button
+group and `<testId>-menu` the menu button. The component is not part of the
+[plugin API](../02-architecture/plugin-api.md#twig-components) yet.
+
+```twig
+<twig:ChoiceSwitch
+    label="{{ 'kpi.period.label'|trans({}, 'admin') }}"
+    :choices="[
+        {label: '30 days', active: true, href: '/?period=30'},
+        {label: '90 days', active: false, href: '/?period=90'},
+        {label: 'All', active: false, href: '/?period=all'},
+    ]"
+/>
+```
+
+- A choice with `href` is a link, every other choice a button. `attributes` (for example `data-action`) go to the button
+  and to the menu entry. `icon` and `badge` are optional.
+- `clientSide`: set it when a Stimulus controller changes the choice without a new response. The controller marks the
+  active choice (`active`, `aria-pressed`) on all its targets, and the component updates the name on the menu button.
+  A Live Component does not need it. The controller
+  `choice-switch` is registered for the admin area in `assets/admin-kpi.js`.
+- Admin pages set `menuButtonClass="btn-secondary"`, because EasyAdmin styles its buttons with a colour class.
+- `fullWidth` stretches the button group, the menu button and the menu to the width of their container.
+- `iconOnly` shows only the icons in the button group; the menu always shows the names.
+
 ## PageHeader
 
 Canonical page title row: title, optional pretitle, optional description, optional context, and primary actions. Markup follows Tabler’s `.page-header` inside `container-xl`. Breadcrumbs and a trailing meta slot (for example the data-quality indicator) sit above the title row. The site navbar is a different header and stays outside this component.

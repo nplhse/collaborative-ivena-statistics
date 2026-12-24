@@ -112,7 +112,15 @@
             :preferenceCsrfToken="csrf_token('data_table_preference_' ~ preference_key)"
             :preferenceReturnUrl="app.request.requestUri"
             rowTestId="encounter-visit-list-row"
-        />
+        >
+            <twig:block name="empty_actions">
+                {% if filter.activeCount > 0 %}
+                    <a class="btn btn-primary" target="_top" href="{{ path(list_route, list_params|merge(period.query())) }}">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
+                {% else %}
+                    <button type="button" class="btn btn-primary" data-bs-toggle="offcanvas" data-bs-target="#encounter-visit-filters" aria-controls="encounter-visit-filters">{{ 'encounter.visit_list.empty.period'|trans({}, 'EdVisit') }}</button>
+                {% endif %}
+            </twig:block>
+        </twig:DataTable>
     </turbo-frame>
 
     <twig:FilterDrawer

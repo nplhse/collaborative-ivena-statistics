@@ -34,6 +34,14 @@ final class HospitalAssignmentRequestControllerTest extends WebTestCase
         self::assertSame('/hospitals/requests/new', $crawler->filter('[data-testid="my-hospitals-empty-request-assignment"]')->attr('href'));
     }
 
+    public function testAnEmptyRequestListLeadsToTheRequestForm(): void
+    {
+        $crawler = $this->participantClient()->request(Request::METHOD_GET, '/hospitals/requests');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('/hospitals/requests/new', $crawler->filter('.empty-action a')->attr('href'));
+    }
+
     public function testARequestForAListedHospitalIsStoredAsPending(): void
     {
         $client = $this->participantClient($user);

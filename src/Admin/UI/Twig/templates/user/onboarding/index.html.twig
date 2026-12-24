@@ -168,15 +168,21 @@
     <section data-testid="onboarding-overview-whats-new">
         <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3">
             {% if releases is not empty %}
-                <div class="btn-group" role="group" aria-label="{{ 'onboarding_overview.whats_new.release'|trans({}, 'admin') }}">
-                    {% for release in releases %}
-                        <twig:ea:Button htmlElement="a"
-                                        href="{{ path('app_admin_dashboard_users_onboarding_index', {tab: 'whats-new', release: release.releaseKey}) }}"
-                                        color="{{ whats_new and release.releaseKey == whats_new.releaseKey ? 'primary' : 'default' }}"
-                                        size="sm"
-                                        aria-current="{{ whats_new and release.releaseKey == whats_new.releaseKey ? 'true' : 'false' }}">{{ release.releaseKey }}</twig:ea:Button>
-                    {% endfor %}
-                </div>
+                {% set switchChoices = [] %}
+                {% for release in releases %}
+                    {% set switchChoices = switchChoices|merge([{
+                        label: release.releaseKey,
+                        active: whats_new and release.releaseKey == whats_new.releaseKey,
+                        href: path('app_admin_dashboard_users_onboarding_index', {tab: 'whats-new', release: release.releaseKey}),
+                    }]) %}
+                {% endfor %}
+                <twig:ChoiceSwitch
+                    label="{{ 'onboarding_overview.whats_new.release'|trans({}, 'admin') }}"
+                    :choices="switchChoices"
+                    menuButtonClass="btn-secondary"
+                    activeClass="btn-primary"
+                    inactiveClass="btn-secondary"
+                />
             {% endif %}
         </div>
 

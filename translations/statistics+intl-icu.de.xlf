@@ -2585,6 +2585,18 @@
         <source>stats.benchmark.kpi.ratio_unavailable</source>
         <target>Verhältnis nicht berechenbar: Vergleichswert ist 0</target>
       </trans-unit>
+      <trans-unit id="statsBmNoCmpDe" resname="stats.benchmark.kpi.no_comparison">
+        <source>stats.benchmark.kpi.no_comparison</source>
+        <target>Kein Vergleich möglich</target>
+      </trans-unit>
+      <trans-unit id="statsBmNoCasesDe" resname="stats.benchmark.kpi.no_cases">
+        <source>stats.benchmark.kpi.no_cases</source>
+        <target>keine Fälle</target>
+      </trans-unit>
+      <trans-unit id="statsBmTooFewDe" resname="stats.benchmark.kpi.too_few_cases">
+        <source>stats.benchmark.kpi.too_few_cases</source>
+        <target>Zu wenige Fälle</target>
+      </trans-unit>
       <trans-unit id="statsBmObsDe" resname="stats.benchmark.kpi.observations">
         <source>stats.benchmark.kpi.observations</source>
         <target>aus {count, plural, one {# Wert} other {# Werten}}</target>

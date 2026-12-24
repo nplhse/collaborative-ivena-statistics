@@ -30,15 +30,21 @@
     <div class="ea-messenger-page">
 
     <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3">
-        <div class="btn-group" role="group" aria-label="{{ 'ops.messenger.period.label'|trans({}, 'admin') }}">
-            {% for period in periods %}
-                <twig:ea:Button htmlElement="a"
-                                href="{{ ea_url().setRoute('app_admin_dashboard_operations_messenger', {period: period.value}) }}"
-                                color="{{ period == report.period ? 'primary' : 'default' }}"
-                                size="sm"
-                                aria-current="{{ period == report.period ? 'true' : 'false' }}">{{ period.labelKey|trans({}, 'admin') }}</twig:ea:Button>
-            {% endfor %}
-        </div>
+        {% set switchChoices = [] %}
+        {% for period in periods %}
+            {% set switchChoices = switchChoices|merge([{
+                label: period.labelKey|trans({}, 'admin'),
+                active: period == report.period,
+                href: ea_url().setRoute('app_admin_dashboard_operations_messenger', {period: period.value})|trim,
+            }]) %}
+        {% endfor %}
+        <twig:ChoiceSwitch
+            label="{{ 'ops.messenger.period.label'|trans({}, 'admin') }}"
+            :choices="switchChoices"
+            menuButtonClass="btn-secondary"
+            activeClass="btn-primary"
+            inactiveClass="btn-secondary"
+        />
     </div>
 
     <div class="row g-3 mb-4 ea-messenger-kpis">

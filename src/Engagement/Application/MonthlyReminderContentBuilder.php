@@ -13,6 +13,7 @@ use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Kpi\Application\Service\ActiveHospitalCounter;
 use App\Kpi\Infrastructure\Repository\KpiDailyRepository;
 use App\Shared\Application\Locale\LocaleNumberFormat;
+use App\Shared\Application\Locale\ShareFormatter;
 use App\Statistics\Application\ChartBucketMapper;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
@@ -60,6 +61,7 @@ final readonly class MonthlyReminderContentBuilder
         private ActiveHospitalCounter $activeHospitalCounter,
         private ChartBucketMapper $chartBucketMapper,
         private TranslatorInterface $translator,
+        private ShareFormatter $shareFormatter,
         private UrlGeneratorInterface $urlGenerator,
         private ClockInterface $clock,
         #[Autowire(param: 'app.import.cycle.rhythms')]
@@ -134,7 +136,7 @@ final readonly class MonthlyReminderContentBuilder
         );
 
         $withPhysicianPercent = $overviewMetrics->scopedTotal > 0
-            ? round(100 * $overviewMetrics->withPhysician / $overviewMetrics->scopedTotal, 1)
+            ? 100 * $overviewMetrics->withPhysician / $overviewMetrics->scopedTotal
             : null;
 
         $physicianMetric = $this->findMetric($selfReport->kpiMetrics, BenchmarkMetricKey::WithPhysician);
@@ -227,7 +229,6 @@ final readonly class MonthlyReminderContentBuilder
             'unit' => $unit,
         ], $locale);
 
-        // #2998: the email keeps the share with one decimal, as before.
         $closedDepartmentShare = ClosedDepartmentShareMath::percent($closedDepartmentMetrics->closedCount, $closedDepartmentMetrics->totalCount);
 
         return new MonthlyReminderContent(
@@ -248,7 +249,7 @@ final readonly class MonthlyReminderContentBuilder
             meanTransportMinutes: $transportMetric?->primaryValue,
             meanTransportBaselineDeltaMinutes: $transportMetric?->absoluteDelta,
             trendSummary: '' !== $trendKey ? $this->trans($trendKey, [
-                'percent' => LocaleNumberFormat::decimal(abs(ReminderPeriodSeries::averageChangePercent($allocationSeries)), 1, $locale),
+                'percent' => LocaleNumberFormat::percent(abs(ReminderPeriodSeries::averageChangePercent($allocationSeries)), 1, $locale),
                 'unit' => $chart['unit'],
             ], $locale) : '',
             chartBars: $chartBars,
@@ -278,7 +279,7 @@ final readonly class MonthlyReminderContentBuilder
             benchmarkingUrl: $benchmarkingUrl,
             reportUrl: $reportUrl,
             closedDepartmentCount: $closedDepartmentMetrics->closedCount,
-            closedDepartmentSharePercent: null === $closedDepartmentShare ? null : round($closedDepartmentShare, 1),
+            closedDepartmentSharePercent: $closedDepartmentShare,
             closedDepartmentMomPercent: OverviewPeriodComparisonService::relativePercentChange(
                 $closedDepartmentMetrics->closedCount,
                 $previousClosedDepartmentMetrics->closedCount,
@@ -435,7 +436,7 @@ final readonly class MonthlyReminderContentBuilder
 
             return $this->trans('monthly_reminder.urgency.benchmark', [
                 'urgency' => $this->translator->trans(AllocationUrgency::EMERGENCY->label(), [], 'messages', $locale),
-                'percent' => LocaleNumberFormat::decimal($primaryShare, 1, $locale),
+                'percent' => $this->shareFormatter->format($primaryShare, $locale),
                 'delta' => $this->formatSignedPercentagePoints($primaryShare - $comparisonShare, $locale),
                 'baseline' => $baselinePeriodLabel,
             ], $locale);

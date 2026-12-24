@@ -6,6 +6,7 @@ import {
     escapeLegendText,
     escapeTooltipSeriesName,
     escapeTooltipTitle,
+    tooltipLabelLookup,
 } from './escaped-chart-labels.js';
 import { mergeGapLabels } from './gap-labels.js';
 import { categoryTooltipTitle } from './chart-tooltip-title.js';
@@ -266,6 +267,7 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
     if (labels.length === 0) {
         return null;
     }
+    const tooltipLabel = tooltipLabelLookup(data.tooltipLabels);
 
     const chartType = data.chartType === 'line' ? 'line' : 'bar';
     const isLine = chartType === 'line';
@@ -326,7 +328,7 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
     // Periods of a time axis that are not complete (#2997), parallel to `labels`.
     const incomplete = Array.isArray(data.incomplete) ? data.incomplete : [];
     const tooltipTitles = labels.map((label, index) =>
-        incomplete[index] ? `${label} (${data.incompleteLabel})` : label,
+        incomplete[index] ? `${label} (${data.incompleteLabel})` : tooltipLabel(label),
     );
 
     const multi = series.length > 1;
@@ -562,7 +564,7 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
             ...(distributed ? { marker: { show: false } } : {}),
             x: { formatter: categoryTooltipTitle(tooltipTitles, escapeTooltipTitle) },
             y: {
-                title: { formatter: escapeTooltipSeriesName },
+                title: { formatter: (name) => escapeTooltipSeriesName(tooltipLabel(name)) },
                 ...(hasSuppressedPoints
                     ? {
                           formatter: (value, { seriesIndex, dataPointIndex } = {}) =>

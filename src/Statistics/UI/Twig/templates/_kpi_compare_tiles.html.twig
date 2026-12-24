@@ -9,8 +9,6 @@
         {% for metric in metrics %}
             {% set higherIsFavourable = favourableWhenHigher[metric.key.value] ?? null %}
             {# Tone follows the delta as shown: +0,04 pp is displayed as +0,0 and is no change. #}
-            {# #1788, #2996: a side without cases shows "n/a", a side without a case with the field "–"; both have no difference. #}
-            {% set valueMissing = metric.primaryValue is null or metric.comparisonValue is null %}
             {% set primaryNumber = metric.primaryValue ?? 0 %}
             {% set comparisonNumber = metric.comparisonValue ?? 0 %}
             {% set deltaNumber = metric.absoluteDelta ?? 0 %}
@@ -47,22 +45,14 @@
                 {% set comparisonLabel = comparisonNumber|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) %}
                 {% set deltaLabel = (deltaNumber >= 0 ? '+' : '') ~ (deltaNumber|round(1) + 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) %}
             {% endif %}
-            {% if metric.primaryValue is null %}
-                {% set primaryLabel = include('@Statistics/_data_state.html.twig', {state: metric.primaryMissing ? 'missing' : 'not_applicable'}, with_context: false) %}
-            {% endif %}
-            {% if metric.comparisonValue is null %}
-                {% set comparisonLabel = include('@Statistics/_data_state.html.twig', {state: metric.comparisonMissing ? 'missing' : 'not_applicable'}, with_context: false) %}
-            {% endif %}
-            {# #1858: a hidden side shows its text; the difference and the ratio are left out. #}
-            {% set primaryHiddenLabel = metric.primarySuppressionLabel ?? null %}
-            {% set comparisonHiddenLabel = metric.comparisonSuppressionLabel ?? null %}
-            {% set cellHidden = primaryHiddenLabel is not null or comparisonHiddenLabel is not null %}
-            {% if primaryHiddenLabel is not null %}
-                {% set primaryLabel = primaryHiddenLabel %}
-            {% endif %}
-            {% if comparisonHiddenLabel is not null %}
-                {% set comparisonLabel = comparisonHiddenLabel %}
-            {% endif %}
+            {# #1858, #2996, #3091: a side that is hidden or has no value gives the reason why there is no comparison. #}
+            {% set primaryReason = metric.primarySuppressionLabel ?? (metric.primaryValue is null
+                ? (metric.primaryMissing ? 'stats.data_state.missing.label' : 'stats.benchmark.kpi.no_cases')|trans({}, 'statistics')
+                : null) %}
+            {% set comparisonReason = metric.comparisonSuppressionLabel ?? (metric.comparisonValue is null
+                ? (metric.comparisonMissing ? 'stats.data_state.missing.label' : 'stats.benchmark.kpi.no_cases')|trans({}, 'statistics')
+                : null) %}
+            {% set comparable = not suppressRatios and primaryReason is null and comparisonReason is null %}
 
             <div class="{{ tileColumnClass }}">
                 <div class="card h-100" data-testid="{{ testIdPrefix }}-{{ metric.key.value }}">
@@ -75,8 +65,8 @@
                             <twig:Placeholder shape="kpi" data-testid="kpi-withheld" />
                             <span class="visually-hidden">{{ 'kpi.value.withheld'|trans({}, 'shared') }}</span>
                         {% elseif not withComparison %}
-                            <div class="h2 mb-3">{{ primaryLabel }}</div>
-                        {% elseif not suppressRatios and not cellHidden and not valueMissing %}
+                            <div class="h2 mb-3">{{ primaryReason ?? primaryLabel }}</div>
+                        {% elseif comparable %}
                             <div class="d-flex flex-wrap align-items-baseline column-gap-2 mb-3">
                                 <div class="h2 mb-0 fw-bold text-nowrap {{ deltaTextClass }}">{{ deltaLabel }}{% if metric.format.value == 'percent' %} {{ include('@Statistics/_percentage_points_unit.html.twig') }}{% endif %}</div>
                                 {% if metric.hasRatio %}
@@ -88,31 +78,37 @@
                                 {% endif %}
                             </div>
                         {% else %}
-                            <div class="row g-2 mb-3">
-                                <div class="col-6">
-                                    <div class="h3 mb-0">{{ primaryLabel }}</div>
-                                </div>
-                                <div class="col-6 text-end">
-                                    <div class="h3 mb-0 text-secondary">{{ comparisonLabel }}</div>
-                                </div>
+                            <div class="mb-3" data-testid="{{ testIdPrefix }}-{{ metric.key.value }}-no-comparison">
+                                <div class="h3 mb-1 text-secondary">{{ 'stats.benchmark.kpi.no_comparison'|trans({}, 'statistics') }}</div>
+                                {% if primaryReason is not null %}
+                                    <div class="small text-secondary">{{ sideAShortKey|trans({}, 'statistics') }}: {{ primaryReason }}</div>
+                                {% endif %}
+                                {% if comparisonReason is not null %}
+                                    <div class="small text-secondary">{{ sideBShortKey|trans({}, 'statistics') }}: {{ comparisonReason }}</div>
+                                {% endif %}
+                                {% if primaryReason is null and comparisonReason is null %}
+                                    <div class="small text-secondary">{{ 'stats.benchmark.kpi.too_few_cases'|trans({}, 'statistics') }}</div>
+                                {% endif %}
                             </div>
                         {% endif %}
 
                         {% if not comparisonWithheld|default(false) %}
                         <div class="mt-auto d-flex justify-content-between flex-wrap gap-2 small min-w-0">
-                            <span>
-                                <span class="badge bg-primary-lt me-1">{{ sideAShortKey|trans({}, 'statistics') }}</span>
-                                <span class="text-secondary">{{ primaryLabel }}</span>
-                                {# #2869: a mean or median shows the number of values it rests on. #}
-                                {% if metric.primaryObservations is not null and primaryHiddenLabel is null %}
-                                    <span class="text-secondary" data-testid="{{ testIdPrefix }}-{{ metric.key.value }}-primary-observations">· {{ 'stats.benchmark.kpi.observations'|trans({count: metric.primaryObservations}, 'statistics') }}</span>
-                                {% endif %}
-                            </span>
-                            {% if withComparison %}
+                            {% if primaryReason is null %}
+                                <span>
+                                    <span class="badge bg-primary-lt me-1">{{ sideAShortKey|trans({}, 'statistics') }}</span>
+                                    <span class="text-secondary">{{ primaryLabel }}</span>
+                                    {# #2869: a mean or median shows the number of values it rests on. #}
+                                    {% if metric.primaryObservations is not null %}
+                                        <span class="text-secondary" data-testid="{{ testIdPrefix }}-{{ metric.key.value }}-primary-observations">· {{ 'stats.benchmark.kpi.observations'|trans({count: metric.primaryObservations}, 'statistics') }}</span>
+                                    {% endif %}
+                                </span>
+                            {% endif %}
+                            {% if withComparison and comparisonReason is null %}
                                 <span class="text-end">
                                     <span class="badge bg-secondary-lt me-1">{{ sideBShortKey|trans({}, 'statistics') }}</span>
                                     <span class="text-secondary">{{ comparisonLabel }}</span>
-                                    {% if metric.comparisonObservations is not null and comparisonHiddenLabel is null %}
+                                    {% if metric.comparisonObservations is not null %}
                                         <span class="text-secondary" data-testid="{{ testIdPrefix }}-{{ metric.key.value }}-comparison-observations">· {{ 'stats.benchmark.kpi.observations'|trans({count: metric.comparisonObservations}, 'statistics') }}</span>
                                     {% endif %}
                                 </span>

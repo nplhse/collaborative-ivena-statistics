@@ -23,25 +23,7 @@
             {% endif %}
         </div>
         <div class="stats-aex-chart-toolbar d-flex flex-wrap flex-lg-nowrap gap-1 gap-sm-2 align-items-center flex-shrink-0">
-            <div class="d-none d-lg-block">
-                {{ include('@Statistics/analysis_explorer/_chart_type_controls.html.twig') }}
-            </div>
-            <div class="dropdown d-lg-none">
-                <button type="button"
-                        class="btn btn-sm dropdown-toggle"
-                        data-bs-toggle="dropdown"
-                        data-bs-auto-close="outside"
-                        aria-expanded="false"
-                        data-testid="stats-analysis-explorer-chart-presentation-menu">
-                    {{ 'stats.analysis_explorer.edit.section.presentation'|trans({}, 'statistics') }}
-                </button>
-                <div class="dropdown-menu dropdown-menu-end p-2">
-                    {{ include('@Statistics/analysis_explorer/_chart_type_controls.html.twig', {
-                        groupClass: 'btn-group btn-group-sm d-flex flex-wrap',
-                        withTestIds: false,
-                    }) }}
-                </div>
-            </div>
+            {{ include('@Statistics/analysis_explorer/_chart_type_controls.html.twig') }}
             <button type="button"
                     class="btn btn-sm d-lg-none"
                     data-bs-toggle="offcanvas"

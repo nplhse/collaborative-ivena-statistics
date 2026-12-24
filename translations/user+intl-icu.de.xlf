@@ -1697,6 +1697,10 @@
         <source>text.settings.security_description</source>
         <target>Passwort, Zwei-Faktor-Schutz und Anmeldung per Link für Ihr Konto.</target>
       </trans-unit>
+      <trans-unit id="emptyStateNext05" resname="label.user.hospitals.empty_show_users">
+        <source>label.user.hospitals.empty_show_users</source>
+        <target>Alle Benutzer:innen anzeigen</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\AnalysisExplorer\Application;
 
+use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Statistics\AnalysisExplorer\Application\DTO\AnalysisMatrix;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
@@ -76,6 +77,7 @@ final readonly class ExplorerChartPresenter
 
         $spec = $this->withAbsentLabels($result->hasSuppressedCells() ? $this->withSuppressedCells($spec, $result) : $spec, $result);
         $spec = $this->withIncompletePeriods($this->withColorKeys($spec, $result), $result);
+        $spec = $this->withTooltipLabels($spec, $result);
         if ($this->allValuesHidden($spec, $result)) {
             $spec['allHidden'] = true;
         }
@@ -294,6 +296,32 @@ final readonly class ExplorerChartPresenter
         }
 
         $spec['colorKeys'] = array_map($colorKey, 'boxPlot' === $spec['chartType'] ? array_column($spec['series'][0]['data'], 'x') : $spec['labels']);
+
+        return $spec;
+    }
+
+    /**
+     * Gives the tooltip the code with the name of the urgency, "SK1 (Notfallversorgung)" (#3069). Axes and legend keep
+     * the code.
+     *
+     * @param array<string, mixed> $spec
+     *
+     * @return array<string, mixed>
+     */
+    private function withTooltipLabels(array $spec, AnalysisRunResult $result): array
+    {
+        $matrix = AnalysisMatrix::fromRunResult($result);
+        foreach ([[$result->rowAxis, $matrix->rowLabels], [$result->columnAxis, $matrix->columnLabels]] as [$axis, $labels]) {
+            if (AnalysisDimensionKey::Urgency->value !== $axis?->dimensionKey) {
+                continue;
+            }
+            foreach ($labels as $key => $label) {
+                $urgency = AllocationUrgency::tryFrom((int) $key);
+                if (null !== $urgency) {
+                    $spec['tooltipLabels'][$label] = $this->translator->trans($urgency->label(), [], 'messages');
+                }
+            }
+        }
 
         return $spec;
     }

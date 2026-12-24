@@ -63,6 +63,47 @@ describe('analysis explorer charts: label escaping', () => {
         assert.equal(options.legend.formatter(NAME), ESCAPED);
     });
 
+    it('shows the longer text of a label only in the tooltip and escapes it', () => {
+        const tooltipLabels = { SK1: 'SK1 (Notfallversorgung)', SK2: '<b>SK2</b>' };
+        const byRow = buildAnalysisChartOptions({
+            chartType: 'bar',
+            labels: ['SK1', 'SK2', 'constructor'],
+            values: [1, 2, 3],
+            tooltipLabels,
+        });
+        const byColumn = buildAnalysisChartOptions({
+            chartType: 'line',
+            labels: ['Jan'],
+            series: [
+                { name: 'SK1', data: [null], suppressedLabels: ['hidden'] },
+                { name: 'SK2', data: [2] },
+            ],
+            tooltipLabels,
+        });
+        const heatmap = buildAnalysisHeatmapOptions({
+            rowLabels: ['SK1'],
+            columnLabels: ['Day'],
+            matrix: [[12]],
+            tooltipLabels,
+        });
+
+        assert.deepEqual(byRow.xaxis.categories, ['SK1', 'SK2', 'constructor']);
+        const title = (index) => byRow.tooltip.x.formatter(index + 1, { dataPointIndex: index });
+        assert.equal(title(0), 'SK1 (Notfallversorgung)');
+        assert.equal(title(1), '&lt;b&gt;SK2&lt;/b&gt;');
+        assert.equal(title(2), 'constructor');
+        assert.equal(byColumn.legend.formatter('SK1'), 'SK1');
+        assert.equal(byColumn.tooltip.y.title.formatter('SK1'), 'SK1 (Notfallversorgung): ');
+        assert.equal(
+            byColumn.tooltip.y.formatter(null, { seriesIndex: 0, dataPointIndex: 0 }),
+            'hidden',
+        );
+        assert.equal(heatmap.series[0].data[0].x, 'SK1');
+        assert.equal(heatmap.tooltip.x.show, true);
+        assert.equal(heatmap.tooltip.x.formatter('SK1'), 'SK1 (Notfallversorgung)');
+        assert.equal(heatmap.tooltip.y.title.formatter('SK1'), 'SK1 (Notfallversorgung): ');
+    });
+
     it('escapes row and column labels in the heatmap tooltip', () => {
         const options = buildAnalysisHeatmapOptions({
             rowLabels: [NAME],

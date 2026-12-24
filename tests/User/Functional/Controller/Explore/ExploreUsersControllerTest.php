@@ -21,6 +21,7 @@ use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
@@ -83,6 +84,25 @@ final class ExploreUsersControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, $url);
 
         self::assertResponseStatusCodeSame(403);
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    #[TestWith([['ROLE_USER', 'ROLE_PARTICIPANT'], true, '/hospitals/requests/new'])]
+    #[TestWith([['ROLE_USER', 'ROLE_PARTICIPANT'], false, '/explore/user'])]
+    #[TestWith([['ROLE_USER'], true, '/'])]
+    public function testAProfileWithoutHospitalsOffersAStepTheViewerMayTake(array $roles, bool $own, string $expected): void
+    {
+        $client = self::createClient();
+        $viewer = UserFactory::createOne(['roles' => $roles]);
+        $client->loginUser($viewer);
+        $profile = $own ? $viewer : UserFactory::createOne();
+
+        $crawler = $client->request(Request::METHOD_GET, '/explore/user/'.$profile->getUsername());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame($expected, $crawler->filter('[data-testid="user-profile-hospitals"] .empty-action a')->attr('href'));
     }
 
     public function testNonParticipantMayOpenOwnProfileWithoutExploreLinks(): void

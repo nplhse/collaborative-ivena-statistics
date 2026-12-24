@@ -364,6 +364,11 @@ final class ExplorerChartPresenterTest extends TestCase
 
         $byGender = $spec($result($gender, null, new AnalysisResultRow('m', 'Male', null, null, ['allocation_count' => 50])), ChartPresentationType::Bar);
         self::assertArrayNotHasKey('colorKeys', $byGender);
+
+        // #3069: the long form for the tooltip, by the label of the axis or the series.
+        self::assertSame(['SC2' => 'label.urgency.inpatient', 'SC3' => 'label.urgency.outpatient'], $spec($byColumn, ChartPresentationType::Heatmap)['tooltipLabels']);
+        self::assertSame(['SC3' => 'label.urgency.outpatient', 'SC1' => 'label.urgency.emergency'], $spec($byRow, ChartPresentationType::Bar)['tooltipLabels']);
+        self::assertArrayNotHasKey('tooltipLabels', $byGender);
     }
 
     public function testBuildsMultiSeriesBoxPlotSpecForDistributionMatrix(): void

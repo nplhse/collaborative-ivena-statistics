@@ -105,7 +105,7 @@ final class PlausibilityTableControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.empty[data-test="encounter-plausibility-no-snapshots"] .empty-title', 'No snapshot yet');
-        self::assertSelectorExists('.empty[data-test="encounter-plausibility-no-areas"] .empty-title');
+        self::assertSelectorExists('.empty[data-test="encounter-plausibility-no-areas"] .empty-action a[href="/tools/encounter-plausibility/areas/new"]');
         self::assertCount(0, $crawler->filter('[data-test="encounter-plausibility-area"]'));
     }
 

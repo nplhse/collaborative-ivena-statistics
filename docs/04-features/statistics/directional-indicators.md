@@ -68,9 +68,11 @@ report was already `null`). Every consumer treats `null` as "no ratio", never as
 
 **No value on a side (#1788).** A side without cases has no share, and a side without a case with an age or a valid
 transport time has no median age or mean transport time: `BenchmarkMetric::$primaryValue` or `$comparisonValue` is
-`null`, and so are `$absoluteDelta`, `$relativeDelta` and `$ratio`. The tiles show `n/a` for a side without cases and `–`
-for a side whose cases have no age or valid transport time (`$primaryMissing`, `$comparisonMissing`, #2996), and no
-difference or ratio. Case counts stay values (0 cases). The same holds for the distribution bars and the weekday
+`null`, and so are `$absoluteDelta`, `$relativeDelta` and `$ratio`. The tiles then show "No comparison possible" with the
+reason (#3091): "no cases" for a side without cases, "not available" for a side whose cases have no age or valid
+transport time (`$primaryMissing`, `$comparisonMissing`, #2996), the hidden text for a hidden side, or "Too few cases" when
+the report leaves out the ratios (`suppressRatios`). Below, only a side with a value that may be shown appears. Case
+counts stay values (0 cases). The same holds for the distribution bars and the weekday
 heatmaps of Benchmarking and Insights compare: `BenchmarkDistributionBucket::$primaryShare` / `$comparisonShare` and
 the heatmap share matrices are `null` for a side without cases, the bar stays empty and shows `n/a`. In the heatmap tooltip the
 difference is `n/a` as well, or "hidden" when a side is hidden by the small-cell rule. The monthly report

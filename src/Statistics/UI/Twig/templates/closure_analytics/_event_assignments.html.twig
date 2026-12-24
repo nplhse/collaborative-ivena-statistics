@@ -11,19 +11,27 @@
             <h2 class="card-title mb-0">{{ 'stats.closure.event.assignments.title'|trans({}, 'statistics') }}</h2>
         </div>
         <div class="card-body">
-            <div class="btn-group w-100 mb-2" role="group" aria-label="{{ 'stats.closure.event.assignments.phase.group'|trans({}, 'statistics') }}" data-testid="closure-event-phases">
-                {% for item in phaseRanges %}
-                    {% set phaseActive = assignmentPhase.value == item.id %}
-                    {% set phaseParams = eventParams|merge({phase: item.id, assignmentPage: null}) %}
-                    <a class="btn {{ phaseActive ? 'btn-primary' : 'btn-outline-secondary' }}"
-                       href="{{ path(app.request.attributes.get('_route'), phaseParams) }}"
-                       data-turbo-frame="{{ frameId }}"
-                       data-testid="closure-event-phase-{{ item.id }}">
-                        {{ item.short|trans({}, 'statistics') }}
-                        <span class="badge ms-1 {{ phaseActive ? 'bg-white text-primary' : 'bg-secondary-lt text-secondary' }}">{{ assignmentCounts[item.id] }}</span>
-                    </a>
-                {% endfor %}
-            </div>
+            {% set switchChoices = [] %}
+            {% for item in phaseRanges %}
+                {% set switchChoices = switchChoices|merge([{
+                    label: item.short|trans({}, 'statistics'),
+                    active: assignmentPhase.value == item.id,
+                    badge: assignmentCounts[item.id],
+                    testId: 'closure-event-phase-' ~ item.id,
+                    href: path(app.request.attributes.get('_route'), eventParams|merge({phase: item.id, assignmentPage: null})),
+                    attributes: {'data-turbo-frame': frameId},
+                }]) %}
+            {% endfor %}
+            <twig:ChoiceSwitch
+                label="{{ 'stats.closure.event.assignments.phase.group'|trans({}, 'statistics') }}"
+                :choices="switchChoices"
+                class="mb-2"
+                fullWidth
+                :small="false"
+                activeClass="btn-primary"
+                inactiveClass="btn-outline-secondary"
+                testId="closure-event-phases"
+            />
             <p class="text-muted small mb-3 d-flex justify-content-center align-items-center gap-1" data-testid="closure-event-phase-range">
                 <twig:ux:icon name="tabler:clock" class="icon flex-shrink-0" width="1em" height="1em" aria-hidden="true" />
                 <span class="text-nowrap">
@@ -32,25 +40,28 @@
                     {{ phaseRanges[assignmentPhase.value].to|date('d.m.Y H:i', 'Europe/Berlin') }}
                 </span>
             </p>
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-0" data-testid="closure-event-assignment-list-filters">
-                <span class="text-muted small">{{ 'stats.closure.event.assignments.list_filter'|trans({}, 'statistics') }}</span>
-                {% for choice in [
-                    {value: 'all', label: 'stats.closure.volume.stratum.all'},
-                    {value: 'sk1', label: 'stats.closure.volume.stratum.sk1'},
-                    {value: 'sk2', label: 'stats.closure.volume.stratum.sk2'},
-                    {value: 'sk3', label: 'stats.closure.volume.stratum.sk3'},
-                    {value: 'resus', label: 'stats.closure.volume.stratum.resus'},
-                    {value: 'cathlab', label: 'stats.closure.volume.stratum.cathlab'},
-                ] %}
-                    <a class="btn btn-sm {{ assignmentListFilter.value == choice.value ? 'btn-primary' : 'btn-outline-secondary' }}"
-                       href="{{ path(app.request.attributes.get('_route'), eventParams|merge({assignmentList: choice.value, assignmentPage: null})) }}"
-                       data-turbo-frame="{{ frameId }}"
-                       data-testid="closure-event-assignment-list-{{ choice.value }}">
-                        {{ choice.label|trans({}, 'statistics') }}
-                    </a>
+            <div class="d-flex flex-wrap flex-md-nowrap align-items-baseline gap-2 mb-0" data-testid="closure-event-assignment-list-filters">
+                <span class="text-muted small text-nowrap">{{ 'stats.closure.event.assignments.list_filter'|trans({}, 'statistics') }}</span>
+                {% set listChoices = [] %}
+                {% for value in ['all', 'sk1', 'sk2', 'sk3', 'resus', 'cathlab'] %}
+                    {% set listChoices = listChoices|merge([{
+                        label: ('stats.closure.volume.stratum.' ~ value)|trans({}, 'statistics'),
+                        active: assignmentListFilter.value == value,
+                        testId: 'closure-event-assignment-list-' ~ value,
+                        href: path(app.request.attributes.get('_route'), eventParams|merge({assignmentList: value, assignmentPage: null})),
+                        attributes: {'data-turbo-frame': frameId},
+                    }]) %}
                 {% endfor %}
+                <twig:ChoiceSwitch
+                    label="{{ 'stats.closure.event.assignments.list_filter'|trans({}, 'statistics') }}"
+                    :choices="listChoices"
+                    groupClass="flex-wrap gap-2"
+                    activeClass="btn-primary"
+                    inactiveClass="btn-outline-secondary"
+                    testId="closure-event-assignment-list"
+                />
                 {% if assignmentListFilter.value != 'all' %}
-                    <a class="btn btn-sm btn-link"
+                    <a class="btn btn-sm btn-link text-nowrap"
                        href="{{ path(app.request.attributes.get('_route'), eventParams|merge({assignmentList: null, assignmentPage: null})) }}"
                        data-turbo-frame="{{ frameId }}">
                         {{ 'stats.closure.event.assignments.list_filter_reset'|trans({}, 'statistics') }}

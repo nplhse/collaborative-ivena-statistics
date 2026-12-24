@@ -92,6 +92,7 @@ final class ToolsIndexControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-testid="tools-card"]');
         self::assertSelectorNotExists('[data-testid="nav-tools"]');
+        self::assertSelectorExists('[data-testid="tools-index"] .empty-action a[href="/"]');
     }
 
     public function testGermanPageHasNoMissingTranslations(): void

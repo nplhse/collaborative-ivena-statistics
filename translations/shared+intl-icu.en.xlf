@@ -885,6 +885,18 @@
         <source>number.share.above</source>
         <target>more than {share}</target>
       </trans-unit>
+      <trans-unit id="emptyStateNext04" resname="tools.empty_cta">
+        <source>tools.empty_cta</source>
+        <target>Go to the home page</target>
+      </trans-unit>
+      <trans-unit id="emptyStateNext21" resname="empty.explore.cta">
+        <source>empty.explore.cta</source>
+        <target>Open Explore</target>
+      </trans-unit>
+      <trans-unit id="emptyStateNext22" resname="empty.tools.cta">
+        <source>empty.tools.cta</source>
+        <target>Show all tools</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

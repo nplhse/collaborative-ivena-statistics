@@ -34,7 +34,11 @@
         </div>
         {% if snapshots is empty %}
             <div class="card-body">
-                <twig:EmptyState :title="'encounter.plausibility.no_snapshots'|trans({}, 'EdVisit')" icon="tabler:database-off" data-test="encounter-plausibility-no-snapshots" />
+                <twig:EmptyState :title="'encounter.plausibility.no_snapshots'|trans({}, 'EdVisit')" icon="tabler:database-off" data-test="encounter-plausibility-no-snapshots">
+                    <twig:block name="actions">
+                        <a class="btn btn-primary" href="{{ path('app_tools_encounter_plausibility_area_new') }}">{{ 'encounter.plausibility.action.new_area'|trans({}, 'EdVisit') }}</a>
+                    </twig:block>
+                </twig:EmptyState>
             </div>
         {% else %}
             <div class="table-responsive">
@@ -79,7 +83,11 @@
         <div class="card-body border-bottom small text-secondary">{{ 'encounter.plausibility.areas_note'|trans({}, d) }}</div>
         {% if areas is empty %}
             <div class="card-body">
-                <twig:EmptyState :title="'encounter.plausibility.no_areas'|trans({}, 'EdVisit')" icon="tabler:layout-grid" data-test="encounter-plausibility-no-areas" />
+                <twig:EmptyState :title="'encounter.plausibility.no_areas'|trans({}, 'EdVisit')" icon="tabler:layout-grid" data-test="encounter-plausibility-no-areas">
+                    <twig:block name="actions">
+                        <a class="btn btn-primary" href="{{ path('app_tools_encounter_plausibility_area_new') }}">{{ 'encounter.plausibility.action.new_area'|trans({}, 'EdVisit') }}</a>
+                    </twig:block>
+                </twig:EmptyState>
             </div>
         {% else %}
             <div class="table-responsive">

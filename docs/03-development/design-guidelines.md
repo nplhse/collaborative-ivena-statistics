@@ -383,6 +383,7 @@ the tooltip. The legend of a distribution card lists one entry per line, and no 
 ## Navigation, overlays and motion
 
 - Tabs SHOULD change the view of the same content, and `SectionNav` SHOULD lead to sibling pages. A `btn-group` that toggles a display option MUST set `aria-pressed`.
+- A switch with three or more choices MUST use `ChoiceSwitch`. Below 768 px (`md`) it is a dropdown whose button names the current choice, from `md` upward a button group. A toolbar that needs more room MAY use `lg`. A switch with two choices SHOULD stay a button group on every screen.
 - Links with the same target SHOULD have the same text.
 - Drawer, modal or page is a decision by context. Usual choice: a drawer for filters and additional information, a modal for a short decision or a small form, a page for a longer form or content with its own address. Comparable functions SHOULD make the same choice.
 - A modal or drawer MUST return the focus to its trigger and close with Escape. The shared components do this.

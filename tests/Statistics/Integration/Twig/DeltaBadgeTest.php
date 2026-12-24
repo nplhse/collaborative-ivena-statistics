@@ -222,7 +222,7 @@ final class DeltaBadgeTest extends KernelTestCase
      */
     public static function separatorsByLocale(): iterable
     {
-        yield 'percent with thousands' => [1234.5, 'percent', '+1.234,5%', '+1,234.5%'];
+        yield 'percent with thousands' => [1234.5, 'percent', "+1.234,5\u{00A0}%", '+1,234.5%'];
         yield 'count with thousands' => [-1234.0, 'count', '-1.234', '-1,234'];
         yield 'minutes, 1.25 rounds half up' => [1.25, 'minutes', '+1,3 Min.', '+1.3 min'];
         yield 'decimal, -2.45 rounds half up' => [-2.45, 'decimal', '-2,5', '-2.5'];

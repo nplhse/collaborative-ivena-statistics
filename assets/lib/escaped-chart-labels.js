@@ -25,6 +25,18 @@ export function escapeTooltipSeriesName(seriesName) {
 }
 
 /**
+ * The longer text of a category or series in a tooltip, for example "SK1 (Notfallversorgung)" for "SK1" (#3069).
+ *
+ * @param {unknown} labels `tooltipLabels` of the chart data, the longer text by label
+ * @returns {(label: unknown) => unknown} returns a label without a longer text unchanged
+ */
+export function tooltipLabelLookup(labels) {
+    const longLabels = new Map(Object.entries(labels ?? {}));
+
+    return (label) => longLabels.get(label) ?? label;
+}
+
+/**
  * `legend.formatter`: the series name in the legend.
  *
  * @param {unknown} seriesName

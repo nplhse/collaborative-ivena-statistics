@@ -48,6 +48,7 @@ final class NotificationInboxControllerTest extends DatabaseWebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-testid="notification-inbox-empty"]'));
+        self::assertSame('/settings/notifications', $crawler->filter('[data-testid="notification-inbox-empty"] .empty-action a')->attr('href'));
         self::assertCount(0, $crawler->filter('[data-testid="notification-read-all"]'));
         self::assertCount(1, $crawler->filter('[data-testid="notification-bell"]'));
         self::assertCount(0, $crawler->filter('[data-testid="notification-bell-badge"]'));
@@ -166,6 +167,7 @@ final class NotificationInboxControllerTest extends DatabaseWebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/notifications?filter=unread');
 
         self::assertStringContainsString('All caught up', $crawler->filter('[data-testid="notification-inbox-empty"]')->text());
+        self::assertSame('/notifications', $crawler->filter('[data-testid="notification-inbox-empty"] .empty-action a')->attr('href'));
         self::assertCount(0, $crawler->filter('[data-testid="notification-filter-unread"] .badge'));
     }
 

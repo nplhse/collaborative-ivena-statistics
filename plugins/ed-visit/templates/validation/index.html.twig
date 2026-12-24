@@ -41,8 +41,13 @@
                         :cellContext="{hospital_id: hospital.id}"
                         rowTestId="encounter-validation-sample"
                         :emptyTitle="'encounter.validation.no_samples'|trans({}, 'EdVisit')"
+                        emptyDescription=""
                         emptyIcon="tabler:clipboard-check"
-                    />
+                    >
+                        <twig:block name="empty_actions">
+                            <a class="btn btn-primary" href="{{ path('app_tools_encounter_validation_new', {id: hospital.id}|merge(app.request.query.all|filter((value, key) => key in ['from', 'to']))) }}">{{ 'encounter.validation.form.draw'|trans({}, 'EdVisit') }}</a>
+                        </twig:block>
+                    </twig:DataTable>
                 </div>
 
                 {% for version, report in reports %}

@@ -2213,6 +2213,10 @@
         <source>plugin.components.import_count</source>
         <target>{count, plural, one {# import} other {# imports}}</target>
       </trans-unit>
+      <trans-unit id="emptyStateNext23" resname="encounter.assignment.all_hospitals">
+        <source>encounter.assignment.all_hospitals</source>
+        <target>Show all hospitals</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

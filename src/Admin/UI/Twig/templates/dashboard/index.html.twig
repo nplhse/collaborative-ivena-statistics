@@ -7,14 +7,23 @@
 
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <h3 class="h5 text-secondary text-uppercase mb-0">{{ 'kpi.section.title'|trans({}, 'admin') }}</h3>
-        <nav class="btn-group btn-group-sm" role="group" aria-label="{{ 'kpi.period.label'|trans({}, 'admin') }}" data-kpi-period-switch>
-            {% for period in kpi_periods %}
-                <a href="{{ ea_url().set('period', period.value) }}"
-                   class="btn {{ period == kpi_period ? 'btn-primary' : 'btn-secondary' }}"
-                   {% if period == kpi_period %}aria-current="true"{% endif %}
-                   data-kpi-period="{{ period.value }}">{{ 'kpi.period.days'|trans({days: period.value}, 'admin') }}</a>
-            {% endfor %}
-        </nav>
+        {% set switchChoices = [] %}
+        {% for period in kpi_periods %}
+            {% set switchChoices = switchChoices|merge([{
+                label: 'kpi.period.days'|trans({days: period.value}, 'admin'),
+                active: period == kpi_period,
+                href: ea_url().set('period', period.value)|trim,
+                attributes: {'data-kpi-period': period.value},
+            }]) %}
+        {% endfor %}
+        <twig:ChoiceSwitch
+            label="{{ 'kpi.period.label'|trans({}, 'admin') }}"
+            :choices="switchChoices"
+            menuButtonClass="btn-secondary"
+            activeClass="btn-primary"
+            inactiveClass="btn-secondary"
+            data-kpi-period-switch
+        />
     </div>
     {{ include('@Admin/dashboard/_kpi_cards.html.twig') }}
     <div class="row">
