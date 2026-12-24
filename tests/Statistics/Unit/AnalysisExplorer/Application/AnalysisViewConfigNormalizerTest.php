@@ -39,7 +39,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         $normalizer = new AnalysisViewConfigNormalizer(
             $this->createDataSourceCapabilitiesRegistry(),
-            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $this->explorerMetricLabels($translator), $translator),
             new AnalysisAxisResolver(),
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
@@ -77,7 +77,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         $normalizer = new AnalysisViewConfigNormalizer(
             $this->createDataSourceCapabilitiesRegistry(),
-            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $this->explorerMetricLabels($translator), $translator),
             new AnalysisAxisResolver(),
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
@@ -113,7 +113,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         $normalizer = new AnalysisViewConfigNormalizer(
             $this->createDataSourceCapabilitiesRegistry(),
-            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $this->explorerMetricLabels($translator), $translator),
             new AnalysisAxisResolver(),
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
@@ -152,7 +152,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         $normalizer = new AnalysisViewConfigNormalizer(
             $this->createDataSourceCapabilitiesRegistry(),
-            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $this->explorerMetricLabels($translator), $translator),
             new AnalysisAxisResolver(),
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
@@ -191,7 +191,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         $normalizer = new AnalysisViewConfigNormalizer(
             $this->createDataSourceCapabilitiesRegistry(),
-            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $this->explorerMetricLabels($translator), $translator),
             new AnalysisAxisResolver(),
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
@@ -231,7 +231,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
 
         $normalizer = new AnalysisViewConfigNormalizer(
             $this->createDataSourceCapabilitiesRegistry(),
-            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $this->explorerMetricLabels($translator), $translator),
             new AnalysisAxisResolver(),
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),

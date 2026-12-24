@@ -71,7 +71,7 @@ final class ExplorerAssistantConfigResolverTest extends TestCase
     {
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')->willReturnCallback(static fn (string $id): string => $id);
-        $titleFactory = new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator);
+        $titleFactory = new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $this->explorerMetricLabels($translator), $translator);
 
         return new ExplorerAssistantConfigResolver(
             new ExplorerAssistantConfigFactory($titleFactory, new ExplorerTableLayoutResolver(), new ExplorerAnalysisFilterMapper()),

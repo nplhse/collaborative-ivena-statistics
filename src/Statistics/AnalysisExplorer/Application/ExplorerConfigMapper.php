@@ -121,7 +121,7 @@ final readonly class ExplorerConfigMapper
                 tableLayout: $tableLayout,
                 chartRowLimit: $chartRowLimit,
             ))
-            ->withTitle($this->titleFactory->titleForAxes($rowAxis, $columnAxis, $base->dataSourceKey))
+            ->withTitle($this->titleFactory->titleForAxes($rowAxis, $columnAxis, $base->dataSourceKey, $visualMetricKey, $formData->metric))
             ->withHospitalPopulationMode($hospitalPopulationMode)
             ->withReferenceHospitalIds($referenceHospitalIds)
             ->withMeasure(AnalysisMetricKey::MeasureDistribution === $visualMetricKey ? $formData->metric : null);
@@ -232,7 +232,7 @@ final readonly class ExplorerConfigMapper
                 chartType: ChartPresentationType::Bar,
                 chartRowLimit: $chartRowLimit,
             ),
-            title: (string) ($state['title'] ?? $this->titleFactory->titleForAxes(AnalysisAxisRef::time(AnalysisDimensionGrain::Month), null)),
+            title: (string) ($state['title'] ?? $this->titleFactory->titleForAxes(AnalysisAxisRef::time(AnalysisDimensionGrain::Month), null, $dataSourceKey, $visualMetricKey)),
         );
 
         $config = $this->toViewConfig($formData, $base, $user);
