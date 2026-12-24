@@ -14,6 +14,7 @@
     {% endfor %}
 {% endif %}
 {# Blocks inside ChartCard see the inner card as `this`, so the link is resolved here. #}
+{% set titleTag = 'h' ~ headingLevel %}
 {% set explorerUrl = this.explorerUrl %}
 {% set valueCount = this.valueCount %}
 {% set allHidden = pageCounts is not null and stats_all_values_hidden(pageCounts.values, pageCounts.suppressed) %}
@@ -26,7 +27,7 @@
 <twig:ChartCard chart="bar" size="sm" :withheld="withheld" :allHidden="allHidden" download :downloadTitle="titleKey|trans({}, 'statistics')" data-testid="{{ testId }}" {{ ...chartAttributes }}>
     <twig:block name="header">
         <div class="d-flex flex-wrap flex-fill justify-content-between align-items-center gap-2">
-            <h2 class="card-title mb-0">
+            <{{ titleTag }} class="card-title mb-0">
                 <a href="{{ explorerUrl }}"
                    class="text-reset d-inline-flex align-items-center gap-1"
                    aria-label="{{ linkLabelKey|trans({}, 'statistics') }}"
@@ -34,7 +35,7 @@
                     <span>{{ titleKey|trans({}, 'statistics') }}</span>
                     <twig:ux:icon name="tabler:external-link" style="height: 0.9em; width: 0.9em;" aria-hidden="true" />
                 </a>
-            </h2>
+            </{{ titleTag }}>
             {% if valueCount is not null %}
                 <span class="text-secondary small" data-testid="{{ testId }}-values">{{ 'stats.benchmark.kpi.observations'|trans({count: valueCount}, 'statistics') }}</span>
             {% endif %}

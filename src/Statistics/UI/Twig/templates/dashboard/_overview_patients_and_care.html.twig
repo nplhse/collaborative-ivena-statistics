@@ -1,0 +1,31 @@
+<h2 class="h3 mt-4 mb-3">{{ 'stats.overview.section.patients_and_care'|trans({}, 'statistics') }}</h2>
+<div class="row row-deck g-3">
+    <div class="col-lg-8">
+        {# #1041: with an active filter drawer the card shows the overview's own (filtered) age-group counts. #}
+        <twig:Statistics:EmbeddedAnalysisChart
+            :headingLevel="3"
+            :statisticsFilter="statisticsFilter"
+            :withheld="comparisonWithheld|default(false)"
+            :rows="comparisonWithheld|default(false) ? null : executiveDashboard.charts.ageGroupDistribution"
+        />
+    </div>
+    {% if featuresWidget is not null %}
+        <div class="col-lg-4">
+            {{ include('@Statistics/dashboard/_widget_renderer.html.twig', {widget: featuresWidget, cardHeadingLevel: 3}) }}
+        </div>
+    {% endif %}
+    {% if resourcesWidget is not null %}
+        <div class="col-md-6">
+            {{ include('@Statistics/dashboard/_widget_renderer.html.twig', {widget: resourcesWidget, cardHeadingLevel: 3}) }}
+        </div>
+    {% endif %}
+    <div class="col-md-6">
+        {{ include('@Statistics/indication_dashboard/_distribution_card.html.twig', {
+            titleKey: 'stats.indication.section.transport',
+            rows: executiveDashboard.charts.transportDistribution,
+            knownCases: executiveDashboard.charts.transportTypeCases,
+            testId: 'stats-overview-transport',
+            cardHeadingLevel: 3,
+        }) }}
+    </div>
+</div>

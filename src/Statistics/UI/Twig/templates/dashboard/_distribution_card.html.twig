@@ -9,6 +9,7 @@
             link: widget.actions[0] ?? null,
             test_id: p.actionTestId|default('stats-cross-nav-overview-indicators'),
             title: p.titleTranslationKey,
+            headingLevel: cardHeadingLevel|default(2),
         }) }}
     </twig:block>
     {% if comparisonWithheld|default(false) %}

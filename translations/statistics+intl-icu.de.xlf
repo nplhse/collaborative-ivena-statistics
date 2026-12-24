@@ -4741,6 +4741,18 @@
         <source>stats.overview.section.key_findings</source>
         <target>Wesentliches</target>
       </trans-unit>
+      <trans-unit id="deOvSecTemporalDistribution" resname="stats.overview.section.temporal_distribution">
+        <source>stats.overview.section.temporal_distribution</source>
+        <target>Zeitliche Verteilung</target>
+      </trans-unit>
+      <trans-unit id="deOvSecPatientsAndCare" resname="stats.overview.section.patients_and_care">
+        <source>stats.overview.section.patients_and_care</source>
+        <target>Patienten und Versorgung</target>
+      </trans-unit>
+      <trans-unit id="deOvSecTopLists" resname="stats.overview.section.top_lists">
+        <source>stats.overview.section.top_lists</source>
+        <target>Häufigste Nennungen</target>
+      </trans-unit>
       <trans-unit id="Decca00383" resname="stats.data_state.empty">
         <source>stats.data_state.empty</source>
         <target>Keine Fälle oder keine Daten für diese Auswahl.</target>
