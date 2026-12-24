@@ -102,7 +102,7 @@
             <div class="col-lg-4">
                 <div class="card h-100 d-flex flex-column" data-testid="stats-monthly-report-insights">
                     <div class="card-header">
-                        <h3 class="card-title mb-0">{{ 'stats.reports.monthly.insights.title'|trans({}, 'statistics') }}</h3>
+                        <h2 class="card-title mb-0">{{ 'stats.reports.monthly.insights.title'|trans({}, 'statistics') }}</h2>
                     </div>
                     <div class="list-group list-group-flush list-group-hoverable flex-grow-1">
                         {% for insight in report.insights %}
@@ -173,7 +173,7 @@
 
     <div class="card mb-3" data-testid="stats-monthly-report-closed-department">
         <div class="card-header py-2 d-flex justify-content-between align-items-center">
-            <h3 class="card-title mb-0">{{ 'stats.reports.monthly.closed_department.title'|trans({}, 'statistics') }}</h3>
+            <h2 class="card-title mb-0">{{ 'stats.reports.monthly.closed_department.title'|trans({}, 'statistics') }}</h2>
             <a href="{{ report.closedDepartment.detailUrl }}" class="small" data-testid="stats-monthly-report-closed-department-link">
                 {{ 'stats.reports.monthly.closed_department.link'|trans({}, 'statistics') }}
             </a>
@@ -250,7 +250,7 @@
             <div class="col-lg-4">
                 <div class="card h-100">
                     <div class="card-header py-2">
-                        <h3 class="card-title mb-0">{{ table.titleKey|trans({}, 'statistics') }}</h3>
+                        <h2 class="card-title mb-0">{{ table.titleKey|trans({}, 'statistics') }}</h2>
                     </div>
                     <div class="card-body{% if withheld or table.rows is not empty %} p-0{% endif %}">
                         {% if withheld %}

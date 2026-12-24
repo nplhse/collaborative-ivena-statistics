@@ -150,7 +150,7 @@
                 <div class="col-lg-8">
                     <div class="card h-100" data-test="encounter-validation-question">
                         <div class="card-header">
-                            <h3 class="card-title">{{ ('encounter.validation.item.question_' ~ item.stratum.value)|trans({}, 'EdVisit') }}</h3>
+                            <h2 class="card-title">{{ ('encounter.validation.item.question_' ~ item.stratum.value)|trans({}, 'EdVisit') }}</h2>
                         </div>
 
                         {% if page.kind == 'pair' %}
@@ -215,13 +215,13 @@
                 <div class="col-lg-4">
                     <div class="card h-100" data-test="encounter-validation-candidates">
                         <div class="card-header">
-                            <h3 class="card-title">
+                            <h2 class="card-title">
                                 {% if page.kind == 'pair' %}
                                     {{ 'encounter.review.candidate_choice'|trans({count: entries|length}, 'EdVisit') }}
                                 {% else %}
                                     {{ ('encounter.validation.item.options_' ~ page.kind)|trans({count: page.options|length}, 'EdVisit') }}
                                 {% endif %}
-                            </h3>
+                            </h2>
                         </div>
                         <div class="card-body">
                             <p class="small text-secondary" data-test="encounter-validation-options-hint">{{ ('encounter.validation.item.options_hint_' ~ page.kind)|trans({}, 'EdVisit') }}</p>

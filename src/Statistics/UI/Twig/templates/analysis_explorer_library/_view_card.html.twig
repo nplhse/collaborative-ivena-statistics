@@ -1,6 +1,6 @@
 <twig:Card headerClass="card-header-light" data-testid="stats-analysis-explorer-view-card-{{ card.id }}">
     <twig:block name="header">
-        <h3 class="card-title mb-0">
+        <h2 class="card-title mb-0">
             <span class="d-inline-flex align-items-center gap-1">
                 <a href="{{ card.openUrl }}" class="link-primary" data-testid="stats-analysis-explorer-open-{{ card.id }}">{{ card.title }}</a>
                 {% if not card.isSystem and not card.isPublic %}
@@ -13,7 +13,7 @@
                     </span>
                 {% endif %}
             </span>
-        </h3>
+        </h2>
         {% if card.canFavorite and card.favoriteUrl %}
             <div class="card-actions">
                 <form method="post" action="{{ card.favoriteUrl }}" class="m-0">

@@ -1,7 +1,7 @@
 {% import '@Shared/_macros/chart_download.html.twig' as chartDownload %}
 <div class="card" data-testid="stats-closed-department-time-series"{{ chartDownload.attributes('stats.closed_department.section.when'|trans({}, 'statistics')) }}>
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
-        <h3 class="card-title mb-0">{{ 'stats.closed_department.section.when'|trans({}, 'statistics') }}</h3>
+        <h2 class="card-title mb-0">{{ 'stats.closed_department.section.when'|trans({}, 'statistics') }}</h2>
         <div class="d-flex align-items-center gap-2">
             <div class="btn-group btn-group-sm" role="group" aria-label="{{ 'stats.closed_department.series.mode.label'|trans({}, 'statistics') }}">
                 <button type="button"
@@ -32,7 +32,7 @@
 
 <div class="card" data-testid="stats-closed-department-heatmap"{{ chartDownload.attributes('stats.closed_department.section.heatmap'|trans({}, 'statistics')) }}>
     <div class="card-header py-2">
-        <h3 class="card-title mb-0">{{ 'stats.closed_department.section.heatmap'|trans({}, 'statistics') }}</h3>
+        <h2 class="card-title mb-0">{{ 'stats.closed_department.section.heatmap'|trans({}, 'statistics') }}</h2>
         <div class="card-actions">{{ chartDownload.button() }}</div>
     </div>
     <div class="card-body">

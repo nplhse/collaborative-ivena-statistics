@@ -16,7 +16,7 @@
             {% import '@Shared/_macros/users.html.twig' as users %}
             {{ form_start(form) }}
             <div class="card-header">
-                <h3 class="card-title">{{ 'title.hospital_access_grants.edit'|trans({}, 'allocation') }} · {{ users.link(grant.user) }}</h3>
+                <h2 class="card-title">{{ 'title.hospital_access_grants.edit'|trans({}, 'allocation') }} · {{ users.link(grant.user) }}</h2>
             </div>
             <div class="card-body">
                 {{ form_row(form.permissionChoices) }}

@@ -17,7 +17,7 @@
         {% block edit_content %}
             <p data-test="encounter-key-change-purpose">{{ 'encounter.key_change.purpose'|trans({}, 'encounter') }}</p>
 
-            <h4>{{ 'encounter.key_change.when.title'|trans({}, 'encounter') }}</h4>
+            <h3 class="h4">{{ 'encounter.key_change.when.title'|trans({}, 'encounter') }}</h3>
             <p data-test="encounter-key-change-when">{{ 'encounter.key_change.when.text'|trans({}, 'encounter') }}</p>
 
             {% if summary.key_change_in_progress %}
@@ -25,7 +25,7 @@
                     {{ 'encounter.key_change.in_progress'|trans({}, 'encounter') }}
                 </div>
             {% else %}
-                <h4>{{ 'encounter.key_change.consequence.title'|trans({}, 'encounter') }}</h4>
+                <h3 class="h4">{{ 'encounter.key_change.consequence.title'|trans({}, 'encounter') }}</h3>
                 <ul data-test="encounter-key-change-consequences">
                     <li>{{ 'encounter.key_change.consequence.key_file'|trans({}, 'encounter') }}</li>
                     <li>{{ 'encounter.key_change.consequence.no_matching'|trans({}, 'encounter') }}</li>
@@ -41,7 +41,7 @@
                     'data-encounter-key-change-target': 'form',
                 }}) }}
                     <div class="mb-3">
-                        <h4>{{ 'encounter.key_change.field.option'|trans({}, 'encounter') }}</h4>
+                        <h3 class="h4">{{ 'encounter.key_change.field.option'|trans({}, 'encounter') }}</h3>
                         {{ form_errors(form.option) }}
                         {% for choice in form.option %}
                             <div class="form-check mb-2" data-test="encounter-key-change-option-{{ choice.vars.value }}">
@@ -56,10 +56,10 @@
                         {% do form.option.setRendered %}
                     </div>
                     <div class="alert alert-danger mb-0" role="alert" data-test="encounter-key-change-safety">
-                        <h4 class="alert-title text-danger d-flex align-items-center gap-2">
+                        <div class="h4 alert-title text-danger d-flex align-items-center gap-2">
                             <twig:ux:icon name="tabler:alert-triangle" class="icon" aria-hidden="true" />
                             {{ 'encounter.key_change.safety.title'|trans({}, 'encounter') }}
-                        </h4>
+                        </div>
                         <p>{{ 'encounter.key_change.safety.text'|trans({}, 'encounter') }}</p>
                         {{ form_row(form.confirmName, {attr: {
                             'data-encounter-key-change-target': 'name',

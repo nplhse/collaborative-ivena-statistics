@@ -34,7 +34,7 @@
                                 </div>
                             {% endif %}
                         </div>
-                        <h3 class="h2 mb-{% if sideASubheading is defined and sideASubheading %}1{% else %}2{% endif %}">
+                        <h2 class="mb-{% if sideASubheading is defined and sideASubheading %}1{% else %}2{% endif %}">
                             {% if sideAUrl is defined and sideAUrl %}
                                 <a href="{{ sideAUrl }}"
                                    class="text-reset stats-compare-subject-link"
@@ -44,7 +44,7 @@
                             {% else %}
                                 <span data-testid="{{ sideATestId|default(testId ~ '-a') }}">{{ sideAHeading }}</span>
                             {% endif %}
-                        </h3>
+                        </h2>
                         {% if sideASubheading is defined and sideASubheading %}
                             <div class="text-secondary mb-2" data-testid="{{ sideASubheadingTestId|default(testId ~ '-period-a') }}">
                                 {{ sideASubheading }}
@@ -115,7 +115,7 @@
                                 </div>
                             {% endif %}
                         </div>
-                        <h3 class="h2 mb-{% if sideBSubheading is defined and sideBSubheading %}1{% else %}2{% endif %}">
+                        <h2 class="mb-{% if sideBSubheading is defined and sideBSubheading %}1{% else %}2{% endif %}">
                             {% if sideBUrl is defined and sideBUrl %}
                                 <a href="{{ sideBUrl }}"
                                    class="text-reset stats-compare-subject-link"
@@ -125,7 +125,7 @@
                             {% else %}
                                 <span data-testid="{{ sideBTestId|default(testId ~ '-b') }}">{{ sideBHeading }}</span>
                             {% endif %}
-                        </h3>
+                        </h2>
                         {% if sideBSubheading is defined and sideBSubheading %}
                             <div class="text-secondary mb-2" data-testid="{{ sideBSubheadingTestId|default(testId ~ '-period-b') }}">
                                 {{ sideBSubheading }}

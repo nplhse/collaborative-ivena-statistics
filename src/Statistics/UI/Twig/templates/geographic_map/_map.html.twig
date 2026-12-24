@@ -59,7 +59,7 @@
     <twig:block name="header">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 w-100">
             {% if showTitle %}
-                <h3 class="card-title mb-0">{{ titleKey|trans({}, 'statistics') }}</h3>
+                <h2 class="card-title mb-0">{{ titleKey|trans({}, 'statistics') }}</h2>
             {% elseif showCompactLayerToggles %}
                 <div class="geo-map-compact-layer-toggles">
                     {{ compactLayerToggles }}
@@ -126,7 +126,7 @@
              aria-hidden="true"
              data-testid="stats-geo-map-expand-overlay">
             <div class="geo-map-expand-header">
-                <h3 class="mb-0">{{ titleKey|trans({}, 'statistics') }}</h3>
+                <h2 class="h3 mb-0">{{ titleKey|trans({}, 'statistics') }}</h2>
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     {% if showValueModes %}
                         <div class="btn-group btn-group-sm" role="group">

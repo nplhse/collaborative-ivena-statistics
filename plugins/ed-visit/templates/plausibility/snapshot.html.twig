@@ -58,7 +58,7 @@
 
     <div class="card mt-3" data-test="encounter-plausibility-snapshot-areas">
         <div class="card-header">
-            <h3 class="card-title">{{ 'encounter.plausibility.snapshot.areas_title'|trans({}, d) }}</h3>
+            <h2 class="card-title">{{ 'encounter.plausibility.snapshot.areas_title'|trans({}, d) }}</h2>
         </div>
         <div class="table-responsive">
             <table class="table card-table table-vcenter">
@@ -103,7 +103,7 @@
     {% if review.comparedWithActive %}
         <div class="card mt-3" data-test="encounter-plausibility-pair-changes">
             <div class="card-header">
-                <h3 class="card-title">{{ 'encounter.plausibility.snapshot.pairs_title'|trans({}, d) }}</h3>
+                <h2 class="card-title">{{ 'encounter.plausibility.snapshot.pairs_title'|trans({}, d) }}</h2>
             </div>
             <div class="card-body border-bottom small text-secondary">{{ 'encounter.plausibility.snapshot.pairs_note'|trans({}, d) }}</div>
             {% if review.pairChanges is empty %}
