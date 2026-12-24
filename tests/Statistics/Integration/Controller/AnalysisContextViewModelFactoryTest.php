@@ -31,12 +31,12 @@ final class AnalysisContextViewModelFactoryTest extends DatabaseKernelTestCase
                 StatisticsFilterPeriod::Year,
                 2024,
             ),
-            'All assignments',
+            'All allocations',
             '2024',
         );
 
-        self::assertSame('All assignments · 2024', $model->summary);
-        self::assertSame('All assignments', $model->locationLabel);
+        self::assertSame('All allocations · 2024', $model->summary);
+        self::assertSame('All allocations', $model->locationLabel);
         self::assertSame('public', $model->appliedScopeGroup);
         self::assertSame('year', $model->appliedPeriod);
         self::assertSame(2024, $model->appliedYear);
@@ -60,12 +60,12 @@ final class AnalysisContextViewModelFactoryTest extends DatabaseKernelTestCase
             'app_stats_reports',
             null,
             new StatisticsFilter(StatisticsFilterScope::Public, null, null, StatisticsFilterPeriod::Last12Months),
-            'All assignments',
+            'All allocations',
             '',
             AnalysisContextPeriodMode::Hidden,
         );
 
-        self::assertSame('All assignments', $model->summary);
+        self::assertSame('All allocations', $model->summary);
         self::assertTrue($model->hidePeriod);
         self::assertNotContains('period', $model->formQueryKeys);
         self::assertContains('scope', $model->formQueryKeys);
@@ -105,7 +105,7 @@ final class AnalysisContextViewModelFactoryTest extends DatabaseKernelTestCase
             'app_stats_dashboard',
             null,
             new StatisticsFilter(StatisticsFilterScope::Public, null, null, StatisticsFilterPeriod::Last12Months),
-            'All assignments',
+            'All allocations',
             'Last 12 months',
         );
 
@@ -130,7 +130,7 @@ final class AnalysisContextViewModelFactoryTest extends DatabaseKernelTestCase
                 2024,
                 3,
             ),
-            'All assignments',
+            'All allocations',
             'March 2024',
             AnalysisContextPeriodMode::MonthOnly,
         );
@@ -140,7 +140,7 @@ final class AnalysisContextViewModelFactoryTest extends DatabaseKernelTestCase
         self::assertContains('year', $model->formQueryKeys);
         self::assertContains('month', $model->formQueryKeys);
         self::assertNotContains('period', $model->formQueryKeys);
-        self::assertSame('All assignments · March 2024', $model->summary);
+        self::assertSame('All allocations · March 2024', $model->summary);
     }
 
     public function testIncludesAppliedYearWhenItIsMissingFromStoredChoices(): void
@@ -159,7 +159,7 @@ final class AnalysisContextViewModelFactoryTest extends DatabaseKernelTestCase
                 StatisticsFilterPeriod::Year,
                 1999,
             ),
-            'All assignments',
+            'All allocations',
             '1999',
         );
 

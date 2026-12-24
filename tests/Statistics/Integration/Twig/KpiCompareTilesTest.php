@@ -182,7 +182,7 @@ final class KpiCompareTilesTest extends KernelTestCase
         yield 'more physician' => [new BenchmarkMetric(BenchmarkMetricKey::WithPhysician, 25.0, 20.0, 5.0, 25.0, 1.25, BenchmarkMetricFormat::Percent), 'text-success', 'bg-green-lt'];
         // Cath lab share 4,0 % vs. 6,0 %: -2,0 pp, ratio 0,67 — less is unfavourable.
         yield 'less cath lab' => [new BenchmarkMetric(BenchmarkMetricKey::Cathlab, 4.0, 6.0, -2.0, -33.3, 0.67, BenchmarkMetricFormat::Percent), 'text-danger', 'bg-red-lt'];
-        // Resuscitation bay share 6,0 % vs. 4,0 %: +2,0 pp, ratio 1,5 — more is favourable.
+        // Resuscitation room share 6,0 % vs. 4,0 %: +2,0 pp, ratio 1,5 — more is favourable.
         yield 'more resus' => [new BenchmarkMetric(BenchmarkMetricKey::Resus, 6.0, 4.0, 2.0, 50.0, 1.5, BenchmarkMetricFormat::Percent), 'text-success', 'bg-green-lt'];
         // Median age 70 vs. 65 years: case mix, neutral.
         yield 'older patients' => [new BenchmarkMetric(BenchmarkMetricKey::MedianAge, 70.0, 65.0, 5.0, 7.7, 1.08, BenchmarkMetricFormat::Years), 'text-secondary', 'bg-secondary-lt'];

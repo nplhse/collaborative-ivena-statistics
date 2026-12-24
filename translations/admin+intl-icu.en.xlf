@@ -127,7 +127,7 @@
       </trans-unit>
       <trans-unit id="menuDataAssignments" resname="menu.data.assignments">
         <source>menu.data.assignments</source>
-        <target>Assignments</target>
+        <target>Assignment types</target>
       </trans-unit>
       <trans-unit id="menuDataDepartments" resname="menu.data.departments">
         <source>menu.data.departments</source>
@@ -2391,11 +2391,11 @@
       </trans-unit>
       <trans-unit id="admCrudAssignmentEntitySingular" resname="admin.assignment.entity.singular">
         <source>admin.assignment.entity.singular</source>
-        <target>Assignment</target>
+        <target>Assignment type</target>
       </trans-unit>
       <trans-unit id="admCrudAssignmentEntityPlural" resname="admin.assignment.entity.plural">
         <source>admin.assignment.entity.plural</source>
-        <target>Assignments</target>
+        <target>Assignment types</target>
       </trans-unit>
       <trans-unit id="admCrudDepartmentEntitySingular" resname="admin.department.entity.singular">
         <source>admin.department.entity.singular</source>

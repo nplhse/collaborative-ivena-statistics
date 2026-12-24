@@ -805,7 +805,7 @@ final class InsightsCompareControllerTest extends WebTestCase
             (string) $crawler->filter('[data-testid="stats-insights-compare-period-a"]')->text(),
         );
         self::assertStringContainsString(
-            'Assignment',
+            'Assignment type',
             (string) $crawler->filter('[data-testid="stats-insights-compare-period-b"]')->text(),
         );
     }

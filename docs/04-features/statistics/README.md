@@ -14,7 +14,7 @@
 | Benchmarking | `/statistics/benchmarking` | Hospital comparison |
 | DataQuality | Dashboard badges | Traffic-light data quality indicator |
 | CaseFlow | `/statistics/case-flow` | Regional flow metrics and maps |
-| ClosedDepartmentAssignments | `/statistics/closed-department-assignments` | Notzuweisungen / forced assignments (one lazy rankings frame for the six cards; KPI + grouping-sets slice on first paint) |
+| ClosedDepartmentAssignments | `/statistics/closed-department-assignments` | Notzuweisungen / forced allocations (one lazy rankings frame for the six cards; KPI + grouping-sets slice on first paint) |
 | ClosureAnalytics | `/statistics/closure-analytics` | Hospital-local source groups, clusters and single intervals, speciality volume series, estimated observation coverage, overlap-aware actual closure time, timeline drilldown, and weekday/time heatmap |
 | Encounter analytics (beta) | `/statistics/encounter-analytics` | Descriptive encounter data of one hospital (ED visits, IVENA link, MTS triage, process times, disposition); page and figures from the ED visit plugin ([Statistics pages](../../02-architecture/extension-points.md#statistics-pages)), see [encounter README](../../../plugins/ed-visit/docs/statistics-and-pages.md#hospital-overview) |
 | HospitalPopulation | `/statistics/hospital-population/{section}` | Hospital population: Participation, Coverage, Beds, Allocations |
@@ -34,7 +34,7 @@
 | [indication-dashboard-performance.md](indication-dashboard-performance.md) | Insight detail SQL optimisation notes |
 | [overview-dashboard-performance.md](overview-dashboard-performance.md) | Overview default scope and profiler hotspots |
 | [case-flow.md](case-flow.md) | Geographic / case flow analysis |
-| [closed-department-assignments.md](closed-department-assignments.md) | Notzuweisungen / forced assignments |
+| [closed-department-assignments.md](closed-department-assignments.md) | Notzuweisungen / forced allocations |
 | [closure-analytics.md](closure-analytics.md) | Interval-based closure analytics |
 | [closure-architecture.md](closure-architecture.md) | Source rows, analysis intervals, events, and the volume projection |
 | [hospital-population.md](hospital-population.md) | Hospital population dashboard (Participation / Coverage / Beds / Allocations) |

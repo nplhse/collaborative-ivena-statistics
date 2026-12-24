@@ -91,7 +91,7 @@
       </trans-unit>
       <trans-unit id="DPbhibY" resname="link.assignments">
         <source>link.assignments</source>
-        <target>Assignments</target>
+        <target>Assignment types</target>
       </trans-unit>
       <trans-unit id="emRWlOT" resname="link.cookie_preferences">
         <source>link.cookie_preferences</source>
@@ -303,7 +303,7 @@
       </trans-unit>
       <trans-unit id="statsCdaNav01" resname="link.stats.closed_department_assignments">
         <source>link.stats.closed_department_assignments</source>
-        <target>Forced assignments</target>
+        <target>Forced allocations</target>
       </trans-unit>
       <trans-unit id="statsHp01" resname="link.stats.hospital_population">
         <source>link.stats.hospital_population</source>

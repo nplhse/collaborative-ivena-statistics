@@ -186,11 +186,11 @@ final class ExplorerAnalysisSummaryFactoryTest extends TestCase
 
         $summary = $this->factory(filterBadges: [
             ['label' => 'Urgency', 'value' => '1'],
-            ['label' => 'Shock room', 'value' => 'Yes'],
+            ['label' => 'Resuscitation room', 'value' => 'Yes'],
         ])->create($config);
 
         self::assertSame(
-            'Allocations for all hospitals in Last 12 months, shown monthly. Filtered to Urgency: 1 and Shock room: Yes.',
+            'Allocations for all hospitals in Last 12 months, shown monthly. Filtered to Urgency: 1 and Resuscitation room: Yes.',
             $summary->plainText(),
         );
     }
@@ -207,14 +207,14 @@ final class ExplorerAnalysisSummaryFactoryTest extends TestCase
 
         $summary = $this->factory(filterBadges: [
             ['label' => 'Urgency', 'value' => '1'],
-            ['label' => 'Shock room', 'value' => 'Yes'],
+            ['label' => 'Resuscitation room', 'value' => 'Yes'],
             ['label' => 'Gender', 'value' => 'Female'],
             ['label' => 'CPR', 'value' => 'Yes'],
             ['label' => 'Ventilation', 'value' => 'No'],
         ])->create($config);
 
         self::assertSame(
-            'Allocations for all hospitals in Last 12 months, shown monthly. Filtered to Urgency: 1 and Shock room: Yes, with 3 more filters.',
+            'Allocations for all hospitals in Last 12 months, shown monthly. Filtered to Urgency: 1 and Resuscitation room: Yes, with 3 more filters.',
             $summary->plainText(),
         );
         self::assertCount(5, $summary->abbreviatedFilterLabels);

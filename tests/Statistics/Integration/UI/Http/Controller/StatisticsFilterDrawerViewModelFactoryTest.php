@@ -26,7 +26,7 @@ final class StatisticsFilterDrawerViewModelFactoryTest extends DatabaseKernelTes
         self::assertSame(['speciality'], $viewModel['hiddenKeys']);
         self::assertSame([
             ['label' => 'Infection', 'value' => 'MRSA'],
-            ['label' => 'Requires Resus', 'value' => 'Yes'],
+            ['label' => 'Resuscitation room requested', 'value' => 'Yes'],
             ['label' => 'Urgency', 'value' => 'SC1 (Emergency care)'],
         ], $viewModel['badges']);
     }
