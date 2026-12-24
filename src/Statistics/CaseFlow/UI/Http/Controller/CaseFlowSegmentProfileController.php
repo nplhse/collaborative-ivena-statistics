@@ -6,13 +6,12 @@ namespace App\Statistics\CaseFlow\UI\Http\Controller;
 
 use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\DTO\StatisticsFilter;
-use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\CaseFlow\Application\CaseFlowComparisonCheck;
 use App\Statistics\CaseFlow\Application\CaseFlowCriteriaFactory;
-use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegment;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentCatalogService;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentProfileDimension;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentProfileService;
+use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentSelection;
 use App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -38,6 +37,7 @@ final class CaseFlowSegmentProfileController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(GeographicSegmentSelectionValueResolver::class)] GeographicSegmentSelection $selection,
     ): Response {
         $criteria = $this->criteriaFactory->create($user, $filter, $request);
         // #2516: the frame can be called directly; a withheld scope gets an empty frame.
@@ -46,22 +46,18 @@ final class CaseFlowSegmentProfileController extends AbstractController
         }
 
         $catalog = $this->segmentCatalogService->build($criteria);
-        $selectedSegment = GeographicSegment::tryFromQueryValue($request->query->getString(StatisticsQueryKeys::GEO_SEGMENT));
-        $dimension = GeographicSegmentProfileDimension::fromQueryValue(
-            $request->query->getString(StatisticsQueryKeys::GEO_PROFILE),
-        );
 
         $profile = $this->profileService->build(
             $criteria,
             $catalog,
-            $selectedSegment,
-            $dimension,
+            $selection->segment,
+            $selection->dimension,
             $this->cellSuppressionViewer->context($user),
         );
 
         return $this->render('@Statistics/case_flow/_segment_profile_frame.html.twig', [
             'profile' => $profile,
-            'segmentProfileDimension' => $dimension,
+            'segmentProfileDimension' => $selection->dimension,
             'segmentProfileDimensions' => GeographicSegmentProfileDimension::cases(),
         ]);
     }

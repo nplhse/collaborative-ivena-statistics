@@ -37,4 +37,18 @@ final class StatisticsFilterDrawerStateFactoryTest extends TestCase
         self::assertSame(['1', '0', ''], [$state['values']['requiresResus'], $state['values']['isShock'], $state['values']['isCPR']]);
         self::assertSame(2, $state['activeCount']);
     }
+
+    public function testValuesThatSetNoFilterAreNotShown(): void
+    {
+        $state = new StatisticsFilterDrawerStateFactory()->fromRequest(Request::create('/', 'GET', [
+            'gender' => '9',
+            'urgency' => 'abc',
+            'department' => '99999999999',
+            'speciality' => '34',
+            'infection' => 'none',
+        ]));
+
+        self::assertSame(['speciality' => '34', 'infection' => 'none'], array_filter($state['values'], static fn (string $value): bool => '' !== $value));
+        self::assertSame(2, $state['activeCount']);
+    }
 }

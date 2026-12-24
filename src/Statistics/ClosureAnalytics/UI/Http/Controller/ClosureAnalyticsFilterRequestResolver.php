@@ -6,6 +6,7 @@ namespace App\Statistics\ClosureAnalytics\UI\Http\Controller;
 
 use App\Allocation\Domain\Enum\ClosureCareLevel;
 use App\Allocation\Domain\Enum\ClosureReason;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsFilter;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureEventType;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureResultState;
@@ -57,7 +58,7 @@ final class ClosureAnalyticsFilterRequestResolver
             self::eventTypes($request),
             self::positiveIds($request, self::HOSPITALS),
             self::hospitalIdsSubmitted($request),
-            ClosureProfileRef::fromQuery($request->query->getString(self::PROFILE)),
+            ClosureProfileRef::fromQuery(StatisticsQueryValue::text($request->query, self::PROFILE)),
             self::resultStates($request),
         );
     }
@@ -90,11 +91,9 @@ final class ClosureAnalyticsFilterRequestResolver
     {
         $ids = [];
         foreach (self::values($request, $key) as $value) {
-            if ((\is_int($value) || \is_string($value)) && ctype_digit((string) $value)) {
-                $id = (int) $value;
-                if ($id > 0) {
-                    $ids[] = $id;
-                }
+            $id = StatisticsQueryValue::parsePositiveInt($value);
+            if (null !== $id) {
+                $ids[] = $id;
             }
         }
 
@@ -168,29 +167,13 @@ final class ClosureAnalyticsFilterRequestResolver
      */
     private static function dateRange(Request $request): array
     {
-        $from = self::date($request, self::FROM);
-        $to = self::date($request, self::TO);
+        $from = StatisticsQueryValue::parseDate($request->query->all()[self::FROM] ?? null);
+        $to = StatisticsQueryValue::parseDate($request->query->all()[self::TO] ?? null);
         if (null !== $from && null !== $to && $from > $to) {
             return [$to, $from];
         }
 
         return [$from, $to];
-    }
-
-    private static function date(Request $request, string $key): ?string
-    {
-        $value = $request->query->get($key);
-        if (!\is_string($value)) {
-            return null;
-        }
-
-        $value = trim($value);
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-        if (false === $date || $date->format('Y-m-d') !== $value) {
-            return null;
-        }
-
-        return $value;
     }
 
     /**
@@ -200,11 +183,7 @@ final class ClosureAnalyticsFilterRequestResolver
     {
         $values = [];
         foreach (self::values($request, $key) as $value) {
-            if (!\is_string($value)) {
-                continue;
-            }
-
-            $value = trim($value);
+            $value = StatisticsQueryValue::parseText($value);
             if ('' !== $value && mb_strlen($value) <= 255) {
                 $values[] = $value;
             }

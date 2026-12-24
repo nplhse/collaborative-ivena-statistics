@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\AnalysisExplorer\UI\Http;
 
+use App\Statistics\AnalysisExplorer\Application\ExplorerAssistantFilters;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
@@ -72,6 +73,24 @@ final class ExplorerAssistantQueryFactoryTest extends TestCase
         self::assertSame(AnalysisDataSourceKey::Allocations, $query->dataSource);
         self::assertNull($query->filters->specialityId);
         self::assertNull($query->filters->ventilation);
+    }
+
+    public function testInvalidFiltersSetNoRestrictionAndKeepTheAnalysis(): void
+    {
+        $query = $this->factory->fromRequest(Request::create('/', 'GET', [
+            ExplorerQueryKeys::GUIDE => ExplorerAssistantGoal::Distribution->value,
+            ExplorerQueryKeys::ROW => AnalysisDimensionKey::Speciality->value,
+            'department' => '99999999999',
+            'speciality' => 'abc',
+            'urgency' => '9',
+            'transport_type' => '9',
+            'gender' => '99999',
+            'ventilation' => 'yes',
+        ]));
+
+        self::assertFalse($query->malformed);
+        self::assertSame(ExplorerAssistantGoal::Distribution, $query->goal);
+        self::assertEquals(ExplorerAssistantFilters::none(), $query->filters);
     }
 
     public function testCompleteQueryKeepsGuideAxesGrainsAndFilters(): void

@@ -9,6 +9,7 @@ use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\ClinicalFeaturesProvider;
 use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsContext;
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\HospitalSummaryProvider;
@@ -17,7 +18,6 @@ use App\Statistics\Application\Overview\OverviewExecutiveDashboardAssembler;
 use App\Statistics\Application\Overview\OverviewKpiPresentationFactory;
 use App\Statistics\Application\Overview\OverviewPortalNavigationFactory;
 use App\Statistics\Application\StatisticsContextFactory;
-use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\Application\StatisticsScopeResolver;
@@ -56,7 +56,6 @@ final class DashboardController extends AbstractController
         private readonly AnalysisContextViewModelFactory $analysisContextViewModelFactory,
         private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
         private readonly ComparisonWidenUrlBuilder $comparisonWidenUrlBuilder,
-        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
         private readonly StatisticsFilterDrawerViewModelFactory $filterDrawerViewModelFactory,
         private readonly CellSuppressionViewer $cellSuppressionViewer,
         private readonly StatisticsSourceDataProbe $sourceDataProbe,
@@ -69,6 +68,7 @@ final class DashboardController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(StatisticsDrawerFilterValueResolver::class)] StatisticsDrawerFilter $drawerFilter,
     ): Response {
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
         if (null !== $publicRedirect) {
@@ -106,7 +106,7 @@ final class DashboardController extends AbstractController
         }
 
         // #1041: every number of the overview reads the filter drawer, like Top Lists.
-        $context = $this->statisticsContextFactory->create($user, $filter, drawerFilter: $this->drawerFilterFactory->fromRequest($request));
+        $context = $this->statisticsContextFactory->create($user, $filter, drawerFilter: $drawerFilter);
         $scopeCriteria = $this->statisticsScopeResolver->resolveCriteria($context);
         $periodBounds = StatisticsPeriodResolver::resolve($filter);
         $comparisonWithheld = $this->comparisonPrivacyGate->isWithheld($user, $scopeCriteria, $periodBounds, $context->drawerFilter);

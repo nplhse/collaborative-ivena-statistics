@@ -7,6 +7,7 @@ namespace App\Statistics\Application;
 use App\Allocation\Application\Filter\OptionalRelationFilter;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\Mapping\AllocationStatsGenderProjectionCode;
 use App\Statistics\Application\Mapping\StatisticsAgeGroupFilter;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
@@ -37,11 +38,11 @@ final class StatisticsDrawerFilterFactory
     public function fromQuery(InputBag $query): StatisticsDrawerFilter
     {
         return new StatisticsDrawerFilter(
-            gender: $this->parsePositiveInt($query->getString('gender')),
-            urgency: $this->parseUrgency($query->getString('urgency')),
-            ageGroup: $this->parseAgeGroup($query->getString('age_group')),
-            department: $this->parsePositiveInt($query->getString('department')),
-            speciality: $this->parsePositiveInt($query->getString('speciality')),
+            gender: self::parseGender($query->getString('gender')),
+            urgency: self::parseUrgency($query->getString('urgency')),
+            ageGroup: self::parseAgeGroup($query->getString('age_group')),
+            department: StatisticsQueryValue::parsePositiveInt($query->getString('department')),
+            speciality: StatisticsQueryValue::parsePositiveInt($query->getString('speciality')),
             requiresResus: $this->parseOptionalBoolean($query, 'requiresResus'),
             requiresCathlab: $this->parseOptionalBoolean($query, 'requiresCathlab'),
             isVentilated: $this->parseOptionalBoolean($query, 'isVentilated'),
@@ -55,33 +56,36 @@ final class StatisticsDrawerFilterFactory
         );
     }
 
-    private function parseAgeGroup(string $value): ?string
+    /**
+     * Whether a drawer value sets a filter. The drawer shows a value that sets none as empty.
+     */
+    public static function acceptsValue(string $key, string $value): bool
     {
-        $key = $this->parseNonEmptyString($value);
-
-        return null !== $key && StatisticsAgeGroupFilter::isKnown($key) ? $key : null;
+        return match ($key) {
+            'gender' => null !== self::parseGender($value),
+            'urgency' => null !== self::parseUrgency($value),
+            'age_group' => null !== self::parseAgeGroup($value),
+            'department', 'speciality' => null !== StatisticsQueryValue::parsePositiveInt($value),
+            'infection' => OptionalRelationFilter::fromQuery($value)->isActive(),
+            default => null !== StatisticsQueryValue::optionalFlag($value),
+        };
     }
 
-    private function parsePositiveInt(string $value): ?int
+    private static function parseGender(string $value): ?int
     {
-        $trimmed = trim($value);
-        if ('' === $trimmed || !ctype_digit($trimmed)) {
-            return null;
-        }
+        $code = StatisticsQueryValue::parsePositiveInt($value);
 
-        $int = (int) $trimmed;
-
-        return $int > 0 ? $int : null;
+        return null === $code ? null : AllocationStatsGenderProjectionCode::tryFrom($code)?->value;
     }
 
-    private function parseNonEmptyString(string $value): ?string
+    private static function parseAgeGroup(string $value): ?string
     {
-        $trimmed = trim($value);
+        $key = trim($value);
 
-        return '' !== $trimmed ? $trimmed : null;
+        return '' !== $key && StatisticsAgeGroupFilter::isKnown($key) ? $key : null;
     }
 
-    private function parseUrgency(string $value): ?int
+    private static function parseUrgency(string $value): ?int
     {
         return AllocationUrgency::tryFromQueryValue($value)?->value;
     }
