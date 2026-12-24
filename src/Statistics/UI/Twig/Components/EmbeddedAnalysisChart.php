@@ -114,7 +114,7 @@ final class EmbeddedAnalysisChart
             columnAxis: null,
             statisticsFilter: $this->statisticsFilter,
             presentation: new PresentationConfig(chartType: ChartPresentationType::Bar),
-            title: $this->titleFactory->titleForAxes($rowAxis, null),
+            title: $this->titleFactory->titleForAxes($rowAxis, null, AnalysisDataSourceKey::Allocations, AnalysisMetricKey::AllocationCount),
         );
     }
 

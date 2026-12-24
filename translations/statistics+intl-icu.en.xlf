@@ -4489,6 +4489,18 @@
         <source>stats.analysis_explorer.description.grain.day</source>
         <target>Daily</target>
       </trans-unit>
+      <trans-unit id="statsAexMt12" resname="stats.analysis_explorer.description.grain.total">
+        <source>stats.analysis_explorer.description.grain.total</source>
+        <target>Overall</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt11" resname="stats.analysis_explorer.description.grain.week">
+        <source>stats.analysis_explorer.description.grain.week</source>
+        <target>Weekly</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt10" resname="stats.analysis_explorer.description.grain.quarter">
+        <source>stats.analysis_explorer.description.grain.quarter</source>
+        <target>Quarterly</target>
+      </trans-unit>
       <trans-unit id="statsAex92" resname="stats.analysis_explorer.allocations_by_dimension">
         <source>stats.analysis_explorer.allocations_by_dimension</source>
         <target>Allocations by {dimension}</target>
@@ -4500,6 +4512,22 @@
       <trans-unit id="statsAex94" resname="stats.analysis_explorer.description.temporal_primary">
         <source>stats.analysis_explorer.description.temporal_primary</source>
         <target>{grain} allocation totals.</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt09" resname="stats.analysis_explorer.description.metric_breakdown_total">
+        <source>stats.analysis_explorer.description.metric_breakdown_total</source>
+        <target>{metric} grouped by {dimension}.</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt08" resname="stats.analysis_explorer.description.metric_breakdown_by_temporal">
+        <source>stats.analysis_explorer.description.metric_breakdown_by_temporal</source>
+        <target>{metric} by {dimension}, {grain}.</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt07" resname="stats.analysis_explorer.description.metric_breakdown_over_time">
+        <source>stats.analysis_explorer.description.metric_breakdown_over_time</source>
+        <target>{metric} by {dimension}, {grain}, shown as {chart}.</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt06" resname="stats.analysis_explorer.description.metric_temporal_primary">
+        <source>stats.analysis_explorer.description.metric_temporal_primary</source>
+        <target>{metric} over time, {grain}.</target>
       </trans-unit>
       <trans-unit id="statsAex95" resname="stats.analysis_explorer.description.breakdown_over_time">
         <source>stats.analysis_explorer.description.breakdown_over_time</source>
@@ -4676,6 +4704,26 @@
       <trans-unit id="statsAex134" resname="stats.analysis_explorer.allocations_cross_tab">
         <source>stats.analysis_explorer.allocations_cross_tab</source>
         <target>Allocations: {rows} × {columns}</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt05" resname="stats.analysis_explorer.metric_cross_tab">
+        <source>stats.analysis_explorer.metric_cross_tab</source>
+        <target>{metric}: {rows} × {columns}</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt04" resname="stats.analysis_explorer.metric_by_dimension_by_temporal">
+        <source>stats.analysis_explorer.metric_by_dimension_by_temporal</source>
+        <target>{metric} by {dimension} by {temporal}</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt03" resname="stats.analysis_explorer.metric_by_dimension_over_time">
+        <source>stats.analysis_explorer.metric_by_dimension_over_time</source>
+        <target>{metric} by {dimension} over time</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt02" resname="stats.analysis_explorer.metric_by_dimension">
+        <source>stats.analysis_explorer.metric_by_dimension</source>
+        <target>{metric} by {dimension}</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt01" resname="stats.analysis_explorer.metric_over_time">
+        <source>stats.analysis_explorer.metric_over_time</source>
+        <target>{metric} over time</target>
       </trans-unit>
       <trans-unit id="statsAexHs01" resname="stats.analysis_explorer.hospitals_by_dimension">
         <source>stats.analysis_explorer.hospitals_by_dimension</source>

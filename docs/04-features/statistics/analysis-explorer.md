@@ -207,7 +207,7 @@ Schema **v3** replaces implicit `dimension` + `grain` with explicit axes:
 
 **Execution:** flat result rows (`bucket` = row key, `seriesKey` = column key) plus `AnalysisMatrix` for chart/table presenters. `AnalysisTotals` holds grand/row/column sums for summable metrics.
 
-**Titles:** `distribution` / `over time` / `by` naming via `ExplorerTitleFactory::titleForAxes()`.
+**Titles:** `distribution` / `over time` / `by` naming via `ExplorerTitleFactory::titleForAxes()`, `ExplorerDescriptionFactory` adds the generated description. Both name the shown metric with the label of the chart and the table (`ExplorerMetricLabel`), for example "Resuscitation room rate by Speciality over time". Only an analysis of case or hospital counts, also shown as a share, speaks of allocations or hospitals (#3100).
 
 ### Natural-language analysis summary
 

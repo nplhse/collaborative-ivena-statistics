@@ -35,7 +35,7 @@ final readonly class DefaultHospitalsAnalysisViewFactory
             presentation: new PresentationConfig(
                 chartType: ChartPresentationType::Bar,
             ),
-            title: $this->titleFactory->titleForAxes($rowAxis, null, AnalysisDataSourceKey::Hospitals),
+            title: $this->titleFactory->titleForAxes($rowAxis, null, AnalysisDataSourceKey::Hospitals, AnalysisMetricKey::HospitalCount),
             hospitalPopulationMode: ExplorerHospitalPopulationMode::Participating,
         );
     }

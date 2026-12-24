@@ -741,6 +741,26 @@
         <source>stats.analysis_explorer.allocations_cross_tab</source>
         <target>Zuweisungen: {rows} × {columns}</target>
       </trans-unit>
+      <trans-unit id="statsAexMt05" resname="stats.analysis_explorer.metric_cross_tab">
+        <source>stats.analysis_explorer.metric_cross_tab</source>
+        <target>{metric}: {rows} × {columns}</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt04" resname="stats.analysis_explorer.metric_by_dimension_by_temporal">
+        <source>stats.analysis_explorer.metric_by_dimension_by_temporal</source>
+        <target>{metric} nach {dimension} nach {temporal}</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt03" resname="stats.analysis_explorer.metric_by_dimension_over_time">
+        <source>stats.analysis_explorer.metric_by_dimension_over_time</source>
+        <target>{metric} nach {dimension} im Zeitverlauf</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt02" resname="stats.analysis_explorer.metric_by_dimension">
+        <source>stats.analysis_explorer.metric_by_dimension</source>
+        <target>{metric} nach {dimension}</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt01" resname="stats.analysis_explorer.metric_over_time">
+        <source>stats.analysis_explorer.metric_over_time</source>
+        <target>{metric} im Zeitverlauf</target>
+      </trans-unit>
       <trans-unit id="statsAexHs01" resname="stats.analysis_explorer.hospitals_by_dimension">
         <source>stats.analysis_explorer.hospitals_by_dimension</source>
         <target>Krankenhäuser nach {dimension}</target>
@@ -877,9 +897,37 @@
         <source>stats.analysis_explorer.description.grain.day</source>
         <target>Tägliche</target>
       </trans-unit>
+      <trans-unit id="statsAexMt12" resname="stats.analysis_explorer.description.grain.total">
+        <source>stats.analysis_explorer.description.grain.total</source>
+        <target>Gesamte</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt11" resname="stats.analysis_explorer.description.grain.week">
+        <source>stats.analysis_explorer.description.grain.week</source>
+        <target>Wöchentliche</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt10" resname="stats.analysis_explorer.description.grain.quarter">
+        <source>stats.analysis_explorer.description.grain.quarter</source>
+        <target>Vierteljährliche</target>
+      </trans-unit>
       <trans-unit id="statsAex94" resname="stats.analysis_explorer.description.temporal_primary">
         <source>stats.analysis_explorer.description.temporal_primary</source>
         <target>{grain} Zuweisungszahlen.</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt09" resname="stats.analysis_explorer.description.metric_breakdown_total">
+        <source>stats.analysis_explorer.description.metric_breakdown_total</source>
+        <target>{metric} gruppiert nach {dimension}.</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt08" resname="stats.analysis_explorer.description.metric_breakdown_by_temporal">
+        <source>stats.analysis_explorer.description.metric_breakdown_by_temporal</source>
+        <target>{metric} nach {dimension}, {grain}.</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt07" resname="stats.analysis_explorer.description.metric_breakdown_over_time">
+        <source>stats.analysis_explorer.description.metric_breakdown_over_time</source>
+        <target>{metric} nach {dimension}, {grain}, dargestellt als {chart}.</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt06" resname="stats.analysis_explorer.description.metric_temporal_primary">
+        <source>stats.analysis_explorer.description.metric_temporal_primary</source>
+        <target>{metric} im Zeitverlauf, {grain}.</target>
       </trans-unit>
       <trans-unit id="statsAex81" resname="stats.analysis_explorer.description.time_month">
         <source>stats.analysis_explorer.description.time_month</source>

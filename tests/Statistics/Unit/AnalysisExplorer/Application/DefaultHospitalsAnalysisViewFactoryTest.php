@@ -34,7 +34,7 @@ final class DefaultHospitalsAnalysisViewFactoryTest extends TestCase
             period: StatisticsFilterPeriod::Last12Months,
         );
 
-        $factory = new DefaultHospitalsAnalysisViewFactory(new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator));
+        $factory = new DefaultHospitalsAnalysisViewFactory(new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $this->explorerMetricLabels($translator), $translator));
         $config = $factory->createDefault($filter);
 
         self::assertSame(AnalysisDataSourceKey::Hospitals, $config->dataSourceKey);

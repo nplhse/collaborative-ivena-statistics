@@ -16,8 +16,14 @@ use App\Statistics\AnalysisExplorer\Domain\PresentationConfig;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
+use App\Statistics\Application\FactSource\EncounterFactSourceRegistry;
+use App\Statistics\Contract\FactSource\EncounterFactSource;
+use App\Statistics\Contract\FactSource\EncounterFactSourceProviderInterface;
+use App\Statistics\Contract\FactSource\FactMeasure;
 use App\Tests\Statistics\Support\ExplorerDimensionLabelTestSupport;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ExplorerTitleFactoryTest extends TestCase
@@ -33,7 +39,7 @@ final class ExplorerTitleFactoryTest extends TestCase
 
         self::assertSame(
             'Allocations by gender',
-            $factory->titleForAxes(AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value), null),
+            $factory->titleForAxes(AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value), null, AnalysisDataSourceKey::Allocations, AnalysisMetricKey::AllocationCount),
         );
     }
 
@@ -49,6 +55,8 @@ final class ExplorerTitleFactoryTest extends TestCase
             $factory->titleForAxes(
                 AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
                 AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
+                AnalysisDataSourceKey::Allocations,
+                AnalysisMetricKey::AllocationCount,
             ),
         );
     }
@@ -66,6 +74,8 @@ final class ExplorerTitleFactoryTest extends TestCase
             $factory->titleForAxes(
                 AnalysisAxisRef::breakdown(AnalysisDimensionKey::AgeGroup->value),
                 AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
+                AnalysisDataSourceKey::Allocations,
+                AnalysisMetricKey::AllocationCount,
             ),
         );
     }
@@ -108,8 +118,85 @@ final class ExplorerTitleFactoryTest extends TestCase
                 AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalLocation->value),
                 AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
                 AnalysisDataSourceKey::Hospitals,
+                AnalysisMetricKey::HospitalCount,
             ),
         );
+    }
+
+    /**
+     * @return iterable<string, array{string, AnalysisAxisRef, ?AnalysisAxisRef, AnalysisDataSourceKey, AnalysisMetricKey}>
+     */
+    public static function metricTitles(): iterable
+    {
+        $month = AnalysisAxisRef::time(AnalysisDimensionGrain::Month);
+        $gender = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value);
+        $urgency = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value);
+        $allocations = AnalysisDataSourceKey::Allocations;
+
+        yield 'rate over time' => ['Resus rate over time', $month, null, $allocations, AnalysisMetricKey::ResusRate];
+        yield 'rate by dimension' => ['Resus rate by gender', $gender, null, $allocations, AnalysisMetricKey::ResusRate];
+        yield 'rate by dimension over time' => ['Resus rate by gender over time', $month, $gender, $allocations, AnalysisMetricKey::ResusRate];
+        yield 'rate by dimension by month' => ['Resus rate by gender by month', $gender, $month, $allocations, AnalysisMetricKey::ResusRate];
+        yield 'rate cross tab' => ['Resus rate: gender x urgency', $gender, $urgency, $allocations, AnalysisMetricKey::ResusRate];
+        yield 'beds of hospitals' => ['Average beds by gender', $gender, null, AnalysisDataSourceKey::Hospitals, AnalysisMetricKey::AvgBeds];
+        yield 'share display is a view of the count' => ['Allocations by gender', $gender, null, $allocations, AnalysisMetricKey::PercentOfTotal];
+    }
+
+    #[DataProvider('metricTitles')]
+    public function testTitleNamesTheMetric(string $expected, AnalysisAxisRef $rowAxis, ?AnalysisAxisRef $columnAxis, AnalysisDataSourceKey $dataSource, AnalysisMetricKey $metricKey): void
+    {
+        $factory = $this->titleFactory($this->translator([
+            'stats.analysis_explorer.metric_over_time' => '{metric} over time',
+            'stats.analysis_explorer.metric_by_dimension' => '{metric} by {dimension}',
+            'stats.analysis_explorer.metric_by_dimension_over_time' => '{metric} by {dimension} over time',
+            'stats.analysis_explorer.metric_by_dimension_by_temporal' => '{metric} by {dimension} by {temporal}',
+            'stats.analysis_explorer.metric_cross_tab' => '{metric}: {rows} x {columns}',
+            'stats.analysis_explorer.allocations_by_dimension' => 'Allocations by {dimension}',
+            'stats.analysis_explorer.metric.resus_rate' => 'Resus rate',
+            'stats.analysis_explorer.metric.avg_beds' => 'Average beds',
+            'stats.analysis_explorer.dimension.gender' => 'gender',
+            'stats.analysis_explorer.dimension.urgency' => 'urgency',
+            'stats.analysis_explorer.dimension.month' => 'month',
+        ]));
+
+        self::assertSame($expected, $factory->titleForAxes($rowAxis, $columnAxis, $dataSource, $metricKey));
+    }
+
+    public function testTitleNamesThePluginMeasure(): void
+    {
+        $provider = new class implements EncounterFactSourceProviderInterface {
+            #[\Override]
+            public static function factSources(): array
+            {
+                return [new EncounterFactSource(
+                    pluginKey: 'stay',
+                    key: 'stay.stay',
+                    table: 'stay_facts',
+                    label: new TranslatableMessage('Stay record'),
+                    dimensions: [],
+                    measures: [new FactMeasure('stay.minutes', 'minutes', new TranslatableMessage('Minutes in hospital'))],
+                    pluginRecord: true,
+                )];
+            }
+        };
+        $translator = $this->translator([
+            'stats.analysis_explorer.metric_by_dimension' => '{metric} by {dimension}',
+            'stats.analysis_explorer.metric_profile.measure_distribution_of' => 'Distribution of {measure}',
+            'stats.analysis_explorer.dimension.gender' => 'gender',
+        ]);
+        $factory = new ExplorerTitleFactory(
+            $this->explorerDimensionLabels($translator),
+            $this->explorerMetricLabels($translator, $this->explorerPluginDimensions(new EncounterFactSourceRegistry([$provider]))),
+            $translator,
+        );
+
+        self::assertSame('Distribution of Minutes in hospital by gender', $factory->titleForAxes(
+            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
+            null,
+            AnalysisDataSourceKey::Allocations,
+            AnalysisMetricKey::MeasureDistribution,
+            'stay.minutes',
+        ));
     }
 
     private function config(AnalysisAxisRef $rowAxis, ?AnalysisAxisRef $columnAxis): AnalysisViewConfig
@@ -153,6 +240,6 @@ final class ExplorerTitleFactoryTest extends TestCase
 
     private function titleFactory(TranslatorInterface $translator): ExplorerTitleFactory
     {
-        return new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator);
+        return new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $this->explorerMetricLabels($translator), $translator);
     }
 }
