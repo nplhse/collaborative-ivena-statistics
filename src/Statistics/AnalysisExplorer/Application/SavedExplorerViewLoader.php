@@ -11,6 +11,7 @@ use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\Application\DTO\StatisticsFilter;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\Domain\Entity\SavedExplorerView;
 use App\Statistics\Infrastructure\Repository\SavedExplorerViewRepository;
 use App\User\Domain\Entity\User;
@@ -139,9 +140,9 @@ final readonly class SavedExplorerViewLoader
         }
 
         if (ctype_digit($viewKey)) {
-            $byId = $this->repository->find((int) $viewKey);
+            $id = StatisticsQueryValue::parsePositiveInt($viewKey);
 
-            return $byId instanceof SavedExplorerView ? $byId : null;
+            return null !== $id ? $this->repository->find($id) : null;
         }
 
         return $this->repository->findBySlug($viewKey);
