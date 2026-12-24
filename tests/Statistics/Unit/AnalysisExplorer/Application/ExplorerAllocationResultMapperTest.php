@@ -140,7 +140,32 @@ final class ExplorerAllocationResultMapperTest extends TestCase
         );
     }
 
-    public function testLeavesYearGrainRowsUnfilled(): void
+    public function testMonthsWithTheirYearRunFromTheFirstObservedToTheRunningMonth(): void
+    {
+        $mapped = $this->mapper()->map(
+            $this->analysisResult('calendar_month', []),
+            $this->enriched([[202511, 5], [202602, 7]]),
+            $this->query(AnalysisAxisRef::time(AnalysisDimensionGrain::CalendarMonth), new StatisticsPeriodBounds(null)),
+        );
+
+        self::assertSame(
+            ['Nov 2025' => 5, 'Dec 2025' => 0, 'Jan 2026' => 0, 'Feb 2026' => 7, 'Mar 2026' => 0, 'Apr 2026' => 0, 'May 2026' => 0],
+            array_column(array_map(static fn (AnalysisResultRow $row): array => [$row->bucketLabel, $row->valueFor(AnalysisMetricKey::AllocationCount)], $mapped), 1, 0),
+        );
+    }
+
+    public function testDaysOfTwoYearsShowTheirYear(): void
+    {
+        $mapped = $this->mapper()->map(
+            $this->analysisResult('day', []),
+            $this->enriched([['2025-12-31', 1], ['2026-01-01', 2]]),
+            $this->query(AnalysisAxisRef::time(AnalysisDimensionGrain::Day), new StatisticsPeriodBounds(null)),
+        );
+
+        self::assertSame(['31.12.2025', '01.01.2026'], [$mapped[0]->bucketLabel, $mapped[1]->bucketLabel]);
+    }
+
+    public function testAClosedYearIsOnePeriod(): void
     {
         $mapped = $this->mapper()->map(
             $this->analysisResult('year', [

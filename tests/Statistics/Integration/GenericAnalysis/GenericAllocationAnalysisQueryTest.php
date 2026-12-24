@@ -68,6 +68,20 @@ final class GenericAllocationAnalysisQueryTest extends DatabaseKernelTestCase
         self::assertEqualsWithDelta(15.0, $result->rows[1]->metrics['mean_transport_time'], 0.001);
     }
 
+    public function testChronologicalUnitsSeparateTheYearsAndWeeksUseTheIsoYear(): void
+    {
+        self::bootKernel();
+        // Friday of week 53 of 2020, Monday of week 1 of 2025, and January 2025 and 2026.
+        foreach (['2021-01-01', '2024-12-30', '2025-01-01', '2025-01-10', '2026-01-09'] as $day) {
+            $this->allocation(self::HOSPITAL, $day.' 08:00:00', 1, 10);
+        }
+
+        self::assertSame([202053 => 1, 202501 => 2, 202502 => 1, 202602 => 1], $this->countsBy('calendar_week'));
+        self::assertSame([202101 => 1, 202412 => 1, 202501 => 2, 202601 => 1], $this->countsBy('calendar_month'));
+        self::assertSame([20211 => 1, 20244 => 1, 20251 => 2, 20261 => 1], $this->countsBy('calendar_quarter'));
+        self::assertSame([1 => 4, 12 => 1], $this->countsBy('month'));
+    }
+
     public function testCasesPerHospitalArePerBucketAndSeries(): void
     {
         self::bootKernel();
@@ -106,6 +120,20 @@ final class GenericAllocationAnalysisQueryTest extends DatabaseKernelTestCase
         $rows = $this->query()->casesPerHospital(new AnalysisQuery('month', new StatisticsScopeCriteria([]), new StatisticsPeriodBounds(null)));
 
         self::assertSame([], $rows);
+    }
+
+    /**
+     * @return array<array-key, int> bucket => cases, in the order of the query
+     */
+    private function countsBy(string $dimension): array
+    {
+        $result = $this->query()->execute(new AnalysisQuery($dimension, new StatisticsScopeCriteria([self::HOSPITAL]), new StatisticsPeriodBounds(null)));
+        $counts = [];
+        foreach ($result->rows as $row) {
+            $counts[(string) $row->bucket] = $row->countValue();
+        }
+
+        return $counts;
     }
 
     private function query(): GenericAllocationAnalysisQuery

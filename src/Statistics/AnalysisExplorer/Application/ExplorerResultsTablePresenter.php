@@ -18,6 +18,7 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\BoxPlotTableColumn;
 use App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevel;
 use App\Statistics\GenericAnalysis\Application\MetricValueFormatter;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -111,6 +112,8 @@ final readonly class ExplorerResultsTablePresenter
                 formattedMetricValues: $formattedMetricValues,
                 metricValues: $metricValues,
                 formattedMetricPercentValues: $formattedMetricPercentValues,
+                incomplete: TimeSeriesDataLevel::Partial === $result->dataLevel($row->bucket),
+                sortValue: $this->sortValue($row->bucket, $result),
             );
         }
 
@@ -181,6 +184,7 @@ final readonly class ExplorerResultsTablePresenter
                 bucketLabel: $row->bucketLabel,
                 formattedMetricValues: $formattedMetricValues,
                 metricValues: $metricValues,
+                sortValue: $this->sortValue($row->bucket, $result),
             );
         }
 
@@ -289,6 +293,7 @@ final readonly class ExplorerResultsTablePresenter
             // With hidden cells (#1859) the totals come from before the suppression: the shown cells do not add up.
             $rowTotal = $this->totalOrSum($result->totals->byRow[$rowKey][$visualMetricKey->value] ?? null, $rowTotal);
             $rowTotalLabel = $result->suppressedLabel($rowKey, AnalysisRunResult::TOTAL, $visualMetricKey);
+            $missing = TimeSeriesDataLevel::Missing === $result->dataLevel($rowKey);
 
             if ($showPercentOfTotal) {
                 foreach ($matrix->orderedColumnKeys as $colKey) {
@@ -303,16 +308,18 @@ final readonly class ExplorerResultsTablePresenter
             $rows[] = new ExplorerResultsTableRow(
                 bucketLabel: $matrix->rowLabels[$rowKey],
                 formattedMetricValues: [
-                    $visualMetricKey->value => $this->formatMetricValue($visualMetricKey, $summable ? $rowTotal : null),
+                    $visualMetricKey->value => $this->formatMetricValue($visualMetricKey, $summable && !$missing ? $rowTotal : null),
                 ],
                 seriesValues: $seriesValues,
                 formattedSeriesValues: $formattedSeriesValues,
-                formattedRowTotal: $rowTotalLabel ?? $this->formatMetricValue($visualMetricKey, $summable ? $rowTotal : null),
+                formattedRowTotal: $rowTotalLabel ?? $this->formatMetricValue($visualMetricKey, $summable && !$missing ? $rowTotal : null),
                 rowTotal: $summable && null === $rowTotalLabel ? $rowTotal : 0.0,
                 formattedSeriesPercentValues: $formattedSeriesPercentValues,
-                formattedRowTotalPercent: $showPercentOfTotal && null === $rowTotalLabel
+                formattedRowTotalPercent: $showPercentOfTotal && null === $rowTotalLabel && !$missing
                     ? $this->formatShare($this->percentHelper->percentOfTotal($rowTotal, (float) $grandTotal), $rowTotal, $grandTotalHidden)
                     : '',
+                incomplete: TimeSeriesDataLevel::Partial === $result->dataLevel($rowKey),
+                sortValue: $this->sortValue($rowKey, $result),
             );
         }
 
@@ -403,6 +410,8 @@ final readonly class ExplorerResultsTablePresenter
                     formattedSeriesValues: $formattedSeriesValues,
                     metricSubRowLabel: $this->metricLabel($metricKey),
                     formattedSeriesPercentValues: $formattedSeriesPercentValues,
+                    incomplete: TimeSeriesDataLevel::Partial === $result->dataLevel($rowKey),
+                    sortValue: $this->sortValue($rowKey, $result),
                 );
             }
         }
@@ -592,14 +601,7 @@ final readonly class ExplorerResultsTablePresenter
 
     private function temporalDimensionLabel(AnalysisDimensionGrain $grain): string
     {
-        return match ($grain) {
-            AnalysisDimensionGrain::Year => $this->translator->trans('stats.analysis_explorer.dimension.year', [], 'statistics'),
-            AnalysisDimensionGrain::Quarter => $this->translator->trans('stats.analysis_explorer.dimension.quarter', [], 'statistics'),
-            AnalysisDimensionGrain::Week => $this->translator->trans('stats.analysis_explorer.dimension.week', [], 'statistics'),
-            AnalysisDimensionGrain::Day => $this->translator->trans('stats.analysis_explorer.dimension.day', [], 'statistics'),
-            AnalysisDimensionGrain::Total => $this->translator->trans('stats.analysis_explorer.grain.total', [], 'statistics'),
-            default => $this->translator->trans('stats.analysis_explorer.dimension.month', [], 'statistics'),
-        };
+        return $this->translator->trans($grain->labelTranslationKey(), [], 'statistics');
     }
 
     private function metricLabel(AnalysisMetricKey $metricKey): string
@@ -680,5 +682,10 @@ final readonly class ExplorerResultsTablePresenter
             AnalysisMetricKey::MaxAllocations => $this->translator->trans('stats.analysis_explorer.table.footer_maximum', [], 'statistics'),
             default => $this->translator->trans('stats.analysis_explorer.table.footer_total', [], 'statistics'),
         };
+    }
+
+    private function sortValue(string $bucket, AnalysisRunResult $result): ?string
+    {
+        return $result->rowAxis->isTemporalPrimary() && $result->rowAxis->resolvedGrain()->isChronological() ? $bucket : null;
     }
 }

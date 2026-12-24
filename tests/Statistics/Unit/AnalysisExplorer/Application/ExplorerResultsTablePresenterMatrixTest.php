@@ -17,6 +17,7 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout;
 use App\Statistics\AnalysisExplorer\Domain\PresentationConfig;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevel;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -57,6 +58,40 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
         self::assertFalse($table->hasData());
         self::assertSame('0', $table->formattedTotals['allocation_count']);
         self::assertCount(0, $table->rows);
+    }
+
+    public function testAMonthWithoutDataHasNoRowTotalAndAnIncompleteOneIsMarked(): void
+    {
+        $table = $this->createExplorerResultsTablePresenter($this->stubExplorerTranslator([
+            ['stats.analysis_explorer.dimension.calendar_month', [], 'statistics', null, 'Month'],
+            ['stats.analysis_explorer.dimension.gender', [], 'statistics', null, 'Gender'],
+            ['stats.analysis_explorer.metric.allocation_count', [], 'statistics', null, 'Allocations'],
+        ]))->create(new AnalysisViewConfig(
+            dataSourceKey: AnalysisDataSourceKey::Allocations,
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::CalendarMonth),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
+            statisticsFilter: $this->publicStatisticsFilter(),
+            presentation: new PresentationConfig(chartType: ChartPresentationType::GroupedBar, tableLayout: TableLayout::Matrix),
+            title: 'T',
+        ), new AnalysisRunResult(
+            title: 'T',
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::CalendarMonth),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
+            rows: [
+                new AnalysisResultRow('202401', 'Jan 2024', '1', 'One', ['allocation_count' => 4]),
+                new AnalysisResultRow('202402', 'Feb 2024', '1', 'One', ['allocation_count' => null]),
+            ],
+            totals: new AnalysisTotals(grand: ['allocation_count' => 4]),
+            dataLevels: ['202401' => TimeSeriesDataLevel::Partial, '202402' => TimeSeriesDataLevel::Missing],
+        ));
+
+        self::assertSame([true, false], [$table->rows[0]->incomplete, $table->rows[1]->incomplete]);
+        self::assertSame(['202401', '202402'], [$table->rows[0]->sortValue, $table->rows[1]->sortValue]);
+        self::assertSame(['4', ExplorerValueState::Missing], [$table->rows[0]->formattedRowTotal, $table->rows[1]->formattedRowTotal]);
     }
 
     public function testCreateBuildsPivotTableForSeriesResult(): void

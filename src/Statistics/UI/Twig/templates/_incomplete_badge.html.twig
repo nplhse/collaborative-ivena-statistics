@@ -1,5 +1,5 @@
 {# Hint on the data quality at a central case count (#2996). Callers decide who may see it: TimeSeriesDataLevels::isIncomplete(). #}
-{% set help = 'stats.data_state.incomplete.help'|trans({}, 'statistics') %}
+{% set help = help|default('stats.data_state.incomplete.help'|trans({}, 'statistics')) %}
 <span class="badge bg-yellow-lt" title="{{ help }}" data-testid="{{ testId }}">
     {{- 'stats.time_series.incomplete'|trans({}, 'statistics') -}}
     <span class="visually-hidden">: {{ help }}</span>

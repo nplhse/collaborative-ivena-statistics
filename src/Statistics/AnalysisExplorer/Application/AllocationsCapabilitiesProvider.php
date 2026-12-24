@@ -150,10 +150,13 @@ final class AllocationsCapabilitiesProvider implements DataSourceCapabilitiesPro
             metrics: $enabledMetrics,
             timeGrains: [
                 AnalysisDimensionGrain::Day,
-                AnalysisDimensionGrain::Month,
+                AnalysisDimensionGrain::CalendarWeek,
+                AnalysisDimensionGrain::CalendarMonth,
+                AnalysisDimensionGrain::CalendarQuarter,
                 AnalysisDimensionGrain::Year,
-                AnalysisDimensionGrain::Quarter,
                 AnalysisDimensionGrain::Week,
+                AnalysisDimensionGrain::Month,
+                AnalysisDimensionGrain::Quarter,
             ],
             chartTypes: [
                 ChartPresentationType::Bar,

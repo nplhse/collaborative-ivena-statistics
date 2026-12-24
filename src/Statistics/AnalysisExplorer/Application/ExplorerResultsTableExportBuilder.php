@@ -15,6 +15,7 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\BoxPlotTableColumn;
 use App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevel;
 use App\Statistics\GenericAnalysis\Application\Export\TabularExportColumn;
 use App\Statistics\GenericAnalysis\Application\Export\TabularExportDocument;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -102,7 +103,7 @@ final readonly class ExplorerResultsTableExportBuilder
 
         $rows = [];
         foreach ($result->rows as $row) {
-            $cells = [$row->bucketLabel];
+            $cells = [$this->rowLabel($row->bucketLabel, $row->bucket, $result)];
             if ($hasSeries) {
                 $cells[] = $row->seriesLabel ?? '';
             }
@@ -240,7 +241,7 @@ final readonly class ExplorerResultsTableExportBuilder
         $grandTotal = $summable ? $result->totalFor($visualMetricKey) : null;
         $rows = [];
         foreach ($matrix->orderedRowKeys as $rowKey) {
-            $cells = [$matrix->rowLabels[$rowKey]];
+            $cells = [$this->rowLabel($matrix->rowLabels[$rowKey], $rowKey, $result)];
             $rowTotal = 0.0;
             $columnValues = [];
             foreach ($matrix->orderedColumnKeys as $colKey) {
@@ -263,9 +264,10 @@ final readonly class ExplorerResultsTableExportBuilder
                 }
             }
 
-            $cells[] = $rowTotalLabel ?? ($summable ? $rowTotal : null);
+            $missing = TimeSeriesDataLevel::Missing === $result->dataLevel($rowKey);
+            $cells[] = $rowTotalLabel ?? ($summable && !$missing ? $rowTotal : null);
             if ($showPercent) {
-                $cells[] = null !== $rowTotalLabel ? null : $this->percentHelper->percentOfTotal($rowTotal, $grandTotal);
+                $cells[] = null !== $rowTotalLabel || $missing ? null : $this->percentHelper->percentOfTotal($rowTotal, $grandTotal);
             }
             $rows[] = $cells;
         }
@@ -317,7 +319,7 @@ final readonly class ExplorerResultsTableExportBuilder
         foreach ($matrix->orderedRowKeys as $rowKey) {
             foreach ($metricKeys as $metricKey) {
                 $cells = [
-                    $matrix->rowLabels[$rowKey],
+                    $this->rowLabel($matrix->rowLabels[$rowKey], $rowKey, $result),
                     $this->metricLabel($metricKey),
                 ];
                 $rowTotal = 0.0;
@@ -346,6 +348,16 @@ final readonly class ExplorerResultsTableExportBuilder
         return new TabularExportDocument($headers, $rows);
     }
 
+    /**
+     * An incomplete period (#2997) carries the mark in its label, as in the table.
+     */
+    private function rowLabel(string $label, string $bucket, AnalysisRunResult $result): string
+    {
+        return TimeSeriesDataLevel::Partial === $result->dataLevel($bucket)
+            ? $label.' ('.$this->translator->trans('stats.time_series.incomplete', [], 'statistics').')'
+            : $label;
+    }
+
     private function rawMatrixValue(
         AnalysisMatrix $matrix,
         string $rowKey,
@@ -366,14 +378,7 @@ final readonly class ExplorerResultsTableExportBuilder
 
     private function temporalDimensionLabel(AnalysisDimensionGrain $grain): string
     {
-        return match ($grain) {
-            AnalysisDimensionGrain::Year => $this->translator->trans('stats.analysis_explorer.dimension.year', [], 'statistics'),
-            AnalysisDimensionGrain::Quarter => $this->translator->trans('stats.analysis_explorer.dimension.quarter', [], 'statistics'),
-            AnalysisDimensionGrain::Week => $this->translator->trans('stats.analysis_explorer.dimension.week', [], 'statistics'),
-            AnalysisDimensionGrain::Day => $this->translator->trans('stats.analysis_explorer.dimension.day', [], 'statistics'),
-            AnalysisDimensionGrain::Total => $this->translator->trans('stats.analysis_explorer.grain.total', [], 'statistics'),
-            default => $this->translator->trans('stats.analysis_explorer.dimension.month', [], 'statistics'),
-        };
+        return $this->translator->trans($grain->labelTranslationKey(), [], 'statistics');
     }
 
     private function metricLabel(AnalysisMetricKey $metricKey): string

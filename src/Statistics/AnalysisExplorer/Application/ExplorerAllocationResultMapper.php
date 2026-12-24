@@ -9,7 +9,6 @@ use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\Application\TimeSeries\TimeSeriesAxisFiller;
-use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisDimension;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisResult;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisResultRow as GenericAnalysisResultRow;
@@ -78,7 +77,7 @@ final readonly class ExplorerAllocationResultMapper
         }
 
         $rows = $this->inPluginBucketOrder($rows, $primary, $series);
-        $rows = $this->fillTemporalGaps($rows, $query, $primary, $series);
+        $rows = $this->withYearInDayLabels($this->fillTemporalGaps($rows, $query, $primary, $series), $primary);
 
         return ReferenceComparison::DIMENSION_KEY === $series?->key ? $this->withoutShareForEmptySeries($rows) : $rows;
     }
@@ -306,7 +305,29 @@ final readonly class ExplorerAllocationResultMapper
     }
 
     /**
+     * Days of more than one year show their year (#2997), otherwise two days have the same label.
+     *
      * @param list<AnalysisResultRow> $rows
+     *
+     * @return list<AnalysisResultRow>
+     */
+    private function withYearInDayLabels(array $rows, AnalysisDimension $primary): array
+    {
+        if ('day' !== $primary->key || [] === $rows || substr($rows[0]->bucket, 0, 4) === substr($rows[\count($rows) - 1]->bucket, 0, 4)) {
+            return $rows;
+        }
+
+        return array_map(fn (AnalysisResultRow $row): AnalysisResultRow => new AnalysisResultRow(
+            $row->bucket,
+            $this->labelResolver->dayLabelWithYear($row->bucket),
+            $row->seriesKey,
+            $row->seriesLabel,
+            $row->metricValues,
+        ), $rows);
+    }
+
+    /**
+     * @param non-empty-list<AnalysisResultRow> $rows
      *
      * @return list<string>
      */
@@ -315,21 +336,10 @@ final readonly class ExplorerAllocationResultMapper
         $now = $this->clock->now();
         $grain = $query->rowAxis->resolvedGrain();
 
-        return match ($grain) {
-            AnalysisDimensionGrain::Day => array_column(
-                TimeSeriesAxisFiller::fill(
-                    TimeSeriesGrain::Day,
-                    $query->periodBounds,
-                    array_fill_keys(array_values(array_unique(array_map(
-                        static fn (AnalysisResultRow $row): string => $row->bucket,
-                        $rows,
-                    ))), 1),
-                    $now,
-                ),
-                'key',
-            ),
-            AnalysisDimensionGrain::Month => TimeSeriesAxisFiller::calendarMonthKeys($query->periodBounds, $now),
-            default => [],
-        };
+        if ($grain->isChronological()) {
+            return ExplorerChronologicalAxis::keys($grain, $query->periodBounds, array_map(static fn (AnalysisResultRow $row): string => $row->bucket, $rows), $now);
+        }
+
+        return AnalysisDimensionGrain::Month === $grain ? TimeSeriesAxisFiller::calendarMonthKeys($query->periodBounds, $now) : [];
     }
 }

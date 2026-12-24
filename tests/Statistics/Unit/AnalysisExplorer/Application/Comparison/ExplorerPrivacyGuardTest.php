@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\AnalysisExplorer\Application\Comparison;
 
+use App\Allocation\Application\Contracts\HospitalDataSnapshotReaderInterface;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerCasesPerHospitalReaderInterface;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerCellSuppressor;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerComparisonGate;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerPrivacyGuard;
+use App\Statistics\AnalysisExplorer\Application\Comparison\ScopeHospitalIdsReaderInterface;
 use App\Statistics\AnalysisExplorer\Application\ExplorerMetricProfileRegistry;
+use App\Statistics\AnalysisExplorer\Application\ExplorerTimeAxisLevels;
 use App\Statistics\AnalysisExplorer\Domain\AnalysisQuery;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
@@ -22,9 +25,11 @@ use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\Contract\HospitalAccessInterface;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevels;
 use App\User\Domain\Entity\User;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -96,6 +101,11 @@ final class ExplorerPrivacyGuardTest extends TestCase
             new ExplorerCellSuppressor($reader, $viewer, new CellSuppressionLabel($translator), new ExplorerMetricProfileRegistry()),
             $reader,
             $viewer,
+            new ExplorerTimeAxisLevels(
+                new TimeSeriesDataLevels(self::createStub(ScopeHospitalIdsReaderInterface::class), self::createStub(HospitalDataSnapshotReaderInterface::class)),
+                $viewer,
+                new MockClock('2024-06-15'),
+            ),
         );
     }
 
