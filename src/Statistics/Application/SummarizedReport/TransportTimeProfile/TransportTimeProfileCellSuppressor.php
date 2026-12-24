@@ -120,27 +120,25 @@ final readonly class TransportTimeProfileCellSuppressor
         }
 
         foreach ($sections as $section) {
-            if (!\in_array($section->key, ['gender', 'urgency'], true) || !\is_array($chartSpecs[$section->key]['series'] ?? null)) {
+            if (!\in_array($section->key, ['gender', 'urgency'], true) || !isset($chartSpecs[$section->key])) {
                 continue;
             }
+            /** @var list<array{name: string, colorKey?: string, data: list<float|null>, suppressedLabels?: list<string|null>}> $series */
+            $series = $chartSpecs[$section->key]['series'];
             foreach ($section->rows as $seriesIndex => $row) {
-                $entry = $chartSpecs[$section->key]['series'][$seriesIndex] ?? null;
-                if (!\is_array($entry) || !\is_array($entry['data'] ?? null)) {
-                    continue;
-                }
-                $labels = \is_array($entry['suppressedLabels'] ?? null) ? $entry['suppressedLabels'] : array_fill(0, \count($buckets), null);
+                $labels = $series[$seriesIndex]['suppressedLabels'] ?? array_fill(0, \count($buckets), null);
                 foreach ($buckets as $index => $bucket) {
                     $label = ($row->cells[$bucket] ?? null)?->suppressionLabel;
                     if (null !== $label) {
-                        $entry['data'][$index] = null;
+                        $series[$seriesIndex]['data'][$index] = null;
                         $labels[$index] = $label;
                     }
                 }
                 if ([] !== array_filter($labels)) {
-                    $entry['suppressedLabels'] = $labels;
+                    $series[$seriesIndex]['suppressedLabels'] = $labels;
                 }
-                $chartSpecs[$section->key]['series'][$seriesIndex] = $entry;
             }
+            $chartSpecs[$section->key]['series'] = $series;
         }
 
         return $chartSpecs;
