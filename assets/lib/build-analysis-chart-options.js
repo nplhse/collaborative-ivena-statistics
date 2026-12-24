@@ -6,6 +6,7 @@ import {
     escapeLegendText,
     escapeTooltipSeriesName,
     escapeTooltipTitle,
+    tooltipLabelLookup,
 } from './escaped-chart-labels.js';
 import { mergeGapLabels } from './gap-labels.js';
 import { categoryTooltipTitle } from './chart-tooltip-title.js';
@@ -265,6 +266,7 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
     if (labels.length === 0) {
         return null;
     }
+    const tooltipLabel = tooltipLabelLookup(data.tooltipLabels);
 
     const chartType = data.chartType === 'line' ? 'line' : 'bar';
     const isLine = chartType === 'line';
@@ -537,9 +539,13 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
             intersect: false,
             // With one colour per bar, ApexCharts gives every tooltip the colour of the first bar.
             ...(distributed ? { marker: { show: false } } : {}),
-            x: { formatter: categoryTooltipTitle(labels, escapeTooltipTitle) },
+            x: {
+                formatter: categoryTooltipTitle(labels, (label) =>
+                    escapeTooltipTitle(tooltipLabel(label)),
+                ),
+            },
             y: {
-                title: { formatter: escapeTooltipSeriesName },
+                title: { formatter: (name) => escapeTooltipSeriesName(tooltipLabel(name)) },
                 ...(hasSuppressedPoints
                     ? {
                           formatter: (value, { seriesIndex, dataPointIndex } = {}) =>

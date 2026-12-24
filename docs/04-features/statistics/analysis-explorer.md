@@ -160,6 +160,7 @@ The criteria of ADR 059, section 12, for the Analysis Explorer and the tests tha
 - Charts display a single `visualMetric`; additional metrics appear in the table only.
 - Chart axis titles (`xAxisLabel` / `yAxisLabel`) render inside ApexCharts; the analysis title stays in the card header and is added to PNG exports only.
 - The value axis title uses the same translated metric label as the results table and the export (`stats.analysis_explorer.metric.<key>`; distribution profiles use their profile label). Every chartable metric therefore needs that key in EN and DE; `ExplorerChartMetricLabelTranslationTest` checks it.
+- Axes and legend show the urgency by its code (SK1). The tooltips of bar, line and heatmap charts add the name, "SK1 (Notfallversorgung)": `tooltipLabels` in the chart spec holds the longer text by label (#3069). The tooltip of a heatmap names the row and the column.
 - Default locale remains `en`; German catalog exists for explorer keys in `statistics+intl-icu.de.xlf`.
 
 ## Architecture

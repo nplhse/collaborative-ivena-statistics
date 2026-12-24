@@ -1,7 +1,11 @@
 import { LIGHT_CHART_COLORS } from './chart-colors.js';
 import { ANALYSIS_CHART_HEIGHT_PROFILE_EXPLORER } from './analysis-chart-height-profile.js';
 import { buildHeatmapSeries, heatmapColumnIndexFromSeriesIndex } from './build-heatmap-series.js';
-import { escapeTooltipSeriesName, escapeTooltipTitle } from './escaped-chart-labels.js';
+import {
+    escapeTooltipSeriesName,
+    escapeTooltipTitle,
+    tooltipLabelLookup,
+} from './escaped-chart-labels.js';
 import { mergeGapLabels } from './gap-labels.js';
 import { formatShare } from './format-number.js';
 
@@ -111,6 +115,7 @@ export function buildAnalysisHeatmapOptions(data, buildOptions = {}) {
     const colorScale = buildHeatmapColorScale(matrix, colors.emptyCell);
     const series = buildHeatmapSeries(columnLabels, rowLabels, matrix);
     const chartFontFamily = resolveAnalysisChartFontFamily();
+    const tooltipLabel = tooltipLabelLookup(data.tooltipLabels);
     const profile = buildOptions.chartHeightProfile ?? '';
     const chartHeight =
         profile === ANALYSIS_CHART_HEIGHT_PROFILE_EXPLORER
@@ -155,9 +160,13 @@ export function buildAnalysisHeatmapOptions(data, buildOptions = {}) {
             },
         },
         tooltip: {
-            x: { formatter: escapeTooltipTitle },
+            // ApexCharts hides the title of a heatmap tooltip by default; without it the row is missing.
+            x: {
+                show: true,
+                formatter: (label) => escapeTooltipTitle(tooltipLabel(label)),
+            },
             y: {
-                title: { formatter: escapeTooltipSeriesName },
+                title: { formatter: (name) => escapeTooltipSeriesName(tooltipLabel(name)) },
                 formatter: (value, { seriesIndex, dataPointIndex } = {}) => {
                     const columnIndex = heatmapColumnIndexFromSeriesIndex(
                         seriesIndex,
