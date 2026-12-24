@@ -378,7 +378,7 @@ final class AnalysisExplorerShellHappyPathTest extends AnalysisExplorerShellTest
 
         self::assertGreaterThan(0, $crawler->filter('[data-testid="stats-analysis-explorer-context-location"]')->count());
         self::assertStringContainsString(
-            'All assignments',
+            'All allocations',
             (string) $crawler->filter('[data-testid="stats-analysis-explorer-context-location"]')->text(),
         );
         self::assertGreaterThan(0, $crawler->filter('[data-testid="stats-analysis-explorer-context-period"]')->count());

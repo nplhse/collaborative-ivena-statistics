@@ -1,4 +1,4 @@
-import { LIGHT_CHART_COLORS } from './chart-colors.js';
+import { categoryColor, LIGHT_CHART_COLORS } from './chart-colors.js';
 import { isolatedPointMarkers, lineMarkers } from './chart-markers.js';
 import { buildAnalysisHeatmapOptions } from './build-analysis-heatmap-options.js';
 import { ANALYSIS_CHART_HEIGHT_PROFILE_EXPLORER } from './analysis-chart-height-profile.js';
@@ -131,6 +131,31 @@ const MULTI_SERIES_COLORS = [
 ];
 
 /**
+ * One colour per series: the colour of its category when the server names one (`colorKey`, #2995), else by position.
+ *
+ * @param {{ colorKey?: string }[]} series
+ * @returns {{ fill: string, outline: string | null }[]}
+ */
+function seriesPalette(series) {
+    return series.map((entry, index) =>
+        entry?.colorKey
+            ? categoryColor(entry.colorKey)
+            : { fill: MULTI_SERIES_COLORS[index % MULTI_SERIES_COLORS.length], outline: null },
+    );
+}
+
+/** ApexCharts draws at 85 % by default. Category colours keep the tone and contrast they have in the bars and badges. */
+const SOLID_FILL = { fill: { opacity: 1 } };
+
+/**
+ * @param {{ colorKey?: string }[]} [series]
+ * @returns {boolean}
+ */
+function hasCategoryColors(series) {
+    return (series ?? []).some((entry) => entry?.colorKey);
+}
+
+/**
  * Builds ApexCharts options from the analysis chart spec payload.
  *
  * @param {Record<string, unknown>} data
@@ -167,16 +192,18 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
                 : typeof data.valueLabel === 'string' && data.valueLabel !== ''
                   ? data.valueLabel
                   : undefined;
-        const multiSeriesPalette = [
-            '#206bc4',
-            '#d63939',
-            '#74b816',
-            '#fab005',
-            '#ae3ec9',
-            '#15aabf',
-            '#fd7e14',
-            '#7048e8',
-        ];
+        const fills = seriesPalette(series).map((color) => color.fill);
+        const rowColorKeys = !isMulti && Array.isArray(data.colorKeys) ? data.colorKeys : [];
+        const coloredSeries =
+            rowColorKeys.length > 0
+                ? series.map((entry) => ({
+                      ...entry,
+                      data: entry.data.map((point, index) => ({
+                          ...point,
+                          fillColor: categoryColor(rowColorKeys[index]).fill,
+                      })),
+                  }))
+                : series;
 
         return {
             chart: {
@@ -193,18 +220,11 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
                     enabled: true,
                 },
             },
-            series,
-            colors: isMulti ? multiSeriesPalette.slice(0, series.length) : ['#206bc4'],
-            plotOptions: {
-                boxPlot: isMulti
-                    ? {}
-                    : {
-                          colors: {
-                              upper: '#206bc4',
-                              lower: '#206bc4',
-                          },
-                      },
-            },
+            series: coloredSeries,
+            colors: fills,
+            ...(rowColorKeys.length > 0 || hasCategoryColors(series) ? SOLID_FILL : {}),
+            // One colour per series, the same as in the legend.
+            plotOptions: { boxPlot: { colors: { upper: fills, lower: fills } } },
             xaxis: {
                 type: 'category',
                 title: buildAxisTitleConfig(categoryAxisTitle, { offsetY: 6 }),
@@ -249,6 +269,8 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
     const chartType = data.chartType === 'line' ? 'line' : 'bar';
     const isLine = chartType === 'line';
     const horizontal = data.horizontal === true;
+    // The rows are categories with their own colour (#2995): one colour per bar.
+    const distributed = !isLine && Array.isArray(data.colorKeys);
 
     // #1858: a payload with `suppressedLabels` keeps hidden points as null (no bar) and names them in the tooltip.
     // #1859: with several series, each series carries its own `suppressedLabels`.
@@ -272,11 +294,13 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
 
     /** @type {{ name: string, data: number[] }[]} */
     let series;
+    let palette = [{ fill: MULTI_SERIES_COLORS[0], outline: null }];
     if (Array.isArray(data.series) && data.series.length > 0) {
         series = data.series.map((s, seriesIndex) => ({
             name: (s && typeof s.name === 'string' ? s.name : '') || '',
             data: coerceNumbers(s && s.data, seriesSuppressedLabels[seriesIndex] ?? []),
         }));
+        palette = seriesPalette(data.series);
     } else {
         const values = Array.isArray(data.values)
             ? data.values
@@ -293,9 +317,13 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
                 data: coerceNumbers(values),
             },
         ];
+        if (distributed) {
+            palette = data.colorKeys.map((key) => categoryColor(key));
+        }
     }
 
     const multi = series.length > 1;
+    const hasOutline = palette.some((color) => color.outline);
     const percentScale = data.percentScale === true || data.valueFormat === 'percent';
     // Shares within each series (reference comparison, #1346) add up per series, not per bar: never stack them.
     const seriesShare = data.seriesShare === true;
@@ -375,6 +403,7 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
             ? {
                   bar: {
                       horizontal,
+                      distributed,
                       columnWidth: percentScale && stackedBars ? '65%' : '55%',
                       ...(stackedBars
                           ? percentScale
@@ -450,6 +479,7 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
             axisTicks: { show: true },
         },
         plotOptions: barPlotOptions,
+        ...(distributed || hasCategoryColors(data.series) ? SOLID_FILL : {}),
         ...(isLine
             ? {
                   // A value between two gaps has no line and would stay invisible (#2996).
@@ -457,12 +487,16 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
                       strokeWidth: 0,
                       discrete: isolatedPointMarkers(
                           series,
-                          series.map((_entry, index) =>
-                              multi
-                                  ? MULTI_SERIES_COLORS[index % MULTI_SERIES_COLORS.length]
-                                  : MULTI_SERIES_COLORS[0],
-                          ),
+                          palette.map((color) => color.fill),
                       ),
+                      // A line of a weak colour gets a marker with an outline on every point (#2995).
+                      ...(hasOutline
+                          ? {
+                                size: palette.map((color) => (color.outline ? 4 : 0)),
+                                strokeWidth: 1,
+                                strokeColors: palette.map((color) => color.outline ?? color.fill),
+                            }
+                          : {}),
                   }),
               }
             : {}),
@@ -476,18 +510,18 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
               ? {
                     show: true,
                     width: 1,
-                    colors: [colors.surface],
+                    colors: hasOutline
+                        ? palette.map((color) => color.outline ?? colors.surface)
+                        : [colors.surface],
                 }
-              : {},
-        ...(multi
-            ? {
-                  colors: MULTI_SERIES_COLORS.slice(0, series.length),
-              }
-            : isLine && !multi
-              ? {
-                    colors: ['#206bc4'],
-                }
-              : {}),
+              : hasOutline
+                ? {
+                      show: true,
+                      width: 1,
+                      colors: palette.map((color) => color.outline ?? color.fill),
+                  }
+                : {},
+        ...(multi || isLine || distributed ? { colors: palette.map((color) => color.fill) } : {}),
         dataLabels: { enabled: false },
         grid: {
             strokeDashArray: 4,
@@ -501,6 +535,8 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
         tooltip: {
             shared: true,
             intersect: false,
+            // With one colour per bar, ApexCharts gives every tooltip the colour of the first bar.
+            ...(distributed ? { marker: { show: false } } : {}),
             x: { formatter: categoryTooltipTitle(labels, escapeTooltipTitle) },
             y: {
                 title: { formatter: escapeTooltipSeriesName },

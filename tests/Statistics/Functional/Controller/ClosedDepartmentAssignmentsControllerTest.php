@@ -45,8 +45,8 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/statistics/closed-department-assignments?scope=public&period=last_12_months');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('[data-testid="stats-closed-department-heading-subtitle"]', 'Assignments despite a closed department');
-        $this->assertSelectorTextContains('[data-testid="stats-closed-department-heading-title"]', 'Forced assignments');
+        $this->assertSelectorTextContains('[data-testid="stats-closed-department-heading-subtitle"]', 'Allocations despite a closed department');
+        $this->assertSelectorTextContains('[data-testid="stats-closed-department-heading-title"]', 'Forced allocations');
         $this->assertSelectorTextContains('[data-testid="stats-closed-department-kpis"]', '4');
         $this->assertSelectorTextContains('[data-testid="stats-closed-department-kpi-share"]', '%');
         $this->assertSelectorExists('[data-testid="stats-closed-department-kpi-mean-transport"]');

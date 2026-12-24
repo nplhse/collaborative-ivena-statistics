@@ -244,7 +244,7 @@ final class CaseFlowSegmentProfileControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-analysis-context-scope-group"] option[value="public"]');
         $this->assertSelectorTextContains(
             '[data-testid="stats-analysis-context-scope-group"] option[value="public"]',
-            'All assignments',
+            'All allocations',
         );
         $this->assertSelectorExists('[data-testid="stats-analysis-context-form"] input[data-analysis-context-geo]');
     }

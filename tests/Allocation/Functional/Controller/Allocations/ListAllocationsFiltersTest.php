@@ -125,7 +125,7 @@ final class ListAllocationsFiltersTest extends ListAllocationsControllerTestCase
         self::assertStringContainsString('Location: Urban Location', $filterAlert);
         self::assertStringContainsString('Size (Beds): Large Size', $filterAlert);
         self::assertStringContainsString('Urgency: SC1 (Emergency care)', $filterAlert);
-        self::assertStringContainsString('Requires Resus: Yes', $filterAlert);
+        self::assertStringContainsString('Resuscitation room requested: Yes', $filterAlert);
         self::assertStringContainsString('01.01.2025', $filterAlert);
         self::assertStringContainsString('31.12.2025', $filterAlert);
         $page = $crawler->text();

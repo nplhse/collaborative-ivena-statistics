@@ -16,7 +16,7 @@ use App\Statistics\Application\SummarizedReport\TransportTimeProfile\Dto\Transpo
  * - the case counts of the buckets add up to the known total, so they are one partition; a hidden bucket hides its
  *   whole column, because its rows would add up to the hidden count;
  * - gender, urgency and transport mode add up to the bucket, so each bucket's rows are a partition;
- * - physician, resuscitation bay and cath lab, and the top 5 rankings, are single cells.
+ * - physician, resuscitation room and cath lab, and the top 5 rankings, are single cells.
  */
 final readonly class TransportTimeProfileCellSuppressor
 {

@@ -6331,7 +6331,7 @@
       </trans-unit>
       <trans-unit id="StatsInsDe19" resname="stats.insights.dimension.assignments.label">
         <source>stats.insights.dimension.assignments.label</source>
-        <target>Zuweisung</target>
+        <target>Zuweisungstyp</target>
       </trans-unit>
       <trans-unit id="StatsInsDe20" resname="stats.insights.dimension.assignments.description">
         <source>stats.insights.dimension.assignments.description</source>
@@ -6339,7 +6339,7 @@
       </trans-unit>
       <trans-unit id="StatsInsDe21" resname="stats.insights.dimension.assignments.all">
         <source>stats.insights.dimension.assignments.all</source>
-        <target>Alle Zuweisungen</target>
+        <target>Alle Zuweisungstypen</target>
       </trans-unit>
       <trans-unit id="StatsInsDe22" resname="stats.insights.dimension.departments.label">
         <source>stats.insights.dimension.departments.label</source>
@@ -6735,7 +6735,7 @@
       </trans-unit>
       <trans-unit id="statsAexAs29" resname="stats.analysis_explorer.assistant.goal.toplist.description">
         <source>stats.analysis_explorer.assistant.goal.toplist.description</source>
-        <target>Finden Sie die häufigsten Indikationen, Abteilungen, Zuordnungen oder andere Kategorien.</target>
+        <target>Finden Sie die häufigsten Indikationen, Abteilungen, Zuweisungstypen oder andere Kategorien.</target>
       </trans-unit>
       <trans-unit id="statsAexAs30" resname="stats.analysis_explorer.assistant.goal.matrix.title">
         <source>stats.analysis_explorer.assistant.goal.matrix.title</source>

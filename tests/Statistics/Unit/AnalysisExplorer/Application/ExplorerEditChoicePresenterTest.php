@@ -46,7 +46,7 @@ final class ExplorerEditChoicePresenterTest extends TestCase
         );
         self::assertSame('hour', $grouped['Time and calendar']['Hour']);
         self::assertSame('indication', $grouped['Mission and allocation']['Indication']);
-        self::assertSame('resus', $grouped['Clinical care']['Resuscitation room required']);
+        self::assertSame('resus', $grouped['Clinical care']['Resuscitation room requested']);
         self::assertSame('hospital', $grouped['Hospital and geography']['Hospital']);
     }
 
@@ -165,7 +165,7 @@ final class ExplorerEditChoicePresenterTest extends TestCase
                 'stats.analysis_explorer.metric_group.transport_times' => 'Transport times',
                 'stats.analysis_explorer.dimension.hour' => 'Hour',
                 'stats.analysis_explorer.dimension.indication' => 'Indication',
-                'stats.analysis_explorer.dimension.resus' => 'Resuscitation room required',
+                'stats.analysis_explorer.dimension.resus' => 'Resuscitation room requested',
                 'stats.analysis_explorer.dimension.hospital' => 'Hospital',
                 'stats.analysis_explorer.metric.allocation_count' => 'Allocations',
                 'stats.analysis_explorer.metric.resus_rate' => 'Resuscitation room rate',

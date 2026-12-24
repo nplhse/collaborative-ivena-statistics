@@ -211,7 +211,7 @@ final class CaseFlowControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         $labels = $this->scopePrimaryMenuLabels($crawler);
-        self::assertContains('All assignments', $labels);
+        self::assertContains('All allocations', $labels);
         self::assertNotContains('My hospitals', $labels);
         self::assertNotContains('Hospitals', $labels);
     }

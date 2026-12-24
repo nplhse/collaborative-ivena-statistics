@@ -128,7 +128,7 @@ final class AnalysisExplorerAssistantPageViewModelFactoryTest extends DatabaseKe
         self::assertNotNull($page->summaryPresentation);
         $filters = $this->line($page->summaryLines, 'filters');
         self::assertStringContainsString('Children & adolescents (under 18)', $filters);
-        self::assertStringContainsString('Requires Resus', $filters);
+        self::assertStringContainsString('Resuscitation room requested', $filters);
         self::assertStringContainsString(':', $filters);
         $column = '';
         foreach ($page->summaryLines as $line) {

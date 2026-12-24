@@ -18,7 +18,7 @@ final class AdminMenuTranslationTest extends WebTestCase
         'Permissions',
         'Pages & help',
         'Allocations',
-        'Assignments',
+        'Assignment types',
         'Dispatch Areas',
         'Indication Normalized',
         'MCI Cases',
