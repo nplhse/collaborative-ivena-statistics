@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Functional\LiveComponent\AnalysisExplorer;
 
+use App\Content\Domain\Entity\PageTranslation;
+use App\Content\Infrastructure\Factory\PageFactory;
 use App\Statistics\AnalysisExplorer\Application\DefaultAnalysisViewFactory;
 use App\Statistics\AnalysisExplorer\Application\ExplorerConfigMapper;
 use App\Statistics\AnalysisExplorer\Application\ExplorerDescriptionFactory;
@@ -151,6 +153,33 @@ final class AnalysisExplorerShellSavedViewActionsTest extends AnalysisExplorerSh
         self::assertFalse($locked->component()->isEditMetadataOpen);
         $locked->call('submitEditMetadata');
         self::assertNull($locked->component()->saveNotice);
+    }
+
+    public function testWarnsWhenAPageShowsTheView(): void
+    {
+        [$testComponent, $view] = $this->createUserViewShellComponent(true);
+        $content = [['type' => 'statistic', 'data' => ['title' => 'Our numbers', 'viewId' => $view->getId()]]];
+        PageFactory::createOne(['title' => 'About <us>', 'content' => $content]);
+        PageFactory::createOne(['title' => 'Unpublished', 'status' => PageTranslation::STATUS_DRAFT, 'content' => $content]);
+        self::assertStringNotContainsString('About', (string) $testComponent->render());
+
+        $testComponent->call('openEditMetadata')->set('editMetadataVisibility', 'public')->call('submitEditMetadata');
+        $crawler = $testComponent->render()->crawler();
+        self::assertStringContainsString(
+            'The view will also disappear from the page “About <us>” and one more page.',
+            $crawler->filter('#analysisExplorerDeleteModal')->text(),
+        );
+        self::assertStringContainsString(
+            'It will disappear from the page “About <us>” and one more page.',
+            (string) $crawler->filter('[data-controller="explorer-view-privacy"]')->attr('data-explorer-view-privacy-message-value'),
+        );
+        self::assertCount(0, $crawler->filter('[data-testid="stats-analysis-explorer-usage-warning"]'));
+
+        $testComponent->call('setChartType', ['chartType' => 'line']);
+        self::assertStringContainsString(
+            'This view is also shown on the page “About <us>” and one more page.',
+            $testComponent->render()->crawler()->filter('[data-testid="stats-analysis-explorer-usage-warning"]')->text(),
+        );
     }
 
     public function testContextChartAndFilterActionsUpdateTheAppliedView(): void

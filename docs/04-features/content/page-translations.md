@@ -69,6 +69,9 @@ The statistics block (#1801) shows a public explorer view as a guest may see it
   is deleted, made private or no longer allowed, guests see nothing in its place. Administrators see the reason. In the
   editor, the field of such a block is empty, and the page can be saved again after another view was chosen or the block was
   removed.
+- **Warning in the explorer:** the creator of a view is warned before deleting it, making it private or saving a changed
+  analysis when a page uses it. The warning names the pages the creator can open. Other pages, for example drafts, are only
+  counted. Administrators see all titles. Disabled blocks do not count.
 - **Below the chart:** the date of the computation, the values as a table, and for the whole period a note that the number of
   hospitals changes and the current year is incomplete. Participants get a link to the view in the explorer, except on the
   homepage.

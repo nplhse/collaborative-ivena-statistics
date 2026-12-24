@@ -24,6 +24,7 @@ use App\Statistics\AnalysisExplorer\Application\ExplorerEditFormNormalizer;
 use App\Statistics\AnalysisExplorer\Application\ExplorerEditFormSummaryFactory;
 use App\Statistics\AnalysisExplorer\Application\ExplorerFilterBadgePresenter;
 use App\Statistics\AnalysisExplorer\Application\ExplorerResultsTablePresenter;
+use App\Statistics\AnalysisExplorer\Application\PublicAnalysis\PublicAnalysisUsageInterface;
 use App\Statistics\AnalysisExplorer\Application\SavedExplorerViewService;
 use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
@@ -258,6 +259,7 @@ final class AnalysisExplorerShell
         private readonly TranslatorInterface $translator,
         private readonly Security $security,
         private readonly SavedExplorerViewService $savedViewService,
+        private readonly PublicAnalysisUsageInterface $publicAnalysisUsage,
         private readonly SavedExplorerViewRepository $savedViewRepository,
         private readonly ExplorerDescriptionFactory $descriptionFactory,
         private readonly ExplorerEditFormSummaryFactory $editFormSummaryFactory,
@@ -433,6 +435,40 @@ final class AnalysisExplorerShell
         }
 
         return $this->filterBadgePresenter->present($config, $this->locale);
+    }
+
+    /**
+     * The pages that show this view, as a phrase for the warnings; null when there is nothing to warn about.
+     */
+    public function pagesUsingView(): ?string
+    {
+        if (!$this->canChangeVisibility || null === $this->savedViewId || AnalysisViewVisibility::Public->value !== $this->viewVisibility) {
+            return null;
+        }
+
+        $usage = $this->publicAnalysisUsage->ofView($this->savedViewId, $this->locale);
+        if (!$usage->isUsed()) {
+            return null;
+        }
+
+        $titles = count($usage->pageTitles);
+        $pages = array_map(
+            fn (string $title): string => $this->translator->trans('stats.public_analysis.usage.page', ['title' => $title], 'statistics'),
+            $usage->pageTitles,
+        );
+        if ($usage->otherPages > 0) {
+            $pages[] = $this->translator->trans('stats.public_analysis.usage.other_pages', ['count' => $usage->otherPages, 'titles' => $titles], 'statistics');
+        }
+
+        return $this->translator->trans('stats.public_analysis.usage.pages', [
+            'list' => (string) new \IntlListFormatter($this->locale)->format($pages),
+            'titles' => $titles,
+        ], 'statistics');
+    }
+
+    public function hasUnsavedAnalysis(): bool
+    {
+        return $this->configStatesDiffer($this->baselineConfigState, $this->appliedConfigState);
     }
 
     private function resolveUser(): ?User

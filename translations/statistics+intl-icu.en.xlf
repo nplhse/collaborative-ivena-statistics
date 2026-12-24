@@ -7667,6 +7667,30 @@
         <source>stats.public_analysis.open_explorer</source>
         <target>Open in the analysis explorer</target>
       </trans-unit>
+      <trans-unit id="stat1801enu1" resname="stats.public_analysis.usage.page">
+        <source>stats.public_analysis.usage.page</source>
+        <target>“{title}”</target>
+      </trans-unit>
+      <trans-unit id="stat1801enu2" resname="stats.public_analysis.usage.other_pages">
+        <source>stats.public_analysis.usage.other_pages</source>
+        <target>{titles, plural, =0 {{count, plural, one {one page} other {# pages}}} other {{count, plural, one {one more page} other {# more pages}}}}</target>
+      </trans-unit>
+      <trans-unit id="stat1801enu6" resname="stats.public_analysis.usage.pages">
+        <source>stats.public_analysis.usage.pages</source>
+        <target>{titles, plural, =0 {{list}} one {the page {list}} other {the pages {list}}}</target>
+      </trans-unit>
+      <trans-unit id="stat1801enu3" resname="stats.public_analysis.usage.delete">
+        <source>stats.public_analysis.usage.delete</source>
+        <target>The view will also disappear from {pages}.</target>
+      </trans-unit>
+      <trans-unit id="stat1801enu4" resname="stats.public_analysis.usage.private">
+        <source>stats.public_analysis.usage.private</source>
+        <target>Make this view private? It will disappear from {pages}.</target>
+      </trans-unit>
+      <trans-unit id="stat1801enu5" resname="stats.public_analysis.usage.save">
+        <source>stats.public_analysis.usage.save</source>
+        <target>This view is also shown on {pages}. If you save, it changes there too.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

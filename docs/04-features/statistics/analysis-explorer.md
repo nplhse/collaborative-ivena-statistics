@@ -64,7 +64,9 @@ The analysis library **Overview** lists every analysis the viewer may open: syst
 | Stored result | Pool `cache.statistics.public_analysis`, one entry per configuration, language and application version, for 8 days. `get()` computes only when there is no entry, `refresh()` replaces it. |
 | Failed computation | Not stored. A result that is already stored stays. |
 
-`PublicAnalysisViewChoices` lists the views an editor can choose. The page block and the weekly refresh belong to Content
+`PublicAnalysisViewChoices` lists the views an editor can choose. `PublicAnalysisUsageInterface` tells the Explorer which
+pages use a view, for the warnings before deleting it, making it private or saving a changed analysis. Content implements it.
+The page block and the weekly refresh belong to Content
 ([Statistics on pages](../content/page-translations.md#statistics-on-pages)).
 
 ### System view labels (i18n)

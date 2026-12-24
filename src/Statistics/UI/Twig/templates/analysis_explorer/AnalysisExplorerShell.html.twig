@@ -2,6 +2,7 @@
     {% set contextLocationLabel = this.contextLocationLabel %}
     {% set contextPeriodLabel = this.contextPeriodLabel %}
     {% set activeFilters = this.activeFilterBadges %}
+    {% set pagesUsingView = this.pagesUsingView %}
     {% set breadcrumbItems = [
         {label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard')},
         {label: t('link.stats.analysis_explorer_library', {}, 'shared'), path: libraryUrl},
@@ -210,6 +211,11 @@
                     </twig:Alert>
                 {% endif %}
                 {{ include('@Statistics/analysis_explorer/_config_alert.html.twig') }}
+                {% if canSave and this.hasUnsavedAnalysis and pagesUsingView %}
+                    <twig:Alert type="warning" class="py-2 mb-3" data-testid="stats-analysis-explorer-usage-warning">
+                        {{ 'stats.public_analysis.usage.save'|trans({pages: pagesUsingView}, 'statistics') }}
+                    </twig:Alert>
+                {% endif %}
                 {{ include('@Statistics/analysis_explorer/_chart_card.html.twig') }}
                 {{ include('@Statistics/analysis_explorer/_results_table.html.twig') }}
                 {{ include('@Statistics/analysis_explorer/_context_modal.html.twig') }}
@@ -233,10 +239,14 @@
     {% if canChangeVisibility %}
         {{ include('@Statistics/analysis_explorer/_edit_metadata_modal.html.twig') }}
         {% if savedViewId %}
+            {% set deleteMessage = 'stats.analysis_explorer.delete.modal.body'|trans({name: savedViewTitle ?? ''}, 'statistics') %}
+            {% if pagesUsingView %}
+                {% set deleteMessage = deleteMessage ~ ' ' ~ 'stats.public_analysis.usage.delete'|trans({pages: pagesUsingView}, 'statistics') %}
+            {% endif %}
             <twig:ConfirmModal
                 id="analysisExplorerDeleteModal"
                 :title="'stats.analysis_explorer.delete.modal.title'|trans({}, 'statistics')"
-                :message="'stats.analysis_explorer.delete.modal.body'|trans({name: savedViewTitle ?? ''}, 'statistics')"
+                :message="deleteMessage"
                 :action="path('app_stats_analysis_explorer_view_delete', {id: savedViewId})"
                 :csrfToken="csrf_token('explorer_view_delete_' ~ savedViewId)"
                 :confirmLabel="'stats.analysis_explorer.delete.modal.confirm'|trans({}, 'statistics')"

@@ -799,6 +799,8 @@ deptrac:
             - Shared_Domain
             - Shared_Infrastructure
             - Shared_UI
+            # The Explorer warns when a page uses a view (#1801, ADR 060).
+            - Statistics_PublicAnalysis
             - User_Application
             - User_Domain
             - User_Infrastructure
