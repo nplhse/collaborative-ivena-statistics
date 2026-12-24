@@ -35,15 +35,21 @@
         <div class="card-body">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <h2 class="h6 text-secondary mb-0">{{ 'sign_in_security.daily.title'|trans({days: period.value}, 'admin') }}</h2>
-                <div class="btn-group" role="group" aria-label="{{ 'kpi.period.label'|trans({}, 'admin') }}">
-                    {% for option in periods %}
-                        <twig:ea:Button htmlElement="a"
-                                        href="{{ path('app_admin_dashboard_operations_sign_in_security_index', {period: option.value}) }}"
-                                        color="{{ option == period ? 'primary' : 'default' }}"
-                                        size="sm"
-                                        aria-current="{{ option == period ? 'true' : 'false' }}">{{ 'kpi.period.days'|trans({days: option.value}, 'admin') }}</twig:ea:Button>
-                    {% endfor %}
-                </div>
+                {% set switchChoices = [] %}
+                {% for option in periods %}
+                    {% set switchChoices = switchChoices|merge([{
+                        label: 'kpi.period.days'|trans({days: option.value}, 'admin'),
+                        active: option == period,
+                        href: path('app_admin_dashboard_operations_sign_in_security_index', {period: option.value}),
+                    }]) %}
+                {% endfor %}
+                <twig:ChoiceSwitch
+                    label="{{ 'kpi.period.label'|trans({}, 'admin') }}"
+                    :choices="switchChoices"
+                    menuButtonClass="btn-secondary"
+                    activeClass="btn-primary"
+                    inactiveClass="btn-secondary"
+                />
             </div>
             {% if daily is empty %}
                 <p class="text-secondary mb-0">{{ 'sign_in_security.daily.none'|trans({}, 'admin') }}</p>

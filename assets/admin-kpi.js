@@ -3,6 +3,7 @@ import AccessTrendChartController from './controllers/access-trend-chart_control
 import AdminKpiChartController from './controllers/admin-kpi-chart_controller.js';
 import AuditNewEntriesController from './controllers/audit-new-entries_controller.js';
 import CheckboxSelectAllController from './controllers/checkbox-select-all_controller.js';
+import ChoiceSwitchController from './controllers/choice-switch_controller.js';
 import ConfirmSubmitController from './controllers/confirm-submit_controller.js';
 import CopyToClipboardController from './controllers/copy-to-clipboard_controller.js';
 import FileInputPreviewController from './controllers/file-input-preview_controller.js';
@@ -25,6 +26,7 @@ application.register('access-trend-chart', AccessTrendChartController);
 application.register('admin-kpi-chart', AdminKpiChartController);
 application.register('audit-new-entries', AuditNewEntriesController);
 application.register('checkbox-select-all', CheckboxSelectAllController);
+application.register('choice-switch', ChoiceSwitchController);
 application.register('confirm-submit', ConfirmSubmitController);
 application.register('copy-to-clipboard', CopyToClipboardController);
 application.register('file-input-preview', FileInputPreviewController);
