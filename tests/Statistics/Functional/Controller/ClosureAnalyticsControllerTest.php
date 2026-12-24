@@ -76,7 +76,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $this->loadLazyFrames($client);
         $this->assertSelectorTextContains('[data-testid="stats-closure-heading"]', 'Closure analytics');
         $this->assertSelectorExists('[data-testid="stats-closure-kpis"]');
-        $this->assertSelectorExists('[data-testid="stats-closure-no-hospital-access"]');
+        $this->assertSelectorExists('[data-testid="stats-closure-no-hospital-access"] a[href="/hospitals/requests/new"]');
         $this->assertSelectorNotExists('[data-testid="stats-closure-empty"]');
         $this->assertSelectorNotExists('[data-testid="stats-closure-intervals"]');
         $this->assertSelectorExists('[data-testid="stats-closure-tabs"]');
@@ -1034,6 +1034,7 @@ SQL,
         ));
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('[data-testid="stats-closure-interval-detail"]', 'Functional Closure Department');
+        $this->assertSelectorExists('[data-testid="closure-overlapping-allocations-empty"] a[href^="/statistics/closure-analytics/events?"][href*="period=all"]');
         $this->assertSelectorExists('[data-testid="closure-event-timeline"]');
         $this->assertSelectorTextContains('[data-testid="closure-event-timeline"]', '00:00');
         $intervalAllocationsUrl = $client->getCrawler()->filter('[data-testid="closure-event-allocations"]')->attr('href');

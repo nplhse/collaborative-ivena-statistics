@@ -4223,7 +4223,7 @@
       </trans-unit>
       <trans-unit id="statsAex54f1" resname="stats.analysis_explorer.library.empty.filtered">
         <source>stats.analysis_explorer.library.empty.filtered</source>
-        <target>No views match this filter.</target>
+        <target>No views match this filter. Change the filter or show all views.</target>
       </trans-unit>
       <trans-unit id="statsAex54c" resname="stats.analysis_explorer.library.tab.favorites">
         <source>stats.analysis_explorer.library.tab.favorites</source>
@@ -4431,7 +4431,7 @@
       </trans-unit>
       <trans-unit id="statsAex78a" resname="stats.analysis_explorer.library.empty.search">
         <source>stats.analysis_explorer.library.empty.search</source>
-        <target>No views match your search.</target>
+        <target>No views match your search. Try another term or show all views.</target>
       </trans-unit>
       <trans-unit id="statsAex79" resname="stats.analysis_explorer.library.empty.system">
         <source>stats.analysis_explorer.library.empty.system</source>
@@ -7332,7 +7332,7 @@
       <trans-unit id="statsClosureProfile34" resname="stats.closure.profile.course.suppressed"><source>stats.closure.profile.course.suppressed</source><target>Below four contributing events there is no average line, only the count.</target></trans-unit>
       <trans-unit id="statsClosureProfile65" resname="stats.closure.profile.course.empty.title"><source>stats.closure.profile.course.empty.title</source><target>No typical course yet</target></trans-unit>
       <trans-unit id="statsClosureProfile66" resname="stats.closure.profile.course.empty.description"><source>stats.closure.profile.course.empty.description</source><target>Expected rates need enough allocations in the four weeks before the start and the four weeks after the end of each event, regardless of how many events fall in the period overall. Without that reference, no course is shown. Import more allocation data, widen the period, choose another care level above, or loosen the filters.</target></trans-unit>
-      <trans-unit id="statsClosureProfile67" resname="stats.closure.profile.course.empty.filters"><source>stats.closure.profile.course.empty.filters</source><target>Adjust filters</target></trans-unit>
+      <trans-unit id="statsClosureProfile67" resname="stats.closure.empty.filters"><source>stats.closure.empty.filters</source><target>Adjust filters</target></trans-unit>
       <trans-unit id="statsClosureProfile35" resname="stats.closure.profile.course.quality"><source>stats.closure.profile.course.quality</source><target>Share of reliable hours</target></trans-unit>
       <trans-unit id="statsClosureProfile36" resname="stats.closure.profile.course.bounds"><source>stats.closure.profile.course.bounds</source><target>The outer event bounds are not a continuous closure of every member.</target></trans-unit>
       <trans-unit id="statsClosureProfile37" resname="stats.closure.profile.course.excluded"><source>stats.closure.profile.course.excluded</source><target>Missing values and insufficient quality do not enter the course as zero. Each event has equal weight, regardless of its duration.</target></trans-unit>
@@ -7738,6 +7738,22 @@
       <trans-unit id="stat1801enu5" resname="stats.public_analysis.usage.save">
         <source>stats.public_analysis.usage.save</source>
         <target>This view is also shown on {pages}. If you save, it changes there too.</target>
+      </trans-unit>
+      <trans-unit id="statsEmptyStateNext01" resname="stats.analysis_explorer.library.empty.cta_all">
+        <source>stats.analysis_explorer.library.empty.cta_all</source>
+        <target>Show all views</target>
+      </trans-unit>
+      <trans-unit id="statsEmptyStateNext02" resname="stats.analysis_explorer.library.empty.cta_new">
+        <source>stats.analysis_explorer.library.empty.cta_new</source>
+        <target>Start a new analysis</target>
+      </trans-unit>
+      <trans-unit id="statsEmptyStateNext03" resname="stats.closure.no_hospital_access.cta">
+        <source>stats.closure.no_hospital_access.cta</source>
+        <target>Request hospital access</target>
+      </trans-unit>
+      <trans-unit id="statsEmptyStateNext04" resname="stats.closure.event.overlapping_allocations_empty.cta">
+        <source>stats.closure.event.overlapping_allocations_empty.cta</source>
+        <target>Show all closures</target>
       </trans-unit>
     </body>
   </file>
