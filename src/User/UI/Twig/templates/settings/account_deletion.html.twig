@@ -26,19 +26,19 @@
                             {{ include('@User/settings/_sidebar.html.twig', {active: 'account'}) }}
                             <div class="col-12 col-md-9 d-flex flex-column">
                                 <div class="card-header">
-                                    <h3 class="card-title">{{ 'account_deletion.title'|trans({}, 'user') }}</h3>
+                                    <h2 class="card-title">{{ 'account_deletion.title'|trans({}, 'user') }}</h2>
                                 </div>
                                 <div class="card-body" data-testid="account-deletion">
                                     <p data-testid="account-deletion-intro">{{ 'account_deletion.intro'|trans({}, 'user') }}</p>
 
-                                    <h4>{{ 'account_deletion.removed.title'|trans({}, 'user') }}</h4>
+                                    <h3 class="h4">{{ 'account_deletion.removed.title'|trans({}, 'user') }}</h3>
                                     <ul data-testid="account-deletion-removed">
                                         {% for item in ['identity', 'sign_in', 'state', 'requests'] %}
                                             <li>{{ ('account_deletion.removed.' ~ item)|trans({}, 'user') }}</li>
                                         {% endfor %}
                                     </ul>
 
-                                    <h4>{{ 'account_deletion.kept.title'|trans({}, 'user') }}</h4>
+                                    <h3 class="h4">{{ 'account_deletion.kept.title'|trans({}, 'user') }}</h3>
                                     <ul data-testid="account-deletion-kept">
                                         {% for item in ['hospital_data', 'contributions', 'audit'] %}
                                             <li>{{ ('account_deletion.kept.' ~ item)|trans({}, 'user') }}</li>
@@ -55,10 +55,10 @@
                                                 'data-account-deletion-target': 'form',
                                             }}) }}
                                                 <div class="alert alert-danger mb-0" role="alert" data-testid="account-deletion-safety">
-                                                    <h4 class="alert-title text-danger d-flex align-items-center gap-2">
+                                                    <div class="h4 alert-title text-danger d-flex align-items-center gap-2">
                                                         <twig:ux:icon name="tabler:alert-triangle" class="icon" aria-hidden="true" />
                                                         {{ 'account_deletion.safety.title'|trans({}, 'user') }}
-                                                    </h4>
+                                                    </div>
                                                     <p>{{ 'account_deletion.safety.text'|trans({}, 'user') }}</p>
                                                     {{ form_errors(deletionForm) }}
                                                     {{ form_row(deletionForm.confirmUsername, {attr: {

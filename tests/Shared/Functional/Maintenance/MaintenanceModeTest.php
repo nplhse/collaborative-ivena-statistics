@@ -58,7 +58,7 @@ final class MaintenanceModeTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, '/', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
 
         self::assertResponseStatusCodeSame(503);
-        self::assertSelectorTextContains('[data-testid="maintenance-page"]', 'Maintenance in progress');
+        self::assertSelectorTextContains('[data-testid="maintenance-page"] h1', 'Maintenance in progress');
     }
 
     public function testSignedInParticipantsGetTheMaintenancePage(): void

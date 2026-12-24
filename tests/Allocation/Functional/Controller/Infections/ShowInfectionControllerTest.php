@@ -23,7 +23,7 @@ final class ShowInfectionControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/explore/infection/'.$infection->getPublicIdString());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#infection-name', 'MRSA');
+        self::assertSelectorTextContains('h1', 'MRSA');
         self::assertSelectorExists('[data-testid="catalog-detail"]');
         self::assertSelectorExists('[data-testid="catalog-actions"]');
 

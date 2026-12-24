@@ -36,7 +36,7 @@
         <div class="col-lg-8">
             <div class="card h-100">
                 <div class="card-header">
-                    <h3 class="card-title">{{ 'title.vehicle.review_decision'|trans({}, 'allocation') }}</h3>
+                    <h2 class="card-title">{{ 'title.vehicle.review_decision'|trans({}, 'allocation') }}</h2>
                 </div>
                 <div class="card-body">
                     {% if vehicle.aliasOf %}
@@ -82,7 +82,7 @@
                     {% endif %}
                 </div>
                 <div class="card-body border-top">
-                    <h4 class="subheader">{{ 'title.vehicle.review_context'|trans({}, 'allocation') }}</h4>
+                    <h3 class="subheader">{{ 'title.vehicle.review_context'|trans({}, 'allocation') }}</h3>
                     <dl class="row mb-0">
                         <dt class="col-5 col-md-4">{{ 'label.vehicle.occurrences'|trans({}, 'allocation') }}</dt>
                         <dd class="col-7 col-md-8">{{ occurrences|format_number }}</dd>
@@ -120,7 +120,7 @@
         <div class="col-lg-4">
             <div class="card h-100" data-test="vehicle-review-candidates">
                 <div class="card-header">
-                    <h3 class="card-title">{{ 'title.vehicle.dispatch_area_candidates'|trans({}, 'allocation') }} ({{ has_code ? candidates|length : 0 }})</h3>
+                    <h2 class="card-title">{{ 'title.vehicle.dispatch_area_candidates'|trans({}, 'allocation') }} ({{ has_code ? candidates|length : 0 }})</h2>
                 </div>
                 <div class="card-body">
                     {% if code_conflict is not empty %}
@@ -205,7 +205,7 @@
                 <div class="col-lg-6">
                     <div class="card h-100" data-test="vehicle-review-aliases">
                         <div class="card-header">
-                            <h3 class="card-title">{{ 'title.vehicle.aliases'|trans({}, 'allocation') }} ({{ aliases|length }})</h3>
+                            <h2 class="card-title">{{ 'title.vehicle.aliases'|trans({}, 'allocation') }} ({{ aliases|length }})</h2>
                         </div>
                         {% if aliases is empty %}
                             <div class="card-body">
@@ -231,7 +231,7 @@
                     <form class="card h-100" method="post" action="{{ path('app_tools_vehicle_review_merge', {id: vehicle.id}) }}" data-test="vehicle-review-merge">
                         <input type="hidden" name="_token" value="{{ csrf_token('vehicle_merge_' ~ vehicle.id) }}">
                         <div class="card-header">
-                            <h3 class="card-title">{{ 'title.vehicle.merge'|trans({}, 'allocation') }}</h3>
+                            <h2 class="card-title">{{ 'title.vehicle.merge'|trans({}, 'allocation') }}</h2>
                         </div>
                         <div class="card-body">
                             {% if merge_candidates is not empty %}

@@ -156,7 +156,7 @@ final class SecurityControllerTest extends WebTestCase
 
         $this->acceptEssentialCookies($this->browser())
             ->visit('/settings')
-            ->assertSeeIn('h2', 'Login')
+            ->assertSeeIn('h1', 'Login')
             ->fillField('Username or email', 'redirect-user')
             ->fillField('Password', 'password')
             ->click('Sign in')

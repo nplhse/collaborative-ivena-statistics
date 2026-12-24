@@ -22,7 +22,7 @@
 
         <div class="card mb-3" id="categories" data-testid="mts-categories">
             <div class="card-header">
-                <h3 class="card-title">{{ 'encounter.mts.section.categories'|trans({}, 'EdVisit') }}</h3>
+                <h2 class="card-title">{{ 'encounter.mts.section.categories'|trans({}, 'EdVisit') }}</h2>
             </div>
             {{ include('@Allocation/glossary/_catalog_usages.html.twig', {usages: catalog_usages|filter(usage => usage.section == 'categories')}) }}
             <div class="table-responsive">

@@ -38,7 +38,7 @@
         {% for group in object.groups %}
             <section class="card mb-3 data-catalog-group" id="{{ group.anchor }}" data-testid="data-catalog-group" data-group-key="{{ group.key }}">
                 <div class="card-header">
-                    <h3 class="card-title">{{ group.labelKey|trans({}, object.domain) }}</h3>
+                    <h2 class="card-title">{{ group.labelKey|trans({}, object.domain) }}</h2>
                     <div class="card-actions">
                         <a href="#top" data-turbo="false" class="btn btn-sm btn-ghost-secondary btn-icon" title="{{ 'data_catalog.back_to_top'|trans({}, 'allocation') }}" aria-label="{{ 'data_catalog.back_to_top'|trans({}, 'allocation') }}" data-testid="data-catalog-back-to-top">
                             <twig:ux:icon name="tabler:arrow-up" class="icon" />
@@ -132,7 +132,7 @@
         {% if timeZoneExamples is not empty %}
             <section class="card card-sm mb-3" id="time-zone-note" data-testid="data-catalog-time-zone-note">
                 <div class="card-header">
-                    <h3 class="card-title"><twig:ux:icon name="tabler:clock-hour-4" class="text-secondary me-2" width="1.25em" height="1.25em" aria-hidden="true" />{{ 'data_catalog.time_zone_note.title'|trans({}, 'allocation') }}</h3>
+                    <h2 class="card-title"><twig:ux:icon name="tabler:clock-hour-4" class="text-secondary me-2" width="1.25em" height="1.25em" aria-hidden="true" />{{ 'data_catalog.time_zone_note.title'|trans({}, 'allocation') }}</h2>
                 </div>
                 <div class="card-body small">
                     <p>{{ 'data_catalog.time_zone_note.text'|trans({timezone: timezone}, 'allocation') }}</p>

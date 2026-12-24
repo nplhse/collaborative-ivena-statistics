@@ -25,7 +25,7 @@ final class ListAssignmentsControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertPageTitleContains('Assignment types');
-        self::assertSelectorTextContains('h2', 'Assignment types');
+        self::assertSelectorTextContains('h1', 'Assignment types');
         self::assertSelectorTextContains('table.table thead th:nth-child(1)', 'Name');
         self::assertSelectorTextContains('table.table thead th:nth-child(2)', 'Last changed at');
         self::assertSelectorTextContains('#result-count', 'Showing 1-2 of 2 results.');

@@ -1,13 +1,22 @@
-{# The enabled content blocks of a page, in their stored order. #}
+{#
+    The enabled content blocks of a page, in their stored order.
+    itemHeading: element for the titles inside a block (#2999), h3 below an h2 of the editor, otherwise h2.
+#}
+{% set itemHeading = 'h2' %}
 {% for index, block in content %}
     {% if block.enabled is not defined or block.enabled %}
         {% if block.type in page_content_block_types() %}
             <div class="page-content-block page-content-block--{{ block.type }}">
-                {{ include('@Content/page/blocks/' ~ block.type ~ '.html.twig', {
+                {% set html = include('@Content/page/blocks/' ~ block.type ~ '.html.twig', {
                     block: block,
                     blockIndex: index + 1,
-                }) }}
+                    itemHeading: itemHeading,
+                }) %}
+                {{ html }}
             </div>
+            {% if block.type in ['headline', 'richtext'] and '<h2' in html %}
+                {% set itemHeading = 'h3' %}
+            {% endif %}
         {% endif %}
     {% endif %}
 {% endfor %}

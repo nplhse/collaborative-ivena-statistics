@@ -199,7 +199,7 @@ final class ShowAllocationControllerTest extends WebTestCase
         // Assert
         self::assertResponseIsSuccessful();
 
-        self::assertSelectorTextContains('#allocation-id', '#'.$allocation->getId());
+        self::assertSelectorTextContains('h1', '#'.$allocation->getId());
         self::assertSelectorTextContains('#allocation-created-at', '02.01.2025');
         self::assertSelectorTextContains('#allocation-arrival-at', '02.02.2025');
         self::assertSelectorTextContains('#allocation-age', '99');

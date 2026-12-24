@@ -22,6 +22,6 @@ final class DataControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertPageTitleContains('Explore Data');
-        self::assertSelectorTextContains('h2', 'Explore Data');
+        self::assertSelectorTextContains('h1', 'Explore Data');
     }
 }

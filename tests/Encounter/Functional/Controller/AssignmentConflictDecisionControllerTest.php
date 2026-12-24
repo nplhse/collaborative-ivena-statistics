@@ -154,7 +154,7 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
 
         $crawler = $this->conflictPage();
 
-        self::assertSelectorTextContains('h2.page-title', 'Assign Record '.$this->stayId);
+        self::assertSelectorTextContains('h1.page-title', 'Assign Record '.$this->stayId);
         self::assertSelectorTextContains('[data-test="encounter-assignment-kind"]', 'Several encounters with the same case number');
         // One panel per candidate, B (the first) shown.
         $panels = $crawler->filter('[data-test="encounter-assignment-panel"]');

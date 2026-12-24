@@ -2,7 +2,7 @@
 <div class="card mt-3" data-testid="stats-closure-duration-{{ kind }}"{{ chartDownload.attributes(title|trans({}, 'statistics')) }}>
     <div class="card-header">
         <div>
-            <h3 class="card-title {{ truncated or allLabel ? 'mb-1' : 'mb-0' }}">{{ title|trans({}, 'statistics') }}</h3>
+            <h2 class="card-title {{ truncated or allLabel ? 'mb-1' : 'mb-0' }}">{{ title|trans({}, 'statistics') }}</h2>
             {% if truncated or allLabel %}
                 <p class="text-secondary small mb-0">
                     {{ (truncated ? topLabel : allLabel)|trans({}, 'statistics') }}

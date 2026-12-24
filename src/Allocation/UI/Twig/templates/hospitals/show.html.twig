@@ -14,7 +14,7 @@
 {% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader>
+    <twig:PageHeader :title="hospital.name">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs
                 :items="[
@@ -29,12 +29,9 @@
                 <twig:ux:icon name="tabler:building-hospital" width="36px" height="36px" />
             </span>
         </twig:block>
-        <twig:block name="title">
-            <h1 id="hospital-name" class="fw-bold mb-1">{{ hospital.name }}</h1>
-        </twig:block>
         <twig:block name="context">
             {% import '@Shared/_macros/users.html.twig' as users %}
-            <div class="list-inline list-inline-dots text-secondary">
+            <div class="list-inline list-inline-dots text-secondary mt-1">
                 <twig:AdminObjectId :id="hospital.id" />
                 <div class="list-inline-item">
                     <twig:ux:icon name="tabler:map" width="1em" height="1em" class="icon-text" />

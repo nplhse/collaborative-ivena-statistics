@@ -31,7 +31,7 @@ final class ShowIndicationNormalizedControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/explore/indication/'.$indication->getPublicIdString());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#indication-name', 'STEMI');
+        self::assertSelectorTextContains('h1', 'STEMI');
         self::assertSelectorExists('[data-testid="catalog-detail"]');
         self::assertSelectorNotExists('[data-testid="catalog-description"]');
         self::assertSelectorExists('[data-testid="catalog-coverage"]');

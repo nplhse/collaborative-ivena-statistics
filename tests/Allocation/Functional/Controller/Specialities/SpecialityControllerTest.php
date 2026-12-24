@@ -28,7 +28,7 @@ final class SpecialityControllerTest extends WebTestCase
         // Assert
         self::assertResponseIsSuccessful();
         self::assertPageTitleContains('Specialities');
-        self::assertSelectorTextContains('h2', 'Specialities');
+        self::assertSelectorTextContains('h1', 'Specialities');
 
         // Check for the table structure
         self::assertSelectorExists('table.table tbody');

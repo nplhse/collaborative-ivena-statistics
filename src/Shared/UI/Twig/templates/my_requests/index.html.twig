@@ -19,10 +19,10 @@
             <div class="col-12">
                 <div class="card" data-testid="my-requests-section" data-section="{{ section.key }}">
                     <div class="card-header">
-                        <h3 class="card-title d-flex align-items-center gap-2">
+                        <h2 class="card-title d-flex align-items-center gap-2">
                             <twig:ux:icon name="{{ section.icon }}" class="icon" />
                             {{ section.titleKey|trans({}, section.translationDomain) }}
-                        </h3>
+                        </h2>
                         <div class="card-actions d-flex gap-2">
                             {% if section.overviewRoute %}
                                 <a class="btn btn-outline-secondary btn-sm" href="{{ path(section.overviewRoute) }}">{{ section.overviewLabelKey|trans({}, section.translationDomain) }}</a>

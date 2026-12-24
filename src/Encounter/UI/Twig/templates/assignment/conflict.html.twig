@@ -69,7 +69,7 @@
             <div class="col-lg-8">
                 <div class="card h-100" data-test="encounter-assignment-comparison">
                     <div class="card-header">
-                        <h3 class="card-title">{{ 'encounter.assignment.detail.question'|trans({}, d) }}</h3>
+                        <h2 class="card-title">{{ 'encounter.assignment.detail.question'|trans({}, d) }}</h2>
                     </div>
 
                     {% for candidate in conflict.candidates|filter(c => c.exists) %}
@@ -137,7 +137,7 @@
                             {% set case_cells = list_columns|filter((column, key) => cells[key][candidate.encounterId] is defined) %}
                             {% if case_cells is not empty %}
                                 <div class="card-body border-top" data-test="encounter-assignment-case-values">
-                                    <h4 class="subheader">{{ 'encounter.assignment.detail.case_values'|trans({}, d) }}</h4>
+                                    <h3 class="subheader">{{ 'encounter.assignment.detail.case_values'|trans({}, d) }}</h3>
                                     <dl class="row mb-0">
                                         {% for key, column in case_cells %}
                                             {% set cell = cells[key][candidate.encounterId] %}
@@ -156,7 +156,7 @@
                     {% endfor %}
 
                     <div class="card-body border-top" data-test="encounter-assignment-record">
-                        <h4 class="subheader">{{ 'encounter.assignment.detail.record_fields'|trans({}, d) }}</h4>
+                        <h3 class="subheader">{{ 'encounter.assignment.detail.record_fields'|trans({}, d) }}</h3>
                         {% if record is null %}
                             <p class="text-secondary mb-0" data-test="encounter-assignment-no-details">{{ 'encounter.assignment.detail.no_details'|trans({}, d) }}</p>
                         {% else %}
@@ -176,7 +176,7 @@
             <div class="col-lg-4">
                 <div class="card h-100" data-test="encounter-assignment-candidates">
                     <div class="card-header">
-                        <h3 class="card-title">{{ 'encounter.assignment.detail.candidates'|trans({count: conflict.candidates|length}, d) }}</h3>
+                        <h2 class="card-title">{{ 'encounter.assignment.detail.candidates'|trans({count: conflict.candidates|length}, d) }}</h2>
                     </div>
                     <div class="card-body">
                         <p class="small text-secondary">{{ 'encounter.assignment.detail.candidates_hint'|trans({}, d) }}</p>

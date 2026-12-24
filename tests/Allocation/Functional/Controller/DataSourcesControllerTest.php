@@ -28,7 +28,7 @@ final class DataSourcesControllerTest extends WebTestCase
         $crawler = $client->request('GET', '/data-sources');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1.fw-bold', 'Data sources and licences');
+        self::assertSelectorTextContains('h1.page-title', 'Data sources and licences');
         $text = $crawler->filter('[data-testid="data-sources"]')->text();
         self::assertStringContainsString('BKG, Verwaltungsgebiete', $text);
         self::assertStringContainsString('© BKG (2025) dl-de/by-2-0', $text);

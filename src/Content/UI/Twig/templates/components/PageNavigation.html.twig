@@ -6,10 +6,10 @@
     {% set heading = this.heading ?? 'page.navigation.title'|trans({}, 'content') %}
     <twig:Card :body="false" {{ ...attributes.defaults({class: 'page-navigation', 'data-testid': 'page-navigation'}) }}>
         <twig:block name="header">
-            <h3 class="card-title d-flex align-items-center gap-2" id="{{ headingId }}">
+            <h2 class="card-title d-flex align-items-center gap-2" id="{{ headingId }}">
                 <twig:ux:icon name="tabler:sitemap" class="w-4 h-4" aria-hidden="true" />
                 {{ heading }}
-            </h3>
+            </h2>
         </twig:block>
         <nav aria-labelledby="{{ headingId }}" data-controller="page-navigation">
             <ul class="page-nav-list list-unstyled mb-0">

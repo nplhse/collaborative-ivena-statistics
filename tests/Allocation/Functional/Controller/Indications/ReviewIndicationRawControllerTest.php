@@ -276,7 +276,7 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $raw->getPublicIdString()));
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('Indication: Review Raw (444)', $crawler->filter('h2.page-title')->text());
+        self::assertStringContainsString('Indication: Review Raw (444)', $crawler->filter('h1.page-title')->text());
         // The right column lists the proposed target first, marked and selected (#1402).
         $candidate = $crawler->filter('[data-test="indication-review-candidates"] [data-test="indication-review-candidate"]')->first();
         self::assertStringContainsString('Review Norm (444)', $candidate->text());

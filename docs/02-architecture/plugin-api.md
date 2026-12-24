@@ -526,6 +526,17 @@ Changes on `develop` that belong to 1.0.0 until the release.
 - Plugins without an encounter schema take part in the removal of data (#2894): `HospitalDataRemovalParticipantInterface`,
   `AccountRemovalParticipantInterface` and `RemovedAccount` are hooks. `app:plugin:status --strict` reports a plugin
   without an encounter schema whose `dataTables()` is not empty and that has no hospital data removal participant.
+- Page structure (#2999): the base layout writes one `<main id="main-content">` around the content and a skip link to
+  it for screen readers.
+  A plugin template does not add its own `<main>`. The name of the application in the navigation bar is no heading.
+- `PageHeader` (#2999): the component writes the page title as the only `h1`. The slot `title` now holds the content of
+  this `h1`. A plugin template that writes a heading into the slot removes it, and moves lines below the title into the
+  slot `context`.
+- `Card`, `ChartCard`, `DataTable` (#2999): the title is an `h2` instead of an `h3`. The optional `headingLevel` (2, 3 or
+  4) sets another level, for example 3 inside a section. The look does not change. The title of `Modal` is an `h2`, and
+  the titles of `Alert`, popovers and menu groups are no headings.
+- Record sections (#2999): the title of the hospital course card is an `h2` instead of an `h3`. A heading in the template
+  of a `RecordSection` is therefore an `h3`.
 - `KpiCard` (#2998): the optional `format="share"` shows a numeric value as a share by the rules of the design
   guidelines, with its percent sign; a whole share has no decimal.
 - `ChartCard` (#2996): the optional `allHidden` replaces a chart whose values are all hidden by a placeholder with a

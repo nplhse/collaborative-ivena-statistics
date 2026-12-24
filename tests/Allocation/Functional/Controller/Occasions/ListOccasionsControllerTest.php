@@ -28,7 +28,7 @@ final class ListOccasionsControllerTest extends WebTestCase
         // Assert
         self::assertResponseIsSuccessful();
         self::assertPageTitleContains('Occasions');
-        self::assertSelectorTextContains('h2', 'Occasions');
+        self::assertSelectorTextContains('h1', 'Occasions');
 
         // Check for the table structure
         self::assertSelectorExists('table.table tbody');

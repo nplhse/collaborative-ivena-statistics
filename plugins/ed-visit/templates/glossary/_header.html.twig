@@ -1,5 +1,5 @@
 {# Page header of the MTS glossary pages. Expects `breadcrumbs`, `title`, `subtitle` and `back_path`. #}
-<twig:PageHeader>
+<twig:PageHeader :title="title" titleTestId="glossary-title">
     <twig:block name="breadcrumbs">
         <twig:Breadcrumbs :items="breadcrumbs" />
     </twig:block>
@@ -8,9 +8,8 @@
             <twig:ux:icon name="tabler:stethoscope" width="36px" height="36px" />
         </span>
     </twig:block>
-    <twig:block name="title">
-        <h1 class="fw-bold" data-testid="glossary-title">{{ title }}</h1>
-        <div class="list-inline list-inline-dots text-secondary">
+    <twig:block name="context">
+        <div class="list-inline list-inline-dots text-secondary mt-1">
             <div class="list-inline-item">{{ subtitle }}</div>
         </div>
     </twig:block>

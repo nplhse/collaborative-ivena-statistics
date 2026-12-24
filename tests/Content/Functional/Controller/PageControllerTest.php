@@ -154,6 +154,34 @@ final class PageControllerTest extends WebTestCase
         self::assertSelectorExists('.page-content-accordion .accordion-button');
     }
 
+    public function testBlockTitlesFollowTheHeadingAboveThem(): void
+    {
+        $client = self::createClient();
+        $cards = static fn (string $title): array => ['type' => 'cards', 'data' => ['items' => [['title' => $title, 'html' => '<p>Text</p>']]]];
+
+        PageFactory::createOne([
+            'title' => 'Block levels',
+            'slug' => 'block-levels',
+            'status' => PageTranslation::STATUS_PUBLISHED,
+            'visibility' => Page::VISIBILITY_PUBLIC,
+            'content' => [
+                $cards('Below the page title'),
+                ['type' => 'richtext', 'data' => ['html' => '<p>Text without a heading</p>']],
+                $cards('Still below the page title'),
+                ['type' => 'headline', 'data' => ['text' => 'Section', 'level' => 'h2']],
+                $cards('In the section'),
+            ],
+        ]);
+
+        $crawler = $client->request(Request::METHOD_GET, '/block-levels');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(
+            ['h2 Below the page title', 'h2 Still below the page title', 'h2 Section', 'h3 In the section'],
+            $crawler->filter('.page-content-blocks')->filter('h2, h3')->each(static fn (Crawler $node): string => $node->nodeName().' '.trim($node->text())),
+        );
+    }
+
     public function testCardBlockAndNumberedSubpagesBlock(): void
     {
         $client = self::createClient();
@@ -396,6 +424,28 @@ final class PageControllerTest extends WebTestCase
         self::assertSelectorExists('[data-testid="page-toc"] .page-nav-row--sub[style*="--page-nav-depth: 1"] a[href="#first-steps"]', 'deeper headings are indented sub-rows');
         self::assertSelectorExists('h2#getting-started.page-content-headline');
         self::assertSelectorExists('h3#first-steps');
+    }
+
+    public function testAStoredH1InTheContentBecomesAnH2OfTheSameSize(): void
+    {
+        $client = self::createClient();
+        PageFactory::createOne([
+            'title' => 'Legal notice',
+            'slug' => 'legal-notice',
+            'path' => '/legal-notice',
+            'status' => PageTranslation::STATUS_PUBLISHED,
+            'content' => [
+                ['type' => 'headline', 'enabled' => true, 'data' => ['text' => 'Provider', 'level' => 'h1']],
+                ['type' => 'richtext', 'enabled' => true, 'data' => ['html' => '<h1>Contact</h1><p>Text</p>']],
+                ['type' => 'highlight', 'enabled' => true, 'data' => ['html' => '<h1>Note</h1><p>Text</p>', 'variant' => 'info']],
+            ],
+        ]);
+
+        $crawler = $client->request(Request::METHOD_GET, '/legal-notice');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Legal notice'], $crawler->filter('h1')->each(static fn (Crawler $node): string => $node->text()));
+        self::assertSame(['Provider', 'Contact', 'Note'], $crawler->filter('h2.h1')->each(static fn (Crawler $node): string => $node->text()));
     }
 
     #[DataProvider('viewersWithoutEditShortcut')]

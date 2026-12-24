@@ -13,6 +13,7 @@
     {% endblock %}
 </head>
 <body class="d-flex flex-column min-vh-100">
+{{ include('@Shared/_includes/skip_link.html.twig') }}
 <div class="page d-flex flex-column flex-grow-1">
     {# No database access here (#1684): the main navigation is the stored copy of the public links, if there is one. The
        rest mirrors the normal header (@Shared/_embeds/header.html.twig) without what reads the database: signed-in
@@ -25,9 +26,9 @@
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar-menu" aria-controls="navbar-menu" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
-            <h1 class="navbar-brand navbar-brand-autodark d-none-navbar-horizontal pe-0 pe-md-3 min-w-0 flex-shrink-1 overflow-hidden mb-0">
-                <a class="text-truncate d-block" href="{{ path('app_default') }}">{{ app_title }}</a>
-            </h1>
+            <div class="navbar-brand navbar-brand-autodark d-none-navbar-horizontal pe-0 pe-md-3 min-w-0 flex-shrink-1 overflow-hidden mb-0">
+                <a class="text-reset text-truncate d-block" href="{{ path('app_default') }}">{{ app_title }}</a>
+            </div>
             {% if show_sign_in %}
                 {# Language switch and the register / sign-in buttons, as on every page for visitors. #}
                 {{ include('@Shared/_includes/navbar_user.html.twig') }}
@@ -67,11 +68,11 @@
     </header>
 
     <div class="page-wrapper d-flex flex-column flex-grow-1">
-        <div class="page-body d-flex flex-grow-1 align-items-center">
+        <main id="main-content" class="page-body d-flex flex-grow-1 align-items-center" tabindex="-1">
             <div class="container-tight py-4 w-100">
                 {% block error_content %}{% endblock %}
             </div>
-        </div>
+        </main>
         {% block footer %}{{ include('@Twig/Exception/_footer_include.html.twig') }}{% endblock %}
     </div>
 </div>

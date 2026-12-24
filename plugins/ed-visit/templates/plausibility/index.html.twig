@@ -20,7 +20,7 @@
 
     <div class="card" data-test="encounter-plausibility-snapshots">
         <div class="card-header">
-            <h3 class="card-title">{{ 'encounter.plausibility.snapshots_title'|trans({}, d) }}</h3>
+            <h2 class="card-title">{{ 'encounter.plausibility.snapshots_title'|trans({}, d) }}</h2>
             <div class="card-actions">
                 <form method="post" action="{{ path('app_tools_encounter_plausibility_learn') }}" data-test="encounter-plausibility-learn">
                     <input type="hidden" name="_token" value="{{ csrf_token('encounter_plausibility_learn') }}">
@@ -71,7 +71,7 @@
 
     <div class="card mt-3" data-test="encounter-plausibility-areas">
         <div class="card-header">
-            <h3 class="card-title">{{ 'encounter.plausibility.areas_title'|trans({}, d) }}</h3>
+            <h2 class="card-title">{{ 'encounter.plausibility.areas_title'|trans({}, d) }}</h2>
             <div class="card-actions">
                 <a class="btn btn-primary" href="{{ path('app_tools_encounter_plausibility_area_new') }}" data-test="encounter-plausibility-area-new">{{ 'encounter.plausibility.action.new_area'|trans({}, d) }}</a>
             </div>
@@ -125,7 +125,7 @@
     {% if codes_without_area is not empty %}
         <div class="card mt-3" data-test="encounter-plausibility-unassigned">
             <div class="card-header">
-                <h3 class="card-title">{{ 'encounter.plausibility.unassigned_title'|trans({}, d) }}</h3>
+                <h2 class="card-title">{{ 'encounter.plausibility.unassigned_title'|trans({}, d) }}</h2>
             </div>
             <div class="card-body">
                 <p class="small text-secondary">{{ 'encounter.plausibility.unassigned_note'|trans({}, d) }}</p>

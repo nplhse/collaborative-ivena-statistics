@@ -78,7 +78,7 @@
             </div>
             <div class="card" data-test="encounter-validation-sample-report">
                 <div class="card-header">
-                    <h3 class="card-title">{{ 'encounter.validation.report_title'|trans({}, 'EdVisit') }}</h3>
+                    <h2 class="card-title">{{ 'encounter.validation.report_title'|trans({}, 'EdVisit') }}</h2>
                 </div>
                 {{ include('@EdVisit/validation/_report_compact.html.twig', {report: report}) }}
                 <div class="card-footer small text-secondary" data-test="encounter-validation-report-note">{{ 'encounter.validation.report_note'|trans({}, 'EdVisit') }}</div>

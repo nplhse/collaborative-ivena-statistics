@@ -1,7 +1,7 @@
 {% if timelineWeeklyRows %}
     <section class="border-top" data-testid="closure-timeline-period-departments">
         <div class="px-3 pt-3">
-            <h4 class="mb-1">{{ ('stats.closure.timeline.period_departments.title.' ~ timelineGrain)|trans({}, 'statistics') }}</h4>
+            <h3 class="h4 mb-1">{{ ('stats.closure.timeline.period_departments.title.' ~ timelineGrain)|trans({}, 'statistics') }}</h3>
             <p class="text-secondary small mb-3">{{ ('stats.closure.timeline.period_departments.help.' ~ timelineGrain)|trans({}, 'statistics') }}</p>
         </div>
         <div class="closure-timeline-scroll">

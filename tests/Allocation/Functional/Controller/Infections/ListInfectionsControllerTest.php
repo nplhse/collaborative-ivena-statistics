@@ -32,7 +32,7 @@ final class ListInfectionsControllerTest extends WebTestCase
         // Assert
         self::assertResponseIsSuccessful();
         self::assertPageTitleContains('Infections');
-        self::assertSelectorTextContains('h2', 'Infections');
+        self::assertSelectorTextContains('h1', 'Infections');
 
         // Check for the table structure
         self::assertSelectorExists('table.table tbody');

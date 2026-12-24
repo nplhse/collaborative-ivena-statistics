@@ -35,7 +35,7 @@
                     </div>
                 {% endif %}
 
-                <h4>{{ 'hospital_data_removal.preview.title'|trans({}, 'allocation') }}</h4>
+                <h3 class="h4">{{ 'hospital_data_removal.preview.title'|trans({}, 'allocation') }}</h3>
                 {% if preview is empty %}
                     <p class="text-secondary" data-test="hospital-data-removal-preview-empty">{{ 'hospital_data_removal.preview.empty'|trans({}, 'allocation') }}</p>
                 {% else %}
@@ -49,7 +49,7 @@
                     </div>
                 {% endif %}
 
-                <h4>{{ 'hospital_data_removal.keeps.title'|trans({}, 'allocation') }}</h4>
+                <h3 class="h4">{{ 'hospital_data_removal.keeps.title'|trans({}, 'allocation') }}</h3>
                 <ul data-test="hospital-data-removal-keeps">
                     <li>{{ 'hospital_data_removal.keeps.hospital'|trans({}, 'allocation') }}</li>
                     <li>{{ 'hospital_data_removal.keeps.audit'|trans({}, 'allocation') }}</li>
@@ -64,10 +64,10 @@
                     'data-hospital-data-removal-target': 'form',
                 }}) }}
                     <div class="alert alert-danger mb-0" role="alert" data-test="hospital-data-removal-safety">
-                        <h4 class="alert-title text-danger d-flex align-items-center gap-2">
+                        <div class="h4 alert-title text-danger d-flex align-items-center gap-2">
                             <twig:ux:icon name="tabler:alert-triangle" class="icon" aria-hidden="true" />
                             {{ 'hospital_data_removal.safety.title'|trans({}, 'allocation') }}
-                        </h4>
+                        </div>
                         <p>{{ 'hospital_data_removal.safety.text'|trans({}, 'allocation') }}</p>
                         {{ form_errors(form) }}
                         {{ form_row(form.confirmName, {attr: {
