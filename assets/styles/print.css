@@ -233,6 +233,26 @@
         height: auto !important;
     }
 
+    /* The heading of a sortable column is a button; without it the values have no meaning. */
+    .table-sort.btn {
+        display: inline !important;
+        color: inherit !important;
+    }
+
+    .table-sort::after {
+        display: none !important;
+    }
+
+    /* A statistic stays on one sheet with its heading; an opened table may run over several pages. */
+    .page-content-block--statistic:not(:has(details[open])) {
+        break-inside: avoid;
+    }
+
+    /* Nobody can open the table on paper. */
+    .page-content-block--statistic details:not([open]) {
+        display: none;
+    }
+
     .apexcharts-toolbar,
     .apexcharts-menu,
     .apexcharts-tooltip,

@@ -2001,6 +2001,58 @@
         <source>page.editor.add_feature_image</source>
         <target>Bild hinzufügen</target>
       </trans-unit>
+      <trans-unit id="stat1801de01" resname="label.block_type.statistic">
+        <source>label.block_type.statistic</source>
+        <target>Statistik</target>
+      </trans-unit>
+      <trans-unit id="stat1801de02" resname="label.statistic_title">
+        <source>label.statistic_title</source>
+        <target>Überschrift</target>
+      </trans-unit>
+      <trans-unit id="stat1801de03" resname="label.statistic_text">
+        <source>label.statistic_text</source>
+        <target>Text</target>
+      </trans-unit>
+      <trans-unit id="stat1801de04" resname="label.statistic_view">
+        <source>label.statistic_view</source>
+        <target>Gespeicherte Ansicht</target>
+      </trans-unit>
+      <trans-unit id="stat1801de05" resname="label.statistic_view_placeholder">
+        <source>label.statistic_view_placeholder</source>
+        <target>Ansicht auswählen</target>
+      </trans-unit>
+      <trans-unit id="stat1801de06" resname="label.statistic_view_own">
+        <source>label.statistic_view_own</source>
+        <target>Eigene Ansichten</target>
+      </trans-unit>
+      <trans-unit id="stat1801de07" resname="label.statistic_view_others">
+        <source>label.statistic_view_others</source>
+        <target>Ansichten anderer Benutzer:innen</target>
+      </trans-unit>
+      <trans-unit id="stat1801de08" resname="label.statistic_view_deleted_user">
+        <source>label.statistic_view_deleted_user</source>
+        <target>gelöschtes Konto</target>
+      </trans-unit>
+      <trans-unit id="stat1801de09" resname="help.page.statistic_view">
+        <source>help.page.statistic_view</source>
+        <target>Öffentliche Ansichten aus dem Analyse-Explorer ohne Filter. Die Seite folgt der Ansicht: Ändert sie sich, ändert sich auch das Diagramm.</target>
+      </trans-unit>
+      <trans-unit id="stat1801de10" resname="page.statistic.hidden.withheld">
+        <source>page.statistic.hidden.withheld</source>
+        <target>Diesen Hinweis sehen nur Administrator:innen. Die Statistik wird nicht gezeigt, weil sie auf zu wenigen Krankenhäusern beruht.</target>
+      </trans-unit>
+      <trans-unit id="stat1801de11" resname="page.statistic.hidden.no_data">
+        <source>page.statistic.hidden.no_data</source>
+        <target>Diesen Hinweis sehen nur Administrator:innen. Die Statistik wird nicht gezeigt, weil es in ihrem Zeitraum keine Zuweisungen gibt.</target>
+      </trans-unit>
+      <trans-unit id="stat1801de12" resname="page.statistic.hidden.not_allowed">
+        <source>page.statistic.hidden.not_allowed</source>
+        <target>Diesen Hinweis sehen nur Administrator:innen. Die Statistik wird nicht gezeigt, weil die gespeicherte Ansicht gelöscht wurde, privat ist oder auf öffentlichen Seiten nicht erlaubt ist.</target>
+      </trans-unit>
+      <trans-unit id="stat1801de13" resname="page.statistic.hidden.failed">
+        <source>page.statistic.hidden.failed</source>
+        <target>Diesen Hinweis sehen nur Administrator:innen. Die Statistik wird nicht gezeigt, weil die Berechnung fehlgeschlagen ist. Der nächste Aufruf versucht es erneut.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

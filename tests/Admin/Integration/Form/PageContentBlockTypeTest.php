@@ -9,8 +9,11 @@ use App\Admin\UI\Form\PageContentBlockType;
 use App\Content\Domain\Entity\Media;
 use App\Content\Domain\Enum\PageContentBlockType as BlockType;
 use App\Content\Infrastructure\Factory\MediaFactory;
+use App\Tests\Statistics\Support\SavesPublicExplorerViewsTrait;
+use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Form\ChoiceList\View\ChoiceView;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\FormError;
@@ -26,6 +29,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class PageContentBlockTypeTest extends KernelTestCase
 {
+    use SavesPublicExplorerViewsTrait;
+
     /**
      * @param list<string> $fields
      */
@@ -58,8 +63,24 @@ final class PageContentBlockTypeTest extends KernelTestCase
         yield 'hero' => ['hero', ['title', 'text', 'buttonLabel', 'buttonUrl', 'secondaryButtonLabel', 'secondaryButtonUrl']];
         yield 'key figures' => ['key_figures', ['figure1', 'figure2', 'figure3', 'figure4']];
         yield 'features' => ['features', ['title', 'text', 'layout', 'items', 'mediaPosition', 'media']];
+        yield 'statistic' => ['statistic', ['title', 'text', 'viewId']];
         yield 'unknown type: rich text' => ['no-such-type', ['html']];
         yield 'no type: rich text' => [null, ['html']];
+    }
+
+    public function testAStatisticOffersTheSavedViewsWithTheirAuthor(): void
+    {
+        $author = UserFactory::createOne(['username' => 'jane']);
+        $own = $this->savePublicView(title: 'Age', creator: $author);
+        $orphan = $this->savePublicView(title: 'Sex');
+
+        $choices = $this->blockForm(['type' => 'statistic', 'data' => []])->get('data')->get('viewId')->createView()->vars['choices'];
+
+        self::assertSame(['Views of other users'], array_keys($choices));
+        self::assertSame(
+            [[$own, 'Age (jane)'], [$orphan, 'Sex (deleted account)']],
+            array_map(static fn (ChoiceView $choice): array => [$choice->data, $choice->label], array_values($choices['Views of other users']->choices)),
+        );
     }
 
     public function testATypeChangeCarriesTheRichTextBodyOver(): void

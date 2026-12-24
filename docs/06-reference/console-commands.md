@@ -299,4 +299,5 @@ Some commands mirror scheduled Messenger jobs:
 | Daily 03:30 Europe/Berlin | `MeasureStorageMessage` | `app:storage:analyze --apply` |
 | Daily 05:10 Europe/Berlin | `CheckMediaIntegrityMessage` | `app:media:verify --apply` |
 | Daily 05:40 Europe/Berlin | `CleanUpReactionsMessage` | none ([reactions](../04-features/content/reactions.md#cleanup)) |
+| Saturdays 05:15 Europe/Berlin | `RefreshPageStatisticsMessage` | none ([statistics on pages](../04-features/content/page-translations.md#statistics-on-pages)) |
 | Hourly at minute 17 | `ReconcileNotificationsMessage` | `app:notification:reconcile --apply` (last 24 hours) |

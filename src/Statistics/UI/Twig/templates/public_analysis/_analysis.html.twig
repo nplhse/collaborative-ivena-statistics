@@ -1,0 +1,47 @@
+{#
+    A saved explorer view on a public page (#1801, ADR 060).
+    `analysis`: PublicAnalysis with the status "shown"; `explorerUrl`: link to the view, or null.
+#}
+{% set chartType = analysis.defaultChartType %}
+{% set allHidden = analysis.chartSpecs[chartType].allHidden|default(false) %}
+<div data-testid="public-analysis"
+     {% if not allHidden %}
+     data-controller="generic-analysis-chart"
+     data-generic-analysis-chart-specs-value="{{ analysis.chartSpecs|json_encode|e('html_attr') }}"
+     data-generic-analysis-chart-default-type-value="{{ chartType }}"
+     data-generic-analysis-chart-chart-height-profile-value="explorer"
+     {% endif %}>
+    <p class="text-secondary small mb-2" data-testid="public-analysis-summary">{{ analysis.summary }}</p>
+    {% if allHidden %}
+        {{ include('@Shared/_includes/all_values_hidden.html.twig', {
+            chart: chartType in ['line', 'heatmap'] ? chartType : 'bar',
+            size: 'lg',
+            rows: 5,
+            columns: 12,
+        }, with_context: false) }}
+    {% else %}
+        <div class="chart-lg" data-generic-analysis-chart-target="chart"></div>
+        {% if chartType == 'heatmap' %}
+            {{ include('@Statistics/_heatmap_legend.html.twig', with_context: false) }}
+            {{ include('@Statistics/_heatmap_hidden_legend.html.twig', {label: 'stats.heatmap.legend.hidden_or_absent'|trans({}, 'statistics')}, with_context: false) }}
+        {% endif %}
+    {% endif %}
+    {% if analysis.coversWholePeriod %}
+        <p class="text-secondary small mt-2 mb-0" data-testid="public-analysis-whole-period">{{ 'stats.public_analysis.whole_period'|trans({}, 'statistics') }}</p>
+    {% endif %}
+    <p class="text-secondary small mt-2 mb-0" data-testid="public-analysis-computed-at">{{ 'stats.public_analysis.computed_at'|trans({date: analysis.computedAt|format_date('long')}, 'statistics') }}</p>
+    {% if analysis.table %}
+        <details class="mt-3">
+            <summary>{{ 'stats.public_analysis.table'|trans({}, 'statistics') }}</summary>
+            <div class="mt-2">
+                {{ include('@Statistics/analysis_explorer/_results_table_body.html.twig', {table: analysis.table}, with_context: false) }}
+                {% if analysis.table.hasSuppressedCells %}
+                    {{ include('@Statistics/_cell_suppression_note.html.twig', {noteClass: 'py-2'}, with_context: false) }}
+                {% endif %}
+            </div>
+        </details>
+    {% endif %}
+    {% if explorerUrl %}
+        <p class="mt-3 mb-0 d-print-none"><a href="{{ explorerUrl }}" data-testid="public-analysis-explorer-link">{{ 'stats.public_analysis.open_explorer'|trans({}, 'statistics') }}</a></p>
+    {% endif %}
+</div>

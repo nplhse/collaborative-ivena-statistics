@@ -114,6 +114,13 @@ deptrac:
                 -
                     type: classNameRegex
                     value: '#^App\\Statistics\\UI\\Http\\Controller\\(AnalysisContextScopeMode|AnalysisContextViewModelFactory|OverviewPeriodViewModelFactory|StatisticsFilterValueResolver)$#'
+        # Saved explorer views on public pages (#1801, ADR 060): what the page blocks of Content may use.
+        -
+            name: Statistics_PublicAnalysis
+            collectors:
+                -
+                    type: directory
+                    value: src/Statistics/AnalysisExplorer/Application/PublicAnalysis/.*
         # Statistics contract (ADR 059): definitions plugins supply to statistics; depends on nothing of the application.
         -
             name: Statistics_Contract
@@ -695,6 +702,7 @@ deptrac:
             - Statistics_Infrastructure
             - Statistics_UI
             - Statistics_PageApiUi
+            - Statistics_PublicAnalysis
             - Storage_Application
             - Storage_Domain
             - Storage_Infrastructure
@@ -767,6 +775,7 @@ deptrac:
             - Shared_Infrastructure
             - Shared_UI
             - Statistics_Infrastructure
+            - Statistics_PublicAnalysis
             - User_Application
             - User_Domain
             - User_Infrastructure
@@ -790,6 +799,8 @@ deptrac:
             - Shared_Domain
             - Shared_Infrastructure
             - Shared_UI
+            # The Explorer warns when a page uses a view (#1801, ADR 060).
+            - Statistics_PublicAnalysis
             - User_Application
             - User_Domain
             - User_Infrastructure
@@ -802,6 +813,7 @@ deptrac:
             - Shared_Domain
             - Shared_Infrastructure
             - Shared_UI
+            - Statistics_PublicAnalysis
             - User_Application
             - User_Domain
             - User_Infrastructure
@@ -1430,6 +1442,11 @@ deptrac:
             - User_Domain
             - User_Infrastructure
             - User_UI
+        Statistics_PublicAnalysis:
+            - Statistics_Application
+            - Statistics_Domain
+            - Statistics_Infrastructure
+            - User_Domain
         # Same rules as the Statistics layer each part belongs to by folder.
         Statistics_PageApiApplication:
             - Allocation_Application

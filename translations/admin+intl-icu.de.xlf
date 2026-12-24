@@ -4753,6 +4753,22 @@
         <source>diagnostics.value.check_failed</source>
         <target>konnte nicht geprüft werden</target>
       </trans-unit>
+      <trans-unit id="stat1801de01" resname="admin.job_run.job.page_statistics_refresh">
+        <source>admin.job_run.job.page_statistics_refresh</source>
+        <target>Statistiken auf öffentlichen Seiten</target>
+      </trans-unit>
+      <trans-unit id="stat1801de02" resname="admin.job_run.metric.views">
+        <source>admin.job_run.metric.views</source>
+        <target>Gespeicherte Ansichten</target>
+      </trans-unit>
+      <trans-unit id="stat1801de03" resname="admin.job_run.metric.results_shown">
+        <source>admin.job_run.metric.results_shown</source>
+        <target>Angezeigte Ergebnisse</target>
+      </trans-unit>
+      <trans-unit id="stat1801de04" resname="admin.job_run.metric.results_hidden">
+        <source>admin.job_run.metric.results_hidden</source>
+        <target>Nicht angezeigte Ergebnisse</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

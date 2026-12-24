@@ -7699,6 +7699,46 @@
         <source>stats.analysis_explorer.metric_profile.measure_distribution_of</source>
         <target>{measure} – distribution (box plot)</target>
       </trans-unit>
+      <trans-unit id="stat1801en01" resname="stats.public_analysis.whole_period">
+        <source>stats.public_analysis.whole_period</source>
+        <target>The number of participating hospitals changes over the years, and the current year is not complete yet. More or fewer allocations do not have to mean a real change.</target>
+      </trans-unit>
+      <trans-unit id="stat1801en02" resname="stats.public_analysis.computed_at">
+        <source>stats.public_analysis.computed_at</source>
+        <target>As of {date}. Updated weekly.</target>
+      </trans-unit>
+      <trans-unit id="stat1801en03" resname="stats.public_analysis.table">
+        <source>stats.public_analysis.table</source>
+        <target>Show values as a table</target>
+      </trans-unit>
+      <trans-unit id="stat1801en04" resname="stats.public_analysis.open_explorer">
+        <source>stats.public_analysis.open_explorer</source>
+        <target>Open in the analysis explorer</target>
+      </trans-unit>
+      <trans-unit id="stat1801enu1" resname="stats.public_analysis.usage.page">
+        <source>stats.public_analysis.usage.page</source>
+        <target>“{title}”</target>
+      </trans-unit>
+      <trans-unit id="stat1801enu2" resname="stats.public_analysis.usage.other_pages">
+        <source>stats.public_analysis.usage.other_pages</source>
+        <target>{titles, plural, =0 {{count, plural, one {one page} other {# pages}}} other {{count, plural, one {one more page} other {# more pages}}}}</target>
+      </trans-unit>
+      <trans-unit id="stat1801enu6" resname="stats.public_analysis.usage.pages">
+        <source>stats.public_analysis.usage.pages</source>
+        <target>{titles, plural, =0 {{list}} one {the page {list}} other {the pages {list}}}</target>
+      </trans-unit>
+      <trans-unit id="stat1801enu3" resname="stats.public_analysis.usage.delete">
+        <source>stats.public_analysis.usage.delete</source>
+        <target>The view will also disappear from {pages}.</target>
+      </trans-unit>
+      <trans-unit id="stat1801enu4" resname="stats.public_analysis.usage.private">
+        <source>stats.public_analysis.usage.private</source>
+        <target>Make this view private? It will disappear from {pages}.</target>
+      </trans-unit>
+      <trans-unit id="stat1801enu5" resname="stats.public_analysis.usage.save">
+        <source>stats.public_analysis.usage.save</source>
+        <target>This view is also shown on {pages}. If you save, it changes there too.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

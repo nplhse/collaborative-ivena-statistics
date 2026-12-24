@@ -1,3 +1,8 @@
+{% if pagesUsingView %}
+<div data-controller="explorer-view-privacy"
+     data-action="click@window->explorer-view-privacy#confirm:capture"
+     data-explorer-view-privacy-message-value="{{ 'stats.public_analysis.usage.private'|trans({pages: pagesUsingView}, 'statistics') }}">
+{% endif %}
 <div class="modal fade{% if isEditMetadataOpen %} show{% endif %}"
      id="analysisExplorerEditMetadataModal"
      tabindex="-1"
@@ -67,6 +72,7 @@
                         data-bs-dismiss="modal"
                         data-action="live#action"
                         data-live-action-param="submitEditMetadata"
+                        {% if pagesUsingView %}data-explorer-view-privacy-target="submit"{% endif %}
                         data-testid="stats-analysis-explorer-edit-metadata-submit">
                     {{ 'stats.analysis_explorer.edit_view.submit'|trans({}, 'statistics') }}
                 </button>
@@ -74,6 +80,9 @@
         </div>
     </div>
 </div>
+{% if pagesUsingView %}
+</div>
+{% endif %}
 {% if isEditMetadataOpen %}
     <div class="modal-backdrop fade show"></div>
 {% endif %}

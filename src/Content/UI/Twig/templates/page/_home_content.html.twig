@@ -7,14 +7,16 @@
     {% endif %}
     {% for band in page_content_bands(translation.content) %}
         {% set blocks = include('@Content/page/_blocks.html.twig', {content: band.blocks, homepage: true, main_hero: heroes|first}) %}
-        <div class="home-band{{ band.shaded ? ' home-band--shaded' }}">
-            {% if band.fullWidth %}
-                {{ blocks }}
-            {% else %}
-                <section class="section">
-                    <div class="container-narrow text-center page-content-blocks content">{{ blocks }}</div>
-                </section>
-            {% endif %}
-        </div>
+        {% if blocks|trim is not empty %}
+            <div class="home-band{{ band.shaded ? ' home-band--shaded' }}">
+                {% if band.fullWidth %}
+                    {{ blocks }}
+                {% else %}
+                    <section class="section">
+                        <div class="container-narrow text-center page-content-blocks content">{{ blocks }}</div>
+                    </section>
+                {% endif %}
+            </div>
+        {% endif %}
     {% endfor %}
 </div>
