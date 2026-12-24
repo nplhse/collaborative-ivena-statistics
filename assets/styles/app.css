@@ -2516,6 +2516,18 @@ a.catalog-year-heatmap-cell:focus-visible {
     min-width: 4.5rem;
 }
 
+/* On small screens a sixth of the width is too narrow for whole words, so the content sets the width (#2989). */
+@media (max-width: 767.98px) {
+    .stats-aex-table-scroll .stats-aex-table {
+        table-layout: auto;
+    }
+
+    .stats-aex-table-scroll .stats-aex-table:not(:has(thead th:nth-child(4))) > :not(caption) > tr > :first-child {
+        width: auto;
+        max-width: none;
+    }
+}
+
 /* A long header wraps inside the first column instead of running into the next one (#2989). */
 .stats-aex-table-scroll .stats-aex-table thead th:first-child .table-sort {
     white-space: normal;
