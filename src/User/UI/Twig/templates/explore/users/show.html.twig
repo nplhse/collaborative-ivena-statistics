@@ -91,7 +91,11 @@
                         title="{{ 'label.user.activity.empty'|trans({}, 'user') }}"
                         description="{{ 'label.user.activity.empty_description'|trans({}, 'user') }}"
                         icon="tabler:activity"
-                    />
+                    >
+                        <twig:block name="actions">
+                            <a class="btn" href="{{ path('app_activity_timeline') }}">{{ 'activity.timeline.show_all'|trans({}, 'content') }}</a>
+                        </twig:block>
+                    </twig:EmptyState>
                 {% else %}
                     <div class="list-group list-group-flush">
                         {{ include('@Content/dashboard/_activity_items.html.twig', {
@@ -142,14 +146,24 @@
                 <div class="card-header">
                     <h2 class="card-title">{{ 'label.user.hospitals'|trans({}, 'user') }}</h2>
                 </div>
+                {% set can_explore = is_granted('ROLE_PARTICIPANT') %}
                 {% if profile.hospitals is empty %}
                     <twig:EmptyState
                         title="{{ 'label.user.hospitals.empty'|trans({}, 'user') }}"
                         description="{{ 'label.user.hospitals.empty_description'|trans({}, 'user') }}"
                         icon="tabler:building-hospital"
-                    />
+                    >
+                        <twig:block name="actions">
+                            {% if profile.isSelf and can_explore %}
+                                <a class="btn btn-primary" href="{{ path('app_hospital_assignment_request_new') }}">{{ 'hospital_assignment_request.action.new'|trans({}, 'allocation') }}</a>
+                            {% elseif can_explore %}
+                                <a class="btn" href="{{ path('app_explore_user_list') }}">{{ 'label.user.hospitals.empty_show_users'|trans({}, 'user') }}</a>
+                            {% else %}
+                                <a class="btn" href="{{ path('app_default') }}">{{ 'empty.onboarding.cta'|trans({}, 'shared') }}</a>
+                            {% endif %}
+                        </twig:block>
+                    </twig:EmptyState>
                 {% else %}
-                    {% set can_explore = is_granted('ROLE_PARTICIPANT') %}
                     {% set hospital_tag = can_explore ? 'a' : 'div' %}
                     <div class="list-group list-group-flush">
                         {% for hospital in profile.hospitals %}

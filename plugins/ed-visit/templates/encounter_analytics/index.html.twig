@@ -108,7 +108,11 @@
         <div class="row g-3">
             <div class="col-12 col-lg-8 d-grid gap-3">
                 <div data-testid="encounter-overview-empty">
-                    <twig:EmptyState title="{{ 'stats.encounter.empty'|trans({}, 'EdVisit') }}" icon="tabler:calendar-off" />
+                    <twig:EmptyState title="{{ 'stats.encounter.empty'|trans({}, 'EdVisit') }}" icon="tabler:calendar-off">
+                        <twig:block name="actions">
+                            <button type="button" class="btn btn-primary" data-controller="click-proxy" data-click-proxy-target-value="#statistics-analysis-context-trigger" data-action="click-proxy#click">{{ 'empty.context.cta'|trans({}, 'shared') }}</button>
+                        </twig:block>
+                    </twig:EmptyState>
                 </div>
                 {{ include('@EdVisit/encounter_analytics/_coverage_card.html.twig') }}
             </div>

@@ -78,7 +78,16 @@
             :cellContext="{hospital_id: hospital.id, query: context.query()}"
             emptyTitle="{{ 'encounter.review.empty'|trans({}, 'EdVisit') }}"
             emptyIcon="tabler:checks"
-        />
+        >
+            <twig:block name="empty_actions">
+                {% if context.activeFilterCount() > 0 %}
+                    <a class="btn btn-primary" href="{{ path('app_tools_encounter_review_hospital', {id: hospital.id}|merge(context.withFilter(context.filter).query())) }}">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
+                {% else %}
+                    <button type="button" class="btn btn-primary" data-bs-toggle="offcanvas" data-bs-target="#encounter-review-filters" aria-controls="encounter-review-filters">{{ 'encounter.visit_list.empty.period'|trans({}, 'EdVisit') }}</button>
+                {% endif %}
+                <a class="btn" href="{{ path('app_tools_encounter_review_overview', {id: hospital.id}|merge(context.period.query())) }}">{{ 'encounter.review.overview.title'|trans({}, 'EdVisit') }}</a>
+            </twig:block>
+        </twig:DataTable>
     </div>
 
     {{ include('@EdVisit/review/_period_drawer.html.twig', {

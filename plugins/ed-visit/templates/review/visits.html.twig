@@ -48,7 +48,16 @@
                 { key: 'route', type: 'custom', label: 'encounter.review.column.route', labelDomain: 'EdVisit', cellTemplate: cell },
                 { key: 'action', type: 'custom', label: '', align: 'end', cellTemplate: cell, mobileAction: true, mobileMenuTemplate: '@EdVisit/review/_menu_action.html.twig' },
             ]"
-        />
+        >
+            <twig:block name="empty_actions">
+                {% if route %}
+                    <a class="btn btn-primary" href="{{ path('app_tools_encounter_review_visits', {id: hospital.id}|merge(period.query())) }}">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
+                {% else %}
+                    <button type="button" class="btn btn-primary" data-bs-toggle="offcanvas" data-bs-target="#encounter-review-filters" aria-controls="encounter-review-filters">{{ 'encounter.visit_list.empty.period'|trans({}, 'EdVisit') }}</button>
+                {% endif %}
+                <a class="btn" href="{{ path('app_tools_encounter_review_overview', {id: hospital.id}|merge(period.query())) }}">{{ 'encounter.review.overview.title'|trans({}, 'EdVisit') }}</a>
+            </twig:block>
+        </twig:DataTable>
     </div>
 
     {{ include('@EdVisit/review/_period_drawer.html.twig', {route_name: 'app_tools_encounter_review_visits', keep: []}) }}

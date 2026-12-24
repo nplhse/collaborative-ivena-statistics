@@ -1165,6 +1165,10 @@
         <source>notification.preferences.description</source>
         <target>What you are notified about and how.</target>
       </trans-unit>
+      <trans-unit id="emptyStateNext01" resname="notification.empty.show_all">
+        <source>notification.empty.show_all</source>
+        <target>Show all notifications</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

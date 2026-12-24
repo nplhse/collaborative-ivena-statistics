@@ -77,7 +77,11 @@
             <twig:EmptyState
                 title="{{ 'tools.empty'|trans({}, 'shared') }}"
                 icon="tabler:tool"
-            />
+            >
+                <twig:block name="actions">
+                    <a class="btn btn-primary" href="{{ path('app_default') }}">{{ 'tools.empty_cta'|trans({}, 'shared') }}</a>
+                </twig:block>
+            </twig:EmptyState>
         {% endfor %}
     </div>
 {% endblock %}

@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The documentation of the plugin is in `docs/`, moved from the application docs (#2464).
 - The ED visit page and the MTS glossary show counts from 1 to 4 exactly, with their share and in the charts, instead
   of `< 5`. Median and box plot need one valid duration, the IQR two; the process time cards show n (#2876).
+- Every empty list and page offers a next step, for example to change the period or to go back to the overview (#3163).
 
 ### Removed
 

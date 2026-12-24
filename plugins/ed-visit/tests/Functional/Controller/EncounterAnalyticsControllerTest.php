@@ -114,7 +114,8 @@ final class EncounterAnalyticsControllerTest extends WebTestCase
         $this->client->loginUser($this->admin());
 
         $crawler = $this->page($this->hospitalA, ['period' => 'month', 'year' => '2026', 'month' => '9']);
-        self::assertSelectorExists('[data-testid="encounter-overview-empty"]');
+        self::assertSelectorExists('[data-testid="encounter-overview-empty"] .empty-action button[data-click-proxy-target-value="#statistics-analysis-context-trigger"]');
+        self::assertSelectorExists('#statistics-analysis-context-trigger');
         self::assertSame('0', $this->text($crawler, '[data-testid="encounter-coverage-period"] [data-testid="encounter-coverage-visits"]'));
         self::assertSame('09.10.2026 – 13.10.2026', $this->text($crawler, '[data-testid="encounter-coverage-all"] [data-testid="encounter-coverage-range"]'), 'Shows where the data lie.');
     }
@@ -147,6 +148,7 @@ final class EncounterAnalyticsControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-testid="encounter-overview-no-access"]', 'Hospital permission VIEW only, no STATISTICS.');
         self::assertSelectorNotExists('[data-kpi="visits"]');
+        self::assertSelectorExists('.empty-action a[href="/statistics/"], .empty-action a[href="/statistics"]');
 
         $this->client->loginUser($this->user());
         $this->client->request(Request::METHOD_GET, '/statistics/encounter-analytics');

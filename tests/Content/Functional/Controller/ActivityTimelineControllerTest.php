@@ -156,6 +156,7 @@ final class ActivityTimelineControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-testid="activity-timeline-empty"]');
         self::assertSelectorTextContains('body', 'No activities match the selected filters.');
+        self::assertSelectorExists('[data-testid="activity-timeline-empty"] .empty-action a[href="/activity"][target="_top"]');
     }
 
     public function testInvalidCursorFallsBackToFirstPage(): void

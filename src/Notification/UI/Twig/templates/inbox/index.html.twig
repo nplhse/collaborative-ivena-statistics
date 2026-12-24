@@ -146,13 +146,21 @@
                         icon="tabler:checks"
                         :title="'notification.empty.unread_title'|trans({}, 'notification')"
                         :description="'notification.empty.unread_description'|trans({}, 'notification')"
-                    />
+                    >
+                        <twig:block name="actions">
+                            <a class="btn btn-primary" href="{{ path('app_notification_index') }}">{{ 'notification.empty.show_all'|trans({}, 'notification') }}</a>
+                        </twig:block>
+                    </twig:EmptyState>
                 {% else %}
                     <twig:EmptyState
                         icon="tabler:bell-off"
                         :title="'notification.empty.title'|trans({}, 'notification')"
                         :description="'notification.empty.description'|trans({}, 'notification')"
-                    />
+                    >
+                        <twig:block name="actions">
+                            <a class="btn btn-primary" href="{{ path('app_settings_notifications') }}">{{ 'notification.index.settings'|trans({}, 'notification') }}</a>
+                        </twig:block>
+                    </twig:EmptyState>
                 {% endif %}
             </div>
         {% endif %}

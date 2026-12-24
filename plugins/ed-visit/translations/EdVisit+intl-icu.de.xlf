@@ -3649,6 +3649,18 @@
         <source>ed_visit.statistics.mts_diagram.wunden</source>
         <target>Wunden</target>
       </trans-unit>
+      <trans-unit id="emptyStateNext07" resname="stats.encounter.no_access_dashboard">
+        <source>stats.encounter.no_access_dashboard</source>
+        <target>Dashboard öffnen</target>
+      </trans-unit>
+      <trans-unit id="emptyStateNext08" resname="encounter.validation.item.back_to_sample">
+        <source>encounter.validation.item.back_to_sample</source>
+        <target>Zur Stichprobe</target>
+      </trans-unit>
+      <trans-unit id="emptyStateNext24" resname="encounter.visit_list.empty.period">
+        <source>encounter.visit_list.empty.period</source>
+        <target>Zeitraum ändern</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

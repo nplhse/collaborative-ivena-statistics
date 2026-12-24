@@ -140,6 +140,17 @@ final class HelpControllerTest extends WebTestCase
         self::assertSame('quarter', $crawler->filter('[data-testid="help-search-hit"] .help-search-excerpt mark')->text(), 'the excerpt shows the match in the text');
     }
 
+    public function testASearchWithoutHitsLeadsToTheHelpTopics(): void
+    {
+        $client = self::createClient();
+        $this->fixture();
+
+        $crawler = $client->request(Request::METHOD_GET, '/help/search?q=nothing-matches');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('/help', $crawler->filter('[data-testid="help-search-results"] .empty-action a')->attr('href'));
+    }
+
     public function testOtherPagesLeaveOutTheArticlesInTheirNavigation(): void
     {
         $client = self::createClient();
