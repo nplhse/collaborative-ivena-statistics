@@ -588,6 +588,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
   analysis (#2845).
 - Colours of the urgency (#2995): the CSS classes `bg-urgency-1` to `-3`, `badge-urgency-1` to `-3` and
   `badge-urgency-1-lt` to `-3-lt`, and the custom properties `--app-urgency-1` to `-3` are part of the API (minor).
+- `ChoiceSwitch` (#3164): a new Shared component for a switch between choices. Three or more choices are a dropdown on
+  small screens (minor).
 
 ### 1.0.0
 

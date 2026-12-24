@@ -11,24 +11,23 @@
     {% set allowedChartTypes = allowedChartTypes|merge([choice.value]) %}
 {% endfor %}
 
-<div class="{{ groupClass|default('btn-group btn-group-sm') }}"
-     role="group"
-     aria-label="{{ 'stats.analysis_explorer.edit.chart_type'|trans({}, 'statistics') }}"
-     {% if withTestIds|default(true) %}data-testid="stats-analysis-explorer-chart-type"{% endif %}>
-    {% for chartType in chartTypes %}
-        {% if chartType.value in allowedChartTypes %}
-            {% set selected = form.chartType.vars.value == chartType.value %}
-            <button type="button"
-                    class="btn{% if selected %} active{% endif %}"
-                    data-action="live#action"
-                    data-live-action-param="setChartType"
-                    data-live-chart-type-param="{{ chartType.value }}"
-                    aria-pressed="{{ selected ? 'true' : 'false' }}"
-                    title="{{ ('stats.analysis_explorer.chart.' ~ chartType.value)|trans({}, 'statistics') }}"
-                    {% if withTestIds|default(true) %}data-testid="stats-analysis-explorer-chart-type-{{ chartType.value }}"{% endif %}>
-                <twig:ux:icon name="{{ chartType.icon }}" class="icon" />
-                <span class="visually-hidden">{{ ('stats.analysis_explorer.chart.' ~ chartType.value)|trans({}, 'statistics') }}</span>
-            </button>
-        {% endif %}
-    {% endfor %}
-</div>
+{% set chartTypeChoices = [] %}
+{% for chartType in chartTypes|filter(chartType => chartType.value in allowedChartTypes) %}
+    {% set chartTypeChoices = chartTypeChoices|merge([{
+        label: ('stats.analysis_explorer.chart.' ~ chartType.value)|trans({}, 'statistics'),
+        active: form.chartType.vars.value == chartType.value,
+        icon: chartType.icon,
+        testId: 'stats-analysis-explorer-chart-type-' ~ chartType.value,
+        attributes: {
+            'data-action': 'live#action',
+            'data-live-action-param': 'setChartType',
+            'data-live-chart-type-param': chartType.value,
+        },
+    }]) %}
+{% endfor %}
+<twig:ChoiceSwitch
+    label="{{ 'stats.analysis_explorer.edit.chart_type'|trans({}, 'statistics') }}"
+    :choices="chartTypeChoices"
+    iconOnly
+    testId="stats-analysis-explorer-chart-type"
+/>

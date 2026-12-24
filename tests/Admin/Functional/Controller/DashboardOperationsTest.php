@@ -92,10 +92,10 @@ final class DashboardOperationsTest extends WebTestCase
 
         $crawler = $client->request(Request::METHOD_GET, '/admin');
 
-        self::assertSame(['30', '90', '365', 'all'], $crawler->filter('[data-kpi-period-switch] a')->each(
+        self::assertSame(['30', '90', '365', 'all'], $crawler->filter('[data-kpi-period-switch] .btn-group a')->each(
             static fn (Crawler $link): string => (string) $link->attr('data-kpi-period'),
         ));
-        self::assertSame('30', $crawler->filter('[data-kpi-period-switch] a[aria-current]')->attr('data-kpi-period'));
+        self::assertSame('30', $crawler->filter('[data-kpi-period-switch] .btn-group a[aria-current]')->attr('data-kpi-period'));
     }
 
     public function testAChosenPeriodSetsTheKpisAndKeepsActiveUsersAt30Days(): void
@@ -105,7 +105,7 @@ final class DashboardOperationsTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/admin?period=90');
 
         self::assertResponseIsSuccessful();
-        self::assertSame('90', $crawler->filter('[data-kpi-period-switch] a[aria-current]')->attr('data-kpi-period'));
+        self::assertSame('90', $crawler->filter('[data-kpi-period-switch] .btn-group a[aria-current]')->attr('data-kpi-period'));
         self::assertSame('±0 vs. previous 90 days', $crawler->filter('[data-kpi-card="active_hospitals"] [data-kpi-change]')->text());
         self::assertStringContainsString('always 30 days', $crawler->filter('[data-kpi-card="active_users"] [data-kpi-detail]')->text());
         self::assertSame('No previous value to compare', $crawler->filter('[data-kpi-card="active_users"] [data-kpi-change]')->text());
@@ -117,7 +117,7 @@ final class DashboardOperationsTest extends WebTestCase
 
         $crawler = $client->request(Request::METHOD_GET, '/admin?period=all');
 
-        self::assertSame('all', $crawler->filter('[data-kpi-period-switch] a[aria-current]')->attr('data-kpi-period'));
+        self::assertSame('all', $crawler->filter('[data-kpi-period-switch] .btn-group a[aria-current]')->attr('data-kpi-period'));
         self::assertCount(1, $crawler->filter('[data-kpi-change]'), 'only the active users card, which always counts 30 days');
         self::assertStringContainsString('period=365', (string) $crawler->filter('[data-testid="kpi-chart-link"]')->attr('href'));
     }
@@ -128,7 +128,7 @@ final class DashboardOperationsTest extends WebTestCase
 
         $crawler = $client->request(Request::METHOD_GET, '/admin?period=7');
 
-        self::assertSame('30', $crawler->filter('[data-kpi-period-switch] a[aria-current]')->attr('data-kpi-period'));
+        self::assertSame('30', $crawler->filter('[data-kpi-period-switch] .btn-group a[aria-current]')->attr('data-kpi-period'));
     }
 
     public function testTheMessengerCardShowsTheStatusTheQueuesTheOldestMessageAndTheFailureQueue(): void

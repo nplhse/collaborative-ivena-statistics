@@ -1,45 +1,18 @@
-{# Shown rows of the chart: a button group from lg upward, a dropdown below it (#3113). #}
-{% set rowLimitLabel = 'stats.generic_analysis.table.row_limit_label'|trans({}, 'statistics') %}
-{% set rowLimits = {
-    all: 'stats.generic_analysis.table.row_limit_all'|trans({}, 'statistics'),
-    5: 'stats.generic_analysis.table.row_limit_top_5'|trans({}, 'statistics'),
-    10: 'stats.generic_analysis.table.row_limit_top_10'|trans({}, 'statistics'),
-} %}
-<div class="btn-group btn-group-sm d-none d-lg-inline-flex"
-     role="group"
-     aria-label="{{ rowLimitLabel }}"
-     data-testid="stats-analysis-explorer-chart-row-limit">
-    {% for limit, label in rowLimits %}
-        <button type="button"
-                class="btn{% if chartRowLimit == limit ~ '' %} active{% endif %}"
-                data-action="live#action"
-                data-live-action-param="setChartRowLimit"
-                data-live-limit-param="{{ limit }}"
-                aria-pressed="{{ chartRowLimit == limit ~ '' ? 'true' : 'false' }}"
-                data-testid="stats-analysis-explorer-row-limit-{{ limit }}">
-            {{ label }}
-        </button>
-    {% endfor %}
-</div>
-<div class="dropdown d-lg-none">
-    <button type="button"
-            class="btn btn-sm dropdown-toggle"
-            data-bs-toggle="dropdown"
-            aria-expanded="false"
-            data-testid="stats-analysis-explorer-chart-row-limit-menu">
-        <span class="visually-hidden">{{ rowLimitLabel }}:</span>
-        {{ rowLimits[chartRowLimit] }}
-    </button>
-    <div class="dropdown-menu">
-        {% for limit, label in rowLimits %}
-            <button type="button"
-                    class="dropdown-item{% if chartRowLimit == limit ~ '' %} active{% endif %}"
-                    data-action="live#action"
-                    data-live-action-param="setChartRowLimit"
-                    data-live-limit-param="{{ limit }}"
-                    {% if chartRowLimit == limit ~ '' %}aria-current="true"{% endif %}>
-                {{ label }}
-            </button>
-        {% endfor %}
-    </div>
-</div>
+{% set rowLimitChoices = [] %}
+{% for limit, labelKey in {all: 'row_limit_all', 5: 'row_limit_top_5', 10: 'row_limit_top_10'} %}
+    {% set rowLimitChoices = rowLimitChoices|merge([{
+        label: ('stats.generic_analysis.table.' ~ labelKey)|trans({}, 'statistics'),
+        active: chartRowLimit == limit ~ '',
+        testId: 'stats-analysis-explorer-row-limit-' ~ limit,
+        attributes: {
+            'data-action': 'live#action',
+            'data-live-action-param': 'setChartRowLimit',
+            'data-live-limit-param': limit,
+        },
+    }]) %}
+{% endfor %}
+<twig:ChoiceSwitch
+    label="{{ 'stats.generic_analysis.table.row_limit_label'|trans({}, 'statistics') }}"
+    :choices="rowLimitChoices"
+    testId="stats-analysis-explorer-chart-row-limit"
+/>

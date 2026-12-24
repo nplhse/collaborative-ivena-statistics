@@ -71,15 +71,21 @@
             </select>
             <twig:ea:Button type="submit" size="sm">{{ 'import_quality.filter.apply'|trans({}, 'admin') }}</twig:ea:Button>
         </form>
-        <div class="btn-group" role="group" aria-label="{{ 'import_quality.period.label'|trans({}, 'admin') }}">
-            {% for period in periods %}
-                <twig:ea:Button htmlElement="a"
-                                href="{{ path('app_admin_dashboard_operations_import_quality_index', base_query|merge({period: period.value})) }}"
-                                color="{{ period == scope.period ? 'primary' : 'default' }}"
-                                size="sm"
-                                aria-current="{{ period == scope.period ? 'true' : 'false' }}">{{ 'import_quality.period.days'|trans({days: period.value}, 'admin') }}</twig:ea:Button>
-            {% endfor %}
-        </div>
+        {% set switchChoices = [] %}
+        {% for period in periods %}
+            {% set switchChoices = switchChoices|merge([{
+                label: 'import_quality.period.days'|trans({days: period.value}, 'admin'),
+                active: period == scope.period,
+                href: path('app_admin_dashboard_operations_import_quality_index', base_query|merge({period: period.value})),
+            }]) %}
+        {% endfor %}
+        <twig:ChoiceSwitch
+            label="{{ 'import_quality.period.label'|trans({}, 'admin') }}"
+            :choices="switchChoices"
+            menuButtonClass="btn-secondary"
+            activeClass="btn-primary"
+            inactiveClass="btn-secondary"
+        />
     </div>
 
     <p class="text-secondary small">

@@ -25,7 +25,7 @@ final class ExplorerChartRowLimitTemplateTest extends KernelTestCase
         self::assertSame(['all', '5', '10'], $group->extract(['data-live-limit-param']));
         self::assertSame(['false', 'true', 'false'], $group->extract(['aria-pressed']));
         self::assertSame(['all', '5', '10'], $items->extract(['data-live-limit-param']));
-        self::assertSame(['', 'true', ''], $items->extract(['aria-current']));
+        self::assertSame(['false', 'true', 'false'], $items->extract(['aria-pressed']));
         self::assertSame(
             'Rows shown: Top 5',
             $crawler->filter('[data-testid="stats-analysis-explorer-chart-row-limit-menu"]')->text(),

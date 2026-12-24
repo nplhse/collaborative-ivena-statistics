@@ -275,19 +275,25 @@
              data-storage-history-chart-range-value="30">
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <span>{{ 'storage.section.history'|trans({}, 'storage') }}</span>
-                <div class="btn-group btn-group-sm" role="group" aria-label="{{ 'storage.history.range'|trans({}, 'storage') }}">
-                    {% for days in [7, 30, 90, 365] %}
-                        <twig:ea:Button type="button"
-                                size="sm"
-                                class="{{ days == 30 ? 'active' : '' }}"
-                                aria-pressed="{{ days == 30 ? 'true' : 'false' }}"
-                                data-storage-history-chart-target="rangeButton"
-                                data-action="storage-history-chart#selectRange"
-                                data-storage-history-chart-days-param="{{ days }}">
-                            {{ 'storage.history.days'|trans({count: days}, 'storage') }}
-                        </twig:ea:Button>
-                    {% endfor %}
-                </div>
+                {% set switchChoices = [] %}
+                {% for days in [7, 30, 90, 365] %}
+                    {% set switchChoices = switchChoices|merge([{
+                        label: 'storage.history.days'|trans({count: days}, 'storage'),
+                        active: days == 30,
+                        attributes: {
+                            'data-storage-history-chart-target': 'rangeButton',
+                            'data-action': 'storage-history-chart#selectRange',
+                            'data-storage-history-chart-days-param': days,
+                        },
+                    }]) %}
+                {% endfor %}
+                <twig:ChoiceSwitch
+                    label="{{ 'storage.history.range'|trans({}, 'storage') }}"
+                    :choices="switchChoices"
+                    menuButtonClass="btn-secondary"
+                    buttonClass="btn-secondary"
+                    clientSide
+                />
             </div>
             <div class="card-body">
                 <div class="ea-storage-chart" data-storage-history-chart-target="chart"></div>
