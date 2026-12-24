@@ -1,0 +1,18 @@
+{# #2996: a chart that shows nothing but hidden values says so instead of drawing empty axes. #}
+{% set charts = comparisonWithheld|default(false) ? null : executiveDashboard.charts.chartPayload %}
+{% set timeSeriesHidden = charts is not null and stats_all_values_hidden(charts.timeSeries.values, charts.timeSeries.suppressedLabels) %}
+<twig:ChartCard chart="line" :withheld="comparisonWithheld|default(false)" :allHidden="timeSeriesHidden" download :downloadTitle="'stats.indication.section.time_series'|trans({}, 'statistics')" data-testid="stats-overview-time-series">
+    <twig:block name="header">
+        {{ include('@Statistics/dashboard/_linked_card_title.html.twig', {
+            link: overviewPortalLinks.timeSeries[0] ?? null,
+            test_id: 'stats-cross-nav-overview-time-series',
+            title: 'stats.indication.section.time_series',
+        }) }}
+    </twig:block>
+    <div class="chart-lg"
+         data-indication-dashboard-charts-target="timeSeriesChart"
+         data-moving-average-months-label="{{ 'stats.time_series.moving_average_months'|trans({}, 'statistics') }}"
+         data-moving-average-days-label="{{ 'stats.time_series.moving_average_days'|trans({}, 'statistics') }}"
+         data-missing-label="{{ 'stats.time_series.no_data'|trans({}, 'statistics') }}"
+         data-partial-label="{{ 'stats.time_series.incomplete'|trans({}, 'statistics') }}"></div>
+</twig:ChartCard>

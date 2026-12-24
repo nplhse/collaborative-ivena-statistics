@@ -1,6 +1,7 @@
 <turbo-frame id="stats-overview-self-benchmark">
-    <div class="row g-3 mb-1">
-        <div class="col-lg-8 min-w-0">
+    {% set hasInsights = selfBenchmarkFrame.hospitalInsights is not empty %}
+    <div class="row g-3">
+        <div class="{{ hasInsights ? 'col-lg-8' : 'col-12' }} min-w-0">
             <div data-testid="stats-executive-kpis">
                 {{ include('@Statistics/_kpi_compare_tiles.html.twig', {
                     metrics: selfBenchmarkFrame.kpiMetrics,
@@ -12,20 +13,25 @@
                     metricLabelKeys: overviewKpiMetricLabelKeys|default({}),
                     showComparison: selfBenchmarkFrame.hasComparison,
                 }) }}
-                <p class="text-secondary small mt-2 mb-0" data-testid="stats-executive-kpi-comparison-period">
-                    {% if selfBenchmarkFrame.hasComparison %}
-                        {{ 'stats.overview.kpi.comparison_period'|trans({
-                            from: selfBenchmarkFrame.comparisonFirstDay|format_date('medium'),
-                            to: selfBenchmarkFrame.comparisonLastDay|format_date('medium'),
-                        }, 'statistics') }}
-                    {% else %}
-                        {{ 'stats.overview.kpi.no_comparison'|trans({}, 'statistics') }}
-                    {% endif %}
-                </p>
+                <twig:Alert type="info" icon="none" class="py-2 mt-3 mb-0 small" data-testid="stats-executive-kpi-comparison-period">
+                    <span class="d-flex align-items-center gap-2">
+                        <twig:ux:icon name="tabler:calendar" class="icon icon-sm flex-shrink-0" />
+                        <span>
+                            {% if selfBenchmarkFrame.hasComparison %}
+                                {{ 'stats.overview.kpi.comparison_period'|trans({
+                                    from: selfBenchmarkFrame.comparisonFirstDay|format_date('medium'),
+                                    to: selfBenchmarkFrame.comparisonLastDay|format_date('medium'),
+                                }, 'statistics') }}
+                            {% else %}
+                                {{ 'stats.overview.kpi.no_comparison'|trans({}, 'statistics') }}
+                            {% endif %}
+                        </span>
+                    </span>
+                </twig:Alert>
             </div>
         </div>
-        <div class="col-lg-4 d-flex flex-column gap-3">
-            {% if selfBenchmarkFrame.hospitalInsights is not empty %}
+        {% if hasInsights %}
+            <div class="col-lg-4">
                 {% set hasOwnedHospitals = app.user is not null and app.user.hospitals|length > 0 %}
                 <div class="card" data-testid="stats-overview-hospital-insights">
                     <div class="card-header py-2">
@@ -55,8 +61,8 @@
                         {% endfor %}
                     </div>
                 </div>
-            {% endif %}
-        </div>
+            </div>
+        {% endif %}
     </div>
     {# #1858: the frame is its own request, so it explains its hidden cells itself. #}
     {% if stats_cells_suppressed() %}

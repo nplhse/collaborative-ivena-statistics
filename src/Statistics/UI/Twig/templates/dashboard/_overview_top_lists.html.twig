@@ -1,0 +1,22 @@
+<h2 class="h3 mt-4 mb-3">{{ 'stats.overview.section.top_lists'|trans({}, 'statistics') }}</h2>
+<div class="row g-3">
+    <div class="col-lg-4">
+        {{ include('@Statistics/dashboard/_indications_sidebar.html.twig') }}
+    </div>
+    <div class="col-lg-8">
+        {% if comparisonWithheld|default(false) %}
+            <twig:Card bodyClass="p-0" data-testid="stats-overview-top-reports-withheld">
+                <twig:Placeholder shape="table" :rows="5" :columns="3" class="py-1" />
+                <span class="visually-hidden">{{ 'label.data_table.withheld'|trans({}, 'shared') }}</span>
+            </twig:Card>
+        {% else %}
+            <turbo-frame id="stats-overview-top-reports"
+                         src="{{ overviewTopReportsUrl }}"
+                         loading="lazy"
+                         target="_top"
+                         data-testid="stats-overview-top-reports-frame">
+                {{ include('@Statistics/dashboard/_overview_top_reports_placeholder.html.twig') }}
+            </turbo-frame>
+        {% endif %}
+    </div>
+</div>

@@ -1,0 +1,89 @@
+{# #2996: a chart that shows nothing but hidden values says so instead of drawing empty axes. #}
+{% set charts = comparisonWithheld|default(false) ? null : executiveDashboard.charts.chartPayload %}
+{% set heatmapHidden = charts is not null and stats_all_values_hidden([charts.heatmapDayTime.matrix, charts.heatmapShift.matrix], [charts.heatmapDayTime.suppressedLabels, charts.heatmapShift.suppressedLabels]) %}
+{% set heatmapHourLink = overviewPortalLinks.heatmapHour[0] ?? null %}
+{% set heatmapWeekdayLink = overviewPortalLinks.heatmapWeekday[0] ?? null %}
+{% set transportTimeLabels = [] %}
+{% set transportTimeValues = [] %}
+{% set transportTimeSuppressed = [] %}
+{% if not comparisonWithheld|default(false) %}
+    {% for row in executiveDashboard.charts.transportTimeDistribution %}
+        {% set transportTimeLabels = transportTimeLabels|merge([row.labelTranslationKey|trans({}, 'statistics')]) %}
+        {% set transportTimeValues = transportTimeValues|merge([row.suppressionLabel ? null : row.count]) %}
+        {% set transportTimeSuppressed = transportTimeSuppressed|merge([row.suppressionLabel]) %}
+    {% endfor %}
+{% endif %}
+{% set transportTimeCount = comparisonWithheld|default(false) ? null : executiveDashboard.charts.transportTimeValues %}
+<h2 class="h3 mt-4 mb-3">{{ 'stats.overview.section.temporal_distribution'|trans({}, 'statistics') }}</h2>
+<div class="row row-deck g-3">
+    <div class="col-lg-8">
+        <twig:ChartCard
+            title="{{ 'stats.benchmark.section.case_distribution'|trans({}, 'statistics') }}"
+            :headingLevel="3"
+            chart="heatmap"
+            :rows="7"
+            :columns="12"
+            :withheld="comparisonWithheld|default(false)"
+            :allHidden="heatmapHidden"
+            download
+            headerClass="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2"
+            bodyClass="pt-2 d-flex flex-column"
+            data-testid="stats-overview-heatmap"
+        >
+            <twig:block name="actions">
+                {% if not heatmapHidden %}
+                    <div class="btn-group btn-group-sm ms-auto" role="group" aria-label="{{ 'stats.indication.heatmap.mode.label'|trans({}, 'statistics') }}">
+                        <button type="button"
+                                class="btn active"
+                                data-indication-dashboard-charts-target="heatmapModeDayTime"
+                                data-action="indication-dashboard-charts#setHeatmapMode"
+                                data-indication-dashboard-charts-mode-param="dayTime">
+                            {{ 'stats.indication.heatmap.mode.day_time'|trans({}, 'statistics') }}
+                        </button>
+                        <button type="button"
+                                class="btn"
+                                data-indication-dashboard-charts-target="heatmapModeShift"
+                                data-action="indication-dashboard-charts#setHeatmapMode"
+                                data-indication-dashboard-charts-mode-param="shift">
+                            {{ 'stats.indication.heatmap.mode.shift'|trans({}, 'statistics') }}
+                        </button>
+                    </div>
+                {% endif %}
+            </twig:block>
+            <div class="chart-lg" data-indication-dashboard-charts-target="heatmapChart"></div>
+            {{ include('@Statistics/_heatmap_legend.html.twig') }}
+            {{ include('@Statistics/_heatmap_hidden_legend.html.twig', {label: 'stats.heatmap.legend.hidden'|trans({}, 'statistics')}) }}
+            {% if heatmapHourLink and heatmapWeekdayLink %}
+                <div class="text-end small pt-2">
+                    <a href="{{ statistics_nav_url(heatmapHourLink) }}"
+                       class="link-primary"
+                       data-testid="stats-cross-nav-overview-heatmap-hour">{{ heatmapHourLink.labelTranslationKey|trans({}, 'statistics') }}</a><span class="text-secondary"> / </span><a href="{{ statistics_nav_url(heatmapWeekdayLink) }}"
+                       class="link-primary"
+                       data-testid="stats-cross-nav-overview-heatmap-weekday">{{ heatmapWeekdayLink.labelTranslationKey|trans({}, 'statistics') }}</a>
+                </div>
+            {% endif %}
+        </twig:ChartCard>
+    </div>
+    <div class="col-lg-4">
+        <twig:ChartCard chart="bar" size="sm" :withheld="comparisonWithheld|default(false)" :allHidden="stats_all_values_hidden(transportTimeValues, transportTimeSuppressed)" download :downloadTitle="'stats.indication.section.transport_time'|trans({}, 'statistics')" data-testid="stats-overview-transport-time">
+            <twig:block name="header">
+                <div class="d-flex flex-wrap flex-fill justify-content-between align-items-center gap-2">
+                    {{ include('@Statistics/dashboard/_linked_card_title.html.twig', {
+                        link: overviewPortalLinks.transportTime[0] ?? null,
+                        test_id: 'stats-cross-nav-overview-transport-time',
+                        title: 'stats.indication.section.transport_time',
+                        headingLevel: 3,
+                    }) }}
+                    {% if transportTimeCount is not null %}
+                        <span class="text-secondary small" data-testid="stats-overview-transport-time-values">{{ 'stats.benchmark.kpi.observations'|trans({count: transportTimeCount}, 'statistics') }}</span>
+                    {% endif %}
+                </div>
+            </twig:block>
+            <div class="chart-sm"
+                 data-indication-dashboard-charts-target="transportTimeChart"
+                 data-transport-time-labels="{{ transportTimeLabels|json_encode|e('html_attr') }}"
+                 data-transport-time-values="{{ transportTimeValues|json_encode|e('html_attr') }}"
+                 data-transport-time-suppressed="{{ transportTimeSuppressed|json_encode|e('html_attr') }}"></div>
+        </twig:ChartCard>
+    </div>
+</div>
