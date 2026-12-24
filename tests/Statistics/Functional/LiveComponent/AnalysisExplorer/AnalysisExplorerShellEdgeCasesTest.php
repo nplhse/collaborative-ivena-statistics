@@ -82,7 +82,7 @@ final class AnalysisExplorerShellEdgeCasesTest extends AnalysisExplorerShellTest
         ]));
 
         self::assertSame('bar', $testComponent->component()->appliedConfigState['presentation']['chartType'] ?? null);
-        self::assertSame('month', $testComponent->component()->appliedConfigState['query']['rows']['grain'] ?? null);
+        self::assertSame('calendar_month', $testComponent->component()->appliedConfigState['query']['rows']['grain'] ?? null);
     }
 
     public function testApplyEditShowsEmptyStateWhenNoData(): void

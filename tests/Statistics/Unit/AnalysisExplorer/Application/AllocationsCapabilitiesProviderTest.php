@@ -44,10 +44,13 @@ final class AllocationsCapabilitiesProviderTest extends TestCase
         self::assertSame(
             [
                 AnalysisDimensionGrain::Day,
-                AnalysisDimensionGrain::Month,
+                AnalysisDimensionGrain::CalendarWeek,
+                AnalysisDimensionGrain::CalendarMonth,
+                AnalysisDimensionGrain::CalendarQuarter,
                 AnalysisDimensionGrain::Year,
-                AnalysisDimensionGrain::Quarter,
                 AnalysisDimensionGrain::Week,
+                AnalysisDimensionGrain::Month,
+                AnalysisDimensionGrain::Quarter,
             ],
             $capabilities->timeGrainsFor(AnalysisDimensionKey::Time->value),
         );

@@ -549,43 +549,6 @@ final readonly class ExplorerAnalysisSummaryFactory
 
     private function grainNoun(AnalysisDimensionGrain $grain, ?string $locale): string
     {
-        return match ($grain) {
-            AnalysisDimensionGrain::Month => $this->translator->trans(
-                'stats.analysis_explorer.dimension.month',
-                [],
-                'statistics',
-                $locale,
-            ),
-            AnalysisDimensionGrain::Day => $this->translator->trans(
-                'stats.analysis_explorer.dimension.day',
-                [],
-                'statistics',
-                $locale,
-            ),
-            AnalysisDimensionGrain::Year => $this->translator->trans(
-                'stats.analysis_explorer.dimension.year',
-                [],
-                'statistics',
-                $locale,
-            ),
-            AnalysisDimensionGrain::Quarter => $this->translator->trans(
-                'stats.analysis_explorer.dimension.quarter',
-                [],
-                'statistics',
-                $locale,
-            ),
-            AnalysisDimensionGrain::Week => $this->translator->trans(
-                'stats.analysis_explorer.dimension.week',
-                [],
-                'statistics',
-                $locale,
-            ),
-            AnalysisDimensionGrain::Total => $this->translator->trans(
-                'stats.analysis_explorer.grain.total',
-                [],
-                'statistics',
-                $locale,
-            ),
-        };
+        return $this->translator->trans($grain->labelTranslationKey(), [], 'statistics', $locale);
     }
 }

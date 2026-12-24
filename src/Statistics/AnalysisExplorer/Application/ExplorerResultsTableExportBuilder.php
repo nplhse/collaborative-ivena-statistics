@@ -11,10 +11,10 @@ use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisTotals;
-use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\BoxPlotTableColumn;
 use App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevel;
 use App\Statistics\GenericAnalysis\Application\Export\TabularExportColumn;
 use App\Statistics\GenericAnalysis\Application\Export\TabularExportDocument;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -76,7 +76,7 @@ final readonly class ExplorerResultsTableExportBuilder
         $countMetric = $this->countMetricForPercent($result);
         $hasSeries = $result->hasSeries();
         $headers = [
-            new TabularExportColumn('row', $this->axisLabel($viewConfig->rowAxis)),
+            new TabularExportColumn('row', $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears)),
         ];
         if ($hasSeries) {
             $headers[] = new TabularExportColumn(
@@ -102,7 +102,7 @@ final readonly class ExplorerResultsTableExportBuilder
 
         $rows = [];
         foreach ($result->rows as $row) {
-            $cells = [$row->bucketLabel];
+            $cells = [$this->rowLabel($row->bucketLabel, $row->bucket, $result)];
             if ($hasSeries) {
                 $cells[] = $row->seriesLabel ?? '';
             }
@@ -151,7 +151,7 @@ final readonly class ExplorerResultsTableExportBuilder
         $tableColumns = $this->profileRegistry->tableColumnsFor($viewConfig->visualMetricKey);
         $hasSeries = $result->hasSeries();
         $headers = [
-            new TabularExportColumn('row', $this->axisLabel($viewConfig->rowAxis)),
+            new TabularExportColumn('row', $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears)),
         ];
         if ($hasSeries) {
             $headers[] = new TabularExportColumn(
@@ -185,11 +185,11 @@ final readonly class ExplorerResultsTableExportBuilder
     private function distributionSeriesAxisLabel(AnalysisViewConfig $viewConfig, AnalysisRunResult $result): string
     {
         if ($viewConfig->columnAxis instanceof AnalysisAxisRef) {
-            return $this->axisLabel($viewConfig->columnAxis);
+            return $this->dimensionLabels->axisLabel($viewConfig->columnAxis, $result->seasonalYears);
         }
 
         if ($result->columnAxis instanceof AnalysisAxisRef) {
-            return $this->axisLabel($result->columnAxis);
+            return $this->dimensionLabels->axisLabel($result->columnAxis, $result->seasonalYears);
         }
 
         return $this->translator->trans('stats.analysis_explorer.edit.hospital_population', [], 'statistics');
@@ -218,7 +218,7 @@ final readonly class ExplorerResultsTableExportBuilder
         $showPercent = $viewConfig->showsPercentOfTotal() && $summable;
         $matrix = AnalysisMatrix::fromRunResult($result);
         $headers = [
-            new TabularExportColumn('row', $this->axisLabel($viewConfig->rowAxis)),
+            new TabularExportColumn('row', $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears)),
         ];
         foreach ($matrix->orderedColumnKeys as $colKey) {
             $headers[] = new TabularExportColumn($colKey, $matrix->columnLabels[$colKey]);
@@ -240,7 +240,7 @@ final readonly class ExplorerResultsTableExportBuilder
         $grandTotal = $summable ? $result->totalFor($visualMetricKey) : null;
         $rows = [];
         foreach ($matrix->orderedRowKeys as $rowKey) {
-            $cells = [$matrix->rowLabels[$rowKey]];
+            $cells = [$this->rowLabel($matrix->rowLabels[$rowKey], $rowKey, $result)];
             $rowTotal = 0.0;
             $columnValues = [];
             foreach ($matrix->orderedColumnKeys as $colKey) {
@@ -263,9 +263,10 @@ final readonly class ExplorerResultsTableExportBuilder
                 }
             }
 
-            $cells[] = $rowTotalLabel ?? ($summable ? $rowTotal : null);
+            $missing = TimeSeriesDataLevel::Missing === $result->dataLevel($rowKey);
+            $cells[] = $rowTotalLabel ?? ($summable && !$missing ? $rowTotal : null);
             if ($showPercent) {
-                $cells[] = null !== $rowTotalLabel ? null : $this->percentHelper->percentOfTotal($rowTotal, $grandTotal);
+                $cells[] = null !== $rowTotalLabel || $missing ? null : $this->percentHelper->percentOfTotal($rowTotal, $grandTotal);
             }
             $rows[] = $cells;
         }
@@ -300,7 +301,7 @@ final readonly class ExplorerResultsTableExportBuilder
             static fn (AnalysisMetricKey $metricKey): bool => !$showPercent || AnalysisMetricKey::PercentOfTotal !== $metricKey,
         ));
         $headers = [
-            new TabularExportColumn('row', $this->axisLabel($viewConfig->rowAxis)),
+            new TabularExportColumn('row', $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears)),
             new TabularExportColumn('metric', $this->translator->trans('stats.analysis_explorer.table.metric', [], 'statistics')),
         ];
         foreach ($matrix->orderedColumnKeys as $colKey) {
@@ -317,7 +318,7 @@ final readonly class ExplorerResultsTableExportBuilder
         foreach ($matrix->orderedRowKeys as $rowKey) {
             foreach ($metricKeys as $metricKey) {
                 $cells = [
-                    $matrix->rowLabels[$rowKey],
+                    $this->rowLabel($matrix->rowLabels[$rowKey], $rowKey, $result),
                     $this->metricLabel($metricKey),
                 ];
                 $rowTotal = 0.0;
@@ -346,6 +347,16 @@ final readonly class ExplorerResultsTableExportBuilder
         return new TabularExportDocument($headers, $rows);
     }
 
+    /**
+     * An incomplete period (#2997) carries the mark in its label, as in the table.
+     */
+    private function rowLabel(string $label, string $bucket, AnalysisRunResult $result): string
+    {
+        return TimeSeriesDataLevel::Partial === $result->dataLevel($bucket)
+            ? $label.' ('.$this->translator->trans('stats.time_series.incomplete', [], 'statistics').')'
+            : $label;
+    }
+
     private function rawMatrixValue(
         AnalysisMatrix $matrix,
         string $rowKey,
@@ -353,27 +364,6 @@ final readonly class ExplorerResultsTableExportBuilder
         AnalysisMetricKey $metricKey,
     ): int|float|null {
         return $matrix->cells[$rowKey][$colKey][$metricKey->value] ?? null;
-    }
-
-    private function axisLabel(AnalysisAxisRef $axis): string
-    {
-        if ($axis->isTemporalPrimary()) {
-            return $this->temporalDimensionLabel($axis->resolvedGrain());
-        }
-
-        return $this->dimensionLabels->label($axis->dimensionKey);
-    }
-
-    private function temporalDimensionLabel(AnalysisDimensionGrain $grain): string
-    {
-        return match ($grain) {
-            AnalysisDimensionGrain::Year => $this->translator->trans('stats.analysis_explorer.dimension.year', [], 'statistics'),
-            AnalysisDimensionGrain::Quarter => $this->translator->trans('stats.analysis_explorer.dimension.quarter', [], 'statistics'),
-            AnalysisDimensionGrain::Week => $this->translator->trans('stats.analysis_explorer.dimension.week', [], 'statistics'),
-            AnalysisDimensionGrain::Day => $this->translator->trans('stats.analysis_explorer.dimension.day', [], 'statistics'),
-            AnalysisDimensionGrain::Total => $this->translator->trans('stats.analysis_explorer.grain.total', [], 'statistics'),
-            default => $this->translator->trans('stats.analysis_explorer.dimension.month', [], 'statistics'),
-        };
     }
 
     private function metricLabel(AnalysisMetricKey $metricKey): string

@@ -53,7 +53,7 @@ final class ExplorerTitleFactoryTest extends TestCase
         self::assertSame(
             'Allocations by gender over time',
             $factory->titleForAxes(
-                AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
+                AnalysisAxisRef::time(AnalysisDimensionGrain::CalendarMonth),
                 AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 AnalysisDataSourceKey::Allocations,
                 AnalysisMetricKey::AllocationCount,
@@ -91,7 +91,7 @@ final class ExplorerTitleFactoryTest extends TestCase
         ]));
 
         self::assertSame('over time', $factory->titleForConfig($this->config(
-            AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
+            AnalysisAxisRef::time(AnalysisDimensionGrain::CalendarMonth),
             null,
         )));
         self::assertSame('by gender', $factory->titleForConfig($this->config(
@@ -129,13 +129,16 @@ final class ExplorerTitleFactoryTest extends TestCase
     public static function metricTitles(): iterable
     {
         $month = AnalysisAxisRef::time(AnalysisDimensionGrain::Month);
+        $monthOfYear = AnalysisAxisRef::time(AnalysisDimensionGrain::CalendarMonth);
         $gender = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value);
         $urgency = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value);
         $allocations = AnalysisDataSourceKey::Allocations;
 
-        yield 'rate over time' => ['Resus rate over time', $month, null, $allocations, AnalysisMetricKey::ResusRate];
+        yield 'rate over time' => ['Resus rate over time', $monthOfYear, null, $allocations, AnalysisMetricKey::ResusRate];
+        yield 'seasonal rate' => ['Resus rate within the year', $month, null, $allocations, AnalysisMetricKey::ResusRate];
+        yield 'seasonal rate by dimension' => ['Resus rate by gender within the year', $month, $gender, $allocations, AnalysisMetricKey::ResusRate];
         yield 'rate by dimension' => ['Resus rate by gender', $gender, null, $allocations, AnalysisMetricKey::ResusRate];
-        yield 'rate by dimension over time' => ['Resus rate by gender over time', $month, $gender, $allocations, AnalysisMetricKey::ResusRate];
+        yield 'rate by dimension over time' => ['Resus rate by gender over time', $monthOfYear, $gender, $allocations, AnalysisMetricKey::ResusRate];
         yield 'rate by dimension by month' => ['Resus rate by gender by month', $gender, $month, $allocations, AnalysisMetricKey::ResusRate];
         yield 'rate cross tab' => ['Resus rate: gender x urgency', $gender, $urgency, $allocations, AnalysisMetricKey::ResusRate];
         yield 'beds of hospitals' => ['Average beds by gender', $gender, null, AnalysisDataSourceKey::Hospitals, AnalysisMetricKey::AvgBeds];
@@ -147,6 +150,8 @@ final class ExplorerTitleFactoryTest extends TestCase
     {
         $factory = $this->titleFactory($this->translator([
             'stats.analysis_explorer.metric_over_time' => '{metric} over time',
+            'stats.analysis_explorer.metric_over_the_year' => '{metric} within the year',
+            'stats.analysis_explorer.metric_by_dimension_over_the_year' => '{metric} by {dimension} within the year',
             'stats.analysis_explorer.metric_by_dimension' => '{metric} by {dimension}',
             'stats.analysis_explorer.metric_by_dimension_over_time' => '{metric} by {dimension} over time',
             'stats.analysis_explorer.metric_by_dimension_by_temporal' => '{metric} by {dimension} by {temporal}',

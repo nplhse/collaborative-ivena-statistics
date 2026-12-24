@@ -11,6 +11,7 @@ import {
 import { mergeGapLabels } from './gap-labels.js';
 import { categoryTooltipTitle } from './chart-tooltip-title.js';
 import { formatShare } from './format-number.js';
+import { partialPointMarkers } from './time-series-levels.js';
 
 /**
  * Tabler default sans stack — used when ApexCharts cannot resolve `inherit` (e.g. PNG export).
@@ -324,6 +325,12 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
         }
     }
 
+    // Periods of a time axis that are not complete (#2997), parallel to `labels`.
+    const incomplete = Array.isArray(data.incomplete) ? data.incomplete : [];
+    const tooltipTitles = labels.map((label, index) =>
+        incomplete[index] ? `${label} (${data.incompleteLabel})` : tooltipLabel(label),
+    );
+
     const multi = series.length > 1;
     const hasOutline = palette.some((color) => color.outline);
     const percentScale = data.percentScale === true || data.valueFormat === 'percent';
@@ -449,8 +456,10 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
             title: xAxisTitle,
             labels: {
                 show: true,
-                rotate: !horizontal && labels.length > 8 ? -45 : 0,
-                trim: true,
+                // A chronological axis (#2997) can have many periods: leave labels out instead of cutting them off.
+                ...(data.chronological && !horizontal
+                    ? { rotate: 0, trim: false, hideOverlappingLabels: true }
+                    : { rotate: !horizontal && labels.length > 8 ? -45 : 0, trim: true }),
                 style: {
                     fontFamily: chartFontFamily,
                 },
@@ -486,11 +495,25 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
             ? {
                   // A value between two gaps has no line and would stay invisible (#2996).
                   markers: lineMarkers(labels.length, {
-                      strokeWidth: 0,
-                      discrete: isolatedPointMarkers(
-                          series,
-                          palette.map((color) => color.fill),
-                      ),
+                      // An incomplete period (#2997) gets a hollow marker, also between two gaps.
+                      strokeWidth: incomplete.includes(true) ? 2 : 0,
+                      discrete: [
+                          ...isolatedPointMarkers(
+                              series,
+                              palette.map((color) => color.fill),
+                          ).filter((marker) => !incomplete[marker.dataPointIndex]),
+                          ...series.flatMap((entry, seriesIndex) =>
+                              partialPointMarkers(
+                                  [],
+                                  seriesIndex,
+                                  palette[seriesIndex].fill,
+                                  entry.data.map(
+                                      (value, index) =>
+                                          value !== null && incomplete[index] === true,
+                                  ),
+                              ),
+                          ),
+                      ],
                       // A line of a weak colour gets a marker with an outline on every point (#2995).
                       ...(hasOutline
                           ? {
@@ -539,11 +562,7 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
             intersect: false,
             // With one colour per bar, ApexCharts gives every tooltip the colour of the first bar.
             ...(distributed ? { marker: { show: false } } : {}),
-            x: {
-                formatter: categoryTooltipTitle(labels, (label) =>
-                    escapeTooltipTitle(tooltipLabel(label)),
-                ),
-            },
+            x: { formatter: categoryTooltipTitle(tooltipTitles, escapeTooltipTitle) },
             y: {
                 title: { formatter: (name) => escapeTooltipSeriesName(tooltipLabel(name)) },
                 ...(hasSuppressedPoints

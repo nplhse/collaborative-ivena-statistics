@@ -83,8 +83,15 @@ final readonly class TimeSeriesDataLevelMap
         if (!$first instanceof \DateTimeImmutable) {
             return TimeSeriesDataLevel::Missing;
         }
-        $last = TimeSeriesGrain::Day === $this->grain ? $first : $first->modify('last day of this month');
 
+        return $this->levelBetween($first, TimeSeriesGrain::Day === $this->grain ? $first : $first->modify('last day of this month'));
+    }
+
+    /**
+     * The level of a period of any length, given by its first and last day.
+     */
+    public function levelBetween(\DateTimeImmutable $first, \DateTimeImmutable $last): TimeSeriesDataLevel
+    {
         $levels = [];
         foreach ($this->hospitals as $hospital) {
             if ($hospital['last'] < $first || $hospital['first'] > $last) {
@@ -96,7 +103,7 @@ final readonly class TimeSeriesDataLevelMap
             $to = min($last, $hospital['last']);
             $days = (int) $from->diff($to)->days + 1;
             $covered = self::coveredDays($hospital['periods'], $from, $to);
-            $allocations = TimeSeriesGrain::Month === $this->grain ? ($hospital['volumes'][$key] ?? 0) : 0;
+            $allocations = self::volumeOfWholeMonths($hospital['volumes'], $first, $last);
             $levels[] = match (true) {
                 $covered >= $days => TimeSeriesDataLevel::Complete,
                 $covered > 0, $allocations > 0 => TimeSeriesDataLevel::Partial,
@@ -115,6 +122,14 @@ final readonly class TimeSeriesDataLevelMap
         }
 
         return TimeSeriesDataLevel::Partial;
+    }
+
+    /**
+     * The first day with data of any hospital, or null when no hospital has data.
+     */
+    public function firstDay(): ?\DateTimeImmutable
+    {
+        return [] === $this->hospitals ? null : min(array_column($this->hospitals, 'first'));
     }
 
     /**
@@ -202,6 +217,19 @@ final readonly class TimeSeriesDataLevelMap
         }
 
         return $bridged;
+    }
+
+    /**
+     * Allocations in the months that lie completely in the period; volumes are known per month only.
+     *
+     * @param array<string, int> $volumes keyed by `YYYY-MM`
+     */
+    private static function volumeOfWholeMonths(array $volumes, \DateTimeImmutable $first, \DateTimeImmutable $last): int
+    {
+        $from = (1 === (int) $first->format('j') ? $first : $first->modify('first day of next month'))->format('Y-m');
+        $before = $last->modify('+1 day')->format('Y-m');
+
+        return array_sum(array_filter($volumes, static fn (string $month): bool => $month >= $from && $month < $before, \ARRAY_FILTER_USE_KEY));
     }
 
     /**

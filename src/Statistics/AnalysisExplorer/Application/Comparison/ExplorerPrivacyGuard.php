@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\AnalysisExplorer\Application\Comparison;
 
+use App\Statistics\AnalysisExplorer\Application\ExplorerTimeAxisLevels;
 use App\Statistics\AnalysisExplorer\Domain\AnalysisQuery;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
@@ -13,7 +14,7 @@ use App\User\Domain\Entity\User;
 
 /**
  * The privacy rules of one Analysis Explorer result in their order (ADR 059, #2843), for the page and the CSV export:
- * the comparison rule first, so that a withheld result is not computed at all, then the small-cell rule.
+ * the comparison rule first, so that a withheld result is not computed at all, then the small-cell rule, and last the data levels of a time axis (#2997).
  */
 final readonly class ExplorerPrivacyGuard
 {
@@ -22,6 +23,7 @@ final readonly class ExplorerPrivacyGuard
         private ExplorerCellSuppressor $cellSuppressor,
         private ExplorerCasesPerHospitalReaderInterface $casesPerHospital,
         private CellSuppressionViewer $viewer,
+        private ExplorerTimeAxisLevels $timeAxisLevels,
     ) {
     }
 
@@ -41,7 +43,7 @@ final readonly class ExplorerPrivacyGuard
             return null;
         }
 
-        return $this->cellSuppressor->apply($query, $result, $user);
+        return $this->timeAxisLevels->apply($query, $this->cellSuppressor->apply($query, $result, $user), $user);
     }
 
     /**

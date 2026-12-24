@@ -68,7 +68,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         $card = $cardsById[$overTime->getId()];
 
         self::assertSame('Allocations', $card['dimension']);
-        self::assertSame('Month', $card['grain']);
+        self::assertSame('Month (timeline)', $card['grain']);
         self::assertSame('Line chart', $card['chartType']);
         self::assertSame('Allocations over time', $card['title']);
         self::assertTrue($card['isSystem']);
@@ -82,7 +82,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         self::assertSame('Allocations', $card['categoryLabel']);
         self::assertStringContainsString('category=allocations', (string) $card['categoryUrl']);
         self::assertStringContainsString('dimension=time', (string) $card['dimensionUrl']);
-        self::assertStringContainsString('grain=month', (string) $card['grainUrl']);
+        self::assertStringContainsString('grain=calendar_month', (string) $card['grainUrl']);
         self::assertStringContainsString('chart=line', (string) $card['chartUrl']);
         self::assertStringContainsString('/statistics/analysis/explorer/'.$overTime->getId(), $card['openUrl']);
     }
@@ -426,7 +426,7 @@ final class AnalysisExplorerLibraryPageViewModelFactoryTest extends KernelTestCa
         self::assertSame([$line->getId()], array_column($favorites->cards, 'id'));
         self::assertSame('line', $favorites->cards[0]['chartTypeKey']);
         self::assertSame('time', $favorites->cards[0]['dimensionKey']);
-        self::assertSame('month', $favorites->cards[0]['grainKey']);
+        self::assertSame('calendar_month', $favorites->cards[0]['grainKey']);
 
         // Both are line charts over time; the grain tells them apart.
         $byYear = $this->repository->findBySlug('allocations-by-year');

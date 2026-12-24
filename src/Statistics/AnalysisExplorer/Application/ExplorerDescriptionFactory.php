@@ -87,7 +87,7 @@ final readonly class ExplorerDescriptionFactory
         if ($rowAxis->isTemporalPrimary()) {
             $grain = $this->grainAdverb($rowAxis->resolvedGrain());
             if (!$columnAxis instanceof AnalysisAxisRef) {
-                return $this->translator->trans('stats.analysis_explorer.description.metric_temporal_primary', [
+                return $this->translator->trans('stats.analysis_explorer.description.'.($rowAxis->resolvedGrain()->isSeasonal() ? 'metric_seasonal' : 'metric_temporal_primary'), [
                     'metric' => $metric,
                     'grain' => $grain,
                 ], 'statistics');
@@ -130,13 +130,7 @@ final readonly class ExplorerDescriptionFactory
 
     private function grainNoun(AnalysisDimensionGrain $grain): string
     {
-        return $this->translator->trans(
-            AnalysisDimensionGrain::Total === $grain
-                ? 'stats.analysis_explorer.grain.total'
-                : 'stats.analysis_explorer.dimension.'.$grain->value,
-            [],
-            'statistics',
-        );
+        return $this->translator->trans($grain->labelTranslationKey(), [], 'statistics');
     }
 
     private function grainAdverb(AnalysisDimensionGrain $grain): string

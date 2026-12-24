@@ -155,6 +155,6 @@ final class DimensionRegistryTest extends TestCase
         $rest = preg_replace(["/'[^']*'/", '/\b[a-z]\.[a-z_]+\b/', '/:[a-z_]+/', '/::[a-z]+/'], ' ', $expression) ?? '';
         $rest = preg_replace('/\b(CASE|WHEN|THEN|ELSE|END|AND|OR|IN|IS|NOT|NULL|text|to_char|make_date|\d+)\b/i', ' ', $rest) ?? '';
 
-        return '' === trim(preg_replace('/[\s(),=<>:]+/', '', $rest) ?? '');
+        return '' === trim(preg_replace('/[\s(),=<>:+*-]+/', '', $rest) ?? '');
     }
 }

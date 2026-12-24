@@ -44,7 +44,7 @@ final class ExplorerSystemViewDefinitions
                 'category' => self::CATEGORY_ALLOCATIONS,
                 'preferences' => [
                     'dimension' => 'time',
-                    'grain' => 'month',
+                    'grain' => 'calendar_month',
                     'chartType' => 'line',
                 ],
             ],
@@ -71,7 +71,7 @@ final class ExplorerSystemViewDefinitions
                 'category' => self::CATEGORY_ALLOCATIONS,
                 'preferences' => [
                     'dimension' => 'gender',
-                    'grain' => 'month',
+                    'grain' => 'calendar_month',
                     'chartType' => 'grouped_bar',
                 ],
             ],

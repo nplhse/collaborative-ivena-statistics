@@ -315,7 +315,40 @@ A count is 0 without cases. A rate, a mean, a minimum or a maximum is not define
   download and without its data in the page (`allHidden` in the chart spec). Zeros next to hidden values do not count as
   shown. A box plot is hidden when no box is left and a cell is hidden. The table stays.
 - A share is left out when its denominator is hidden, because "not applicable" would say that the denominator is 0.
-- A month without any import still counts 0 cases (#2997).
+- On a chronological time axis, a period without any import has no value (#2997, see [Time axis](#time-axis)).
+
+### Time axis
+
+The time dimension has two kinds of units (`AnalysisDimensionGrain`, #2997):
+
+| Unit | Values | Bucket |
+|---|---|---|
+| Chronological | `day`, `calendar_week`, `calendar_month`, `calendar_quarter`, `year` | one period with its year |
+| Seasonal | `week`, `month`, `quarter` | the same period of all years, added up |
+
+- The seasonal values are older. Stored analyses and links use them, so they keep their meaning and their numbers.
+- Calendar weeks use the ISO week year. The projection stores the ISO week with the calendar year, and the
+  `DimensionRegistry` derives the week year from both: 2024-12-30 is in week 1 of 2025.
+- A chronological row axis shows every period (`ExplorerChronologicalAxis`). It starts with the selection, or with the
+  first observed period when the selection is open, and ends with the selection or the running period.
+- `ExplorerTimeAxisLevels` gives each period a data level, by the rules in
+  [Time series data levels](statistics-filter-and-scope.md#time-series-data-levels-2997). A period without data has no
+  value. With data and without a matching case it counts 0.
+- A period is marked as incomplete when it is running or when the selection cuts it off; every viewer sees this. A period
+  with a partial delivery is marked only for viewers who may see the data of every hospital of the scope.
+- The mark is a hollow marker in line charts, a text in the tooltip and in the heatmap label, a badge in the table and a
+  text in the CSV. A bar has no own mark in the chart.
+- New analyses, the assistant and the system views `allocations-over-time` and `gender-over-time` use the chronological
+  month. An analysis stored without a unit still means the seasonal month.
+- A seasonal axis follows the year: January to December, quarter 1 to 4, week 1 to 52 (53 when it was observed). A closed
+  selection shows only the parts of the year that it contains.
+- The label of a seasonal axis names the years with data, for example `Month (seasonal), 2022–2024`. It is part of the
+  chart, the table and the CSV, and `AnalysisRunResult::$seasonalYears` holds it.
+- A seasonal value is a sum, not a mean per year. A seasonal period is marked as incomplete when it is incomplete in one of
+  the years, or when it is complete in fewer years than the other periods. Week 53 is not compared with the other weeks.
+- The years come from the scope as a whole. That hospitals joined in different years is not marked.
+- The levels apply to the row axis. A time dimension in the columns has its year or names its years, but has no filled
+  periods and no marks.
 
 ### Chart row limit
 
@@ -451,7 +484,7 @@ Analysis filters narrow the allocation set **before** row/column grouping. They 
 | Distribution metric | `percent_of_total` (table column; requires `allocation_count`, breakdown + `total` grain) |
 | Rate metrics | `prevalence_rate` (clinical indicator dimensions only), `cpr_rate`, `resus_rate`, `shock_rate`, `ventilation_rate`, `cathlab_rate`, `pregnancy_rate`, `work_accident_rate`, `with_physician_rate`, `infection_rate` |
 | Statistical metrics | catalogued but disabled in Phase 7 (`mean_transport_time`, …) |
-| Temporal dimension | `time` — grains: `month`, `year`, `quarter`, `week` |
+| Temporal dimension | `time`, units: see [Time axis](#time-axis) |
 | Breakdown dimensions | `gender`, `urgency`, `age_group`, `department`, `hospital_cohort`, `speciality`, `occasion`, `assignment`, `indication`, `infection`, `weekday`, `hour`, `clinical_resources`, `clinical_features`, `resus`, `cathlab`, `cpr`, `ventilation`, `shock`, `workAccident`, `pregnancy`, `with_physician`, `secondary_indication`, `transport_type`, `transport_time_bucket`, `day_time_bucket`, `shift_bucket` |
 | Scope-gated breakdowns | `hospital` (admins only, in every scope: it names each hospital with its figures), `state`, `dispatchArea` (visible when `GenericAnalysisDimensionPolicy` allows for user + filter scope) |
 | Grains (breakdown dims) | `total` (default); `month`, `year` for multi-series over time |
@@ -484,7 +517,7 @@ The enum is the catalog of core dimension keys. Axes, capabilities and saved con
 
 No changes to `AllocationsCountQuery` SQL are required when the dimension is in `DimensionRegistry` — the GA bridge handles aggregation and labeling.
 
-Grain resolution is centralized in `AnalysisAxisResolver` (per-axis defaults, capability clamping, and period-based time-grain clamp via `TimeSeriesGrainResolver`). A month period refines `month`/`quarter`/`year` to `day`; a quarter/year period refines coarser grains to `month`. `all` + explicit `year` is left unchanged. Monthly time axes omit the in-progress calendar month; daily axes include today only. Zero-fill for `day`/`month` row axes uses `TimeSeriesAxisFiller`.
+Grain resolution is centralized in `AnalysisAxisResolver` (per-axis defaults, capability clamping, and period-based time-grain clamp via `TimeSeriesGrainResolver`). A month period refines every coarser unit to `day`. A quarter period refines `quarter` to `month`, and `calendar_quarter` and `year` to `calendar_month`. A year period refines `year` to `calendar_month`. `all` + explicit `year` is left unchanged. The periods of an axis are described in [Time axis](#time-axis).
 
 ## How to add another data source later
 

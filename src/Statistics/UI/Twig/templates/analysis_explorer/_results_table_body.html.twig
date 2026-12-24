@@ -78,9 +78,10 @@
                 {% for row in table.rows %}
                     <tr>
                         <th scope="row"
-                            class="fw-normal"
-                            {% if table.isClientSortable %}data-sort-value="{{ row.bucketLabel }}"{% endif %}>
+                            class="fw-normal{{ row.sortValue is not null ? ' text-nowrap' }}"
+                            {% if table.isClientSortable %}data-sort-value="{{ row.sortValue ?? row.bucketLabel }}"{% endif %}>
                             {{ row.bucketLabel }}
+                            {% if row.incomplete %}<span class="ms-1">{{ include('@Statistics/_incomplete_badge.html.twig', {testId: 'stats-analysis-explorer-incomplete', help: (table.seasonal ? 'stats.analysis_explorer.incomplete_season.help' : 'stats.analysis_explorer.incomplete_period.help')|trans({}, 'statistics')}, with_context: false) }}</span>{% endif %}
                         </th>
                         {% if table.hasMetricSubRows %}
                             <td class="text-nowrap">{{ row.metricSubRowLabel }}</td>

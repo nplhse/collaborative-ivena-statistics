@@ -9,6 +9,7 @@ use App\Statistics\AnalysisExplorer\Application\ExplorerViewActivityPresenter;
 use App\Statistics\AnalysisExplorer\Application\ExplorerViewAuthorPresenter;
 use App\Statistics\AnalysisExplorer\Application\SavedExplorerViewFavoriteService;
 use App\Statistics\AnalysisExplorer\Application\SavedExplorerViewLabelResolver;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\UI\Http\Navigation\ExplorerLibraryFilter;
 use App\Statistics\AnalysisExplorer\UI\Http\Navigation\ExplorerLibraryQueryKeys;
 use App\Statistics\Application\StatisticsQueryKeys;
@@ -749,17 +750,9 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
 
     private function grainLabel(string $grain): string
     {
-        if ('' === $grain) {
-            return '';
-        }
+        $unit = AnalysisDimensionGrain::tryFrom($grain);
 
-        return match ($grain) {
-            'month' => $this->translator->trans('stats.analysis_explorer.dimension.month', [], 'statistics'),
-            'day' => $this->translator->trans('stats.analysis_explorer.dimension.day', [], 'statistics'),
-            'year' => $this->translator->trans('stats.analysis_explorer.dimension.year', [], 'statistics'),
-            'total' => $this->translator->trans('stats.analysis_explorer.grain.total', [], 'statistics'),
-            default => $grain,
-        };
+        return $unit instanceof AnalysisDimensionGrain ? $this->translator->trans($unit->labelTranslationKey(), [], 'statistics') : $grain;
     }
 
     private function chartTypeLabel(string $chartType): string

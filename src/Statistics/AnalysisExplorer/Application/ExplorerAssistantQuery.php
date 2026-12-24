@@ -28,7 +28,7 @@ final readonly class ExplorerAssistantQuery
 
     public function effectiveGrain(): AnalysisDimensionGrain
     {
-        return $this->grain ?? AnalysisDimensionGrain::Month;
+        return $this->grain ?? AnalysisDimensionGrain::CalendarMonth;
     }
 
     /**

@@ -47,7 +47,7 @@ final class AnalysisAxisResolverTest extends TestCase
             StatisticsFilterPeriod::Year,
         );
 
-        self::assertSame(AnalysisDimensionGrain::Month, $resolved->resolvedGrain());
+        self::assertSame(AnalysisDimensionGrain::CalendarMonth, $resolved->resolvedGrain());
     }
 
     public function testClampsQuarterGrainToMonthWhenPeriodIsQuarter(): void
@@ -174,7 +174,7 @@ final class AnalysisAxisResolverTest extends TestCase
         $resolved = $resolver->resolveFromStrings('', null, $capabilities);
 
         self::assertSame(AnalysisDimensionKey::Time->value, $resolved->dimensionKey);
-        self::assertSame(AnalysisDimensionGrain::Month, $resolved->resolvedGrain());
+        self::assertSame(AnalysisDimensionGrain::CalendarMonth, $resolved->resolvedGrain());
 
         try {
             $resolver->resolveFromStrings('not_a_dimension', 'month', $capabilities);

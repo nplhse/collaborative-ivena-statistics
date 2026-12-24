@@ -9,12 +9,12 @@ use App\Statistics\AnalysisExplorer\Application\DTO\AnalysisMatrix;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
 use App\Statistics\AnalysisExplorer\Domain\DTO\BoxPlotStats;
-use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\Statistics\AnalysisExplorer\Domain\PresentationConfig;
 use App\Statistics\Application\CellSuppression\HiddenChartValues;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevel;
 use App\Statistics\GenericAnalysis\Application\ChartPrimaryBucketLimiter;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -55,6 +55,8 @@ final readonly class ExplorerChartPresenter
                 suppressedLabels: $result->suppressedLabels,
                 measureKey: $result->measureKey,
                 columnKeys: $result->columnKeys,
+                dataLevels: $result->dataLevels,
+                seasonalYears: $result->seasonalYears,
             );
         }
 
@@ -74,7 +76,7 @@ final readonly class ExplorerChartPresenter
         }
 
         $spec = $this->withAbsentLabels($result->hasSuppressedCells() ? $this->withSuppressedCells($spec, $result) : $spec, $result);
-        $spec = $this->withColorKeys($spec, $result);
+        $spec = $this->withIncompletePeriods($this->withColorKeys($spec, $result), $result);
         $spec = $this->withTooltipLabels($spec, $result);
         if ($this->allValuesHidden($spec, $result)) {
             $spec['allHidden'] = true;
@@ -230,6 +232,43 @@ final readonly class ExplorerChartPresenter
     }
 
     /**
+     * Marks incomplete periods of a chronological axis (#2997): the chart marks these points and names the mark in the
+     * tooltip. A heatmap has no markers, so its row labels carry the text.
+     *
+     * @param array<string, mixed> $spec
+     *
+     * @return array<string, mixed>
+     */
+    private function withIncompletePeriods(array $spec, AnalysisRunResult $result): array
+    {
+        if ($result->rowAxis->isTemporalPrimary() && $result->rowAxis->resolvedGrain()->isChronological()) {
+            $spec['chronological'] = true;
+        }
+
+        $incomplete = [];
+        foreach ($result->rows as $row) {
+            if (TimeSeriesDataLevel::Partial === $result->dataLevel($row->bucket)) {
+                $incomplete[$row->bucketLabel] = true;
+            }
+        }
+        if ([] === $incomplete || 'boxPlot' === $spec['chartType']) {
+            return $spec;
+        }
+
+        $text = $this->translator->trans('stats.time_series.incomplete', [], 'statistics');
+        if ('heatmap' === $spec['chartType']) {
+            $spec['rowLabels'] = array_map(static fn (string $label): string => isset($incomplete[$label]) ? $label.' ('.$text.')' : $label, $spec['rowLabels']);
+
+            return $spec;
+        }
+
+        $spec['incomplete'] = array_map(static fn (string $label): bool => isset($incomplete[$label]), $spec['labels']);
+        $spec['incompleteLabel'] = $text;
+
+        return $spec;
+    }
+
+    /**
      * Names the category of each series, or of each row of a chart with one series, so that the chart uses the colours of
      * `domain-colours.css` (#2995). Only the urgency has colours; a heatmap colours the amount, not the category.
      *
@@ -327,7 +366,7 @@ final readonly class ExplorerChartPresenter
             'valueLabel' => $this->metricLabel($result->visualMetricKey, $result->measureKey),
             'valueFormat' => $this->metricFormat($result->visualMetricKey),
             'percentScale' => 'percent' === $this->metricFormat($result->visualMetricKey),
-            'xAxisLabel' => $this->axisLabel($result->rowAxis),
+            'xAxisLabel' => $this->dimensionLabels->axisLabel($result->rowAxis, $result->seasonalYears),
             'yAxisLabel' => $this->metricLabel($result->visualMetricKey, $result->measureKey),
         ];
     }
@@ -373,7 +412,7 @@ final readonly class ExplorerChartPresenter
                 'type' => 'boxPlot',
                 'data' => $points,
             ]],
-            'xAxisLabel' => $this->axisLabel($result->rowAxis),
+            'xAxisLabel' => $this->dimensionLabels->axisLabel($result->rowAxis, $result->seasonalYears),
             'yAxisLabel' => $this->metricLabel($result->visualMetricKey, $result->measureKey),
             'valueFormat' => $this->metricFormat($result->visualMetricKey),
         ];
@@ -471,9 +510,9 @@ final readonly class ExplorerChartPresenter
             'chartType' => 'boxPlot',
             'series' => $chartSeries,
             'multiSeries' => true,
-            'xAxisLabel' => $this->axisLabel($result->rowAxis),
+            'xAxisLabel' => $this->dimensionLabels->axisLabel($result->rowAxis, $result->seasonalYears),
             'yAxisLabel' => $this->metricLabel($result->visualMetricKey, $result->measureKey),
-            'seriesAxisLabel' => $columnAxis instanceof AnalysisAxisRef ? $this->axisLabel($columnAxis) : null,
+            'seriesAxisLabel' => $columnAxis instanceof AnalysisAxisRef ? $this->dimensionLabels->axisLabel($columnAxis, $result->seasonalYears) : null,
             'valueFormat' => $this->metricFormat($result->visualMetricKey),
         ];
     }
@@ -511,7 +550,7 @@ final readonly class ExplorerChartPresenter
             $spec['stacked'] = true;
         }
 
-        $spec['xAxisLabel'] = $this->axisLabel($result->rowAxis);
+        $spec['xAxisLabel'] = $this->dimensionLabels->axisLabel($result->rowAxis, $result->seasonalYears);
         $spec['yAxisLabel'] = $this->metricLabel($result->visualMetricKey, $result->measureKey);
 
         return $spec;
@@ -543,8 +582,8 @@ final readonly class ExplorerChartPresenter
             'valueLabel' => $this->metricLabel($result->visualMetricKey, $result->measureKey),
             'valueFormat' => $this->metricFormat($result->visualMetricKey),
             'percentScale' => 'percent' === $this->metricFormat($result->visualMetricKey),
-            'xAxisLabel' => $columnAxis instanceof AnalysisAxisRef ? $this->axisLabel($columnAxis) : null,
-            'yAxisLabel' => $this->axisLabel($result->rowAxis),
+            'xAxisLabel' => $columnAxis instanceof AnalysisAxisRef ? $this->dimensionLabels->axisLabel($columnAxis, $result->seasonalYears) : null,
+            'yAxisLabel' => $this->dimensionLabels->axisLabel($result->rowAxis, $result->seasonalYears),
         ];
     }
 
@@ -617,27 +656,6 @@ final readonly class ExplorerChartPresenter
         }
 
         return $this->primaryBucketLimiter->limit($labels, $values, $series, $cap, includeRemainderBucket: false);
-    }
-
-    private function axisLabel(AnalysisAxisRef $axis): string
-    {
-        if ($axis->isTemporalPrimary()) {
-            return $this->temporalDimensionLabel($axis->resolvedGrain());
-        }
-
-        return $this->dimensionLabels->label($axis->dimensionKey);
-    }
-
-    private function temporalDimensionLabel(AnalysisDimensionGrain $grain): string
-    {
-        return match ($grain) {
-            AnalysisDimensionGrain::Year => $this->translator->trans('stats.analysis_explorer.dimension.year', [], 'statistics'),
-            AnalysisDimensionGrain::Quarter => $this->translator->trans('stats.analysis_explorer.dimension.quarter', [], 'statistics'),
-            AnalysisDimensionGrain::Week => $this->translator->trans('stats.analysis_explorer.dimension.week', [], 'statistics'),
-            AnalysisDimensionGrain::Day => $this->translator->trans('stats.analysis_explorer.dimension.day', [], 'statistics'),
-            AnalysisDimensionGrain::Total => $this->translator->trans('stats.analysis_explorer.grain.total', [], 'statistics'),
-            default => $this->translator->trans('stats.analysis_explorer.dimension.month', [], 'statistics'),
-        };
     }
 
     private function metricLabel(AnalysisMetricKey $metricKey, ?string $measureKey = null): string

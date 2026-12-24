@@ -45,7 +45,7 @@ final class ExplorerColumnGrainResolverTest extends TestCase
         $rowAxis = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department->value);
 
         self::assertSame(
-            AnalysisDimensionGrain::Month,
+            AnalysisDimensionGrain::CalendarMonth,
             $this->resolver->resolve($rowAxis, AnalysisDimensionKey::Time->value, null, $capabilities),
         );
     }

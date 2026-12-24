@@ -27,6 +27,7 @@ use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevel;
 use App\Statistics\GenericAnalysis\Application\Export\CsvTabularExporter;
 use App\Statistics\GenericAnalysis\Application\MetricValueFormatter;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
@@ -95,6 +96,35 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
         self::assertStringContainsString('"Jun 2024",U1,12'."\n", $csv);
         self::assertStringContainsString('"Jun 2024",U2,8'."\n", $csv);
         self::assertStringContainsString("Total,,20\n", $csv);
+    }
+
+    public function testAMonthWithoutDataIsEmptyAndAnIncompleteOneIsMarked(): void
+    {
+        $csv = $this->exportToString($this->createBuilder()->build(new AnalysisViewConfig(
+            dataSourceKey: AnalysisDataSourceKey::Allocations,
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::CalendarMonth),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
+            statisticsFilter: $this->viewConfig(columnAxis: null)->statisticsFilter,
+            presentation: new PresentationConfig(chartType: ChartPresentationType::GroupedBar, tableLayout: TableLayout::Matrix),
+            title: 'T',
+        ), new AnalysisRunResult(
+            title: 'T',
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::CalendarMonth),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
+            rows: [
+                new AnalysisResultRow('202401', 'Jan 2024', '1', 'One', ['allocation_count' => 4]),
+                new AnalysisResultRow('202402', 'Feb 2024', '1', 'One', ['allocation_count' => null]),
+            ],
+            totals: new AnalysisTotals(grand: ['allocation_count' => 4]),
+            dataLevels: ['202401' => TimeSeriesDataLevel::Partial, '202402' => TimeSeriesDataLevel::Missing],
+        )));
+
+        self::assertMatchesRegularExpression('/^"Jan 2024 \(incomplete\)",4,4$/m', $csv);
+        self::assertStringContainsString('"Feb 2024",,'."\n", $csv);
     }
 
     public function testFlatLayoutWithPercentExportsAdditionalColumn(): void
@@ -506,6 +536,8 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')->willReturnMap([
             ['stats.analysis_explorer.dimension.month', [], 'statistics', null, 'Month'],
+            ['stats.analysis_explorer.dimension.calendar_month', [], 'statistics', null, 'Month'],
+            ['stats.time_series.incomplete', [], 'statistics', null, 'incomplete'],
             ['stats.analysis_explorer.dimension.gender', [], 'statistics', null, 'Gender'],
             ['stats.analysis_explorer.metric.allocation_count', [], 'statistics', null, 'Allocations'],
             ['stats.analysis_explorer.metric.hospital_count', [], 'statistics', null, 'Hospitals'],

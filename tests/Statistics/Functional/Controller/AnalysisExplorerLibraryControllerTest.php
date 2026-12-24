@@ -70,7 +70,7 @@ final class AnalysisExplorerLibraryControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-library-page-2"]');
         $this->assertSelectorExists($cardSelector.' .card-body [data-testid="stats-analysis-explorer-category-badge-allocations"]');
         $this->assertSelectorExists($cardSelector.' .card-body a[data-testid="stats-analysis-explorer-dimension-badge-time"][href*="dimension=time"]');
-        $this->assertSelectorExists($cardSelector.' a[data-testid="stats-analysis-explorer-grain-badge-month"][href*="grain=month"]');
+        $this->assertSelectorExists($cardSelector.' a[data-testid="stats-analysis-explorer-grain-badge-calendar_month"][href*="grain=calendar_month"]');
         $this->assertSelectorExists($cardSelector.' a[data-testid="stats-analysis-explorer-chart-badge-line"][href*="chart=line"]');
     }
 

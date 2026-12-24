@@ -796,15 +796,7 @@ final class ExplorerEditFormType extends AbstractType
     ): array {
         $choices = [];
         foreach ($capabilities->timeGrainsFor($dimension) as $grain) {
-            $labelKey = match ($grain) {
-                AnalysisDimensionGrain::Total => 'stats.analysis_explorer.grain.total',
-                AnalysisDimensionGrain::Year => 'stats.analysis_explorer.dimension.year',
-                AnalysisDimensionGrain::Quarter => 'stats.analysis_explorer.dimension.quarter',
-                AnalysisDimensionGrain::Week => 'stats.analysis_explorer.dimension.week',
-                AnalysisDimensionGrain::Day => 'stats.analysis_explorer.dimension.day',
-                default => 'stats.analysis_explorer.dimension.month',
-            };
-            $choices[$this->translator->trans($labelKey, [], 'statistics')] = $grain->value;
+            $choices[$this->translator->trans($grain->labelTranslationKey(), [], 'statistics')] = $grain->value;
         }
 
         if ($includeAllAllocations && AnalysisDimensionKey::Time->value === $dimension) {
