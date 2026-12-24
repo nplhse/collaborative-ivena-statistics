@@ -31,7 +31,7 @@ final class EditOwnedHospitalController extends AbstractController
     ) {
     }
 
-    #[Route('/hospitals/{id}/edit', name: 'app_hospitals_edit', methods: ['GET', 'POST'])]
+    #[Route('/hospitals/{id}/edit', name: 'app_hospitals_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
     public function editGeneral(Request $request, Hospital $hospital): Response
     {
         return $this->handleEdit(
@@ -42,7 +42,7 @@ final class EditOwnedHospitalController extends AbstractController
         );
     }
 
-    #[Route('/hospitals/{id}/edit/address', name: 'app_hospitals_edit_address', methods: ['GET', 'POST'])]
+    #[Route('/hospitals/{id}/edit/address', name: 'app_hospitals_edit_address', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
     public function editAddress(Request $request, Hospital $hospital): Response
     {
         return $this->handleEdit(
@@ -53,7 +53,7 @@ final class EditOwnedHospitalController extends AbstractController
         );
     }
 
-    #[Route('/hospitals/{id}/edit/participation', name: 'app_hospitals_edit_participation', methods: ['GET', 'POST'])]
+    #[Route('/hospitals/{id}/edit/participation', name: 'app_hospitals_edit_participation', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
     public function editParticipation(Request $request, Hospital $hospital): Response
     {
         return $this->handleEdit(

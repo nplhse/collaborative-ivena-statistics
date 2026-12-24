@@ -214,5 +214,7 @@ final class StatisticsFilterFactoryTest extends DatabaseKernelTestCase
         yield 'non-numeric month uses the current month' => ['month', '2021', 'abc', StatisticsFilterPeriod::Month, 2021, 11];
         yield 'non-numeric year uses the current year' => ['year', 'abc', null, StatisticsFilterPeriod::Year, 2026, null];
         yield 'negative year uses the current year' => ['month', '-5', '2', StatisticsFilterPeriod::Month, 2026, 2];
+        yield 'year with five digits uses the current year' => ['year', '99999', null, StatisticsFilterPeriod::Year, 2026, null];
+        yield 'year followed by letters uses the current year' => ['year', '2021abc', null, StatisticsFilterPeriod::Year, 2026, null];
     }
 }

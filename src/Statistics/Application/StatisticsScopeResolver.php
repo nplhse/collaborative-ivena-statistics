@@ -13,8 +13,9 @@ use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Infrastructure\Query\Overview\GetDistinctHospitalIdsByCohortQuery;
 use App\Statistics\Infrastructure\Query\Overview\GetDistinctHospitalIdsByStateQuery;
 use App\User\Domain\Entity\User;
+use Symfony\Contracts\Service\ResetInterface;
 
-final class StatisticsScopeResolver
+final class StatisticsScopeResolver implements ResetInterface
 {
     private ?string $resolvedCacheKey = null;
 
@@ -26,6 +27,13 @@ final class StatisticsScopeResolver
         private readonly GetDistinctHospitalIdsByStateQuery $distinctHospitalIdsByStateQuery,
         private readonly GetDistinctHospitalIdsByCohortQuery $distinctHospitalIdsByCohortQuery,
     ) {
+    }
+
+    #[\Override]
+    public function reset(): void
+    {
+        $this->resolvedCacheKey = null;
+        $this->resolvedCriteria = null;
     }
 
     public function resolveCriteria(StatisticsContext $context): StatisticsScopeCriteria

@@ -9,6 +9,7 @@ use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsContextFactory;
 use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsQueryKeys;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\Application\SummarizedReport\Exception\UnknownReportTypeException;
 use App\Statistics\Application\SummarizedReport\Monthly\Dto\MonthlyReportView;
 use App\Statistics\Application\SummarizedReport\ReportTypeInterface;
@@ -51,12 +52,12 @@ final class ReportsController extends AbstractController
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
     ): Response {
         if ($request->query->has('type')) {
-            $type = $request->query->get('type');
+            $type = StatisticsQueryValue::text($request->query, 'type');
             $query = $request->query->all();
             unset($query['type']);
 
             // #1796: an unknown report type is dropped silently; the report list is shown.
-            return \is_string($type) && $this->reportTypeRegistry->get($type) instanceof ReportTypeInterface
+            return $this->reportTypeRegistry->get($type) instanceof ReportTypeInterface
                 ? $this->redirectToRoute('app_stats_reports_show', ['type' => $type] + $query)
                 : $this->redirectToRoute('app_stats_reports', $query);
         }
@@ -139,8 +140,8 @@ final class ReportsController extends AbstractController
 
         try {
             $buildOptions = [
-                'year' => $request->query->get('year'),
-                'month' => $request->query->get('month'),
+                'year' => StatisticsQueryValue::positiveInt($request->query, 'year'),
+                'month' => StatisticsQueryValue::positiveInt($request->query, 'month'),
             ];
             $buildResult = $reportType->build($context, $request->getLocale(), $buildOptions);
         } catch (UnknownReportTypeException $exception) {

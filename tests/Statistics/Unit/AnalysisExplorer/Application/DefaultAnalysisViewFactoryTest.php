@@ -33,7 +33,7 @@ final class DefaultAnalysisViewFactoryTest extends TestCase
             period: StatisticsFilterPeriod::Last12Months,
         );
 
-        $factory = new DefaultAnalysisViewFactory(new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator));
+        $factory = new DefaultAnalysisViewFactory(new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $this->explorerMetricLabels($translator), $translator));
         $config = $factory->createDefault($filter);
 
         self::assertSame('allocations', $config->dataSourceKey->value);

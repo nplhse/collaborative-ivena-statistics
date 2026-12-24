@@ -9,6 +9,7 @@ use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Schema;
@@ -88,6 +89,7 @@ final class SavedExplorerViewGeneratedDescriptionMigrationTest extends KernelTes
             $columnGrain instanceof AnalysisDimensionGrain ? AnalysisAxisRef::time($columnGrain) : null,
             ChartPresentationType::Bar,
             AnalysisDataSourceKey::from($dataSource),
+            AnalysisMetricKey::defaultFor(AnalysisDataSourceKey::from($dataSource)),
         );
 
         $this->migrateUp($connection);

@@ -104,6 +104,14 @@ enum AnalysisMetricKey: string
     }
 
     /**
+     * The analysis shows how many cases or hospitals there are; a share display is another view of that count.
+     */
+    public function isCaseCount(): bool
+    {
+        return ExplorerMetricCategory::Count === $this->metricCategory() || $this->isShareDisplay();
+    }
+
+    /**
      * Allocation figures of the hospitals data source: they describe only hospitals with allocations in the period (#2821).
      */
     public function isHospitalAllocationFigure(): bool

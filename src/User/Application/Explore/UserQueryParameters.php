@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\User\Application\Explore;
 
+use App\Shared\Domain\Validation\Constraints\DatabaseIdRange;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class UserQueryParameters
 {
+    #[DatabaseIdRange]
     public ?int $hospitalId;
 
     #[Assert\Choice(choices: ['asc', 'desc'])]

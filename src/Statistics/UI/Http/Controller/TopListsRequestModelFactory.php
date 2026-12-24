@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Statistics\UI\Http\Controller;
 
 use App\Statistics\Application\StatisticsQueryKeys;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\Application\TopList\TopListLimitPolicy;
 use App\Statistics\Application\TopList\TopListPageSizePolicy;
+use Symfony\Component\HttpFoundation\InputBag;
 
 final readonly class TopListsRequestModelFactory
 {
@@ -17,19 +19,18 @@ final readonly class TopListsRequestModelFactory
     }
 
     /**
-     * @param array<string, scalar|null> $query
+     * @template T of string|int|float|bool|null
+     *
+     * @param InputBag<T> $query
      */
-    public function fromQuery(array $query, string $topListKey = ''): TopListsRequestModel
+    public function fromQuery(InputBag $query, string $topListKey = ''): TopListsRequestModel
     {
-        $page = filter_var($query[StatisticsQueryKeys::PAGE] ?? 1, FILTER_VALIDATE_INT);
-        $compareRaw = $query[StatisticsQueryKeys::COMPARE] ?? null;
-
         return new TopListsRequestModel(
             $topListKey,
-            $this->topListLimitPolicy->normalize($query[StatisticsQueryKeys::LIMIT] ?? null),
-            false !== $page ? max(1, $page) : 1,
-            '1' === (string) $compareRaw || 1 === $compareRaw || true === $compareRaw,
-            $this->topListPageSizePolicy->normalize($query[StatisticsQueryKeys::PER_PAGE] ?? null),
+            $this->topListLimitPolicy->normalize(StatisticsQueryValue::text($query, StatisticsQueryKeys::LIMIT)),
+            StatisticsQueryValue::positiveInt($query, StatisticsQueryKeys::PAGE) ?? 1,
+            '1' === StatisticsQueryValue::text($query, StatisticsQueryKeys::COMPARE),
+            $this->topListPageSizePolicy->normalize(StatisticsQueryValue::text($query, StatisticsQueryKeys::PER_PAGE)),
         );
     }
 }

@@ -9,6 +9,7 @@ use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\Tests\Statistics\Support\ExplorerDimensionLabelTestSupport;
 use PHPUnit\Framework\TestCase;
@@ -33,6 +34,8 @@ final class ExplorerDescriptionFactoryTest extends TestCase
                 AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 null,
                 ChartPresentationType::Bar,
+                AnalysisDataSourceKey::Allocations,
+                AnalysisMetricKey::AllocationCount,
             ),
         );
     }
@@ -53,6 +56,7 @@ final class ExplorerDescriptionFactoryTest extends TestCase
                 null,
                 ChartPresentationType::Bar,
                 AnalysisDataSourceKey::Hospitals,
+                AnalysisMetricKey::HospitalCount,
             ),
         );
     }
@@ -74,6 +78,8 @@ final class ExplorerDescriptionFactoryTest extends TestCase
                 AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
                 AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 ChartPresentationType::GroupedBar,
+                AnalysisDataSourceKey::Allocations,
+                AnalysisMetricKey::AllocationCount,
             ),
         );
     }
@@ -95,6 +101,8 @@ final class ExplorerDescriptionFactoryTest extends TestCase
                 AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
                 AnalysisAxisRef::time(AnalysisDimensionGrain::Quarter),
                 ChartPresentationType::GroupedBar,
+                AnalysisDataSourceKey::Allocations,
+                AnalysisMetricKey::AllocationCount,
             ),
         );
     }
@@ -112,6 +120,8 @@ final class ExplorerDescriptionFactoryTest extends TestCase
                 AnalysisAxisRef::time(AnalysisDimensionGrain::Year),
                 null,
                 ChartPresentationType::Line,
+                AnalysisDataSourceKey::Allocations,
+                AnalysisMetricKey::AllocationCount,
             ),
         );
     }
@@ -129,6 +139,8 @@ final class ExplorerDescriptionFactoryTest extends TestCase
                 AnalysisAxisRef::time(AnalysisDimensionGrain::Day),
                 null,
                 ChartPresentationType::Line,
+                AnalysisDataSourceKey::Allocations,
+                AnalysisMetricKey::AllocationCount,
             ),
         );
     }
@@ -150,6 +162,6 @@ final class ExplorerDescriptionFactoryTest extends TestCase
             },
         );
 
-        return new ExplorerDescriptionFactory($this->explorerDimensionLabels($translator), $translator);
+        return new ExplorerDescriptionFactory($this->explorerDimensionLabels($translator), $this->explorerMetricLabels($translator), $translator);
     }
 }

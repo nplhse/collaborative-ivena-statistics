@@ -34,7 +34,7 @@ final readonly class DefaultAnalysisViewFactory
             presentation: new PresentationConfig(
                 chartType: ChartPresentationType::Bar,
             ),
-            title: $this->titleFactory->titleForAxes($rowAxis, null),
+            title: $this->titleFactory->titleForAxes($rowAxis, null, AnalysisDataSourceKey::Allocations, AnalysisMetricKey::AllocationCount),
         );
     }
 }

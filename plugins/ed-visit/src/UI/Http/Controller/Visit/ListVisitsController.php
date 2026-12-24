@@ -9,6 +9,7 @@ use App\Encounter\Application\Security\EncounterAttribute;
 use App\Encounter\Application\Security\EncounterGrantSubject;
 use App\Import\Domain\Entity\Import;
 use App\Shared\Application\DataTable\DataTablePreferenceService;
+use App\Shared\Domain\DatabaseId;
 use App\Shared\UI\Http\DataTablePreferenceQueryState;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Contract\VisitListReaderInterface;
@@ -109,7 +110,8 @@ final class ListVisitsController extends AbstractController
             return null;
         }
 
-        $import = $this->entityManager->find(Import::class, $request->query->getInt('importId'));
+        $importId = DatabaseId::fromInput($request->query->get('importId'));
+        $import = null !== $importId ? $this->entityManager->find(Import::class, $importId) : null;
         if (!$import instanceof Import || $import->getHospital()?->getId() !== $hospitalId) {
             throw $this->createNotFoundException('Import not found for this hospital.');
         }

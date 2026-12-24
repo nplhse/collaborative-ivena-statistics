@@ -22,6 +22,9 @@ cache:
         # Aggregates over allocation_stats_projection (#1196); keys contain the projection's write version.
         cache.statistics.projection_results:
             adapter: cache.app
+        # Saved explorer views on public pages (#1801); replaced by the weekly refresh, TTL set per item.
+        cache.statistics.public_analysis:
+            adapter: cache.app
         cache.allocation.catalog_coverage:
             adapter: cache.app
         cache.allocation.hospital_data_status:
@@ -53,6 +56,8 @@ when@test:
             cache.statistics.closure_volume:
                 adapter: cache.adapter.array
             cache.statistics.projection_results:
+                adapter: cache.adapter.array
+            cache.statistics.public_analysis:
                 adapter: cache.adapter.array
             cache.allocation.catalog_coverage:
                 adapter: cache.adapter.array

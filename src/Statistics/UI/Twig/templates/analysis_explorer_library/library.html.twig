@@ -179,8 +179,11 @@
                                     icon="{{ page.hasActiveFilters ? 'tabler:filter-off' : 'tabler:books' }}"
                                 >
                                     <twig:block name="actions">
-                                        {% if page.hasActiveFilters %}
-                                            <a class="btn btn-primary" href="{{ page.resetUrl }}" target="_top">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
+                                        {% if page.hasActiveFilters or page.activeTab != 'all' %}
+                                            <a class="btn btn-primary" href="{{ page.overviewUrl }}" target="_top">{{ 'stats.analysis_explorer.library.empty.cta_all'|trans({}, 'statistics') }}</a>
+                                        {% endif %}
+                                        {% if not page.hasActiveFilters and page.activeTab != 'favorites' %}
+                                            <a class="btn{{ page.activeTab == 'all' ? ' btn-primary' : '' }}" href="{{ page.assistantUrl }}" target="_top">{{ 'stats.analysis_explorer.library.empty.cta_new'|trans({}, 'statistics') }}</a>
                                         {% endif %}
                                     </twig:block>
                                 </twig:EmptyState>

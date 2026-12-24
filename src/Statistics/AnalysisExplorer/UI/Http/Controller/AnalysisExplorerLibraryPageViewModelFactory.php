@@ -9,9 +9,9 @@ use App\Statistics\AnalysisExplorer\Application\ExplorerViewActivityPresenter;
 use App\Statistics\AnalysisExplorer\Application\ExplorerViewAuthorPresenter;
 use App\Statistics\AnalysisExplorer\Application\SavedExplorerViewFavoriteService;
 use App\Statistics\AnalysisExplorer\Application\SavedExplorerViewLabelResolver;
+use App\Statistics\AnalysisExplorer\UI\Http\Navigation\ExplorerLibraryFilter;
 use App\Statistics\AnalysisExplorer\UI\Http\Navigation\ExplorerLibraryQueryKeys;
 use App\Statistics\Application\StatisticsQueryKeys;
-use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\Domain\Entity\SavedExplorerView;
 use App\Statistics\Infrastructure\Repository\SavedExplorerViewRepository;
 use App\User\Domain\Entity\User;
@@ -23,18 +23,6 @@ use Symfony\UX\Pagination\PaginatorInterface;
 
 final readonly class AnalysisExplorerLibraryPageViewModelFactory
 {
-    private const string TAB_ALL = 'all';
-
-    private const string TAB_FAVORITES = 'favorites';
-
-    private const string TAB_MY_VIEWS = 'my_views';
-
-    private const string ORIGIN_ALL = 'all';
-
-    private const string ORIGIN_SYSTEM = 'system';
-
-    private const string ORIGIN_PUBLIC = 'public';
-
     private const int PAGE_SIZE = 10;
 
     public function __construct(
@@ -53,31 +41,25 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
     public function create(Request $request, ?User $user, bool $viewerIsParticipant): AnalysisExplorerLibraryPageViewModel
     {
         $isLoggedIn = $user instanceof User;
-        $activeTab = $this->resolveActiveTab($request, $isLoggedIn);
-        $activeCategory = $this->normalizeFacet($request->query->getString(ExplorerLibraryQueryKeys::CATEGORY));
-        $activeDimension = $this->normalizeFacet($request->query->getString(ExplorerLibraryQueryKeys::DIMENSION));
-        $activeChart = $this->normalizeFacet($request->query->getString(ExplorerLibraryQueryKeys::CHART));
-        $activeGrain = $this->normalizeFacet($request->query->getString(ExplorerLibraryQueryKeys::GRAIN));
-        $searchQuery = $this->normalizeSearchQuery($request->query->getString(ExplorerLibraryQueryKeys::SEARCH));
-        $origin = $this->normalizeOrigin($request->query->getString(ExplorerLibraryQueryKeys::ORIGIN));
-        $userQuery = $this->normalizeSearchQuery($request->query->getString(ExplorerLibraryQueryKeys::USER));
+        $filter = ExplorerLibraryFilter::fromQuery($request->query);
+        $activeTab = $isLoggedIn ? $filter->tab : ExplorerLibraryFilter::TAB_ALL;
         $tabViews = $this->viewsForTab($user, $viewerIsParticipant, $activeTab);
         $categoryFilters = $this->valueFilters(
             $request,
             $activeTab,
             $tabViews,
             ExplorerLibraryQueryKeys::CATEGORY,
-            $activeCategory,
+            $filter->category,
             fn (SavedExplorerView $view): string => $this->subjectCategoryKey($view),
             fn (SavedExplorerView $view, string $key): string => '' === $key ? '' : $this->subjectCategoryLabel($view),
         );
-        $originFilters = $this->originFilters($request, $activeTab, $origin);
+        $originFilters = $this->originFilters($request, $activeTab, $filter->origin);
         $dimensionFilters = $this->valueFilters(
             $request,
             $activeTab,
             $tabViews,
             ExplorerLibraryQueryKeys::DIMENSION,
-            $activeDimension,
+            $filter->dimension,
             fn (SavedExplorerView $view): string => $this->facetKeys($view)['dimension'],
             fn (SavedExplorerView $view, string $key): string => $this->dimensionLabel($key),
         );
@@ -86,7 +68,7 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
             $activeTab,
             $tabViews,
             ExplorerLibraryQueryKeys::CHART,
-            $activeChart,
+            $filter->chart,
             fn (SavedExplorerView $view): string => $this->facetKeys($view)['chart'],
             fn (SavedExplorerView $view, string $key): string => $this->chartTypeLabel($key),
         );
@@ -95,62 +77,63 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
             $user,
             $activeTab,
             $tabViews,
-            $activeCategory,
-            $searchQuery,
-            $origin,
-            $userQuery,
-            $activeDimension,
-            $activeChart,
-            $activeGrain,
+            $filter->category,
+            $filter->search,
+            $filter->origin,
+            $filter->user,
+            $filter->dimension,
+            $filter->chart,
+            $filter->grain,
         );
-        $pagination = $this->paginate($cards, StatisticsQueryValue::int($request->query, ExplorerLibraryQueryKeys::PAGE) ?? 1);
+        $pagination = $this->paginate($cards, $filter->page);
         $grainFilters = $this->valueFilters(
             $request,
             $activeTab,
             $tabViews,
             ExplorerLibraryQueryKeys::GRAIN,
-            $activeGrain,
+            $filter->grain,
             fn (SavedExplorerView $view): string => $this->facetKeys($view)['grain'],
             fn (SavedExplorerView $view, string $key): string => $this->grainLabel($key),
         );
 
         return new AnalysisExplorerLibraryPageViewModel(
             activeTab: $activeTab,
-            activeCategory: $activeCategory,
+            activeCategory: $filter->category,
             tabs: $this->tabs($request, $activeTab, $isLoggedIn, $user),
             categoryFilters: $categoryFilters,
             cards: $pagination->getItems(),
             isLoggedIn: $isLoggedIn,
             pagination: $pagination,
-            searchQuery: $searchQuery ?? '',
-            origin: $origin,
-            userQuery: $userQuery ?? '',
+            searchQuery: $filter->search ?? '',
+            origin: $filter->origin,
+            userQuery: $filter->user ?? '',
             originFilters: $originFilters,
-            activeDimension: $activeDimension,
-            activeChart: $activeChart,
-            activeGrain: $activeGrain,
+            activeDimension: $filter->dimension,
+            activeChart: $filter->chart,
+            activeGrain: $filter->grain,
             dimensionFilters: $dimensionFilters,
             chartFilters: $chartFilters,
             grainFilters: $grainFilters,
-            hasActiveFilters: null !== $searchQuery
-                || null !== $userQuery
-                || null !== $activeCategory
-                || self::ORIGIN_ALL !== $origin
-                || null !== $activeDimension
-                || null !== $activeChart
-                || null !== $activeGrain,
+            hasActiveFilters: null !== $filter->search
+                || null !== $filter->user
+                || null !== $filter->category
+                || ExplorerLibraryFilter::ORIGIN_ALL !== $filter->origin
+                || null !== $filter->dimension
+                || null !== $filter->chart
+                || null !== $filter->grain,
             resetUrl: $this->router->generate('app_stats_analysis_library', array_merge(
                 $this->scopeQuery($request),
                 [ExplorerLibraryQueryKeys::TAB => $activeTab],
             )),
+            overviewUrl: $this->router->generate('app_stats_analysis_library', $this->scopeQuery($request)),
             activeFilterBadges: $this->activeFilterBadges(
-                $searchQuery,
-                $userQuery,
-                $activeCategory,
-                $origin,
-                $activeDimension,
-                $activeChart,
-                $activeGrain,
+                $filter->search,
+                $filter->user,
+                $filter->category,
+                $filter->origin,
+                $filter->dimension,
+                $filter->chart,
+                $filter->grain,
                 $categoryFilters,
                 $originFilters,
                 $dimensionFilters,
@@ -170,7 +153,7 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
     {
         $total = \count($cards);
         $lastPage = max(1, (int) ceil($total / self::PAGE_SIZE));
-        $currentPage = min(max(1, $requestedPage), $lastPage);
+        $currentPage = min($requestedPage, $lastPage);
 
         return $this->paginator
             ->query($cards)
@@ -210,7 +193,7 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
         }
 
         $this->appendSelectedBadge($badges, $categoryFilters, $activeCategory, 'stats.analysis_explorer.data_source.label');
-        if (self::ORIGIN_ALL !== $origin) {
+        if (ExplorerLibraryFilter::ORIGIN_ALL !== $origin) {
             $this->appendSelectedBadge($badges, $originFilters, $origin, 'stats.analysis_explorer.library.origin.label');
         }
         $this->appendSelectedBadge($badges, $dimensionFilters, $activeDimension, 'stats.analysis_explorer.library.card.dimension');
@@ -249,36 +232,6 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
 
             return;
         }
-    }
-
-    private function normalizeSearchQuery(string $search): ?string
-    {
-        $search = trim($search);
-
-        return '' === $search ? null : $search;
-    }
-
-    private function resolveActiveTab(Request $request, bool $isLoggedIn): string
-    {
-        $tab = $request->query->getString(ExplorerLibraryQueryKeys::TAB, self::TAB_ALL);
-        $allowed = [self::TAB_ALL, self::TAB_FAVORITES, self::TAB_MY_VIEWS];
-
-        if (!\in_array($tab, $allowed, true)) {
-            return self::TAB_ALL;
-        }
-
-        if (!$isLoggedIn && self::TAB_ALL !== $tab) {
-            return self::TAB_ALL;
-        }
-
-        return $tab;
-    }
-
-    private function normalizeFacet(string $value): ?string
-    {
-        $value = trim($value);
-
-        return '' === $value ? null : $value;
     }
 
     /**
@@ -324,10 +277,10 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
     private function viewsForTab(?User $user, bool $viewerIsParticipant, string $activeTab): array
     {
         return match ($activeTab) {
-            self::TAB_FAVORITES => $user instanceof User
+            ExplorerLibraryFilter::TAB_FAVORITES => $user instanceof User
                 ? $this->favoriteService->listViewsForUser($user)
                 : [],
-            self::TAB_MY_VIEWS => $user instanceof User
+            ExplorerLibraryFilter::TAB_MY_VIEWS => $user instanceof User
                 ? $this->repository->findByCreatorOrdered($user)
                 : [],
             default => $this->overviewViews($user, $viewerIsParticipant),
@@ -367,11 +320,11 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
             return false;
         }
 
-        if (self::ORIGIN_SYSTEM === $origin && !$view->isSystem()) {
+        if (ExplorerLibraryFilter::ORIGIN_SYSTEM === $origin && !$view->isSystem()) {
             return false;
         }
 
-        if (self::ORIGIN_PUBLIC === $origin && ($view->isSystem() || !$view->isPublic())) {
+        if (ExplorerLibraryFilter::ORIGIN_PUBLIC === $origin && ($view->isSystem() || !$view->isPublic())) {
             return false;
         }
 
@@ -427,11 +380,6 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
         return str_contains(mb_strtolower($username), mb_strtolower($userQuery));
     }
 
-    private function normalizeOrigin(string $origin): string
-    {
-        return \in_array($origin, [self::ORIGIN_SYSTEM, self::ORIGIN_PUBLIC], true) ? $origin : self::ORIGIN_ALL;
-    }
-
     private function matchesSearch(SavedExplorerView $view, ?string $searchQuery): bool
     {
         if (null === $searchQuery) {
@@ -467,11 +415,11 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
     private function tabs(Request $request, string $activeTab, bool $isLoggedIn, ?User $user): array
     {
         $definitions = [
-            self::TAB_ALL => 'stats.analysis_explorer.library.tab.overview',
+            ExplorerLibraryFilter::TAB_ALL => 'stats.analysis_explorer.library.tab.overview',
         ];
         if ($isLoggedIn) {
-            $definitions[self::TAB_FAVORITES] = 'stats.analysis_explorer.library.tab.favorites';
-            $definitions[self::TAB_MY_VIEWS] = 'stats.analysis_explorer.library.tab.my_views';
+            $definitions[ExplorerLibraryFilter::TAB_FAVORITES] = 'stats.analysis_explorer.library.tab.favorites';
+            $definitions[ExplorerLibraryFilter::TAB_MY_VIEWS] = 'stats.analysis_explorer.library.tab.my_views';
         }
 
         $tabs = [];
@@ -499,8 +447,8 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
         }
 
         return match ($tabKey) {
-            self::TAB_FAVORITES => \count($this->favoriteService->listViewsForUser($user)),
-            self::TAB_MY_VIEWS => \count($this->repository->findByCreatorOrdered($user)),
+            ExplorerLibraryFilter::TAB_FAVORITES => \count($this->favoriteService->listViewsForUser($user)),
+            ExplorerLibraryFilter::TAB_MY_VIEWS => \count($this->repository->findByCreatorOrdered($user)),
             default => null,
         };
     }
@@ -571,9 +519,9 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
     {
         $filters = [];
         foreach ([
-            self::ORIGIN_ALL => 'stats.analysis_explorer.library.origin.all',
-            self::ORIGIN_SYSTEM => 'stats.analysis_explorer.library.origin.system',
-            self::ORIGIN_PUBLIC => 'stats.analysis_explorer.library.origin.public',
+            ExplorerLibraryFilter::ORIGIN_ALL => 'stats.analysis_explorer.library.origin.all',
+            ExplorerLibraryFilter::ORIGIN_SYSTEM => 'stats.analysis_explorer.library.origin.system',
+            ExplorerLibraryFilter::ORIGIN_PUBLIC => 'stats.analysis_explorer.library.origin.public',
         ] as $key => $labelKey) {
             $filters[] = [
                 'key' => $key,
@@ -585,7 +533,7 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
                         $request,
                         $activeTab,
                         ExplorerLibraryQueryKeys::ORIGIN,
-                        self::ORIGIN_ALL === $key ? null : $key,
+                        ExplorerLibraryFilter::ORIGIN_ALL === $key ? null : $key,
                     ),
                 ),
             ];
@@ -614,34 +562,17 @@ final readonly class AnalysisExplorerLibraryPageViewModelFactory
     private function libraryQuery(Request $request): array
     {
         $query = $this->scopeQuery($request);
-        $search = $this->normalizeSearchQuery($request->query->getString(ExplorerLibraryQueryKeys::SEARCH));
-        if (null !== $search) {
-            $query[ExplorerLibraryQueryKeys::SEARCH] = $search;
-        }
+        $filter = ExplorerLibraryFilter::fromQuery($request->query);
 
-        $origin = $this->normalizeOrigin($request->query->getString(ExplorerLibraryQueryKeys::ORIGIN));
-        if (self::ORIGIN_ALL !== $origin) {
-            $query[ExplorerLibraryQueryKeys::ORIGIN] = $origin;
-        }
-
-        $userQuery = $this->normalizeSearchQuery($request->query->getString(ExplorerLibraryQueryKeys::USER));
-        if (null !== $userQuery) {
-            $query[ExplorerLibraryQueryKeys::USER] = $userQuery;
-        }
-
-        foreach ([
-            ExplorerLibraryQueryKeys::CATEGORY,
-            ExplorerLibraryQueryKeys::DIMENSION,
-            ExplorerLibraryQueryKeys::CHART,
-            ExplorerLibraryQueryKeys::GRAIN,
-        ] as $key) {
-            $value = $this->normalizeFacet($request->query->getString($key));
-            if (null !== $value) {
-                $query[$key] = $value;
-            }
-        }
-
-        return $query;
+        return array_merge($query, array_filter([
+            ExplorerLibraryQueryKeys::SEARCH => $filter->search,
+            ExplorerLibraryQueryKeys::ORIGIN => ExplorerLibraryFilter::ORIGIN_ALL !== $filter->origin ? $filter->origin : null,
+            ExplorerLibraryQueryKeys::USER => $filter->user,
+            ExplorerLibraryQueryKeys::CATEGORY => $filter->category,
+            ExplorerLibraryQueryKeys::DIMENSION => $filter->dimension,
+            ExplorerLibraryQueryKeys::CHART => $filter->chart,
+            ExplorerLibraryQueryKeys::GRAIN => $filter->grain,
+        ], static fn (?string $value): bool => null !== $value));
     }
 
     private function facetUrl(Request $request, string $tab, string $key, string $value): ?string

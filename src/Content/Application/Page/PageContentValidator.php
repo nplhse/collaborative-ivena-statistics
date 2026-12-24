@@ -179,6 +179,10 @@ final readonly class PageContentValidator
             return $this->validateFeaturesBlock($prefix, $data);
         }
 
+        if (PageContentBlockType::Statistic->value === $type) {
+            return $this->validateStatisticBlock($prefix, $data);
+        }
+
         if (PageContentBlockType::ChildPages->value === $type) {
             return array_key_exists('numbered', $data) && !is_bool($data['numbered'])
                 ? [sprintf('%s: %s', $prefix, $this->translator->trans('page.validation.child_pages_numbered_must_be_bool', [], 'validators'))]
@@ -475,6 +479,27 @@ final readonly class PageContentValidator
         };
 
         return null === $message ? [] : [sprintf('%s: %s', $prefix, $this->translator->trans($message, [], 'validators'))];
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return list<string>
+     */
+    private function validateStatisticBlock(string $prefix, array $data): array
+    {
+        $errors = [];
+
+        if (!$this->isNonEmptyString($data['title'] ?? null)) {
+            $errors[] = sprintf('%s: %s', $prefix, $this->translator->trans('page.validation.block_required_field', ['{field}' => 'title'], 'validators'));
+        }
+
+        // The form offers only allowed views; a view that is no longer allowed is not shown on the page.
+        if (!is_int($data['viewId'] ?? null)) {
+            $errors[] = sprintf('%s: %s', $prefix, $this->translator->trans('page.validation.statistic_view_required', [], 'validators'));
+        }
+
+        return $errors;
     }
 
     /**

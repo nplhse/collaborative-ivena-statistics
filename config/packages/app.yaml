@@ -204,6 +204,8 @@ app:
             overdue_after_minutes: 1500
         reaction_cleanup:
             overdue_after_minutes: 1500
+        page_statistics_refresh:
+            overdue_after_minutes: 10140
         login_failure_aggregation:
             overdue_after_minutes: 1500
         statistics_mv_consistency:

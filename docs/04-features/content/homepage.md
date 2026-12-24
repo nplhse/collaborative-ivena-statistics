@@ -42,6 +42,8 @@ cached too.
   blocks can show titles of other pages. An autosaved draft does not clear it.
 - The content is rendered again after one hour at the latest. The key figures and the board members can be that old. The number of
   allocations comes from a cache of its own and can be up to two hours old.
+- The weekly job for the statistics on pages clears the cache, so new numbers show at once
+  ([Statistics on pages](page-translations.md#statistics-on-pages)).
 - The version of the application is part of the cache key, so a release does not show content of the old templates.
 - Changes that do not go through Doctrine, for example a restored backup, need
   `php bin/console cache:pool:clear cache.content.homepage` or show after one hour.
@@ -56,13 +58,15 @@ In the development environment, the cache lives for one request only.
 
 `page/_home_content.html.twig` shows the content without breadcrumbs, card and sidebar, as horizontal bands (`PageContentBands`):
 
-- A full-width block (`PageContentBlockType::isFullWidth()`: hero, key figures and features) is a band of its own.
+- A full-width block (`PageContentBlockType::isFullWidth()`: hero, key figures, features and statistic) is a band of its own.
 - Other neighbouring blocks with the same background share a narrow, centred band.
 
 Every block of the homepage has the option "Grey background" in the editor (`shaded` next to `enabled` in the stored block).
 Without it, the background is white. Neighbouring areas with the same background look like one area, and a thin line marks
 every change between white and grey. Disabled blocks do not count. Other pages do not offer the option, because their blocks
 stand in a card.
+
+A block without output, for example a statistic that must not be shown, leaves no band and no line.
 
 All blocks can also be used on other pages. Block templates get the variable `homepage`, for example to leave out the
 dividing line of the button block or to show the hero in its large form.

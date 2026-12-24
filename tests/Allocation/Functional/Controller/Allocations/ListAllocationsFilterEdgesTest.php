@@ -65,4 +65,17 @@ final class ListAllocationsFilterEdgesTest extends ListAllocationsControllerTest
         ));
         self::assertSame([], $this->extractAllocationIds($crawler));
     }
+
+    /** PostgreSQL would refuse the query, so the list drops the value like any other invalid filter (#3156). */
+    public function testAnIdAboveTheRangeOfTheDatabaseSetsNoFilter(): void
+    {
+        $client = $this->createClientAsAdministrator();
+        $this->seedDependencies();
+        AllocationFactory::createOne();
+
+        $crawler = $client->request(Request::METHOD_GET, '/explore/allocation?department=99999999999&infection=99999999999');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $this->extractAllocationIds($crawler));
+    }
 }

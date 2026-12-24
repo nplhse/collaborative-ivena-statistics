@@ -91,7 +91,7 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=my_hospitals&closureHospitalsSubmitted=1&period=all');
         $this->assertResponseIsSuccessful();
         $this->loadLazyFrames($client);
-        $this->assertSelectorExists('[data-testid="stats-closure-empty"]');
+        $this->assertSelectorCount(2, '[data-testid="stats-closure-empty"] .empty-action button');
         $this->assertSelectorTextNotContains('body', 'Foreign Closure Hospital');
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics/intervals/'.$foreign['intervalId'].'?scope=hospital&hospital='.$own['hospitalId']);

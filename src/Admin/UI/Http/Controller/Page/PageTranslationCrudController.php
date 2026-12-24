@@ -17,6 +17,7 @@ use App\Content\Domain\Entity\Page;
 use App\Content\Domain\Entity\PageTranslation;
 use App\Content\Infrastructure\Repository\PageRepository;
 use App\Shared\Application\Locale\SupportedLocales;
+use App\Shared\Domain\DatabaseId;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
@@ -202,10 +203,10 @@ final class PageTranslationCrudController extends AbstractCrudController
     {
         $translation = new PageTranslation();
         $request = $this->getContext()?->getRequest();
-        $pageId = $request?->query->getInt('pageId') ?: null;
+        $pageId = DatabaseId::fromInput($request?->query->get('pageId'));
         $locale = $request?->query->getString('locale') ?: null;
 
-        if (null !== $pageId && $pageId > 0) {
+        if (null !== $pageId) {
             $page = $this->pageRepository->find($pageId);
             if ($page instanceof Page) {
                 $translation->setPage($page);

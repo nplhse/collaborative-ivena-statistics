@@ -1053,6 +1053,10 @@
         <source>page.validation.features_image_required</source>
         <target>Choose an image from the media library.</target>
       </trans-unit>
+      <trans-unit id="stat1801en01" resname="page.validation.statistic_view_required">
+        <source>page.validation.statistic_view_required</source>
+        <target>Choose a saved view.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

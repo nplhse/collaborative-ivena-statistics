@@ -89,4 +89,21 @@ final class ClosureAnalyticsFilterRequestResolverTest extends TestCase
         self::assertSame([4], $filter->departmentIds);
         self::assertFalse($filter->hospitalIdsSubmitted);
     }
+
+    public function testItDropsValuesTheDatabaseCannotRead(): void
+    {
+        $filter = ClosureAnalyticsFilterRequestResolver::fromRequest(new Request([
+            'closureDepartments' => ['3', '99999999999', '1.5'],
+            'closureUnits' => ['Unit A', "\xFF", "Unit\0B"],
+            'closureFrom' => '0000-01-01',
+            'closureTo' => ['2026-01-01'],
+            'closureProfile' => ['hospital:4'],
+        ]));
+
+        self::assertSame([3], $filter->departmentIds);
+        self::assertSame(['Unit A'], $filter->closureUnits);
+        self::assertNull($filter->fromDate);
+        self::assertNull($filter->toDate);
+        self::assertNull($filter->profile);
+    }
 }

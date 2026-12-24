@@ -741,6 +741,26 @@
         <source>stats.analysis_explorer.allocations_cross_tab</source>
         <target>Zuweisungen: {rows} × {columns}</target>
       </trans-unit>
+      <trans-unit id="statsAexMt05" resname="stats.analysis_explorer.metric_cross_tab">
+        <source>stats.analysis_explorer.metric_cross_tab</source>
+        <target>{metric}: {rows} × {columns}</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt04" resname="stats.analysis_explorer.metric_by_dimension_by_temporal">
+        <source>stats.analysis_explorer.metric_by_dimension_by_temporal</source>
+        <target>{metric} nach {dimension} nach {temporal}</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt03" resname="stats.analysis_explorer.metric_by_dimension_over_time">
+        <source>stats.analysis_explorer.metric_by_dimension_over_time</source>
+        <target>{metric} nach {dimension} im Zeitverlauf</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt02" resname="stats.analysis_explorer.metric_by_dimension">
+        <source>stats.analysis_explorer.metric_by_dimension</source>
+        <target>{metric} nach {dimension}</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt01" resname="stats.analysis_explorer.metric_over_time">
+        <source>stats.analysis_explorer.metric_over_time</source>
+        <target>{metric} im Zeitverlauf</target>
+      </trans-unit>
       <trans-unit id="statsAexHs01" resname="stats.analysis_explorer.hospitals_by_dimension">
         <source>stats.analysis_explorer.hospitals_by_dimension</source>
         <target>Krankenhäuser nach {dimension}</target>
@@ -877,9 +897,37 @@
         <source>stats.analysis_explorer.description.grain.day</source>
         <target>Tägliche</target>
       </trans-unit>
+      <trans-unit id="statsAexMt12" resname="stats.analysis_explorer.description.grain.total">
+        <source>stats.analysis_explorer.description.grain.total</source>
+        <target>Gesamte</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt11" resname="stats.analysis_explorer.description.grain.week">
+        <source>stats.analysis_explorer.description.grain.week</source>
+        <target>Wöchentliche</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt10" resname="stats.analysis_explorer.description.grain.quarter">
+        <source>stats.analysis_explorer.description.grain.quarter</source>
+        <target>Vierteljährliche</target>
+      </trans-unit>
       <trans-unit id="statsAex94" resname="stats.analysis_explorer.description.temporal_primary">
         <source>stats.analysis_explorer.description.temporal_primary</source>
         <target>{grain} Zuweisungszahlen.</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt09" resname="stats.analysis_explorer.description.metric_breakdown_total">
+        <source>stats.analysis_explorer.description.metric_breakdown_total</source>
+        <target>{metric} gruppiert nach {dimension}.</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt08" resname="stats.analysis_explorer.description.metric_breakdown_by_temporal">
+        <source>stats.analysis_explorer.description.metric_breakdown_by_temporal</source>
+        <target>{metric} nach {dimension}, {grain}.</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt07" resname="stats.analysis_explorer.description.metric_breakdown_over_time">
+        <source>stats.analysis_explorer.description.metric_breakdown_over_time</source>
+        <target>{metric} nach {dimension}, {grain}, dargestellt als {chart}.</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt06" resname="stats.analysis_explorer.description.metric_temporal_primary">
+        <source>stats.analysis_explorer.description.metric_temporal_primary</source>
+        <target>{metric} im Zeitverlauf, {grain}.</target>
       </trans-unit>
       <trans-unit id="statsAex81" resname="stats.analysis_explorer.description.time_month">
         <source>stats.analysis_explorer.description.time_month</source>
@@ -1547,7 +1595,7 @@
       </trans-unit>
       <trans-unit id="statsAex78a" resname="stats.analysis_explorer.library.empty.search">
         <source>stats.analysis_explorer.library.empty.search</source>
-        <target>Keine Ansichten passen zu Ihrer Suche.</target>
+        <target>Keine Ansichten passen zu Ihrer Suche. Versuchen Sie einen anderen Begriff oder zeigen Sie alle Ansichten an.</target>
       </trans-unit>
       <trans-unit id="statsAex79" resname="stats.analysis_explorer.library.empty.system">
         <source>stats.analysis_explorer.library.empty.system</source>
@@ -1623,7 +1671,7 @@
       </trans-unit>
       <trans-unit id="statsAex54f1" resname="stats.analysis_explorer.library.empty.filtered">
         <source>stats.analysis_explorer.library.empty.filtered</source>
-        <target>Keine Ansichten entsprechen diesem Filter.</target>
+        <target>Keine Ansichten entsprechen diesem Filter. Ändern Sie den Filter oder zeigen Sie alle Ansichten an.</target>
       </trans-unit>
       <trans-unit id="statsAex51" resname="stats.analysis_explorer.library.title">
         <source>stats.analysis_explorer.library.title</source>
@@ -7298,7 +7346,7 @@
       <trans-unit id="statsClosureProfile34" resname="stats.closure.profile.course.suppressed"><source>stats.closure.profile.course.suppressed</source><target>Unter vier beitragenden Ereignissen gibt es keine Durchschnittslinie, nur die Fallzahl.</target></trans-unit>
       <trans-unit id="statsClosureProfile65" resname="stats.closure.profile.course.empty.title"><source>stats.closure.profile.course.empty.title</source><target>Noch kein typischer Verlauf</target></trans-unit>
       <trans-unit id="statsClosureProfile66" resname="stats.closure.profile.course.empty.description"><source>stats.closure.profile.course.empty.description</source><target>Erwartete Raten setzen voraus, dass in den vier Wochen vor Beginn und den vier Wochen nach Ende jedes Ereignisses genug Zuweisungen liegen – unabhängig davon, wie viele Ereignisse insgesamt im Zeitraum sind. Fehlt diese Referenz, erscheint kein Verlauf. Importieren Sie weitere Zuweisungsdaten, erweitern Sie den Zeitraum, wählen Sie eine andere Versorgungsstufe oder lockern Sie die Filter.</target></trans-unit>
-      <trans-unit id="statsClosureProfile67" resname="stats.closure.profile.course.empty.filters"><source>stats.closure.profile.course.empty.filters</source><target>Filter anpassen</target></trans-unit>
+      <trans-unit id="statsClosureProfile67" resname="stats.closure.empty.filters"><source>stats.closure.empty.filters</source><target>Filter anpassen</target></trans-unit>
       <trans-unit id="statsClosureProfile35" resname="stats.closure.profile.course.quality"><source>stats.closure.profile.course.quality</source><target>Anteil verlässlicher Stunden</target></trans-unit>
       <trans-unit id="statsClosureProfile36" resname="stats.closure.profile.course.bounds"><source>stats.closure.profile.course.bounds</source><target>Die äußeren Ereignisgrenzen sind nicht die durchgehende Schließung aller Bestandteile.</target></trans-unit>
       <trans-unit id="statsClosureProfile37" resname="stats.closure.profile.course.excluded"><source>stats.closure.profile.course.excluded</source><target>Fehlende Werte und unzureichende Qualität gehen nicht als Null in den Verlauf ein. Jedes Ereignis wiegt gleich, unabhängig von seiner Dauer.</target></trans-unit>
@@ -7664,6 +7712,62 @@
       <trans-unit id="statsAexMpMeas2" resname="stats.analysis_explorer.metric_profile.measure_distribution_of">
         <source>stats.analysis_explorer.metric_profile.measure_distribution_of</source>
         <target>{measure} – Verteilung (Box-Plot)</target>
+      </trans-unit>
+      <trans-unit id="stat1801de01" resname="stats.public_analysis.whole_period">
+        <source>stats.public_analysis.whole_period</source>
+        <target>Die Zahl der teilnehmenden Krankenhäuser ändert sich über die Jahre, und das laufende Jahr ist noch nicht vollständig. Mehr oder weniger Zuweisungen bedeuten deshalb nicht unbedingt eine echte Veränderung.</target>
+      </trans-unit>
+      <trans-unit id="stat1801de02" resname="stats.public_analysis.computed_at">
+        <source>stats.public_analysis.computed_at</source>
+        <target>Stand: {date}. Wird wöchentlich aktualisiert.</target>
+      </trans-unit>
+      <trans-unit id="stat1801de03" resname="stats.public_analysis.table">
+        <source>stats.public_analysis.table</source>
+        <target>Werte als Tabelle anzeigen</target>
+      </trans-unit>
+      <trans-unit id="stat1801de04" resname="stats.public_analysis.open_explorer">
+        <source>stats.public_analysis.open_explorer</source>
+        <target>Im Analyse-Explorer öffnen</target>
+      </trans-unit>
+      <trans-unit id="stat1801deu1" resname="stats.public_analysis.usage.page">
+        <source>stats.public_analysis.usage.page</source>
+        <target>„{title}“</target>
+      </trans-unit>
+      <trans-unit id="stat1801deu2" resname="stats.public_analysis.usage.other_pages">
+        <source>stats.public_analysis.usage.other_pages</source>
+        <target>{titles, plural, =0 {{count, plural, one {einer Seite} other {# Seiten}}} other {{count, plural, one {einer weiteren Seite} other {# weiteren Seiten}}}}</target>
+      </trans-unit>
+      <trans-unit id="stat1801deu6" resname="stats.public_analysis.usage.pages">
+        <source>stats.public_analysis.usage.pages</source>
+        <target>{titles, plural, =0 {{list}} one {der Seite {list}} other {den Seiten {list}}}</target>
+      </trans-unit>
+      <trans-unit id="stat1801deu3" resname="stats.public_analysis.usage.delete">
+        <source>stats.public_analysis.usage.delete</source>
+        <target>Die Ansicht verschwindet dann auch von {pages}.</target>
+      </trans-unit>
+      <trans-unit id="stat1801deu4" resname="stats.public_analysis.usage.private">
+        <source>stats.public_analysis.usage.private</source>
+        <target>Ansicht auf privat stellen? Sie verschwindet dann von {pages}.</target>
+      </trans-unit>
+      <trans-unit id="stat1801deu5" resname="stats.public_analysis.usage.save">
+        <source>stats.public_analysis.usage.save</source>
+        <target>Diese Ansicht wird auch auf {pages} gezeigt. Wenn Sie speichern, ändert sie sich dort mit.</target>
+      </trans-unit>
+      <trans-unit id="statsEmptyStateNext01" resname="stats.analysis_explorer.library.empty.cta_all">
+        <source>stats.analysis_explorer.library.empty.cta_all</source>
+        <target>Alle Ansichten anzeigen</target>
+      </trans-unit>
+      <trans-unit id="statsEmptyStateNext02" resname="stats.analysis_explorer.library.empty.cta_new">
+        <source>stats.analysis_explorer.library.empty.cta_new</source>
+        <target>Neue Analyse starten</target>
+      </trans-unit>
+      <trans-unit id="statsEmptyStateNext03" resname="stats.closure.no_hospital_access.cta">
+        <source>stats.closure.no_hospital_access.cta</source>
+        <target>Krankenhauszugang beantragen</target>
+      </trans-unit>
+      <trans-unit id="statsEmptyStateNext04" resname="stats.closure.event.overlapping_allocations_empty.cta">
+        <source>stats.closure.event.overlapping_allocations_empty.cta</source>
+        <target>Alle Schließungen anzeigen</target>
       </trans-unit>
     </body>
   </file>

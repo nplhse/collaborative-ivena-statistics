@@ -6,14 +6,13 @@ namespace App\Statistics\CaseFlow\UI\Http\Controller;
 
 use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\DTO\StatisticsFilter;
-use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\CaseFlow\Application\CaseFlowComparisonCheck;
 use App\Statistics\CaseFlow\Application\CaseFlowCriteriaFactory;
 use App\Statistics\CaseFlow\Application\CaseFlowDashboardService;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowDashboardResult;
-use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegment;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentCatalogFactory;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentProfileDimension;
+use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentSelection;
 use App\Statistics\UI\Http\Controller\AnalysisContextViewModelFactory;
 use App\Statistics\UI\Http\Controller\OverviewPeriodViewModelFactory;
 use App\Statistics\UI\Http\Controller\StatisticsDataQualityReportFactory;
@@ -52,6 +51,7 @@ final class CaseFlowController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(GeographicSegmentSelectionValueResolver::class)] GeographicSegmentSelection $selection,
     ): Response {
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
         if (null !== $publicRedirect) {
@@ -66,10 +66,6 @@ final class CaseFlowController extends AbstractController
             $this->cellSuppressionViewer->ownHospitalIds($user),
         );
         $catalog = $result instanceof CaseFlowDashboardResult ? $this->segmentCatalogFactory->fromDashboardResult($result) : null;
-        $selectedSegment = GeographicSegment::tryFromQueryValue($request->query->getString(StatisticsQueryKeys::GEO_SEGMENT));
-        $profileDimension = GeographicSegmentProfileDimension::fromQueryValue(
-            $request->query->getString(StatisticsQueryKeys::GEO_PROFILE),
-        );
 
         $pageViewModel = $this->statisticsPageViewModelFactory->create(
             $request,
@@ -93,10 +89,10 @@ final class CaseFlowController extends AbstractController
             'dataQualityReport' => $dataQualityReport,
             'comparisonWithheld' => $comparisonWithheld,
             'dashboard' => $result,
-            'chartPayload' => $result instanceof CaseFlowDashboardResult ? $this->chartPayloadFactory->create($result, $selectedSegment) : null,
+            'chartPayload' => $result instanceof CaseFlowDashboardResult ? $this->chartPayloadFactory->create($result, $selection->segment) : null,
             'segmentCatalog' => $catalog,
-            'selectedSegment' => $selectedSegment,
-            'segmentProfileDimension' => $profileDimension,
+            'selectedSegment' => $selection->segment,
+            'segmentProfileDimension' => $selection->dimension,
             'segmentProfileDimensions' => GeographicSegmentProfileDimension::cases(),
             'statisticsFilter' => $pageViewModel->filter,
             'statsScopeUrls' => $pageViewModel->scopeUrls,

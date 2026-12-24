@@ -1,0 +1,7 @@
+<div class="mt-3" data-testid="stats-closure-empty">
+    <twig:EmptyState title="{{ 'stats.closure.empty'|trans({}, 'statistics') }}" icon="tabler:calendar-off">
+        <twig:block name="actions">
+            {{ include('@Statistics/closure_analytics/_empty_actions.html.twig') }}
+        </twig:block>
+    </twig:EmptyState>
+</div>

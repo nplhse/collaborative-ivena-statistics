@@ -20,11 +20,11 @@ final class ComparisonFilterInputFactory
         StatisticsFilter $primaryFilter,
         string $defaultCohort,
     ): StatisticsFilterInput {
-        $scopeRaw = $query->getString(StatisticsQueryKeys::COMPARISON_SCOPE);
-        $hospitalRaw = $query->getString(StatisticsQueryKeys::COMPARISON_HOSPITAL);
-        $cohortRaw = $query->getString(StatisticsQueryKeys::COMPARISON_COHORT);
-        $stateRaw = $query->getString(StatisticsQueryKeys::COMPARISON_STATE);
-        $dispatchAreaRaw = $query->getString(StatisticsQueryKeys::COMPARISON_DISPATCH_AREA);
+        $scopeRaw = StatisticsQueryValue::text($query, StatisticsQueryKeys::COMPARISON_SCOPE);
+        $hospitalRaw = StatisticsQueryValue::text($query, StatisticsQueryKeys::COMPARISON_HOSPITAL);
+        $cohortRaw = StatisticsQueryValue::text($query, StatisticsQueryKeys::COMPARISON_COHORT);
+        $stateRaw = StatisticsQueryValue::text($query, StatisticsQueryKeys::COMPARISON_STATE);
+        $dispatchAreaRaw = StatisticsQueryValue::text($query, StatisticsQueryKeys::COMPARISON_DISPATCH_AREA);
         [$normalizedScope, $normalizedHospital, $normalizedCohort, $normalizedState, $normalizedDispatchArea] = $this->normalizeScope(
             $scopeRaw,
             $hospitalRaw,
@@ -33,7 +33,7 @@ final class ComparisonFilterInputFactory
             $dispatchAreaRaw,
         );
 
-        $period = StatisticsFilterPeriod::tryFrom($query->getString(StatisticsQueryKeys::COMPARISON_PERIOD)) ?? $primaryFilter->period;
+        $period = StatisticsFilterPeriod::tryFrom(StatisticsQueryValue::text($query, StatisticsQueryKeys::COMPARISON_PERIOD)) ?? $primaryFilter->period;
         // #1796: an invalid comparison year, month or quarter is treated like a missing one.
         $year = StatisticsQueryValue::int($query, StatisticsQueryKeys::COMPARISON_YEAR) ?? $primaryFilter->referenceYear;
         $month = StatisticsQueryValue::int($query, StatisticsQueryKeys::COMPARISON_MONTH) ?? $primaryFilter->referenceMonth;
@@ -141,8 +141,8 @@ final class ComparisonFilterInputFactory
         $normalizedScope = StatisticsFilterScope::tryFrom($scopeRaw) ?? StatisticsFilterScope::HospitalCohort;
         $normalizedHospital = '' !== $hospitalRaw ? $hospitalRaw : null;
         $normalizedCohort = '' !== $cohortRaw ? $cohortRaw : null;
-        $normalizedState = '' !== $stateRaw ? (int) $stateRaw : null;
-        $normalizedDispatchArea = '' !== $dispatchAreaRaw ? (int) $dispatchAreaRaw : null;
+        $normalizedState = StatisticsQueryValue::parsePositiveInt($stateRaw);
+        $normalizedDispatchArea = StatisticsQueryValue::parsePositiveInt($dispatchAreaRaw);
 
         if (!str_contains($scopeRaw, ':')) {
             return [$normalizedScope, $normalizedHospital, $normalizedCohort, $normalizedState, $normalizedDispatchArea];
@@ -156,10 +156,10 @@ final class ComparisonFilterInputFactory
             return [StatisticsFilterScope::HospitalCohort, $normalizedHospital, $operand, $normalizedState, $normalizedDispatchArea];
         }
         if (StatisticsFilterScope::State->value === $token && '' !== $operand) {
-            return [StatisticsFilterScope::State, $normalizedHospital, $normalizedCohort, (int) $operand, $normalizedDispatchArea];
+            return [StatisticsFilterScope::State, $normalizedHospital, $normalizedCohort, StatisticsQueryValue::parsePositiveInt($operand), $normalizedDispatchArea];
         }
         if (StatisticsFilterScope::DispatchArea->value === $token && '' !== $operand) {
-            return [StatisticsFilterScope::DispatchArea, $normalizedHospital, $normalizedCohort, $normalizedState, (int) $operand];
+            return [StatisticsFilterScope::DispatchArea, $normalizedHospital, $normalizedCohort, $normalizedState, StatisticsQueryValue::parsePositiveInt($operand)];
         }
         if (StatisticsFilterScope::Public->value === $token) {
             return [StatisticsFilterScope::Public, $normalizedHospital, $normalizedCohort, $normalizedState, $normalizedDispatchArea];

@@ -355,7 +355,7 @@ final class ExplorerAssistantConfigFactoryTest extends TestCase
         $translator->method('trans')->willReturnCallback(static fn (string $id): string => $id);
 
         return new ExplorerAssistantConfigFactory(
-            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $translator),
+            new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $this->explorerMetricLabels($translator), $translator),
             new ExplorerTableLayoutResolver(),
             new ExplorerAnalysisFilterMapper(),
         );

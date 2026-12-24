@@ -4235,7 +4235,7 @@
       </trans-unit>
       <trans-unit id="statsAex54f1" resname="stats.analysis_explorer.library.empty.filtered">
         <source>stats.analysis_explorer.library.empty.filtered</source>
-        <target>No views match this filter.</target>
+        <target>No views match this filter. Change the filter or show all views.</target>
       </trans-unit>
       <trans-unit id="statsAex54c" resname="stats.analysis_explorer.library.tab.favorites">
         <source>stats.analysis_explorer.library.tab.favorites</source>
@@ -4443,7 +4443,7 @@
       </trans-unit>
       <trans-unit id="statsAex78a" resname="stats.analysis_explorer.library.empty.search">
         <source>stats.analysis_explorer.library.empty.search</source>
-        <target>No views match your search.</target>
+        <target>No views match your search. Try another term or show all views.</target>
       </trans-unit>
       <trans-unit id="statsAex79" resname="stats.analysis_explorer.library.empty.system">
         <source>stats.analysis_explorer.library.empty.system</source>
@@ -4501,6 +4501,18 @@
         <source>stats.analysis_explorer.description.grain.day</source>
         <target>Daily</target>
       </trans-unit>
+      <trans-unit id="statsAexMt12" resname="stats.analysis_explorer.description.grain.total">
+        <source>stats.analysis_explorer.description.grain.total</source>
+        <target>Overall</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt11" resname="stats.analysis_explorer.description.grain.week">
+        <source>stats.analysis_explorer.description.grain.week</source>
+        <target>Weekly</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt10" resname="stats.analysis_explorer.description.grain.quarter">
+        <source>stats.analysis_explorer.description.grain.quarter</source>
+        <target>Quarterly</target>
+      </trans-unit>
       <trans-unit id="statsAex92" resname="stats.analysis_explorer.allocations_by_dimension">
         <source>stats.analysis_explorer.allocations_by_dimension</source>
         <target>Allocations by {dimension}</target>
@@ -4512,6 +4524,22 @@
       <trans-unit id="statsAex94" resname="stats.analysis_explorer.description.temporal_primary">
         <source>stats.analysis_explorer.description.temporal_primary</source>
         <target>{grain} allocation totals.</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt09" resname="stats.analysis_explorer.description.metric_breakdown_total">
+        <source>stats.analysis_explorer.description.metric_breakdown_total</source>
+        <target>{metric} grouped by {dimension}.</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt08" resname="stats.analysis_explorer.description.metric_breakdown_by_temporal">
+        <source>stats.analysis_explorer.description.metric_breakdown_by_temporal</source>
+        <target>{metric} by {dimension}, {grain}.</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt07" resname="stats.analysis_explorer.description.metric_breakdown_over_time">
+        <source>stats.analysis_explorer.description.metric_breakdown_over_time</source>
+        <target>{metric} by {dimension}, {grain}, shown as {chart}.</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt06" resname="stats.analysis_explorer.description.metric_temporal_primary">
+        <source>stats.analysis_explorer.description.metric_temporal_primary</source>
+        <target>{metric} over time, {grain}.</target>
       </trans-unit>
       <trans-unit id="statsAex95" resname="stats.analysis_explorer.description.breakdown_over_time">
         <source>stats.analysis_explorer.description.breakdown_over_time</source>
@@ -4688,6 +4716,26 @@
       <trans-unit id="statsAex134" resname="stats.analysis_explorer.allocations_cross_tab">
         <source>stats.analysis_explorer.allocations_cross_tab</source>
         <target>Allocations: {rows} × {columns}</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt05" resname="stats.analysis_explorer.metric_cross_tab">
+        <source>stats.analysis_explorer.metric_cross_tab</source>
+        <target>{metric}: {rows} × {columns}</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt04" resname="stats.analysis_explorer.metric_by_dimension_by_temporal">
+        <source>stats.analysis_explorer.metric_by_dimension_by_temporal</source>
+        <target>{metric} by {dimension} by {temporal}</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt03" resname="stats.analysis_explorer.metric_by_dimension_over_time">
+        <source>stats.analysis_explorer.metric_by_dimension_over_time</source>
+        <target>{metric} by {dimension} over time</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt02" resname="stats.analysis_explorer.metric_by_dimension">
+        <source>stats.analysis_explorer.metric_by_dimension</source>
+        <target>{metric} by {dimension}</target>
+      </trans-unit>
+      <trans-unit id="statsAexMt01" resname="stats.analysis_explorer.metric_over_time">
+        <source>stats.analysis_explorer.metric_over_time</source>
+        <target>{metric} over time</target>
       </trans-unit>
       <trans-unit id="statsAexHs01" resname="stats.analysis_explorer.hospitals_by_dimension">
         <source>stats.analysis_explorer.hospitals_by_dimension</source>
@@ -7298,7 +7346,7 @@
       <trans-unit id="statsClosureProfile34" resname="stats.closure.profile.course.suppressed"><source>stats.closure.profile.course.suppressed</source><target>Below four contributing events there is no average line, only the count.</target></trans-unit>
       <trans-unit id="statsClosureProfile65" resname="stats.closure.profile.course.empty.title"><source>stats.closure.profile.course.empty.title</source><target>No typical course yet</target></trans-unit>
       <trans-unit id="statsClosureProfile66" resname="stats.closure.profile.course.empty.description"><source>stats.closure.profile.course.empty.description</source><target>Expected rates need enough allocations in the four weeks before the start and the four weeks after the end of each event, regardless of how many events fall in the period overall. Without that reference, no course is shown. Import more allocation data, widen the period, choose another care level above, or loosen the filters.</target></trans-unit>
-      <trans-unit id="statsClosureProfile67" resname="stats.closure.profile.course.empty.filters"><source>stats.closure.profile.course.empty.filters</source><target>Adjust filters</target></trans-unit>
+      <trans-unit id="statsClosureProfile67" resname="stats.closure.empty.filters"><source>stats.closure.empty.filters</source><target>Adjust filters</target></trans-unit>
       <trans-unit id="statsClosureProfile35" resname="stats.closure.profile.course.quality"><source>stats.closure.profile.course.quality</source><target>Share of reliable hours</target></trans-unit>
       <trans-unit id="statsClosureProfile36" resname="stats.closure.profile.course.bounds"><source>stats.closure.profile.course.bounds</source><target>The outer event bounds are not a continuous closure of every member.</target></trans-unit>
       <trans-unit id="statsClosureProfile37" resname="stats.closure.profile.course.excluded"><source>stats.closure.profile.course.excluded</source><target>Missing values and insufficient quality do not enter the course as zero. Each event has equal weight, regardless of its duration.</target></trans-unit>
@@ -7664,6 +7712,62 @@
       <trans-unit id="statsAexMpMeas2" resname="stats.analysis_explorer.metric_profile.measure_distribution_of">
         <source>stats.analysis_explorer.metric_profile.measure_distribution_of</source>
         <target>{measure} – distribution (box plot)</target>
+      </trans-unit>
+      <trans-unit id="stat1801en01" resname="stats.public_analysis.whole_period">
+        <source>stats.public_analysis.whole_period</source>
+        <target>The number of participating hospitals changes over the years, and the current year is not complete yet. More or fewer allocations do not have to mean a real change.</target>
+      </trans-unit>
+      <trans-unit id="stat1801en02" resname="stats.public_analysis.computed_at">
+        <source>stats.public_analysis.computed_at</source>
+        <target>As of {date}. Updated weekly.</target>
+      </trans-unit>
+      <trans-unit id="stat1801en03" resname="stats.public_analysis.table">
+        <source>stats.public_analysis.table</source>
+        <target>Show values as a table</target>
+      </trans-unit>
+      <trans-unit id="stat1801en04" resname="stats.public_analysis.open_explorer">
+        <source>stats.public_analysis.open_explorer</source>
+        <target>Open in the analysis explorer</target>
+      </trans-unit>
+      <trans-unit id="stat1801enu1" resname="stats.public_analysis.usage.page">
+        <source>stats.public_analysis.usage.page</source>
+        <target>“{title}”</target>
+      </trans-unit>
+      <trans-unit id="stat1801enu2" resname="stats.public_analysis.usage.other_pages">
+        <source>stats.public_analysis.usage.other_pages</source>
+        <target>{titles, plural, =0 {{count, plural, one {one page} other {# pages}}} other {{count, plural, one {one more page} other {# more pages}}}}</target>
+      </trans-unit>
+      <trans-unit id="stat1801enu6" resname="stats.public_analysis.usage.pages">
+        <source>stats.public_analysis.usage.pages</source>
+        <target>{titles, plural, =0 {{list}} one {the page {list}} other {the pages {list}}}</target>
+      </trans-unit>
+      <trans-unit id="stat1801enu3" resname="stats.public_analysis.usage.delete">
+        <source>stats.public_analysis.usage.delete</source>
+        <target>The view will also disappear from {pages}.</target>
+      </trans-unit>
+      <trans-unit id="stat1801enu4" resname="stats.public_analysis.usage.private">
+        <source>stats.public_analysis.usage.private</source>
+        <target>Make this view private? It will disappear from {pages}.</target>
+      </trans-unit>
+      <trans-unit id="stat1801enu5" resname="stats.public_analysis.usage.save">
+        <source>stats.public_analysis.usage.save</source>
+        <target>This view is also shown on {pages}. If you save, it changes there too.</target>
+      </trans-unit>
+      <trans-unit id="statsEmptyStateNext01" resname="stats.analysis_explorer.library.empty.cta_all">
+        <source>stats.analysis_explorer.library.empty.cta_all</source>
+        <target>Show all views</target>
+      </trans-unit>
+      <trans-unit id="statsEmptyStateNext02" resname="stats.analysis_explorer.library.empty.cta_new">
+        <source>stats.analysis_explorer.library.empty.cta_new</source>
+        <target>Start a new analysis</target>
+      </trans-unit>
+      <trans-unit id="statsEmptyStateNext03" resname="stats.closure.no_hospital_access.cta">
+        <source>stats.closure.no_hospital_access.cta</source>
+        <target>Request hospital access</target>
+      </trans-unit>
+      <trans-unit id="statsEmptyStateNext04" resname="stats.closure.event.overlapping_allocations_empty.cta">
+        <source>stats.closure.event.overlapping_allocations_empty.cta</source>
+        <target>Show all closures</target>
       </trans-unit>
     </body>
   </file>

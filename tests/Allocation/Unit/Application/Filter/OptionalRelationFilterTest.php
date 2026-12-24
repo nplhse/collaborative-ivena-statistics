@@ -60,6 +60,7 @@ final class OptionalRelationFilterTest extends TestCase
             'null' => ['raw' => null, 'allowPresent' => true, 'expectedState' => State::Unset, 'expectedId' => null, 'expectedPresenceAndId' => [null, null]],
             'empty' => ['raw' => ' ', 'allowPresent' => true, 'expectedState' => State::Unset, 'expectedId' => null, 'expectedPresenceAndId' => [null, null]],
             'zero' => ['raw' => '0', 'allowPresent' => true, 'expectedState' => State::Unset, 'expectedId' => null, 'expectedPresenceAndId' => [null, null]],
+            'beyond the integer range' => ['raw' => '99999999999', 'allowPresent' => true, 'expectedState' => State::Unset, 'expectedId' => null, 'expectedPresenceAndId' => [null, null]],
             'unknown word' => ['raw' => 'some', 'allowPresent' => true, 'expectedState' => State::Unset, 'expectedId' => null, 'expectedPresenceAndId' => [null, null]],
             'none' => ['raw' => 'none', 'allowPresent' => true, 'expectedState' => State::Absent, 'expectedId' => null, 'expectedPresenceAndId' => [0, null]],
             'any' => ['raw' => 'any', 'allowPresent' => true, 'expectedState' => State::Present, 'expectedId' => null, 'expectedPresenceAndId' => [1, null]],

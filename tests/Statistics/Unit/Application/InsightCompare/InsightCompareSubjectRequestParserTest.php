@@ -7,6 +7,7 @@ namespace App\Tests\Statistics\Unit\Application\InsightCompare;
 use App\Statistics\Application\InsightCompare\InsightCompareSubjectRequestParser;
 use App\Statistics\Application\Insights\InsightDimensionKey;
 use App\Statistics\Application\StatisticsQueryKeys;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -115,11 +116,14 @@ final class InsightCompareSubjectRequestParserTest extends TestCase
         self::assertNull($this->parser->parse($request));
     }
 
-    public function testReturnsNullForANonNumericId(): void
+    #[TestWith(['abc'])]
+    #[TestWith(['99999999999'])]
+    #[TestWith(['0'])]
+    public function testReturnsNullForAnInvalidId(string $id): void
     {
         $request = Request::create('/statistics/insights/compare', Request::METHOD_GET, [
             StatisticsQueryKeys::SUBJECT_A_DIMENSION => 'assignments',
-            StatisticsQueryKeys::SUBJECT_A_ID => 'abc',
+            StatisticsQueryKeys::SUBJECT_A_ID => $id,
             StatisticsQueryKeys::SUBJECT_B_DIMENSION => 'assignments',
             StatisticsQueryKeys::SUBJECT_B_ID => '12',
         ]);

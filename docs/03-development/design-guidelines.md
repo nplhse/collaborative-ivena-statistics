@@ -395,12 +395,16 @@ the tooltip. The legend of a distribution card lists one entry per line, and no 
 |---|---|---|
 | Loading | `Placeholder` in the shape of the content | reserve the place, no spinner for page parts |
 | Empty, no data yet | `EmptyState` | say why, offer the next step |
-| Empty, filtered | `EmptyState` with "reset filters" | |
+| Empty, filtered | `EmptyState` with "reset filters" | say what to change |
+| Empty, no access | `EmptyState` | offer to request the access, if the user may do that |
 | Data states of a figure | see [Data states](#data-states) | |
 | Error in a part | `Alert` danger with retry | the rest of the page stays usable |
 | Not permitted | error page 403 | do not mention what exists behind it |
 | Success | toast after a redirect, `Alert` if the user must act | |
 | Disabled | `disabled` and a visible reason | prefer to hide an action the user can never use |
+
+- An `EmptyState` MUST NOT be a dead end. It MUST offer at least one link or button that leads on: reset the filters, change the period or scope, start the first entry, or request access. If nothing specific fits, link to the overview of the area.
+- The action MUST be one that this user may use.
 
 ### Waiting
 

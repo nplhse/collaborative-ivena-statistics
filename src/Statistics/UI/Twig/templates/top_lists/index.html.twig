@@ -77,7 +77,11 @@
                 <twig:EmptyState
                     title="{{ 'stats.top_lists.index.empty'|trans({}, 'statistics') }}"
                     icon="tabler:list"
-                />
+                >
+                    <twig:block name="actions">
+                        <a class="btn btn-primary" href="{{ path('app_stats_dashboard') }}">{{ 'stats.reports.monthly.empty.cta_dashboard'|trans({}, 'statistics') }}</a>
+                    </twig:block>
+                </twig:EmptyState>
             </div>
         {% endfor %}
     </div>

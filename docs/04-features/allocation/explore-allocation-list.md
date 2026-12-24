@@ -68,7 +68,8 @@ allocations with the characteristic, `0` only allocations without it. Other valu
 An invalid or unknown value in the query string is dropped silently, as on the statistics pages (#1796, #2874): the
 filter, sort or page parameter falls back to its default, valid values next to it stay, and the page renders normally.
 There is no error, no 404 and nothing in the response that tells which values exist. Examples: `requiresResus=2`,
-`isShock=abc`, `page=0`, `limit=500`, an unknown `sortBy`.
+`isShock=abc`, `page=0`, `limit=500`, an unknown `sortBy`, an id above the integer range of the database
+([Ids in requests](../../02-architecture/overview.md#ids-in-requests)).
 
 This applies to every list page that maps its query with `#[MapFilterQuery]`
 (`src/Shared/UI/Http/Query/`): the Explore lists, the user list, the import list and the review worklists of the

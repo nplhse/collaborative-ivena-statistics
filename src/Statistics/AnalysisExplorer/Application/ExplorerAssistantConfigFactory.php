@@ -87,7 +87,7 @@ final readonly class ExplorerAssistantConfigFactory
                     ? ExplorerChartRowLimit::Top10
                     : ExplorerChartRowLimit::All,
             ),
-            title: $this->titleFactory->titleForAxes($rowAxis, $columnAxis, $query->dataSource),
+            title: $this->titleFactory->titleForAxes($rowAxis, $columnAxis, $query->dataSource, $query->metric),
             filters: $this->filtersFor($query),
         );
 

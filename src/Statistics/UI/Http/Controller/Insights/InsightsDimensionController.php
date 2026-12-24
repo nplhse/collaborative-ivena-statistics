@@ -70,7 +70,7 @@ final class InsightsDimensionController extends AbstractController
             ));
         }
 
-        $groupsView = InsightDimensionKey::Indications === $dimensionKey && 'groups' === $request->query->get('view');
+        $groupsView = InsightDimensionKey::Indications === $dimensionKey && 'groups' === StatisticsQueryValue::text($request->query, 'view');
         $provider = $groupsView
             ? $this->registry->get(InsightDimensionKey::IndicationGroups)
             : $this->registry->get($dimensionKey);
@@ -83,10 +83,10 @@ final class InsightsDimensionController extends AbstractController
             drawerFilter: $this->drawerFilterFactory->fromRequest($request, $hiddenDrawerKeys),
         );
         $comparisonWithheld = $this->directoryService->isWithheld($provider, $context);
-        $search = trim($request->query->getString('q'));
-        $sort = $request->query->getString('sort', 'frequency');
-        $page = StatisticsQueryValue::int($request->query, 'page') ?? 1;
-        $limit = StatisticsQueryValue::int($request->query, 'limit') ?? 25;
+        $search = StatisticsQueryValue::text($request->query, 'q');
+        $sort = StatisticsQueryValue::oneOf($request->query, 'sort', ['frequency', 'alpha'], 'frequency');
+        $page = StatisticsQueryValue::positiveInt($request->query, 'page') ?? 1;
+        $limit = StatisticsQueryValue::intOneOf($request->query, 'limit', [25, 50, 100], 25);
 
         $directory = $this->directoryService->list(
             $provider,

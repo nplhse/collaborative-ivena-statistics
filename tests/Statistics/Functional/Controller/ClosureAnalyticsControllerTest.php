@@ -76,7 +76,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $this->loadLazyFrames($client);
         $this->assertSelectorTextContains('[data-testid="stats-closure-heading"]', 'Closure analytics');
         $this->assertSelectorExists('[data-testid="stats-closure-kpis"]');
-        $this->assertSelectorExists('[data-testid="stats-closure-no-hospital-access"]');
+        $this->assertSelectorExists('[data-testid="stats-closure-no-hospital-access"] a[href="/hospitals/requests/new"]');
         $this->assertSelectorNotExists('[data-testid="stats-closure-empty"]');
         $this->assertSelectorNotExists('[data-testid="stats-closure-intervals"]');
         $this->assertSelectorExists('[data-testid="stats-closure-tabs"]');
@@ -707,6 +707,35 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
     }
 
     /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function invalidClosureValues(): iterable
+    {
+        yield 'department beyond the integer range' => ['details', 'closureDepartments[]=99999999999'];
+        yield 'hospital beyond the integer range' => ['details', 'closureHospitals[]=99999999999'];
+        yield 'profile beyond the integer range' => ['details', 'closureProfile=speciality:0:99999999999'];
+        yield 'year zero' => ['details', 'closureFrom=0000-01-01'];
+        yield 'unit that is not UTF-8' => ['details', 'closureUnits[]=%FF'];
+        yield 'timeline from year zero' => ['timeline/frame', 'timeline_grain=month&timeline_from=0000-01-01'];
+        yield 'profile search that is not UTF-8' => ['profiles', 'profileQ=%FF'];
+    }
+
+    /**
+     * #1796, #2699: an invalid value sets no filter instead of failing.
+     */
+    #[DataProvider('invalidClosureValues')]
+    public function testInvalidClosureValuesFallBackSilently(string $path, string $query): void
+    {
+        $client = self::createClient();
+        $this->loginAsSeedOwner($client);
+        $client->followRedirects();
+
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/'.$path.'?scope=my_hospitals&period=all&'.$query);
+
+        $this->assertResponseIsSuccessful();
+    }
+
+    /**
      * The timeline frame labels each period, drills down from year to event and keeps the filters in its links.
      */
     public function testTimelineFrameBreadcrumbsAndGrains(): void
@@ -1041,6 +1070,7 @@ SQL,
         ));
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('[data-testid="stats-closure-interval-detail"]', 'Functional Closure Department');
+        $this->assertSelectorExists('[data-testid="closure-overlapping-allocations-empty"] a[href^="/statistics/closure-analytics/events?"][href*="period=all"]');
         $this->assertSelectorExists('[data-testid="closure-event-timeline"]');
         $this->assertSelectorTextContains('[data-testid="closure-event-timeline"]', '00:00');
         $intervalAllocationsUrl = $client->getCrawler()->filter('[data-testid="closure-event-allocations"]')->attr('href');

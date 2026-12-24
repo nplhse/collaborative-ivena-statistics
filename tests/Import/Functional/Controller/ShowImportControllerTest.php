@@ -272,4 +272,22 @@ final class ShowImportControllerTest extends WebTestCase
 
         return [$freshOwner, (int) $import->getId(), $name, $hospitalName, $hospitalId];
     }
+
+    #[DataProvider('pathsWithoutAnImport')]
+    public function testAnIdThatCannotExistIsNotFound(string $path): void
+    {
+        $client = self::createClient();
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]));
+
+        $client->request(Request::METHOD_GET, $path);
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function pathsWithoutAnImport(): iterable
+    {
+        yield 'above the range of the database' => ['/import/99999999999'];
+        yield 'no number' => ['/import/abc'];
+    }
 }
