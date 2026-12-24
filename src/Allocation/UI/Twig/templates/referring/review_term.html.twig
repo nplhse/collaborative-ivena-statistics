@@ -35,7 +35,7 @@
         <div class="col-lg-8">
             <div class="card h-100">
                 <div class="card-header">
-                    <h3 class="card-title">{{ 'title.referring.review_decision'|trans({}, 'allocation') }}</h3>
+                    <h2 class="card-title">{{ 'title.referring.review_decision'|trans({}, 'allocation') }}</h2>
                 </div>
                 <div class="card-body">
                     <div class="mb-3">
@@ -49,7 +49,7 @@
                     </div>
                 </div>
                 <div class="card-body border-top">
-                    <h4 class="subheader">{{ 'title.referring.review_context'|trans({}, 'allocation') }}</h4>
+                    <h3 class="subheader">{{ 'title.referring.review_context'|trans({}, 'allocation') }}</h3>
                     <dl class="row mb-0">
                         <dt class="col-5 col-md-4">{{ 'label.referring.allocations'|trans({}, 'allocation') }}</dt>
                         <dd class="col-7 col-md-8">{{ allocations|format_number }}</dd>
@@ -82,7 +82,7 @@
         <div class="col-lg-4">
             <div class="card h-100" data-test="referring-review-resolutions">
                 <div class="card-header">
-                    <h3 class="card-title">{{ 'title.referring.resolutions'|trans({}, 'allocation') }}</h3>
+                    <h2 class="card-title">{{ 'title.referring.resolutions'|trans({}, 'allocation') }}</h2>
                 </div>
                 {% if resolutions is empty %}
                     <div class="card-body">

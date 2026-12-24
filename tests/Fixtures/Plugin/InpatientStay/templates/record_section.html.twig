@@ -1,5 +1,5 @@
 {% set d = 'inpatient_stay_test' %}
-<h4 class="subheader">{{ 'inpatient_stay_test.section.title'|trans({}, d) }}</h4>
+<h3 class="subheader">{{ 'inpatient_stay_test.section.title'|trans({}, d) }}</h3>
 {% for stay in stays %}
     <dl class="row mb-0" data-testid="inpatient-stay">
         <dt class="col-5">{{ 'inpatient_stay_test.field.admitted_at'|trans({}, d) }}</dt>

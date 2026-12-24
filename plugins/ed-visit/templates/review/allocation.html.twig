@@ -54,7 +54,7 @@
         <div class="col-lg-8">
             <div class="card h-100" data-test="encounter-review-decision">
                 <div class="card-header">
-                    <h3 class="card-title">{{ 'encounter.review.comparison_title'|trans({}, 'EdVisit') }}</h3>
+                    <h2 class="card-title">{{ 'encounter.review.comparison_title'|trans({}, 'EdVisit') }}</h2>
                 </div>
                 <div class="card-body border-bottom py-2 text-secondary small" data-test="encounter-review-current">
                     {% if link %}
@@ -85,7 +85,7 @@
         <div class="col-lg-4">
             <div class="card h-100" data-test="encounter-review-candidates-card">
                 <div class="card-header">
-                    <h3 class="card-title">{{ 'encounter.review.candidate_choice'|trans({count: candidates|length}, 'EdVisit') }}</h3>
+                    <h2 class="card-title">{{ 'encounter.review.candidate_choice'|trans({count: candidates|length}, 'EdVisit') }}</h2>
                 </div>
                 {% if candidates is not empty %}
                     <div class="card-body">

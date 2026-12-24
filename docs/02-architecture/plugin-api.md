@@ -535,6 +535,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
 - `Card`, `ChartCard`, `DataTable` (#2999): the title is an `h2` instead of an `h3`. The optional `headingLevel` (2, 3 or
   4) sets another level, for example 3 inside a section. The look does not change. The title of `Modal` is an `h2`, and
   the titles of `Alert`, popovers and menu groups are no headings.
+- Record sections (#2999): the title of the hospital course card is an `h2` instead of an `h3`. A heading in the template
+  of a `RecordSection` is therefore an `h3`.
 - `KpiCard` (#2998): the optional `format="share"` shows a numeric value as a share by the rules of the design
   guidelines, with its percent sign; a whole share has no decimal.
 - `ChartCard` (#2996): the optional `allHidden` replaces a chart whose values are all hidden by a placeholder with a

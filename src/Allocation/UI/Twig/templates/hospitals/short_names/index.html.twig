@@ -19,14 +19,14 @@
         {% block edit_content %}
             <p class="text-secondary" data-test="hospital-short-names-purpose">{{ 'hospital_short_names.purpose'|trans({}, 'allocation') }}</p>
 
-            <h4>{{ 'hospital_short_names.assigned.title'|trans({}, 'allocation') }}</h4>
+            <h3 class="h4">{{ 'hospital_short_names.assigned.title'|trans({}, 'allocation') }}</h3>
             {% if names is empty %}
                 <p class="text-secondary" data-test="hospital-short-names-assigned-empty">{{ 'hospital_short_names.assigned.empty'|trans({}, 'allocation') }}</p>
             {% else %}
                 {{ include('@Allocation/hospitals/short_names/_table.html.twig', {names: names, action: 'release', testId: 'hospital-short-names-assigned'}) }}
             {% endif %}
 
-            <h4 class="mt-4">{{ 'hospital_short_names.unassigned.title'|trans({}, 'allocation') }}</h4>
+            <h3 class="h4 mt-4">{{ 'hospital_short_names.unassigned.title'|trans({}, 'allocation') }}</h3>
             {% if unassigned is empty %}
                 <p class="text-secondary mb-0" data-test="hospital-short-names-unassigned-empty">{{ 'hospital_short_names.unassigned.empty'|trans({}, 'allocation') }}</p>
             {% else %}

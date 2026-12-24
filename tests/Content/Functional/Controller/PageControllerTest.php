@@ -154,6 +154,34 @@ final class PageControllerTest extends WebTestCase
         self::assertSelectorExists('.page-content-accordion .accordion-button');
     }
 
+    public function testBlockTitlesFollowTheHeadingAboveThem(): void
+    {
+        $client = self::createClient();
+        $cards = static fn (string $title): array => ['type' => 'cards', 'data' => ['items' => [['title' => $title, 'html' => '<p>Text</p>']]]];
+
+        PageFactory::createOne([
+            'title' => 'Block levels',
+            'slug' => 'block-levels',
+            'status' => PageTranslation::STATUS_PUBLISHED,
+            'visibility' => Page::VISIBILITY_PUBLIC,
+            'content' => [
+                $cards('Below the page title'),
+                ['type' => 'richtext', 'data' => ['html' => '<p>Text without a heading</p>']],
+                $cards('Still below the page title'),
+                ['type' => 'headline', 'data' => ['text' => 'Section', 'level' => 'h2']],
+                $cards('In the section'),
+            ],
+        ]);
+
+        $crawler = $client->request(Request::METHOD_GET, '/block-levels');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(
+            ['h2 Below the page title', 'h2 Still below the page title', 'h2 Section', 'h3 In the section'],
+            $crawler->filter('.page-content-blocks')->filter('h2, h3')->each(static fn (Crawler $node): string => $node->nodeName().' '.trim($node->text())),
+        );
+    }
+
     public function testCardBlockAndNumberedSubpagesBlock(): void
     {
         $client = self::createClient();

@@ -62,7 +62,7 @@ final class AnalysisExplorerLibraryControllerTest extends WebTestCase
         $this->openPageContainingCard($client, $client->getCrawler(), $cardSelector);
         $this->assertSelectorExists($cardSelector);
         $this->assertSelectorTextContains($cardSelector, 'Allocations');
-        $this->assertSelectorExists($cardSelector.' .card-header.card-header-light h3.card-title a.link-primary[data-testid="stats-analysis-explorer-open-'.$view->getId().'"]');
+        $this->assertSelectorExists($cardSelector.' .card-header.card-header-light h2.card-title a.link-primary[data-testid="stats-analysis-explorer-open-'.$view->getId().'"]');
         $this->assertSelectorExists($cardSelector.' .card-header [data-testid="stats-analysis-explorer-favorite-'.$view->getId().'"]');
         $this->assertSelectorNotExists('.btn[data-testid="stats-analysis-explorer-open-'.$view->getId().'"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-library-pagination"]');

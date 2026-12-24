@@ -76,7 +76,7 @@
         <div class="col-lg-8">
             <div class="card h-100">
                 <div class="card-header">
-                    <h3 class="card-title">{{ 'title.indication.review_decision'|trans({}, 'allocation') }}</h3>
+                    <h2 class="card-title">{{ 'title.indication.review_decision'|trans({}, 'allocation') }}</h2>
                 </div>
                 <div class="card-body">
                     {% if show_approval and not can_review %}
@@ -131,7 +131,7 @@
                     {% endif %}
                 </div>
                 <div class="card-body border-top">
-                    <h4 class="subheader">{{ 'title.indication.review_context'|trans({}, 'allocation') }}</h4>
+                    <h3 class="subheader">{{ 'title.indication.review_context'|trans({}, 'allocation') }}</h3>
                     <dl class="row mb-0">
                         <dt class="col-5 col-md-3">{{ 'label.created_at'|trans({}, 'messages') }}</dt>
                         <dd class="col-7 col-md-9">{{ raw.createdAt|date('d.m.Y H:i') }}</dd>
@@ -161,7 +161,7 @@
         <div class="col-lg-4">
             <div class="card h-100" data-test="indication-review-candidates">
                 <div class="card-header">
-                    <h3 class="card-title">{{ 'title.indication.suggestions'|trans({}, 'allocation') }} ({{ candidates|length }})</h3>
+                    <h2 class="card-title">{{ 'title.indication.suggestions'|trans({}, 'allocation') }} ({{ candidates|length }})</h2>
                 </div>
                 <div class="card-body">
                     {% if candidates is empty %}

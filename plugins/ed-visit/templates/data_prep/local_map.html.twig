@@ -32,7 +32,7 @@
 
             <div class="card mt-3">
                 <div class="card-header">
-                    <h3 class="card-title">{{ (g ~ 'map.format_title')|trans({}, 'EdVisit') }}</h3>
+                    <h2 class="card-title">{{ (g ~ 'map.format_title')|trans({}, 'EdVisit') }}</h2>
                 </div>
                 <div class="table-responsive">
                     <table class="table card-table table-vcenter">
@@ -81,7 +81,7 @@
 
             <div class="card mt-3">
                 <div class="card-header">
-                    <h3 class="card-title">{{ (g ~ 'map.example_title')|trans({}, 'EdVisit') }}</h3>
+                    <h2 class="card-title">{{ (g ~ 'map.example_title')|trans({}, 'EdVisit') }}</h2>
                 </div>
                 <div class="card-body">
                     <pre class="mb-0" data-test="data-prep-local-map-example">{{ local_map_example }}</pre>
@@ -92,7 +92,7 @@
         <div class="col-lg-4">
             <div class="card" data-test="data-prep-local-map-downloads">
                 <div class="card-header">
-                    <h3 class="card-title">{{ (g ~ 'map.downloads_title')|trans({}, 'EdVisit') }}</h3>
+                    <h2 class="card-title">{{ (g ~ 'map.downloads_title')|trans({}, 'EdVisit') }}</h2>
                 </div>
                 <div class="card-body d-grid gap-2">
                     <a class="btn btn-primary" href="{{ path('app_tools_data_prep_local_map', {variant: 'template'}) }}" download data-test="data-prep-local-map-template">{{ (g ~ 'map.download_template')|trans({}, 'EdVisit') }}</a>
@@ -102,7 +102,7 @@
 
             <div class="card mt-3" data-test="data-prep-department-names-card">
                 <div class="card-header">
-                    <h3 class="card-title">{{ (g ~ 'map.department_names_title')|trans({}, 'EdVisit') }}</h3>
+                    <h2 class="card-title">{{ (g ~ 'map.department_names_title')|trans({}, 'EdVisit') }}</h2>
                 </div>
                 <div class="card-body">
                     <p class="text-secondary">{{ (g ~ 'map.department_names_help')|trans({}, 'EdVisit') }}</p>

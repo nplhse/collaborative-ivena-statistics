@@ -155,7 +155,7 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
 
             $this->assertResponseIsSuccessful();
             $this->assertSelectorExists('[data-testid="stats-isochrone-origin-map"]');
-            $this->assertSelectorExists('[data-testid="stats-isochrone-origin-map"] .card-header h3.card-title');
+            $this->assertSelectorExists('[data-testid="stats-isochrone-origin-map"] .card-header h2.card-title');
             $this->assertSelectorExists('[data-testid="stats-isochrone-origin-map"] .card-header > .geo-map-compact-layer-toggles');
             $this->assertSelectorExists('[data-testid="stats-geo-map-layer-origin"]');
             $this->assertSelectorExists('[data-testid="stats-geo-map-layer-isochrones"]');

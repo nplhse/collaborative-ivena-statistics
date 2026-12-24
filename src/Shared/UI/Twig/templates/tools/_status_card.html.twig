@@ -5,7 +5,7 @@
 {% set total = segments|reduce((sum, segment) => sum + segment.value, 0) %}
 <div class="card" data-test="{{ test_id }}">
     <div class="card-header">
-        <h3 class="card-title">{{ 'tools.status.title'|trans({}, 'shared') }}</h3>
+        <h2 class="card-title">{{ 'tools.status.title'|trans({}, 'shared') }}</h2>
     </div>
     <div class="card-body">
         {% if total > 0 %}

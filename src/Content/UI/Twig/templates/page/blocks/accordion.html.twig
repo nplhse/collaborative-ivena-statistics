@@ -6,7 +6,7 @@
             {% set itemId = accordionId ~ '-item-' ~ loop.index %}
             {% set isOpen = item.openByDefault|default(false) %}
             <div class="accordion-item">
-                <h3 class="accordion-header" id="{{ itemId }}-heading">
+                <{{ itemHeading }} class="accordion-header" id="{{ itemId }}-heading">
                     <button class="accordion-button{% if not isOpen %} collapsed{% endif %}"
                             type="button"
                             data-bs-toggle="collapse"
@@ -15,7 +15,7 @@
                             aria-controls="{{ itemId }}-panel">
                         {{ item.title|default('') }}
                     </button>
-                </h3>
+                </{{ itemHeading }}>
                 <div id="{{ itemId }}-panel"
                      class="accordion-collapse collapse{% if isOpen %} show{% endif %}"
                      aria-labelledby="{{ itemId }}-heading">

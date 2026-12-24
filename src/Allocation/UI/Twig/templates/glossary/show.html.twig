@@ -33,7 +33,7 @@
             {% set sectionUsages = catalogUsages|filter(usage => usage.section == section.key) %}
             <div class="card mb-3" data-testid="glossary-section"{% if section.key is not null %} id="{{ section.key }}" data-section-key="{{ section.key }}"{% endif %}>
                 <div class="card-header">
-                    <h3 class="card-title">{{ section.titleKey|trans({}, section.titleDomain) }}</h3>
+                    <h2 class="card-title">{{ section.titleKey|trans({}, section.titleDomain) }}</h2>
                 </div>
                 {{ include('@Allocation/glossary/_catalog_usages.html.twig', {usages: sectionUsages}) }}
                 <div class="table-responsive">

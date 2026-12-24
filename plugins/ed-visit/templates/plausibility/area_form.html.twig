@@ -30,7 +30,7 @@
             </div>
             {{ form_row(form.pzcCodes) }}
 
-            <h4 class="mt-3">{{ 'encounter.plausibility.area.field.diagrams'|trans({}, d) }}</h4>
+            <h2 class="h4 mt-3">{{ 'encounter.plausibility.area.field.diagrams'|trans({}, d) }}</h2>
             <p class="small text-secondary">{{ 'encounter.plausibility.area.field.diagrams_help'|trans({}, d) }}</p>
             <div class="row">
                 {% for field in form.diagrams %}
