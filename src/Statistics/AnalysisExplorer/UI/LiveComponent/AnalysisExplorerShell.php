@@ -601,21 +601,6 @@ final class AnalysisExplorerShell
     }
 
     #[LiveAction]
-    public function swapEditAxes(): void
-    {
-        if (!$this->isEditOpen || !$this->canSwapEditAxes()) {
-            return;
-        }
-
-        $this->submitForm(false);
-
-        $formData = $this->editFormNormalizer->normalize($this->editFormDataFromForm());
-        $this->editFormData = $this->editAxisSwapper->swap($formData);
-        $this->resetForm();
-        $this->submitForm(false);
-    }
-
-    #[LiveAction]
     public function applyEdit(): void
     {
         $currentConfig = $this->appliedConfig();
