@@ -76,6 +76,9 @@ final class EncounterAnalyticsControllerTest extends WebTestCase
         self::assertSame('3', $this->text($crawler, '[data-testid="encounter-categories-bar-segment"][data-key="red"] [data-testid="encounter-count"]'), 'V1, B1, B4.');
         self::assertSame('Visits per day', $this->text($crawler, '[data-testid="encounter-time-series"] .card-title'), 'A month period is drawn per day, as in the statistics overview.');
         self::assertCount(3, $crawler->filter('[data-testid="encounter-top-diagrams-row"]'));
+        self::assertSame(['Arrival and initial assessment', 'After the emergency department'], $crawler->filter('main h2.h3')->each(static fn ($heading): string => trim($heading->text())));
+        self::assertCount(5, $crawler->filter('main h3.card-title'), 'The cards inside the sections are one level below the section heading.');
+        self::assertSame('Data coverage', trim($crawler->filter('main .card-title')->last()->text()), 'The data coverage is the last card.');
         self::assertStringContainsString($this->hospitalName($this->hospitalA), $this->text($crawler, '[data-testid="stats-analysis-context-location"]'));
 
         $crawler = $this->page($this->hospitalA, self::OCTOBER + ['tab' => 'link']);

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
     fitChartsToPaper,
     loadPendingFrames,
+    rememberMapWidths,
     restoreChartsAfterPrint,
     updatePrintTime,
 } from '../../../assets/lib/print-preparation.js';
@@ -53,6 +54,18 @@ test('leaves relative sizes and an existing viewBox alone', () => {
     assert.equal(relative.hasAttribute('viewBox'), false);
     assert.equal(existing.getAttribute('viewBox'), '0 0 20 10');
     assert.equal(existing.hasAttribute('data-print-viewbox'), false);
+});
+
+test('hands the drawn width of a map to the print styles', () => {
+    const properties = new Map();
+    const map = new FakeElement(
+        {},
+        { clientWidth: 1110, style: { setProperty: (name, value) => properties.set(name, value) } },
+    );
+
+    rememberMapWidths(rootWith([map]));
+
+    assert.equal(properties.get('--print-map-width'), '1110px');
 });
 
 test('writes the moment of printing', () => {

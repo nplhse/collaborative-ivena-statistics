@@ -9,7 +9,7 @@
     <div class="card-header">
         <div>
             <h2 class="card-title">{{ 'my_hospitals.coverage.title'|trans({}, 'allocation') }}</h2>
-            <div class="text-body-secondary small">
+            <div class="text-secondary small">
                 {{ 'my_hospitals.coverage.subtitle'|trans({}, 'allocation') }}
                 {% if overview.statisticsHospitals < overview.hospitalCount %}
                     · {{ 'my_hospitals.summary.basis'|trans({count: overview.statisticsHospitals, total: overview.hospitalCount}, 'allocation') }}
@@ -28,7 +28,7 @@
                 {% set firstYear = status.history|first.month|date('Y') %}
                 {% set lastYear = status.history|last.month|date('Y') %}
                 <div class="my-hospitals-coverage-hospital" data-testid="my-hospitals-coverage-hospital" data-hospital-id="{{ status.entry.hospital.id }}">
-                    <div class="fw-medium mb-1 text-truncate">{{ status.entry.hospital.name }}</div>
+                    <div class="fw-medium mb-1 hyphenate">{{ status.entry.hospital.name }}</div>
                     <div class="my-hospitals-coverage-grid" role="table" aria-label="{{ 'my_hospitals.coverage.title'|trans({}, 'allocation') }}: {{ status.entry.hospital.name }}">
                         <div class="my-hospitals-coverage-row" role="row" aria-hidden="true">
                             <span></span>
@@ -68,7 +68,7 @@
             {% endfor %}
         </div>
     </div>
-    <div class="card-footer small text-body-secondary" data-testid="my-hospitals-coverage-legend">
+    <div class="card-footer small text-secondary" data-testid="my-hospitals-coverage-legend">
         <div class="my-hospitals-coverage-legend">
             <div class="my-hospitals-coverage-legend-scale">
                 <span class="me-1">{{ 'my_hospitals.legend.volume'|trans({}, 'allocation') }}:</span>

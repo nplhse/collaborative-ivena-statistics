@@ -104,6 +104,24 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
         self::assertNotSame('', (string) $crawler->filter('[data-chart-export-context]')->attr('data-chart-export-context'));
     }
 
+    /** #3000: a section heading groups the cards of one question, so their titles are one level below it. */
+    public function testSectionHeadingsGroupTheCards(): void
+    {
+        $client = $this->createClientWithOneCase();
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/');
+
+        $this->assertResponseIsSuccessful();
+        $charts = $crawler->filter('[data-testid="stats-charts"]');
+        self::assertSame(
+            ['Cases over time', 'Distribution over time', 'Patients and care', 'Most frequent entries'],
+            $charts->filter('h2')->each(static fn ($heading): string => $heading->text()),
+        );
+        self::assertSame(
+            ['Distribution of Cases', 'Transport time', 'Age groups', 'Clinical features', 'Resources', 'Transport type', 'Top indications'],
+            $charts->filter('h3.card-title')->each(static fn ($title): string => $title->text()),
+        );
+    }
+
     public function testPrintAndHelpComeLastBeforeTheScope(): void
     {
         $client = $this->createClientAsRoleUser();

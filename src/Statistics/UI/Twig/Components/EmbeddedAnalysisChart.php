@@ -39,6 +39,8 @@ final class EmbeddedAnalysisChart
 
     public string $explorerSlug = 'age-group-distribution';
 
+    public int $headingLevel = 2;
+
     /** Withheld comparison (#1876): the analysis is not executed and the card shows a chart placeholder. */
     public bool $withheld = false;
 

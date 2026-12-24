@@ -10,8 +10,8 @@ Treat estimated isochrone travel times (OpenRouteService polygons) and observed 
 
 ## Where it appears
 
-- Statistics Overview main column, below Age groups
-- Insights detail (and indication group dashboards that reuse the same charts partial), below Age groups
+- Statistics Overview, as the last card below the rankings
+- Insights detail (and indication group dashboards that reuse the same charts partial), as the last card
 
 It is shown only when **all** of the following hold:
 

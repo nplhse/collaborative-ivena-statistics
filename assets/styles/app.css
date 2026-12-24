@@ -2516,6 +2516,30 @@ a.catalog-year-heatmap-cell:focus-visible {
     min-width: 4.5rem;
 }
 
+/* On small screens a sixth of the width is too narrow for whole words, so the content sets the width (#2989). */
+@media (max-width: 767.98px) {
+    .stats-aex-table-scroll .stats-aex-table {
+        table-layout: auto;
+    }
+
+    .stats-aex-table-scroll .stats-aex-table:not(:has(thead th:nth-child(4))) > :not(caption) > tr > :first-child {
+        width: auto;
+        max-width: none;
+    }
+}
+
+/* A long header wraps inside the first column instead of running into the next one (#2989). */
+.stats-aex-table-scroll .stats-aex-table thead th:first-child .table-sort {
+    white-space: normal;
+    text-align: start;
+}
+
+/* As wide as its text, up to the width of the column. */
+.stats-aex-table-scroll .stats-aex-table:has(thead th:nth-child(4)) thead th:first-child .table-sort {
+    width: max-content;
+    max-width: 11.5rem;
+}
+
 .stats-aex-table-scroll .table-sort.sorted-asc::after {
     content: ' \2191';
     font-size: 0.75em;
@@ -3623,4 +3647,9 @@ header.navbar .navbar-nav.flex-row .dropdown-menu {
     .comparison-table > tfoot > tr > :first-child {
         grid-column: 1 / 3;
     }
+}
+
+/* Long German words in narrow table columns break with a hyphen, not at any letter. */
+.hyphenate {
+    hyphens: auto;
 }

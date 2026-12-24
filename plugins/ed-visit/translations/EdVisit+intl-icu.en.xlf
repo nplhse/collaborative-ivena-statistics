@@ -3333,6 +3333,14 @@
         <source>stats.encounter.kpi.n</source>
         <target>n = {n, number}</target>
       </trans-unit>
+      <trans-unit id="EdV4E5B75AE" resname="stats.encounter.section.arrival">
+        <source>stats.encounter.section.arrival</source>
+        <target>Arrival and initial assessment</target>
+      </trans-unit>
+      <trans-unit id="EdVFD7B0C4A" resname="stats.encounter.section.after_ed">
+        <source>stats.encounter.section.after_ed</source>
+        <target>After the emergency department</target>
+      </trans-unit>
       <trans-unit id="EdVD48BEFC1" resname="stats.encounter.disposition.title">
         <source>stats.encounter.disposition.title</source>
         <target>Disposition</target>

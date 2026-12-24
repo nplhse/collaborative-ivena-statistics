@@ -34,6 +34,13 @@ export function restoreChartsAfterPrint(root) {
     }
 }
 
+/** Leaflet keeps the width of the screen. print.css needs that width to centre the map on the paper. */
+export function rememberMapWidths(root) {
+    for (const map of root.querySelectorAll('.leaflet-container')) {
+        map.style.setProperty('--print-map-width', `${map.clientWidth}px`);
+    }
+}
+
 /** The page may have been open for a while: the printout names the moment of printing. */
 export function updatePrintTime(root, now, locale) {
     const text = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'long' }).format(
@@ -69,6 +76,7 @@ export async function loadPendingFrames(root, timeoutMs = FRAME_TIMEOUT_MS) {
 export function installPrintPreparation(target, root) {
     target.addEventListener('beforeprint', () => {
         fitChartsToPaper(root);
+        rememberMapWidths(root);
         updatePrintTime(root, new Date(), root.documentElement.lang || undefined);
     });
     target.addEventListener('afterprint', () => restoreChartsAfterPrint(root));

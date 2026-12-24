@@ -3,12 +3,6 @@
 {% if comparisonWithheld %}
     {{ include('@Statistics/_comparison_withheld_notice.html.twig') }}
 {% endif %}
-<div data-testid="stats-hospital-summary">
-    {% for widget in hospitalSummaryWidgets %}
-        {{ include('@Statistics/dashboard/_widget_renderer.html.twig', {widget: widget}) }}
-    {% endfor %}
-</div>
-
 {% set resourcesWidget = null %}
 {% set featuresWidget = null %}
 {% for widget in clinicalFeatureWidgets %}
@@ -20,27 +14,45 @@
 {% endfor %}
 
 {# Withheld: no controller and no payload, so the charts' data never reaches the page. #}
-<div class="row g-3 mt-1"
-     data-testid="stats-charts"
+<div data-testid="stats-charts"
      {% if not comparisonWithheld %}
      data-controller="indication-dashboard-charts"
      data-indication-dashboard-charts-payload-value="{{ executiveDashboard.charts.chartPayload|json_encode|e('html_attr') }}"
      data-indication-dashboard-charts-cases-label-value="{{ 'stats.chart.series.cases'|trans({}, 'statistics') }}"
      {% endif %}>
-    {% if not comparisonWithheld %}
-    <div class="col-12">
-        <turbo-frame id="stats-overview-self-benchmark"
-                     src="{{ overviewSelfBenchmarkUrl }}"
-                     loading="lazy"
-                     target="_top"
-                     data-testid="stats-overview-self-benchmark-frame">
-            {{ include('@Statistics/dashboard/_overview_self_benchmark_placeholder.html.twig') }}
-        </turbo-frame>
+    <div class="row g-3">
+        <div class="col-12" data-testid="stats-hospital-summary">
+            {% for widget in hospitalSummaryWidgets %}
+                {{ include('@Statistics/dashboard/_widget_renderer.html.twig', {widget: widget}) }}
+            {% endfor %}
+        </div>
+        {% if not comparisonWithheld %}
+            <div class="col-12">
+                <turbo-frame id="stats-overview-self-benchmark"
+                             src="{{ overviewSelfBenchmarkUrl }}"
+                             loading="lazy"
+                             target="_top"
+                             data-testid="stats-overview-self-benchmark-frame">
+                    {{ include('@Statistics/dashboard/_overview_self_benchmark_placeholder.html.twig') }}
+                </turbo-frame>
+            </div>
+        {% endif %}
+        <div class="col-12">
+            {{ include('@Statistics/dashboard/_overview_time_series.html.twig') }}
+        </div>
     </div>
-    {% endif %}
-    {{ include('@Statistics/dashboard/_overview_charts_main.html.twig') }}
-    {{ include('@Statistics/dashboard/_overview_charts_sidebar.html.twig') }}
+
+    {{ include('@Statistics/dashboard/_overview_temporal_distribution.html.twig') }}
+    {{ include('@Statistics/dashboard/_overview_patients_and_care.html.twig') }}
+    {{ include('@Statistics/dashboard/_overview_top_lists.html.twig') }}
 </div>
+
+{# One card with its own title, so it needs no section heading. The frame stays empty without travel times. #}
+{% if not comparisonWithheld %}
+    <div class="mt-4">
+        {{ include('@Statistics/isochrone_origin_map/_embed.html.twig') }}
+    </div>
+{% endif %}
 
 {# #1858: explained once below the page; lazy frames explain their own cells. #}
 {% if stats_cells_suppressed() %}

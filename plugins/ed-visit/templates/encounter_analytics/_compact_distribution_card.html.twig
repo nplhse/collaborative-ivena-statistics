@@ -12,7 +12,7 @@
         {% for seg in segments|filter(s => s.count > 0) %}
             <div class="d-flex align-items-center gap-2 py-1" data-testid="{{ testid }}-segment" data-key="{{ seg.key }}">
                 <span class="legend {{ colors[seg.key] ?? 'bg-secondary' }}"></span>
-                <span class="text-truncate">{{ labels[seg.key] ?? seg.key }}</span>
+                <span class="min-w-0 hyphenate">{{ labels[seg.key] ?? seg.key }}</span>
                 <span class="ms-auto text-secondary text-nowrap">
                     <span data-testid="encounter-count">{{ include('@EdVisit/glossary/_count.html.twig', {count: seg.count}) }}</span>
                     {% if seg.share is not null %}&nbsp;&nbsp;{{ seg.share|format_number({fraction_digit: 1}) }}&nbsp;%{% endif %}

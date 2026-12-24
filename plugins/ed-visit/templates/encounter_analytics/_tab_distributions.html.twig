@@ -1,5 +1,5 @@
 {# Distributions tab: full tables of MTS categories, diagrams, disposition and care level. #}
-<div class="row row-cards">
+<div class="row g-3">
     {% for table in [
         {rows: overview.categories, labels: category_labels, testid: 'encounter-categories', title: 'stats.encounter.mts.categories'|trans({}, 'EdVisit'), header: 'encounter.course.field.category'|trans({}, d)},
         {rows: overview.diagrams, labels: diagram_labels, testid: 'encounter-diagrams', title: 'stats.encounter.mts.diagrams'|trans({top: overview.diagramsShown}, 'EdVisit'), header: 'encounter.course.field.diagram'|trans({}, d)},
