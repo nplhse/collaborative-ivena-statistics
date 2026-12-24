@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\AnalysisExplorer\Application;
 
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\Application\Cohort\HospitalCohortKey;
 use App\Statistics\Application\Cohort\HospitalCohortLabelResolver;
 use App\Statistics\GenericAnalysis\Application\Contract\GenericAnalysisEntityLabelResolverInterface;
@@ -134,23 +135,38 @@ final class AnalysisDimensionLabelResolver
 
         if ('month' === $dimension->key && is_numeric($bucketKey)) {
             $month = max(1, min(12, (int) $bucketKey));
-            $formatted = \IntlDateFormatter::formatObject(
-                new \DateTimeImmutable(sprintf('2024-%02d-01', $month)),
-                'MMM',
-                $this->translator->getLocale(),
-            );
 
-            return false !== $formatted && '' !== $formatted ? $formatted : (string) $month;
+            return $this->formatDate(new \DateTimeImmutable(sprintf('2024-%02d-01', $month)), 'MMM') ?? (string) $month;
+        }
+
+        if ('calendar_month' === $dimension->key) {
+            return $this->formatDate(ExplorerChronologicalAxis::firstDay(AnalysisDimensionGrain::CalendarMonth, $bucketKey), 'MMM y') ?? $bucketKey;
+        }
+
+        if ('calendar_quarter' === $dimension->key || 'calendar_week' === $dimension->key) {
+            return $this->translator->trans('stats.analysis_explorer.bucket.'.$dimension->key, [
+                'part' => (string) (int) substr($bucketKey, 4),
+                'year' => substr($bucketKey, 0, 4),
+            ], 'statistics');
         }
 
         if ('day' === $dimension->key && 1 === preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $bucketKey, $matches)) {
-            $date = new \DateTimeImmutable(sprintf('%s-%s-%s', $matches[1], $matches[2], $matches[3]));
-            $formatted = \IntlDateFormatter::formatObject($date, 'dd.MM.', $this->translator->getLocale());
-
-            return false !== $formatted && '' !== $formatted ? $formatted : $bucketKey;
+            return $this->formatDate(new \DateTimeImmutable(sprintf('%s-%s-%s', $matches[1], $matches[2], $matches[3])), 'dd.MM.') ?? $bucketKey;
         }
 
         return $bucketKey;
+    }
+
+    public function dayLabelWithYear(string $bucketKey): string
+    {
+        return $this->formatDate(new \DateTimeImmutable($bucketKey), 'dd.MM.y') ?? $bucketKey;
+    }
+
+    private function formatDate(\DateTimeImmutable $date, string $pattern): ?string
+    {
+        $formatted = \IntlDateFormatter::formatObject($date, $pattern, $this->translator->getLocale());
+
+        return false === $formatted || '' === $formatted ? null : $formatted;
     }
 
     /**

@@ -2284,8 +2284,8 @@ a.catalog-year-heatmap-cell:focus-visible {
 #analysisExplorerShelf .input-group > [data-testid="stats-analysis-explorer-row-grain-field"]:not(.d-none),
 #analysisExplorerShelf .input-group > [data-testid="stats-analysis-explorer-column-grain-field"]:not(.d-none) {
     display: flex;
-    flex: 0 0 42%;
-    max-width: 42%;
+    flex: 0 0 55%;
+    max-width: 55%;
 }
 
 #analysisExplorerShelf .input-group > [data-testid="stats-analysis-explorer-row-grain-field"] .form-select,

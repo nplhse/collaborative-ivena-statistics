@@ -90,12 +90,6 @@ final readonly class ExplorerTitleFactory
 
     private function temporalLabel(AnalysisDimensionGrain $grain): string
     {
-        return match ($grain) {
-            AnalysisDimensionGrain::Year => $this->translator->trans('stats.analysis_explorer.dimension.year', [], 'statistics'),
-            AnalysisDimensionGrain::Quarter => $this->translator->trans('stats.analysis_explorer.dimension.quarter', [], 'statistics'),
-            AnalysisDimensionGrain::Week => $this->translator->trans('stats.analysis_explorer.dimension.week', [], 'statistics'),
-            AnalysisDimensionGrain::Day => $this->translator->trans('stats.analysis_explorer.dimension.day', [], 'statistics'),
-            default => $this->translator->trans('stats.analysis_explorer.dimension.month', [], 'statistics'),
-        };
+        return $this->translator->trans($grain->labelTranslationKey(), [], 'statistics');
     }
 }

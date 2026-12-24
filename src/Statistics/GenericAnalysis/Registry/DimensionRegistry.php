@@ -79,6 +79,17 @@ final class DimensionRegistry
         $this->register($this->temporalDimension('quarter', 'created_quarter'));
         $this->register($this->temporalDimension('month', 'created_month'));
         $this->register($this->temporalDimension('week', 'created_week'));
+        // Chronological units with their year (#2997): integers sort by time and are cheaper than formatted dates.
+        $this->register($this->temporalDimension('calendar_quarter', 'created_quarter', 'line', 'a.created_year * 10 + a.created_quarter'));
+        $this->register($this->temporalDimension('calendar_month', 'created_month', 'line', 'a.created_year * 100 + a.created_month'));
+        // The projection stores the ISO week with the calendar year. The days around New Year can belong to a week of the other year.
+        $this->register($this->temporalDimension('calendar_week', 'created_week', 'line', <<<'SQL'
+            (CASE
+                WHEN a.created_month = 1 AND a.created_week >= 52 THEN a.created_year - 1
+                WHEN a.created_month = 12 AND a.created_week = 1 THEN a.created_year + 1
+                ELSE a.created_year
+            END) * 100 + a.created_week
+            SQL));
         $this->register(new AnalysisDimension(
             key: 'day',
             column: AllocationProjection::column('created_day'),
@@ -432,12 +443,14 @@ final class DimensionRegistry
         string $key,
         string $column,
         string $chart = 'bar',
+        ?string $sqlExpression = null,
     ): AnalysisDimension {
         return new AnalysisDimension(
             key: $key,
             column: AllocationProjection::column($column),
             type: AnalysisDimensionType::Temporal,
             recommendedChartType: $chart,
+            sqlExpression: $sqlExpression,
         );
     }
 

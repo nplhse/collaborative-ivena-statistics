@@ -15,6 +15,7 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerChartRowLimit;
 use App\Statistics\AnalysisExplorer\Domain\PresentationConfig;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevel;
 use App\Tests\Statistics\Support\AnalysisExplorerTestSupport;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -22,6 +23,51 @@ use PHPUnit\Framework\TestCase;
 final class ExplorerChartPresenterTest extends TestCase
 {
     use AnalysisExplorerTestSupport;
+
+    public function testIncompletePeriodsAreMarkedAndMissingOnesAreGaps(): void
+    {
+        $result = new AnalysisRunResult(
+            title: 'T',
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::CalendarMonth),
+            columnAxis: null,
+            rows: [
+                new AnalysisResultRow('202401', 'Jan 2024', null, null, ['allocation_count' => 4]),
+                new AnalysisResultRow('202402', 'Feb 2024', null, null, ['allocation_count' => null]),
+                new AnalysisResultRow('202403', 'Mar 2024', null, null, ['allocation_count' => 2]),
+            ],
+            totals: new AnalysisTotals([]),
+            dataLevels: ['202401' => TimeSeriesDataLevel::Complete, '202402' => TimeSeriesDataLevel::Missing, '202403' => TimeSeriesDataLevel::Partial],
+        );
+
+        $spec = $this->createExplorerChartPresenter()->buildSpecs($result, new PresentationConfig(chartType: ChartPresentationType::Line))['line'];
+
+        self::assertSame([4.0, null, 2.0], $spec['values']);
+        self::assertSame([false, false, true], $spec['incomplete']);
+        self::assertNotNull($spec['absentLabels'][1]);
+    }
+
+    public function testAHeatmapNamesAnIncompletePeriodInItsLabel(): void
+    {
+        $result = new AnalysisRunResult(
+            title: 'T',
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::CalendarMonth),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
+            rows: [
+                new AnalysisResultRow('202401', 'Jan 2024', '1', 'Male', ['allocation_count' => 4]),
+                new AnalysisResultRow('202402', 'Feb 2024', '1', 'Male', ['allocation_count' => 2]),
+            ],
+            totals: new AnalysisTotals([]),
+            dataLevels: ['202401' => TimeSeriesDataLevel::Complete, '202402' => TimeSeriesDataLevel::Partial],
+        );
+
+        $spec = $this->createExplorerChartPresenter()->buildSpecs($result, new PresentationConfig(chartType: ChartPresentationType::Heatmap))['heatmap'];
+
+        self::assertSame(['Jan 2024', 'Feb 2024 (stats.time_series.incomplete)'], $spec['rowLabels']);
+    }
 
     /**
      * #2996: B is hidden everywhere; A is hidden, zero or shown.

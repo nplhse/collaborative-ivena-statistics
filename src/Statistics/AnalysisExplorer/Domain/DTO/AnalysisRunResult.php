@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\AnalysisExplorer\Domain\DTO;
 
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevel;
 
 final readonly class AnalysisRunResult
 {
@@ -15,13 +16,14 @@ final readonly class AnalysisRunResult
     public const string ALL_METRICS = '*';
 
     /**
-     * @param list<AnalysisMetricKey>              $metricKeys
-     * @param list<AnalysisResultRow>              $rows
-     * @param array<string, array<string, string>> $suppressedLabels small cells hidden from the viewer (#1859): cell key
-     *                                                               (see cellKey()) => metric value or ALL_METRICS =>
-     *                                                               text shown instead; their values are null
-     * @param list<string>                         $columnKeys       series keys in display order; when empty, the order
-     *                                                               in which the rows name them
+     * @param list<AnalysisMetricKey>               $metricKeys
+     * @param list<AnalysisResultRow>               $rows
+     * @param array<string, array<string, string>>  $suppressedLabels small cells hidden from the viewer (#1859): cell key
+     *                                                                (see cellKey()) => metric value or ALL_METRICS =>
+     *                                                                text shown instead; their values are null
+     * @param list<string>                          $columnKeys       series keys in display order; when empty, the order
+     *                                                                in which the rows name them
+     * @param array<array-key, TimeSeriesDataLevel> $dataLevels       bucket => data level of a chronological row axis (#2997)
      */
     public function __construct(
         public string $title,
@@ -34,6 +36,7 @@ final readonly class AnalysisRunResult
         public array $suppressedLabels = [],
         public ?string $measureKey = null,
         public array $columnKeys = [],
+        public array $dataLevels = [],
     ) {
     }
 
@@ -80,7 +83,34 @@ final readonly class AnalysisRunResult
             suppressedLabels: $suppressedLabels,
             measureKey: $this->measureKey,
             columnKeys: $this->columnKeys,
+            dataLevels: $this->dataLevels,
         );
+    }
+
+    /**
+     * @param list<AnalysisResultRow>               $rows
+     * @param array<array-key, TimeSeriesDataLevel> $dataLevels
+     */
+    public function withDataLevels(array $rows, array $dataLevels): self
+    {
+        return new self(
+            title: $this->title,
+            metricKeys: $this->metricKeys,
+            visualMetricKey: $this->visualMetricKey,
+            rowAxis: $this->rowAxis,
+            columnAxis: $this->columnAxis,
+            rows: $rows,
+            totals: $this->totals,
+            suppressedLabels: $this->suppressedLabels,
+            measureKey: $this->measureKey,
+            columnKeys: $this->columnKeys,
+            dataLevels: $dataLevels,
+        );
+    }
+
+    public function dataLevel(string $bucket): TimeSeriesDataLevel
+    {
+        return $this->dataLevels[$bucket] ?? TimeSeriesDataLevel::Complete;
     }
 
     public function hasSeries(): bool

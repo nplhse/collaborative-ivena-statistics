@@ -14,6 +14,7 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\Statistics\AnalysisExplorer\Domain\PresentationConfig;
 use App\Statistics\Application\CellSuppression\HiddenChartValues;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevel;
 use App\Statistics\GenericAnalysis\Application\ChartPrimaryBucketLimiter;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -54,6 +55,7 @@ final readonly class ExplorerChartPresenter
                 suppressedLabels: $result->suppressedLabels,
                 measureKey: $result->measureKey,
                 columnKeys: $result->columnKeys,
+                dataLevels: $result->dataLevels,
             );
         }
 
@@ -73,7 +75,7 @@ final readonly class ExplorerChartPresenter
         }
 
         $spec = $this->withAbsentLabels($result->hasSuppressedCells() ? $this->withSuppressedCells($spec, $result) : $spec, $result);
-        $spec = $this->withColorKeys($spec, $result);
+        $spec = $this->withIncompletePeriods($this->withColorKeys($spec, $result), $result);
         if ($this->allValuesHidden($spec, $result)) {
             $spec['allHidden'] = true;
         }
@@ -223,6 +225,43 @@ final readonly class ExplorerChartPresenter
         foreach ($spec['values'] as $i => $value) {
             $spec['absentLabels'][$i] = $text($value, $spec['suppressedLabels'][$i] ?? null, $spec['labels'][$i], null);
         }
+
+        return $spec;
+    }
+
+    /**
+     * Marks incomplete periods of a chronological axis (#2997): the chart marks these points and names the mark in the
+     * tooltip. A heatmap has no markers, so its row labels carry the text.
+     *
+     * @param array<string, mixed> $spec
+     *
+     * @return array<string, mixed>
+     */
+    private function withIncompletePeriods(array $spec, AnalysisRunResult $result): array
+    {
+        if ($result->rowAxis->isTemporalPrimary() && $result->rowAxis->resolvedGrain()->isChronological()) {
+            $spec['chronological'] = true;
+        }
+
+        $incomplete = [];
+        foreach ($result->rows as $row) {
+            if (TimeSeriesDataLevel::Partial === $result->dataLevel($row->bucket)) {
+                $incomplete[$row->bucketLabel] = true;
+            }
+        }
+        if ([] === $incomplete || 'boxPlot' === $spec['chartType']) {
+            return $spec;
+        }
+
+        $text = $this->translator->trans('stats.time_series.incomplete', [], 'statistics');
+        if ('heatmap' === $spec['chartType']) {
+            $spec['rowLabels'] = array_map(static fn (string $label): string => isset($incomplete[$label]) ? $label.' ('.$text.')' : $label, $spec['rowLabels']);
+
+            return $spec;
+        }
+
+        $spec['incomplete'] = array_map(static fn (string $label): bool => isset($incomplete[$label]), $spec['labels']);
+        $spec['incompleteLabel'] = $text;
 
         return $spec;
     }
@@ -602,14 +641,7 @@ final readonly class ExplorerChartPresenter
 
     private function temporalDimensionLabel(AnalysisDimensionGrain $grain): string
     {
-        return match ($grain) {
-            AnalysisDimensionGrain::Year => $this->translator->trans('stats.analysis_explorer.dimension.year', [], 'statistics'),
-            AnalysisDimensionGrain::Quarter => $this->translator->trans('stats.analysis_explorer.dimension.quarter', [], 'statistics'),
-            AnalysisDimensionGrain::Week => $this->translator->trans('stats.analysis_explorer.dimension.week', [], 'statistics'),
-            AnalysisDimensionGrain::Day => $this->translator->trans('stats.analysis_explorer.dimension.day', [], 'statistics'),
-            AnalysisDimensionGrain::Total => $this->translator->trans('stats.analysis_explorer.grain.total', [], 'statistics'),
-            default => $this->translator->trans('stats.analysis_explorer.dimension.month', [], 'statistics'),
-        };
+        return $this->translator->trans($grain->labelTranslationKey(), [], 'statistics');
     }
 
     private function metricLabel(AnalysisMetricKey $metricKey, ?string $measureKey = null): string

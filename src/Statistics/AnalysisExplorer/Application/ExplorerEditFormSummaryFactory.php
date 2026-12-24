@@ -103,13 +103,6 @@ final readonly class ExplorerEditFormSummaryFactory
 
     private function grainLabel(AnalysisDimensionGrain $grain): string
     {
-        return match ($grain) {
-            AnalysisDimensionGrain::Month => $this->translator->trans('stats.analysis_explorer.dimension.month', [], 'statistics'),
-            AnalysisDimensionGrain::Day => $this->translator->trans('stats.analysis_explorer.dimension.day', [], 'statistics'),
-            AnalysisDimensionGrain::Year => $this->translator->trans('stats.analysis_explorer.dimension.year', [], 'statistics'),
-            AnalysisDimensionGrain::Quarter => $this->translator->trans('stats.analysis_explorer.dimension.quarter', [], 'statistics'),
-            AnalysisDimensionGrain::Week => $this->translator->trans('stats.analysis_explorer.dimension.week', [], 'statistics'),
-            AnalysisDimensionGrain::Total => $this->translator->trans('stats.analysis_explorer.grain.total', [], 'statistics'),
-        };
+        return $this->translator->trans($grain->labelTranslationKey(), [], 'statistics');
     }
 }

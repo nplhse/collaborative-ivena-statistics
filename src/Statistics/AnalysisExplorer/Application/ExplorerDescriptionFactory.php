@@ -130,13 +130,7 @@ final readonly class ExplorerDescriptionFactory
 
     private function grainNoun(AnalysisDimensionGrain $grain): string
     {
-        return $this->translator->trans(
-            AnalysisDimensionGrain::Total === $grain
-                ? 'stats.analysis_explorer.grain.total'
-                : 'stats.analysis_explorer.dimension.'.$grain->value,
-            [],
-            'statistics',
-        );
+        return $this->translator->trans($grain->labelTranslationKey(), [], 'statistics');
     }
 
     private function grainAdverb(AnalysisDimensionGrain $grain): string

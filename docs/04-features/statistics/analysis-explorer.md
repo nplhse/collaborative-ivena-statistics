@@ -314,7 +314,30 @@ A count is 0 without cases. A rate, a mean, a minimum or a maximum is not define
   download and without its data in the page (`allHidden` in the chart spec). Zeros next to hidden values do not count as
   shown. A box plot is hidden when no box is left and a cell is hidden. The table stays.
 - A share is left out when its denominator is hidden, because "not applicable" would say that the denominator is 0.
-- A month without any import still counts 0 cases (#2997).
+- On a chronological time axis, a period without any import has no value (#2997, see [Time axis](#time-axis)).
+
+### Time axis
+
+The time dimension has two kinds of units (`AnalysisDimensionGrain`, #2997):
+
+| Unit | Values | Bucket |
+|---|---|---|
+| Chronological | `day`, `calendar_week`, `calendar_month`, `calendar_quarter`, `year` | one period with its year |
+| Seasonal | `week`, `month`, `quarter` | the same period of all years, added up |
+
+- The seasonal values are older. Stored analyses and links use them, so they keep their meaning and their numbers.
+- Calendar weeks use the ISO week year. The projection stores the ISO week with the calendar year, and the
+  `DimensionRegistry` derives the week year from both: 2024-12-30 is in week 1 of 2025.
+- A chronological row axis shows every period (`ExplorerChronologicalAxis`). It starts with the selection, or with the
+  first observed period when the selection is open, and ends with the selection or the running period.
+- `ExplorerTimeAxisLevels` gives each period a data level, by the rules in
+  [Time series data levels](statistics-filter-and-scope.md#time-series-data-levels-2997). A period without data has no
+  value. With data and without a matching case it counts 0.
+- A period is marked as incomplete when it is running or when the selection cuts it off; every viewer sees this. A period
+  with a partial delivery is marked only for viewers who may see the data of every hospital of the scope.
+- The mark is a hollow marker in line charts, a text in the tooltip and in the heatmap label, a badge in the table and a
+  text in the CSV. A bar has no own mark in the chart.
+- The levels apply to the row axis. A time dimension in the columns has its year, but no filled periods and no marks.
 
 ### Chart row limit
 
@@ -483,7 +506,7 @@ The enum is the catalog of core dimension keys. Axes, capabilities and saved con
 
 No changes to `AllocationsCountQuery` SQL are required when the dimension is in `DimensionRegistry` — the GA bridge handles aggregation and labeling.
 
-Grain resolution is centralized in `AnalysisAxisResolver` (per-axis defaults, capability clamping, and period-based time-grain clamp via `TimeSeriesGrainResolver`). A month period refines `month`/`quarter`/`year` to `day`; a quarter/year period refines coarser grains to `month`. `all` + explicit `year` is left unchanged. Monthly time axes omit the in-progress calendar month; daily axes include today only. Zero-fill for `day`/`month` row axes uses `TimeSeriesAxisFiller`.
+Grain resolution is centralized in `AnalysisAxisResolver` (per-axis defaults, capability clamping, and period-based time-grain clamp via `TimeSeriesGrainResolver`). A month period refines every coarser unit to `day`. A quarter period refines `quarter` to `month`, and `calendar_quarter` and `year` to `calendar_month`. A year period refines `year` to `calendar_month`. `all` + explicit `year` is left unchanged. The periods of an axis are described in [Time axis](#time-axis).
 
 ## How to add another data source later
 

@@ -1117,6 +1117,54 @@
         <source>stats.analysis_explorer.dimension.week</source>
         <target>Kalenderwoche</target>
       </trans-unit>
+      <trans-unit id="statsAexChronoHelp" resname="stats.analysis_explorer.incomplete_period.help">
+        <source>stats.analysis_explorer.incomplete_period.help</source>
+        <target>Dieser Zeitraum ist nicht vollständig: Er läuft noch, liegt nur zum Teil in der Auswahl oder es fehlen Daten. Die tatsächliche Fallzahl kann höher sein.</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono01" resname="stats.analysis_explorer.dimension.calendar_week">
+        <source>stats.analysis_explorer.dimension.calendar_week</source>
+        <target>Woche (Verlauf)</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono02" resname="stats.analysis_explorer.dimension.calendar_month">
+        <source>stats.analysis_explorer.dimension.calendar_month</source>
+        <target>Monat (Verlauf)</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono03" resname="stats.analysis_explorer.dimension.calendar_quarter">
+        <source>stats.analysis_explorer.dimension.calendar_quarter</source>
+        <target>Quartal (Verlauf)</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono04" resname="stats.analysis_explorer.summary.grain.calendar_week">
+        <source>stats.analysis_explorer.summary.grain.calendar_week</source>
+        <target>wöchentlich</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono05" resname="stats.analysis_explorer.summary.grain.calendar_month">
+        <source>stats.analysis_explorer.summary.grain.calendar_month</source>
+        <target>monatlich</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono06" resname="stats.analysis_explorer.summary.grain.calendar_quarter">
+        <source>stats.analysis_explorer.summary.grain.calendar_quarter</source>
+        <target>vierteljährlich</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono07" resname="stats.analysis_explorer.description.grain.calendar_week">
+        <source>stats.analysis_explorer.description.grain.calendar_week</source>
+        <target>Wöchentliche</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono08" resname="stats.analysis_explorer.description.grain.calendar_month">
+        <source>stats.analysis_explorer.description.grain.calendar_month</source>
+        <target>Monatliche</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono09" resname="stats.analysis_explorer.description.grain.calendar_quarter">
+        <source>stats.analysis_explorer.description.grain.calendar_quarter</source>
+        <target>Vierteljährliche</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono10" resname="stats.analysis_explorer.bucket.calendar_week">
+        <source>stats.analysis_explorer.bucket.calendar_week</source>
+        <target>KW {part}/{year}</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono11" resname="stats.analysis_explorer.bucket.calendar_quarter">
+        <source>stats.analysis_explorer.bucket.calendar_quarter</source>
+        <target>Q{part} {year}</target>
+      </trans-unit>
       <trans-unit id="statsAex106" resname="stats.analysis_explorer.dimension.weekday">
         <source>stats.analysis_explorer.dimension.weekday</source>
         <target>Wochentag</target>

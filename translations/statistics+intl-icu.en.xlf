@@ -4589,6 +4589,54 @@
         <source>stats.analysis_explorer.dimension.infection</source>
         <target>Infection</target>
       </trans-unit>
+      <trans-unit id="statsAexChronoHelp" resname="stats.analysis_explorer.incomplete_period.help">
+        <source>stats.analysis_explorer.incomplete_period.help</source>
+        <target>This period is not complete: it is still running, lies only partly in the selection, or data is missing. The actual number of cases can be higher.</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono01" resname="stats.analysis_explorer.dimension.calendar_week">
+        <source>stats.analysis_explorer.dimension.calendar_week</source>
+        <target>Week (timeline)</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono02" resname="stats.analysis_explorer.dimension.calendar_month">
+        <source>stats.analysis_explorer.dimension.calendar_month</source>
+        <target>Month (timeline)</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono03" resname="stats.analysis_explorer.dimension.calendar_quarter">
+        <source>stats.analysis_explorer.dimension.calendar_quarter</source>
+        <target>Quarter (timeline)</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono04" resname="stats.analysis_explorer.summary.grain.calendar_week">
+        <source>stats.analysis_explorer.summary.grain.calendar_week</source>
+        <target>weekly</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono05" resname="stats.analysis_explorer.summary.grain.calendar_month">
+        <source>stats.analysis_explorer.summary.grain.calendar_month</source>
+        <target>monthly</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono06" resname="stats.analysis_explorer.summary.grain.calendar_quarter">
+        <source>stats.analysis_explorer.summary.grain.calendar_quarter</source>
+        <target>by quarter</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono07" resname="stats.analysis_explorer.description.grain.calendar_week">
+        <source>stats.analysis_explorer.description.grain.calendar_week</source>
+        <target>Weekly</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono08" resname="stats.analysis_explorer.description.grain.calendar_month">
+        <source>stats.analysis_explorer.description.grain.calendar_month</source>
+        <target>Monthly</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono09" resname="stats.analysis_explorer.description.grain.calendar_quarter">
+        <source>stats.analysis_explorer.description.grain.calendar_quarter</source>
+        <target>Quarterly</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono10" resname="stats.analysis_explorer.bucket.calendar_week">
+        <source>stats.analysis_explorer.bucket.calendar_week</source>
+        <target>Week {part}/{year}</target>
+      </trans-unit>
+      <trans-unit id="statsAexChrono11" resname="stats.analysis_explorer.bucket.calendar_quarter">
+        <source>stats.analysis_explorer.bucket.calendar_quarter</source>
+        <target>Q{part} {year}</target>
+      </trans-unit>
       <trans-unit id="statsAex106" resname="stats.analysis_explorer.dimension.weekday">
         <source>stats.analysis_explorer.dimension.weekday</source>
         <target>Weekday</target>
