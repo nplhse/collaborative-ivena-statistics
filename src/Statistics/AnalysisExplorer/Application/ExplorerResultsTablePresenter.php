@@ -263,7 +263,7 @@ final readonly class ExplorerResultsTablePresenter
         $showPercentOfTotal = $viewConfig->showsPercentOfTotal() && $summable;
         $matrix = AnalysisMatrix::fromRunResult($result);
         $metricColumns = $this->metricColumns([$visualMetricKey]);
-        $columnLabels = array_values($matrix->columnLabels);
+        $columnLabels = $matrix->heatmapColumnLabels();
         $grandTotal = $summable ? $result->totalFor($visualMetricKey) : null;
         $grandTotalHidden = null !== $result->grandTotalSuppressedLabel($visualMetricKey);
         $rows = [];
@@ -364,7 +364,7 @@ final readonly class ExplorerResultsTablePresenter
     {
         $showPercentOfTotal = $viewConfig->showsPercentOfTotal();
         $matrix = AnalysisMatrix::fromRunResult($result);
-        $columnLabels = array_values($matrix->columnLabels);
+        $columnLabels = $matrix->heatmapColumnLabels();
         $metricKeys = $this->visibleMetricKeys($result->metricKeys, $showPercentOfTotal);
         $rows = [];
 
