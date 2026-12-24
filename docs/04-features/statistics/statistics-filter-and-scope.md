@@ -112,7 +112,10 @@ that tells a caller which values exist.
   database are invalid (#2699). A year also has to be below 9999. An unknown `gender` code sets no filter.
 - The other rules are in `StatisticsQueryValue` as well: `text()` (valid UTF-8 without a NUL byte), `parseDate()`
   (`Y-m-d`, not the year 0000), `oneOf()` and `intOneOf()` (allowed values, otherwise the default) and
-  `sortDirection()`. The closures filter and its tables read every value with them (#2699).
+  `sortDirection()`. The comparison, Insights, top lists, case flow, reports and Closures read their values with them
+  (#2699).
+- An invalid `comparison_state` or `comparison_dispatch_area` counts as missing: the comparison then uses the default
+  cohort.
 - The statistics drawer shows a value that sets no filter as empty and does not count it
   (`StatisticsDrawerFilterFactory::acceptsValue()`).
 - Numbers and yes/no flags are read with `StatisticsQueryValue` (`page`, `limit`, `comparison_year|month|quarter`,
@@ -564,6 +567,9 @@ whole filter state except comparison parameters and the page number stays
 - `StatisticsDrawerFilterValueResolver` — controller argument resolver for pages that offer the whole drawer; a page that
   hides drawer fields calls `StatisticsDrawerFilterFactory::fromRequest()` with their keys
 - `ClosureAnalyticsFilterValueResolver` — controller argument resolver for the filter drawer of Closures
+- `TopListsRequestModelValueResolver` — controller argument resolver for limit, page, page size and comparison of a top
+  list
+- `GeographicSegmentSelectionValueResolver` — controller argument resolver for the open segment on the case flow page
 - `BenchmarkingFilterValueResolver` — the same for the benchmarking page, with the benchmarking permission
 - Analysis Explorer
 - Case Flow dashboard
