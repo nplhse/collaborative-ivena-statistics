@@ -1,6 +1,6 @@
 {% import '@Shared/_macros/chart_download.html.twig' as chartDownload %}
-<section class="mt-4" data-testid="stats-closure-duration-load">
-    <div class="row row-cards g-3">
+<section data-testid="stats-closure-duration-load">
+    <div class="row row-deck g-3">
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="card h-100" data-testid="stats-closure-duration-median"><div class="card-body">
                 <div class="subheader">{{ 'stats.closure.duration_load.median'|trans({}, 'statistics') }}</div>
@@ -51,9 +51,6 @@
                 </div>
             </div></div>
         </div>
-    </div>
-
-    <div class="row g-3 mt-3 align-items-start">
         <div class="col-12 col-xl-8">
             <div class="card h-100" data-testid="stats-closure-duration-shares"{{ chartDownload.attributes('stats.closure.duration_load.shares_title'|trans({}, 'statistics')) }}>
                 <div class="card-header">
@@ -92,29 +89,31 @@
                 </div>
             </div>
         </div>
+        <div class="col-12">
+            {{ include('@Statistics/closure_analytics/_duration_distribution.html.twig', {
+                kind: 'specialities',
+                title: 'stats.closure.duration_load.specialities_title',
+                topLabel: 'stats.closure.duration_load.specialities_top',
+                allLabel: 'stats.closure.duration_load.specialities_all',
+                truncated: durationLoad.specialitiesTruncated,
+                groups: durationLoad.specialities,
+                nameColumn: 'stats.closure.duration_load.column_speciality',
+                chartTarget: 'specialityChart',
+                durationLoad: durationLoad,
+            }, false) }}
+        </div>
+        <div class="col-12">
+            {{ include('@Statistics/closure_analytics/_duration_distribution.html.twig', {
+                kind: 'reasons',
+                title: 'stats.closure.duration_load.reasons_title',
+                topLabel: 'stats.closure.duration_load.reasons_top',
+                allLabel: null,
+                truncated: durationLoad.reasonsTruncated,
+                groups: durationLoad.reasons,
+                nameColumn: 'stats.closure.duration_load.column_reason',
+                chartTarget: 'reasonChart',
+                durationLoad: durationLoad,
+            }, false) }}
+        </div>
     </div>
-
-    {{ include('@Statistics/closure_analytics/_duration_distribution.html.twig', {
-        kind: 'specialities',
-        title: 'stats.closure.duration_load.specialities_title',
-        topLabel: 'stats.closure.duration_load.specialities_top',
-        allLabel: 'stats.closure.duration_load.specialities_all',
-        truncated: durationLoad.specialitiesTruncated,
-        groups: durationLoad.specialities,
-        nameColumn: 'stats.closure.duration_load.column_speciality',
-        chartTarget: 'specialityChart',
-        durationLoad: durationLoad,
-    }, false) }}
-
-    {{ include('@Statistics/closure_analytics/_duration_distribution.html.twig', {
-        kind: 'reasons',
-        title: 'stats.closure.duration_load.reasons_title',
-        topLabel: 'stats.closure.duration_load.reasons_top',
-        allLabel: null,
-        truncated: durationLoad.reasonsTruncated,
-        groups: durationLoad.reasons,
-        nameColumn: 'stats.closure.duration_load.column_reason',
-        chartTarget: 'reasonChart',
-        durationLoad: durationLoad,
-    }, false) }}
 </section>

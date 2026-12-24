@@ -21,7 +21,7 @@
     {% endif %}
     <div>
         <div class="d-flex justify-content-between align-items-baseline gap-2">
-            <span class="text-truncate">
+            <span class="min-w-0 hyphenate">
                 {% if kind == 'event_type' %}
                     <span class="badge {{ row.key == 'group' ? 'bg-blue-lt text-blue' : (row.key == 'cluster' ? 'bg-azure-lt text-azure' : 'bg-purple-lt') }}">
                         {{ labelKey|trans({}, 'statistics') }}
@@ -49,10 +49,11 @@
 {% endmacro %}
 
 {% import _self as breakdown %}
+{% set headingLevel = cardHeadingLevel|default(2) %}
 
 <div class="card{{ cardClass is defined ? ' ' ~ cardClass }}" data-testid="stats-closure-breakdown-{{ kind }}">
     <div class="card-header py-2">
-        <h2 class="card-title mb-0">{{ title|trans({}, 'statistics') }}</h2>
+        <h{{ headingLevel }} class="card-title mb-0">{{ title|trans({}, 'statistics') }}</h{{ headingLevel }}>
     </div>
     <div class="card-body">
         <div class="closure-breakdown-rows">

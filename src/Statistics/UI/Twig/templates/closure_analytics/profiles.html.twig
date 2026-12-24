@@ -10,8 +10,8 @@
             <twig:EmptyState title="{{ 'stats.closure.no_hospital_access'|trans({}, 'statistics') }}" icon="tabler:building-hospital" />
         </div>
     {% else %}
-        <div class="mt-3" data-testid="stats-closure-profiles-page">
-            <p class="text-muted small mb-3">{{ 'stats.closure.profile.groups_lead'|trans({}, 'statistics') }}</p>
+        <div data-testid="stats-closure-profiles-page">
+            <p class="text-secondary small mb-3">{{ 'stats.closure.profile.groups_lead'|trans({}, 'statistics') }}</p>
 
             <form method="get" action="{{ path('app_stats_closure_analytics_profiles') }}" class="mb-3" data-testid="closure-recurring-profile-search">
                 {% for key, value in app.request.query.all %}
