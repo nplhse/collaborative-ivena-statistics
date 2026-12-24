@@ -175,6 +175,12 @@
         break-after: avoid;
     }
 
+    /* A flex row does not pass the rule above on to its first card, so the heading would stay behind. */
+    h2 + .row,
+    h2 + .row > :first-child {
+        break-before: avoid;
+    }
+
     table {
         width: 100% !important;
         font-size: 9pt;
@@ -231,6 +237,15 @@
         display: block;
         width: 100% !important;
         height: auto !important;
+    }
+
+    /* A map wider than the paper would make the browser shrink the whole printout. */
+    .leaflet-container {
+        width: 100% !important;
+    }
+
+    .leaflet-map-pane {
+        left: calc((100% - var(--print-map-width, 100%)) / 2) !important;
     }
 
     .apexcharts-toolbar,
