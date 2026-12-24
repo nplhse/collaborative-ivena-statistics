@@ -101,13 +101,14 @@ final class ClosureAnalyticsController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
         $redirect = $this->redirectAssignedScope($request, $user, 'app_stats_closure_analytics');
         if ($redirect instanceof Response) {
             return $redirect;
         }
         $query = $request->query->all();
-        $criteria = $this->criteriaFactory->create($user, $filter, ClosureAnalyticsFilterRequestResolver::fromRequest($request));
+        $criteria = $this->criteriaFactory->create($user, $filter, $closureFilter);
         $scopedHospitalIds = $criteria->scope->hospitalIds ?? [];
         // Import gaps only make sense for one hospital; the scope already respects access rights.
         $dataCoverageFrameUrl = null;
@@ -117,7 +118,7 @@ final class ClosureAnalyticsController extends AbstractController
 
         // The page is a shell; every block with a closure calculation loads in its own lazy frame (#1012).
         return $this->render('@Statistics/closure_analytics/index.html.twig', [
-            ...$this->pageVariables($request, $user, $filter, 'app_stats_closure_analytics', 'overview'),
+            ...$this->pageVariables($request, $user, $filter, $closureFilter, 'app_stats_closure_analytics', 'overview'),
             'durationFrameUrl' => $this->generateUrl('app_stats_closure_analytics_overview_duration', $query),
             // The burden walks every closure hour of the scope; the frame keeps it from delaying the page (#1011).
             'volumeBurdenFrameUrl' => $this->generateUrl('app_stats_closure_analytics_volume_burden', $query),
@@ -131,12 +132,13 @@ final class ClosureAnalyticsController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
         $redirect = $this->redirectAssignedScope($request, $user, 'app_stats_closure_analytics_overview_duration');
         if ($redirect instanceof Response) {
             return $redirect;
         }
-        $criteria = $this->criteriaFactory->create($user, $filter, ClosureAnalyticsFilterRequestResolver::fromRequest($request));
+        $criteria = $this->criteriaFactory->create($user, $filter, $closureFilter);
 
         return $this->render('@Statistics/closure_analytics/_overview_duration_frame.html.twig', [
             'metrics' => $this->overviewCache->metrics($criteria),
@@ -148,12 +150,13 @@ final class ClosureAnalyticsController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
         $redirect = $this->redirectAssignedScope($request, $user, 'app_stats_closure_analytics_overview_analysis');
         if ($redirect instanceof Response) {
             return $redirect;
         }
-        $criteria = $this->criteriaFactory->create($user, $filter, ClosureAnalyticsFilterRequestResolver::fromRequest($request));
+        $criteria = $this->criteriaFactory->create($user, $filter, $closureFilter);
         $dashboard = $this->overviewCache->overview($criteria);
         $unitSchema = $this->unitTableColumns->preferenceSchema();
         $unitQueryPreferences = DataTablePreferenceQueryState::fromRequest(
@@ -209,12 +212,13 @@ final class ClosureAnalyticsController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
         $redirect = $this->redirectAssignedScope($request, $user, 'app_stats_closure_analytics_overview_coverage');
         if ($redirect instanceof Response) {
             return $redirect;
         }
-        $criteria = $this->criteriaFactory->create($user, $filter, ClosureAnalyticsFilterRequestResolver::fromRequest($request));
+        $criteria = $this->criteriaFactory->create($user, $filter, $closureFilter);
         $scopedHospitalIds = $criteria->scope->hospitalIds ?? [];
         // Import gaps only make sense for one hospital; the scope already respects access rights.
         $dataCoverage = null;
@@ -232,6 +236,7 @@ final class ClosureAnalyticsController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
         $redirect = $this->redirectAssignedScope($request, $user, 'app_stats_closure_analytics_volume_burden');
         if ($redirect instanceof Response) {
@@ -240,7 +245,7 @@ final class ClosureAnalyticsController extends AbstractController
         $criteria = $this->criteriaFactory->create(
             $user,
             $filter,
-            ClosureAnalyticsFilterRequestResolver::fromRequest($request),
+            $closureFilter,
         );
 
         return $this->render('@Statistics/closure_analytics/_volume_burden_frame.html.twig', [
@@ -255,6 +260,7 @@ final class ClosureAnalyticsController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
         $redirect = $this->redirectAssignedScope($request, $user, 'app_stats_closure_analytics_profiles');
         if ($redirect instanceof Response) {
@@ -263,7 +269,7 @@ final class ClosureAnalyticsController extends AbstractController
         $criteria = $this->criteriaFactory->create(
             $user,
             $filter,
-            ClosureAnalyticsFilterRequestResolver::fromRequest($request),
+            $closureFilter,
         );
         $showHospital = \count($criteria->scope->hospitalIds ?? []) > 1;
         $schema = $this->recurringProfileTableColumns->preferenceSchema();
@@ -298,7 +304,7 @@ final class ClosureAnalyticsController extends AbstractController
             ->paginate($tableState->page);
 
         return $this->render('@Statistics/closure_analytics/profiles.html.twig', [
-            ...$this->pageVariables($request, $user, $filter, 'app_stats_closure_analytics_profiles', 'profiles'),
+            ...$this->pageVariables($request, $user, $filter, $closureFilter, 'app_stats_closure_analytics_profiles', 'profiles'),
             'recurringProfiles' => $recurringProfiles,
             'recurringProfileTable' => $tableState,
             'recurringProfileColumns' => ClosureRecurringProfileTableColumns::columns($showHospital),
@@ -313,6 +319,7 @@ final class ClosureAnalyticsController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
         $redirect = $this->redirectAssignedScope($request, $user, 'app_stats_closure_analytics_duration');
         if ($redirect instanceof Response) {
@@ -321,12 +328,12 @@ final class ClosureAnalyticsController extends AbstractController
         $criteria = $this->criteriaFactory->create(
             $user,
             $filter,
-            ClosureAnalyticsFilterRequestResolver::fromRequest($request),
+            $closureFilter,
         );
         $durationLoad = $this->durationLoadLabeler->label($this->durationLoadService->build($criteria));
 
         return $this->render('@Statistics/closure_analytics/duration.html.twig', [
-            ...$this->pageVariables($request, $user, $filter, 'app_stats_closure_analytics_duration', 'duration'),
+            ...$this->pageVariables($request, $user, $filter, $closureFilter, 'app_stats_closure_analytics_duration', 'duration'),
             'durationLoad' => $durationLoad,
             'chartPayload' => [
                 'durationLoad' => $this->chartPayloadFactory->durationLoad($durationLoad),
@@ -339,6 +346,7 @@ final class ClosureAnalyticsController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
         $redirect = $this->redirectAssignedScope($request, $user, 'app_stats_closure_analytics_timeline');
         if ($redirect instanceof Response) {
@@ -346,7 +354,7 @@ final class ClosureAnalyticsController extends AbstractController
         }
 
         return $this->render('@Statistics/closure_analytics/timeline.html.twig', [
-            ...$this->pageVariables($request, $user, $filter, 'app_stats_closure_analytics_timeline', 'timeline'),
+            ...$this->pageVariables($request, $user, $filter, $closureFilter, 'app_stats_closure_analytics_timeline', 'timeline'),
             'timelineFrameUrl' => $this->generateUrl(
                 'app_stats_closure_analytics_timeline_frame',
                 $request->query->all(),
@@ -359,6 +367,7 @@ final class ClosureAnalyticsController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
         $redirect = $this->redirectAssignedScope($request, $user, 'app_stats_closure_analytics_events');
         if ($redirect instanceof Response) {
@@ -366,7 +375,7 @@ final class ClosureAnalyticsController extends AbstractController
         }
 
         return $this->render('@Statistics/closure_analytics/events.html.twig', [
-            ...$this->pageVariables($request, $user, $filter, 'app_stats_closure_analytics_events', 'events'),
+            ...$this->pageVariables($request, $user, $filter, $closureFilter, 'app_stats_closure_analytics_events', 'events'),
             'detailsFrameUrl' => $this->generateUrl(
                 'app_stats_closure_analytics_details',
                 $request->query->all(),
@@ -380,6 +389,7 @@ final class ClosureAnalyticsController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
         $redirect = $this->redirectAssignedScope($request, $user, 'app_stats_closure_analytics_event', [
             'eventKey' => $eventKey,
@@ -388,7 +398,6 @@ final class ClosureAnalyticsController extends AbstractController
             return $redirect;
         }
 
-        $closureFilter = ClosureAnalyticsFilterRequestResolver::fromRequest($request);
         $criteria = $this->criteriaFactory->create($user, $filter, $closureFilter);
         $event = $this->eventQuery->fetchEvent($criteria, $eventKey);
         if (!$event instanceof ClosureEventRow
@@ -437,7 +446,7 @@ final class ClosureAnalyticsController extends AbstractController
             ),
             'volumeScopeToggle' => true,
             'volumeSeriesScope' => $volumeSeriesScope,
-            'eventTab' => 'course' === $request->query->getString('tab') ? 'course' : 'overview',
+            'eventTab' => StatisticsQueryValue::oneOf($request->query, 'tab', ['overview', 'course'], 'overview'),
             ...$assignmentVariables,
             'profileLinks' => $this->profiles->linksForEvent((int) $eventKey, $event->hospitalId, $criteria),
             'localGroups' => $this->localGroupResolver->resolve($event->hospitalId, $eventKey, $children),
@@ -449,6 +458,7 @@ final class ClosureAnalyticsController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
         $redirect = $this->redirectAssignedScope($request, $user, 'app_stats_closure_analytics_details');
         if ($redirect instanceof Response) {
@@ -458,7 +468,7 @@ final class ClosureAnalyticsController extends AbstractController
         $criteria = $this->criteriaFactory->create(
             $user,
             $filter,
-            ClosureAnalyticsFilterRequestResolver::fromRequest($request),
+            $closureFilter,
         );
         $requestedTable = ClosureEventTableState::fromRequest($request);
         $intervalView = 'intervals' === $requestedTable->view;
@@ -501,6 +511,7 @@ final class ClosureAnalyticsController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
         $redirect = $this->redirectAssignedScope($request, $user, 'app_stats_closure_analytics_interval', [
             'id' => $id,
@@ -509,7 +520,6 @@ final class ClosureAnalyticsController extends AbstractController
             return $redirect;
         }
 
-        $closureFilter = ClosureAnalyticsFilterRequestResolver::fromRequest($request);
         $criteria = $this->criteriaFactory->create($user, $filter, $closureFilter);
         $interval = $this->intervalQuery->fetch($criteria, $id);
         if (!$interval instanceof ClosureIntervalRow
@@ -551,7 +561,7 @@ final class ClosureAnalyticsController extends AbstractController
 
     private function volumeSeriesScopeFromRequest(Request $request): ClosureVolumeSeriesScope
     {
-        return 'speciality' === $request->query->getString('volumeSeries')
+        return 'speciality' === StatisticsQueryValue::text($request->query, 'volumeSeries')
             ? ClosureVolumeSeriesScope::Speciality
             : ClosureVolumeSeriesScope::Department;
     }
@@ -584,9 +594,7 @@ final class ClosureAnalyticsController extends AbstractController
 
     private function assignmentListFilter(Request $request): ClosureVolumeStratum
     {
-        $value = $request->query->get('assignmentList');
-
-        return ClosureVolumeStratum::fromRequest(\is_string($value) ? $value : null);
+        return ClosureVolumeStratum::fromRequest(StatisticsQueryValue::text($request->query, 'assignmentList'));
     }
 
     /**
@@ -599,7 +607,7 @@ final class ClosureAnalyticsController extends AbstractController
         ClosureEventAssignmentPopulation $population,
     ): array {
         $listFilter = $this->assignmentListFilter($request);
-        $phase = ClosureEventAssignmentPhase::fromRequest($request->query->getString('phase'));
+        $phase = ClosureEventAssignmentPhase::fromRequest(StatisticsQueryValue::text($request->query, 'phase'));
         $counts = $this->eventAllocations->phaseCounts(
             $eventId,
             $event->hospitalId,
@@ -609,10 +617,7 @@ final class ClosureAnalyticsController extends AbstractController
             $listFilter,
         );
         [$phaseFrom, $phaseTo] = $phase->bounds($event->startsAt, $event->endsAt);
-        $requestedPageSize = StatisticsQueryValue::int($request->query, 'assignmentLimit');
-        $pageSize = \in_array($requestedPageSize, [25, 50, 100], true)
-            ? $requestedPageSize
-            : ClosureEventAllocationQuery::PAGE_SIZE;
+        $pageSize = StatisticsQueryValue::intOneOf($request->query, 'assignmentLimit', [25, 50, 100], ClosureEventAllocationQuery::PAGE_SIZE);
         $assignments = $this->paginator
             ->fromCallbacks(
                 fn (int $offset, int $limit): array => $this->eventAllocations->assignments(
@@ -688,10 +693,10 @@ final class ClosureAnalyticsController extends AbstractController
         Request $request,
         ?User $user,
         StatisticsFilter $filter,
+        ClosureAnalyticsFilter $closureFilter,
         string $route,
         string $activeTab,
     ): array {
-        $closureFilter = ClosureAnalyticsFilterRequestResolver::fromRequest($request);
         $baseCriteria = $this->criteriaFactory->create($user, $filter);
         $page = $this->pageViewModelFactory->create($request, $route, $user, $filter);
         $period = $this->periodViewModelFactory->create($request, $route, $filter);

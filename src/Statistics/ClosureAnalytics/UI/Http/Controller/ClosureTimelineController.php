@@ -7,8 +7,10 @@ namespace App\Statistics\ClosureAnalytics\UI\Http\Controller;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\ClosureAnalytics\Application\ClosureAnalyticsCriteriaFactory;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
+use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsFilter;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureEventType;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureTemporalQuery;
 use App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver;
@@ -41,23 +43,23 @@ final class ClosureTimelineController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
         $query = $this->scopeRedirector->canonicalRedirectQuery($request->query->all(), $user);
         if (null !== $query) {
             return $this->redirectToRoute('app_stats_closure_analytics_timeline_frame', $query);
         }
 
-        $grain = $request->query->get('timeline_grain', $this->maximumGrain($filter->period));
-        if (!\in_array($grain, self::GRAINS, true)) {
-            $grain = $this->maximumGrain($filter->period);
-        }
-        $grain = $this->clampGrain($grain, $filter->period);
+        $grain = $this->clampGrain(
+            StatisticsQueryValue::oneOf($request->query, 'timeline_grain', self::GRAINS, $this->maximumGrain($filter->period)),
+            $filter->period,
+        );
         $criteria = $this->windowedCriteria(
             $this->timelineCriteria(
-                $this->criteriaFactory->create($user, $filter, ClosureAnalyticsFilterRequestResolver::fromRequest($request)),
+                $this->criteriaFactory->create($user, $filter, $closureFilter),
             ),
             $grain,
-            $request->query->get('timeline_from'),
+            StatisticsQueryValue::text($request->query, 'timeline_from'),
         );
         $query = $request->query->all();
 
@@ -150,9 +152,9 @@ final class ClosureTimelineController extends AbstractController
         return $criteria->withPeriod(new StatisticsPeriodBounds($from, $to));
     }
 
-    private function windowedCriteria(ClosureAnalyticsCriteria $criteria, string $grain, mixed $fromInput): ClosureAnalyticsCriteria
+    private function windowedCriteria(ClosureAnalyticsCriteria $criteria, string $grain, string $fromInput): ClosureAnalyticsCriteria
     {
-        if ('year' === $grain || !\is_string($fromInput) || '' === $fromInput) {
+        if ('year' === $grain || '' === $fromInput) {
             return $criteria;
         }
 
@@ -183,9 +185,9 @@ final class ClosureTimelineController extends AbstractController
      */
     private function timelineFrom(string $value): ?\DateTimeImmutable
     {
-        $from = \DateTimeImmutable::createFromFormat('!Y-m-d', $value, new \DateTimeZone('Europe/Berlin'));
+        $date = StatisticsQueryValue::parseDate($value);
 
-        return false !== $from && $from->format('Y-m-d') === $value ? $from : null;
+        return null !== $date ? new \DateTimeImmutable($date.' 00:00:00', new \DateTimeZone('Europe/Berlin')) : null;
     }
 
     private function nextGrain(string $grain): string

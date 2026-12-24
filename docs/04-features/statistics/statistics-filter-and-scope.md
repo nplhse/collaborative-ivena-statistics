@@ -110,6 +110,9 @@ that tells a caller which values exist.
 - Ids and other numbers above zero (main filter, drawer, map) are read with `StatisticsQueryValue::positiveInt()` or
   `parsePositiveInt()`: up to nine digits, nothing else. `1.5`, `12abc` and numbers beyond the integer range of the
   database are invalid (#2699). A year also has to be below 9999. An unknown `gender` code sets no filter.
+- The other rules are in `StatisticsQueryValue` as well: `text()` (valid UTF-8 without a NUL byte), `parseDate()`
+  (`Y-m-d`, not the year 0000), `oneOf()` and `intOneOf()` (allowed values, otherwise the default) and
+  `sortDirection()`. The closures filter and its tables read every value with them (#2699).
 - The statistics drawer shows a value that sets no filter as empty and does not count it
   (`StatisticsDrawerFilterFactory::acceptsValue()`).
 - Numbers and yes/no flags are read with `StatisticsQueryValue` (`page`, `limit`, `comparison_year|month|quarter`,
@@ -560,6 +563,7 @@ whole filter state except comparison parameters and the page number stays
 - `StatisticsFilterValueResolver` — controller argument resolver
 - `StatisticsDrawerFilterValueResolver` — controller argument resolver for pages that offer the whole drawer; a page that
   hides drawer fields calls `StatisticsDrawerFilterFactory::fromRequest()` with their keys
+- `ClosureAnalyticsFilterValueResolver` — controller argument resolver for the filter drawer of Closures
 - `BenchmarkingFilterValueResolver` — the same for the benchmarking page, with the benchmarking permission
 - Analysis Explorer
 - Case Flow dashboard
