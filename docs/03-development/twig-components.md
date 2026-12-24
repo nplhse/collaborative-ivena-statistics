@@ -25,6 +25,22 @@ Use these instead of copying Tabler page-header, card, modal, badge, alert, filt
 | A dialog or a destructive confirmation | `Modal` or `ConfirmModal` |
 | Events in time order with optional expandable details | `Timeline` and `TimelineItem` |
 
+## What the components guarantee
+
+The caller can rely on the second column and has to provide the third (#2999). The exact HTML, the class names and the
+colours are not part of the contract.
+
+| Component | Guarantees | Task of the caller |
+|---|---|---|
+| `PageHeader` | one `h1` around the title; order and wrapping of the actions | a title without its own heading element; one use per page; actions in the slot of their role |
+| `Card` | a title of the given level; the same look on each level | the correct `headingLevel`; no interactive element inside a linked card |
+| `ChartCard` | as `Card`; no chart, actions or data attributes when `withheld`; the download button | released data; an accessible name for the chart |
+| `KpiCard` | layout of label, figure, unit and change | a formatted value, or a `format`; the population if it differs from the page |
+| `DataTable` | a title of the given level; `scope` and `aria-sort` on the column headers; sorting and paging by URL | the columns; the correct `headingLevel` |
+| `Modal`, `ConfirmModal`, `FilterDrawer` | an `h2` as title that names the dialog; focus moves in and back; Escape closes | a trigger; a title |
+| `Alert` | role `alert` for `danger` and `warning`, otherwise `status`; no heading | a text with the reason and the next step |
+| `EmptyState` | icon and layout; no heading | a text with the reason; a next step the user is allowed to take |
+
 ## Alert
 
 Canonical status, validation, flash, and inline notice block. Markup follows Tabler’s alert pattern: `.alert` as the flex row, optional `.alert-icon` + `icon alert-icon` SVG, and `.alert-heading` for `title`.
@@ -48,7 +64,7 @@ Do **not** use for:
 |----------|---------|--------|
 | `type` | `info` | `info`, `success`, `warning`, `danger`. Aliases: `error`, `validation` → `danger`. Unknown values fall back to `info`. |
 | `message` | `''` | Backwards-compatible string body |
-| `title` | `null` | Optional heading (`alert-heading`) |
+| `title` | `null` | Optional title. It is no heading, because an alert can appear anywhere on the page. |
 | `icon` | `auto` | `auto` (type icon), `none`, or a Tabler name such as `tabler:notes`. Renders Tabler’s `alert-icon` markup. |
 | `dismissible` | `false` | Close button with `action.close` |
 | `important` | `false` | Adds `alert-important` (flash messages) |
@@ -235,7 +251,7 @@ Since #954 the header follows one set of rules at every width. The CSS is in `as
 
 | Property | Default | Notes |
 |----------|---------|--------|
-| `title` | `null` | Rendered as `h2.page-title` |
+| `title` | `null` | Rendered as `h1.page-title`, see [Title](#title) |
 | `pretitle` | `null` | Optional `page-pretitle` |
 | `description` | `null` | One short line below the title, see [Description](#description) |
 | `titleTestId` | `null` | `data-testid` on the title |
@@ -329,7 +345,8 @@ Use for detail sections, forms, analysis cards, linked metric tiles, flush lists
 
 | Property | Default | Notes |
 |----------|---------|--------|
-| `title` | `null` | Optional `h3.card-title.mb-0`. The header is omitted when `title`, the `actions` slot, and the `header` slot are all empty. |
+| `title` | `null` | Optional card title. The header is omitted when `title`, the `actions` slot, and the `header` slot are all empty. |
+| `headingLevel` | `2` | Level of the title: `2`, `3` or `4`, see [Heading level](#heading-level). Other values give `2`. |
 | `size` | `null` | `sm`, `md`, `lg` (`card-sm`, `card-md`, `card-lg`). Unknown values add no size class. |
 | `padding` | `default` | `none` adds `p-0` on the body, for flush tables or nested cards. Unknown values stay padded. Ignored when `body` is false. |
 | `status` | `null` | `primary`, `success`, `info`, `warning`, `danger`, `secondary`. Renders `card-status-top bg-{status}`. Unknown values render no stripe. |
@@ -345,6 +362,17 @@ Slots: `content` (default body), `header` (replaces the generated title row; slo
 Login and other auth forms keep their heading inside the body. A card header would change that centered layout.
 
 Nested cards need no extra API: put an inner `Card` in the body. Use `padding="none"` when the inner content should sit flush.
+
+### Heading level
+
+`headingLevel` changes the element of the title (`h2`, `h3` or `h4`), never its look (#2999). `ChartCard` and
+`DataTable` have the same property. Choose the level by the position of the card:
+
+- directly below the page title: `2`, the default
+- inside a section that has its own `h2`: `3`
+- inside a subsection with an `h3`, or inside another card with a title: one below that title
+
+A filled `header` slot ignores `headingLevel`: the caller writes the heading and chooses its level.
 
 ### Key figures
 
@@ -495,7 +523,7 @@ Do **not** use either for filter selection (`FilterDrawer`) or for admin `window
 | Property | Default | Notes |
 |----------|---------|--------|
 | `id` | — | Also used for `aria-labelledby` (`{id}-label`) |
-| `title` | — | Header heading |
+| `title` | — | Title of the dialog, always an `h2` |
 | `size` | `''` | `sm`, `lg`, `xl`, or empty |
 | `scrollable` | `true` | Adds `modal-dialog-scrollable` |
 
@@ -506,7 +534,7 @@ Extra HTML attributes (`data-testid`) are merged onto the root element.
 | Property | Default | Notes |
 |----------|---------|--------|
 | `id` | — | Passed through to `Modal` |
-| `title` | — | Header heading |
+| `title` | — | Title of the dialog, always an `h2` |
 | `message` | — | Body paragraph |
 | `action` | — | Form `action` |
 | `csrfToken` | — | `_token` hidden field |
@@ -620,6 +648,8 @@ Matrices, heatmaps, and the Analysis Explorer results table stay on their own pa
 Without `columns`, the `content` block is the escape hatch for Admin Import Rejects only. Pagination still uses the DataTable footer when a paginator has rows.
 
 Not a Live Component: sort, page size, and page links are GET URLs so list state stays shareable.
+
+The optional `title` is a heading. Its level is `headingLevel`, see [Heading level](#heading-level).
 
 ### Search field
 
@@ -1002,6 +1032,7 @@ A `Card` with one chart (#1876). Normally it renders its content like a `Card`. 
 | Property | Default | Notes |
 |----------|---------|--------|
 | `title` | `null` | Card title; use the `header` block for a linked title |
+| `headingLevel` | `2` | Level of the title, see [Heading level](#heading-level) |
 | `withheld` | `false` | Replace the chart with a placeholder |
 | `allHidden` | `false` | Every value of the chart is hidden: a placeholder with the visible text "All values hidden" replaces the chart and the download; `actions` and `footer` stay |
 | `chart` | `bar` | Placeholder shape: `bar`, `line` or `heatmap` |

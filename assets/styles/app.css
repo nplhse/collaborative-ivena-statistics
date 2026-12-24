@@ -429,6 +429,7 @@
 
 .data-table-popover__title {
     margin: 0;
+    color: var(--tblr-heading-color);
     font-size: 0.8125rem;
     font-weight: 600;
     line-height: 1.3;

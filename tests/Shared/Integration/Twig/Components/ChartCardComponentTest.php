@@ -97,7 +97,7 @@ final class ChartCardComponentTest extends KernelTestCase
             <twig:block name="header"><h3 class="card-title mb-0"><a href="/insights">Transport time</a></h3></twig:block>
             <div class="chart-sm"></div>
         </twig:ChartCard>
-        <twig:ChartCard title="No download" data-testid="plain"><div class="chart-sm"></div></twig:ChartCard>
+        <twig:ChartCard title="No download" :headingLevel="3" data-testid="plain"><div class="chart-sm"></div></twig:ChartCard>
         TWIG;
 
     /**
@@ -167,5 +167,18 @@ final class ChartCardComponentTest extends KernelTestCase
         $twig = self::getContainer()->get(Environment::class);
 
         return new Crawler($twig->createTemplate(self::TEMPLATE)->render(['withheld' => $withheld]));
+    }
+
+    public function testTheTitleHasTheGivenHeadingLevel(): void
+    {
+        $crawler = $this->renderDownload(false);
+
+        self::assertSame(
+            ['h2', 'h3'],
+            [
+                $crawler->filter('[data-testid="cases"] .card-title')->nodeName(),
+                $crawler->filter('[data-testid="plain"] .card-title')->nodeName(),
+            ],
+        );
     }
 }

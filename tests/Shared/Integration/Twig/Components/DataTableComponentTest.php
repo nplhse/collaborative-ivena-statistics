@@ -8,6 +8,7 @@ use App\Shared\Infrastructure\Pagination\CursorPaginator;
 use App\Shared\Infrastructure\Pagination\ResultCount;
 use App\Shared\UI\Twig\DataTable\DataTableBulkAction;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
@@ -903,5 +904,17 @@ final class DataTableComponentTest extends KernelTestCase
         self::assertInstanceOf(PaginatorInterface::class, $paginator);
 
         return $paginator->query($results)->perPage($pageSize)->paginate();
+    }
+
+    #[TestWith([2, 'h2'])]
+    #[TestWith([3, 'h3'])]
+    #[TestWith([4, 'h4'])]
+    #[TestWith([1, 'h2'])]
+    #[TestWith([5, 'h2'])]
+    public function testTheHeadingLevelChangesTheElementAndNotTheLook(int $level, string $tag): void
+    {
+        $title = $this->renderTwigComponent('DataTable', ['title' => 'Imports', 'headingLevel' => $level])->crawler()->filter('.card-title');
+
+        self::assertSame([$tag, 'card-title'], [$title->nodeName(), $title->attr('class')]);
     }
 }

@@ -58,7 +58,7 @@
                 {% for group in menuGroups %}
                     {% if group.title and menuGroups|length > 1 and not (loop.first and group.title == caption) %}
                         {% if not loop.first %}<div class="dropdown-divider"></div>{% endif %}
-                        <h6 class="dropdown-header">{{ group.title }}</h6>
+                        <div class="dropdown-header">{{ group.title }}</div>
                     {% endif %}
                     {% for item in group.items %}
                         <a class="dropdown-item{{ item.active|default(false) ? ' active' }}"
