@@ -12,6 +12,7 @@ use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Application\StatisticsQueryKeys;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\Application\TimeSeries\TimeSeriesAxisFiller;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrainResolver;
 use App\Statistics\UI\Http\Controller\AnalysisContextScopeMode;
@@ -148,7 +149,7 @@ final class EncounterAnalyticsController extends AbstractController
             $hospital = substr($scope, \strlen(StatisticsFilterScope::Hospital->value) + 1);
         }
 
-        return ctype_digit($hospital) ? (int) $hospital : 0;
+        return StatisticsQueryValue::parsePositiveInt($hospital) ?? 0;
     }
 
     private function isCanonical(Request $request): bool

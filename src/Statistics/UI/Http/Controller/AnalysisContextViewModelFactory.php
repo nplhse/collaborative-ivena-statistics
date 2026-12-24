@@ -9,6 +9,7 @@ use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\StatisticsQueryKeys;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\ClosureAnalytics\Application\ClosureAnalyticsHospitalScope;
 use App\Statistics\UI\Application\StatisticsFilterFormChoiceProvider;
 use App\Statistics\UI\Application\StatisticsFilterSide;
@@ -387,12 +388,7 @@ final readonly class AnalysisContextViewModelFactory
 
     private function queryInt(Request $request, string $key): ?int
     {
-        $value = $request->query->get($key);
-        if (!\is_string($value) || !\is_numeric($value)) {
-            return null;
-        }
-
-        return (int) $value;
+        return StatisticsQueryValue::int($request->query, $key);
     }
 
     /**

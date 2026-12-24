@@ -25,6 +25,12 @@ final class InvalidQueryValueFallbackTest extends DashboardControllerTestCase
         yield 'explorer library page' => ['/statistics/analysis/explorer?page=abc'];
         yield 'unknown state' => ['/statistics/?scope=state&state=999999'];
         yield 'unknown dispatch area' => ['/statistics/?scope=dispatch_area&dispatch_area=abc'];
+        yield 'department beyond the integer range' => ['/statistics/?period=all&department=99999999999'];
+        yield 'infection beyond the integer range' => ['/statistics/?period=all&infection=99999999999'];
+        yield 'state beyond the integer range' => ['/statistics/?scope=state&state=99999999999'];
+        yield 'hospital beyond the integer range' => ['/statistics/?scope=hospital&hospital=99999999999'];
+        yield 'year with five digits' => ['/statistics/?period=year&year=99999'];
+        yield 'map subject beyond the integer range' => ['/statistics/widgets/isochrone-origin-map?dimension=departments&id=99999999999'];
     }
 
     #[DataProvider('invalidValueUrls')]

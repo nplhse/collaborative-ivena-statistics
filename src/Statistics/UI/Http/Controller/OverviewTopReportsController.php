@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Statistics\UI\Http\Controller;
 
 use App\Statistics\Application\ComparisonPrivacyGate;
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\Overview\OverviewTopReportsFactory;
 use App\Statistics\Application\StatisticsContextFactory;
-use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\Infrastructure\Query\ProjectionTimeSeriesQuery;
@@ -28,7 +28,6 @@ final class OverviewTopReportsController extends AbstractController
         private readonly ProjectionTimeSeriesQuery $timeSeriesQuery,
         private readonly OverviewTopReportsFactory $topReportsFactory,
         private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
-        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
     ) {
     }
 
@@ -37,8 +36,9 @@ final class OverviewTopReportsController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(StatisticsDrawerFilterValueResolver::class)] StatisticsDrawerFilter $drawerFilter,
     ): Response {
-        $context = $this->statisticsContextFactory->create($user, $filter, drawerFilter: $this->drawerFilterFactory->fromRequest($request));
+        $context = $this->statisticsContextFactory->create($user, $filter, drawerFilter: $drawerFilter);
         $bounds = StatisticsPeriodResolver::resolve($filter);
         $scopeCriteria = $this->statisticsScopeResolver->resolveCriteria($context);
         if ($this->comparisonPrivacyGate->isWithheld($user, $scopeCriteria, $bounds, $context->drawerFilter)) {

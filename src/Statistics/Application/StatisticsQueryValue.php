@@ -21,7 +21,34 @@ final class StatisticsQueryValue
      */
     public static function int(InputBag $query, string $key): ?int
     {
-        $value = $query->all()[$key] ?? null;
+        return self::parseInt($query->all()[$key] ?? null);
+    }
+
+    /**
+     * An id or another number above zero.
+     *
+     * @template T of string|int|float|bool|null
+     *
+     * @param InputBag<T> $query
+     */
+    public static function positiveInt(InputBag $query, string $key): ?int
+    {
+        return self::parsePositiveInt($query->all()[$key] ?? null);
+    }
+
+    /**
+     * The same rule for a value that is already read from the query. Ten or more digits are invalid, because they can
+     * exceed the integer range of PostgreSQL and the query would fail (#2699).
+     */
+    public static function parsePositiveInt(mixed $value): ?int
+    {
+        $int = self::parseInt($value);
+
+        return null !== $int && $int > 0 ? $int : null;
+    }
+
+    private static function parseInt(mixed $value): ?int
+    {
         if (\is_int($value)) {
             return $value;
         }

@@ -149,6 +149,18 @@ final class StatisticsDrawerFilterFactoryTest extends TestCase
         self::assertNull($filter->ageGroup);
     }
 
+    public function testIgnoresUnknownGenderAndNumbersBeyondTheIntegerRange(): void
+    {
+        $filter = $this->factory->fromQuery($this->queryBag([
+            'gender' => '4',
+            'department' => '99999999999',
+            'speciality' => '1.5',
+            'infection' => '99999999999',
+        ]));
+
+        self::assertEquals(new StatisticsDrawerFilter(), $filter);
+    }
+
     public function testParsesAggregateAgeGroups(): void
     {
         $filter = $this->factory->fromQuery($this->queryBag([

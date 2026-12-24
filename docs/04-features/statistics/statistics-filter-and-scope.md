@@ -107,6 +107,11 @@ that tells a caller which values exist.
   shows each characteristic as a select (all cases, yes, no), as do the allocation list and the MCI case list.
   The "no" view has the same population as every filtered result (scope, period, drawer) and passes the comparison
   rule and the small-cell rule like any other.
+- Ids and other numbers above zero (main filter, drawer, map) are read with `StatisticsQueryValue::positiveInt()` or
+  `parsePositiveInt()`: up to nine digits, nothing else. `1.5`, `12abc` and numbers beyond the integer range of the
+  database are invalid (#2699). A year also has to be below 9999. An unknown `gender` code sets no filter.
+- The statistics drawer shows a value that sets no filter as empty and does not count it
+  (`StatisticsDrawerFilterFactory::acceptsValue()`).
 - Numbers and yes/no flags are read with `StatisticsQueryValue` (`page`, `limit`, `comparison_year|month|quarter`,
   `closedCount`, `assignmentLimit`, `usePageScope`); an invalid number counts as missing, never as "400 Bad Request".
 - A value Symfony cannot read as text, such as `?period[]=x`, would end in "400 Bad Request". On statistics pages
@@ -553,6 +558,8 @@ whole filter state except comparison parameters and the page number stays
 ## Entry points
 
 - `StatisticsFilterValueResolver` — controller argument resolver
+- `StatisticsDrawerFilterValueResolver` — controller argument resolver for pages that offer the whole drawer; a page that
+  hides drawer fields calls `StatisticsDrawerFilterFactory::fromRequest()` with their keys
 - `BenchmarkingFilterValueResolver` — the same for the benchmarking page, with the benchmarking permission
 - Analysis Explorer
 - Case Flow dashboard
