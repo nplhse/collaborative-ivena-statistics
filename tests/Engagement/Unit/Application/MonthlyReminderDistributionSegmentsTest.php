@@ -30,6 +30,14 @@ final class MonthlyReminderDistributionSegmentsTest extends TestCase
         self::assertSame(70.0, $urgencySegments[2]->percent);
     }
 
+    public function testSmallShareIsNotRoundedToZero(): void
+    {
+        // 1 of 4000 is 0.025 %. The template needs the exact value to write "less than 0.1%".
+        $segments = new MonthlyReminderDistributionSegments($this->translator())->genderSegments(['X' => 1], 4000, 'en');
+
+        self::assertSame(0.025, $segments[2]->percent);
+    }
+
     private function translator(): TranslatorInterface
     {
         $translator = $this->createStub(TranslatorInterface::class);
