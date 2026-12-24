@@ -45,6 +45,13 @@ final class InvalidQueryValueFallbackTest extends DashboardControllerTestCase
         yield 'case flow frame segment beyond the integer range' => ['/statistics/case-flow/segment-profile?period=all&geo_segment=origin:99999999999&geo_profile=%FF'];
         yield 'monthly report values' => ['/statistics/reports/monthly?year=99999&month=13'];
         yield 'monthly report negative year' => ['/statistics/reports/monthly?year=-5&month=0'];
+        yield 'explorer department beyond the integer range' => ['/statistics/analysis/explorer?scope=public&guide=distribution&row=speciality&metric=allocation_count&department=99999999999'];
+        yield 'explorer indication beyond the integer range' => ['/statistics/analysis/explorer?scope=public&guide=distribution&row=speciality&metric=allocation_count&indication=99999999999&indication_group=99999999999'];
+        yield 'explorer unknown codes' => ['/statistics/analysis/explorer?scope=public&guide=distribution&row=speciality&metric=allocation_count&urgency=99999&gender=99999&transport_type=99999'];
+        yield 'explorer axes that are not UTF-8' => ['/statistics/analysis/explorer?scope=public&guide=%FF&row=%FF&dataSource=%FF&chartTop=%FF'];
+        yield 'library values' => ['/statistics/analysis/library?scope=public&page=-1&tab=evil&origin=evil&category=evil&dimension=evil&chart=evil&grain=evil'];
+        yield 'library search that is not UTF-8' => ['/statistics/analysis/library?scope=public&search=%FF&user=%FF&category=%FF'];
+        yield 'assistant values' => ['/statistics/analysis/assistant?new=1&scope=evil&state=99999999999'];
         yield 'map subject beyond the integer range' => ['/statistics/widgets/isochrone-origin-map?dimension=departments&id=99999999999'];
     }
 
@@ -89,6 +96,25 @@ final class InvalidQueryValueFallbackTest extends DashboardControllerTestCase
         $client->request(Request::METHOD_GET, '/statistics/?period[]=x&scope=public');
 
         $this->assertResponseRedirects('/statistics/?scope=public');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function unknownSavedViews(): iterable
+    {
+        yield 'id beyond the integer range' => ['99999999999'];
+        yield 'slug that is not UTF-8' => ['%FF'];
+    }
+
+    #[DataProvider('unknownSavedViews')]
+    public function testUnknownSavedViewIsNotFound(string $view): void
+    {
+        $client = $this->createClientAsRoleUser();
+
+        $client->request(Request::METHOD_GET, '/statistics/analysis/explorer/'.$view.'?scope=public');
+
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testUnknownTopListShowsTheIndex(): void

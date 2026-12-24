@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\AnalysisExplorer\UI\Form\Data;
 
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\UI\Form\Data\StatisticsScopePeriodFormData;
 
 final class ExplorerEditFormData
@@ -56,8 +57,8 @@ final class ExplorerEditFormData
 
         $ids = [];
         foreach ($value as $item) {
-            $id = filter_var($item, \FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-            if (\is_int($id) && !\in_array($id, $ids, true)) {
+            $id = StatisticsQueryValue::parsePositiveInt($item);
+            if (null !== $id && !\in_array($id, $ids, true)) {
                 $ids[] = $id;
             }
         }

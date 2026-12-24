@@ -9,6 +9,7 @@ use App\Statistics\AnalysisExplorer\Domain\Exception\InvalidExplorerConfigExcept
 use App\Statistics\AnalysisExplorer\Domain\ExplorerAnalysisFilterCatalog;
 use App\Statistics\AnalysisExplorer\UI\Form\Data\ExplorerEditFormData;
 use App\Statistics\Application\Mapping\StatisticsAgeGroupFilter;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisFilter;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisFilterOperator;
 
@@ -234,11 +235,7 @@ final readonly class ExplorerAnalysisFilterMapper
             return $value;
         }
 
-        if ('' === $value || !ctype_digit($value)) {
-            return null;
-        }
-
-        return (int) $value;
+        return '0' === $value ? 0 : StatisticsQueryValue::parsePositiveInt($value);
     }
 
     /**

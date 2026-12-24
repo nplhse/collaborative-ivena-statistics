@@ -294,25 +294,17 @@ final class AnalysisExplorerController extends AbstractController
 
         return $this->explorerConfigMapper->mergeChartRowLimitIntoState(
             $state,
-            ExplorerChartRowLimit::fromValue($request->query->getString(ExplorerQueryKeys::CHART_TOP)),
+            ExplorerChartRowLimit::fromValue(StatisticsQueryValue::text($request->query, ExplorerQueryKeys::CHART_TOP)),
         );
     }
 
     private function resolveDataSource(Request $request): AnalysisDataSourceKey
     {
-        $raw = $request->query->getString(ExplorerQueryKeys::DATA_SOURCE, AnalysisDataSourceKey::Allocations->value);
-
-        return AnalysisDataSourceKey::tryFrom($raw) ?? AnalysisDataSourceKey::Allocations;
+        return $this->resolveExplicitDataSource($request) ?? AnalysisDataSourceKey::Allocations;
     }
 
     private function resolveExplicitDataSource(Request $request): ?AnalysisDataSourceKey
     {
-        if (!$request->query->has(ExplorerQueryKeys::DATA_SOURCE)) {
-            return null;
-        }
-
-        $raw = $request->query->getString(ExplorerQueryKeys::DATA_SOURCE);
-
-        return AnalysisDataSourceKey::tryFrom($raw);
+        return AnalysisDataSourceKey::tryFrom(StatisticsQueryValue::text($request->query, ExplorerQueryKeys::DATA_SOURCE));
     }
 }
