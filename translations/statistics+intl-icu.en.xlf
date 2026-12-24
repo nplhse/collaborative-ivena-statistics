@@ -6897,6 +6897,8 @@
       <trans-unit id="statsClosure13" resname="stats.closure.breakdown.care_level"><source>stats.closure.breakdown.care_level</source><target>Urgency levels</target></trans-unit>
       <trans-unit id="statsClosure14" resname="stats.closure.breakdown.reason"><source>stats.closure.breakdown.reason</source><target>Reasons</target></trans-unit>
       <trans-unit id="statsClosure15" resname="stats.closure.breakdown.closure_unit"><source>stats.closure.breakdown.closure_unit</source><target>Local closure units</target></trans-unit>
+      <trans-unit id="enClSecType" resname="stats.closure.section.type_and_reason"><source>stats.closure.section.type_and_reason</source><target>Type and reason of the closures</target></trans-unit>
+      <trans-unit id="enClSecAffected" resname="stats.closure.section.affected"><source>stats.closure.section.affected</source><target>Affected hospitals and departments</target></trans-unit>
       <trans-unit id="statsClosure16" resname="stats.closure.intervals.title"><source>stats.closure.intervals.title</source><target>Closure intervals</target></trans-unit>
       <trans-unit id="statsClosure17" resname="stats.closure.intervals.start"><source>stats.closure.intervals.start</source><target>Start</target></trans-unit>
       <trans-unit id="statsClosure18" resname="stats.closure.intervals.hospital"><source>stats.closure.intervals.hospital</source><target>Hospital</target></trans-unit>

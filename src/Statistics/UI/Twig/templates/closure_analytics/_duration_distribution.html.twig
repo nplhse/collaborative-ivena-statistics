@@ -1,5 +1,5 @@
 {% import '@Shared/_macros/chart_download.html.twig' as chartDownload %}
-<div class="card mt-3" data-testid="stats-closure-duration-{{ kind }}"{{ chartDownload.attributes(title|trans({}, 'statistics')) }}>
+<div class="card" data-testid="stats-closure-duration-{{ kind }}"{{ chartDownload.attributes(title|trans({}, 'statistics')) }}>
     <div class="card-header">
         <div>
             <h2 class="card-title {{ truncated or allLabel ? 'mb-1' : 'mb-0' }}">{{ title|trans({}, 'statistics') }}</h2>

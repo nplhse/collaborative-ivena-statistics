@@ -1,4 +1,5 @@
 <div data-testid="stats-closure-breakdowns">
+    <h2 class="h3 mt-4 mb-3">{{ 'stats.closure.section.affected'|trans({}, 'statistics') }}</h2>
     <div class="row g-3 align-items-start">
         {% for kind, title in {
             hospital: 'stats.closure.breakdown.hospital',
@@ -12,6 +13,7 @@
                     rows: dashboard.breakdowns[kind],
                     totalMinutes: dashboard.metrics.closedMinutes,
                     expandable: true,
+                    cardHeadingLevel: 3,
                 }, false) }}
             </div>
         {% endfor %}
@@ -23,6 +25,7 @@
             mobilePrimaryColumn="name"
             mobileBreakpoint="lg"
             title="{{ 'stats.closure.breakdown.closure_unit'|trans({}, 'statistics') }}"
+            :headingLevel="3"
             :paginator="closureUnits"
             paginationRoute="app_stats_closure_analytics"
             :sortBy="closureUnitTable.sortBy"

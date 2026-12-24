@@ -414,15 +414,22 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all');
         $this->assertResponseIsSuccessful();
         $this->loadLazyFrames($client);
-        $this->assertSelectorExists('.col-xl-8 [data-closure-analytics-charts-target="timeSeriesChart"]');
-        $this->assertSelectorExists('.col-xl-8 [data-closure-analytics-charts-target="heatmapChart"]');
+        $this->assertSelectorExists('[data-closure-analytics-charts-target="timeSeriesChart"]');
+        $this->assertSelectorExists('[data-closure-analytics-charts-target="heatmapChart"]');
         // #2356: both charts have a PNG download on their card.
         $this->assertSelectorExists('[data-controller="chart-download"] [data-closure-analytics-charts-target="timeSeriesChart"]');
         $this->assertSelectorExists('[data-controller="chart-download"] [data-closure-analytics-charts-target="heatmapChart"]');
-        self::assertCount(2, $client->getCrawler()->filter('.col-xl-8 [data-testid="chart-card-download"]'));
+        self::assertCount(2, $client->getCrawler()->filter('[data-testid="chart-card-download"]'));
         $this->assertSelectorTextNotContains('body', 'not a percentage');
-        $this->assertSelectorExists('[data-closure-analytics-charts-target="timeSeriesChart"]');
-        $this->assertSelectorExists('[data-closure-analytics-charts-target="heatmapChart"]');
+        // #3000: a section heading groups the cards of one question, so their titles are one level below it.
+        self::assertSame(
+            ['Type and reason of the closures', 'Affected hospitals and departments'],
+            $client->getCrawler()->filter('h2.h3')->each(static fn ($heading): string => $heading->text()),
+        );
+        self::assertSame(
+            ['Event types', 'Reasons', 'Urgency levels', 'Hospitals', 'Specialities', 'Departments', 'Local closure units'],
+            $client->getCrawler()->filter('h3.card-title')->each(static fn ($title): string => $title->text()),
+        );
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-event_type"]', 'Event types');
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-event_type"]', 'Source group');
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-event_type"]', '100.0%');
