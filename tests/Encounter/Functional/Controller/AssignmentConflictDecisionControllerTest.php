@@ -118,6 +118,7 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
         self::assertSelectorTextContains('.alert-success', 'The record was left unassigned for now.');
         self::assertCount(0, $crawler->filter('[data-testid="encounter-assignment-conflict"]'));
         self::assertSelectorTextContains('[data-test="encounter-assignment-conflicts"] .empty-title', 'There are no open assignment conflicts.');
+        self::assertSelectorExists('[data-test="encounter-assignment-conflicts"] .empty-action a[href="/tools/encounter-assignments"]');
         $crawler = $this->client->click($crawler->filter('ul.nav-tabs .nav-link')->eq(1)->link());
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('ul.nav-tabs .nav-link.active', 'Left unassigned for now (1)');

@@ -41,7 +41,12 @@
             :cellContext="{hospital_id: hospital.id, schema_labels: schema_labels}"
             :rowTestId="open ? 'encounter-assignment-conflict' : 'encounter-assignment-deferred-record'"
             emptyTitle="{{ (open ? 'encounter.assignment.no_conflicts' : 'encounter.assignment.deferred.none')|trans({}, d) }}"
+            emptyDescription=""
             emptyIcon="tabler:checks"
-        />
+        >
+            <twig:block name="empty_actions">
+                <a class="btn" href="{{ path('app_tools_encounter_assignments') }}">{{ 'encounter.assignment.all_hospitals'|trans({}, d) }}</a>
+            </twig:block>
+        </twig:DataTable>
     </div>
 {% endblock %}

@@ -25,6 +25,10 @@
 
 {% block page_content %}
     <div data-testid="encounter-overview-no-access">
-        <twig:EmptyState title="{{ 'stats.encounter.no_access'|trans({}, 'EdVisit') }}" icon="tabler:building-hospital" />
+        <twig:EmptyState title="{{ 'stats.encounter.no_access'|trans({}, 'EdVisit') }}" icon="tabler:building-hospital">
+            <twig:block name="actions">
+                <a class="btn btn-primary" href="{{ path('app_stats_dashboard') }}">{{ 'stats.encounter.no_access_dashboard'|trans({}, 'EdVisit') }}</a>
+            </twig:block>
+        </twig:EmptyState>
     </div>
 {% endblock %}

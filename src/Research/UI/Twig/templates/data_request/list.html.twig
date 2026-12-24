@@ -31,7 +31,11 @@
                     title="{{ 'data_request.empty.title'|trans({}, 'research') }}"
                     description="{{ 'data_request.empty.description'|trans({}, 'research') }}"
                     icon="tabler:clipboard-list"
-                />
+                >
+                    <twig:block name="actions">
+                        <a class="btn btn-primary" href="{{ path('app_data_requests_new') }}">{{ 'data_request.action.new'|trans({}, 'research') }}</a>
+                    </twig:block>
+                </twig:EmptyState>
             </div>
         {% else %}
             <div class="table-responsive">

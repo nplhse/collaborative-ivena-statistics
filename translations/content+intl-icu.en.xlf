@@ -2053,6 +2053,14 @@
         <source>page.statistic.hidden.failed</source>
         <target>Only administrators see this note. The statistic is hidden because the computation failed. The next request tries again.</target>
       </trans-unit>
+      <trans-unit id="emptyStateNext02" resname="activity.timeline.show_all">
+        <source>activity.timeline.show_all</source>
+        <target>Show all activity</target>
+      </trans-unit>
+      <trans-unit id="emptyStateNext03" resname="help.search.show_all">
+        <source>help.search.show_all</source>
+        <target>Show all help topics</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

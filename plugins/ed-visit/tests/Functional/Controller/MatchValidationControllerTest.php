@@ -171,6 +171,7 @@ final class MatchValidationControllerTest extends WebTestCase
         // Case 3, an allocation without link: no candidate in the review window, only "no partner" and "unclear".
         self::assertSelectorTextContains('h2, .page-title', 'Allocation without link');
         self::assertSelectorTextContains('[data-test="encounter-validation-candidates"]', 'No visit in the review window');
+        self::assertSelectorExists('.empty .empty-action a[href="'.$this->validationUrl().'/'.$this->sample()->getId().'"]');
         self::assertCount(0, $crawler->filter('[data-test="encounter-validation-verdict-correct"]'));
         $crawler = $this->verdict($crawler, 'no_partner');
 

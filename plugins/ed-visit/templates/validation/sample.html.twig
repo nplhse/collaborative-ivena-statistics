@@ -56,8 +56,13 @@
                     :cellContext="{hospital_id: hospital.id, sample_id: sample.id}"
                     rowTestId="encounter-validation-item"
                     :emptyTitle="'encounter.validation.no_items'|trans({}, 'EdVisit')"
+                    emptyDescription=""
                     emptyIcon="tabler:inbox"
-                />
+                >
+                    <twig:block name="empty_actions">
+                        <a class="btn btn-primary" href="{{ path('app_tools_encounter_validation_new', {id: hospital.id}) }}">{{ 'encounter.validation.form.draw'|trans({}, 'EdVisit') }}</a>
+                    </twig:block>
+                </twig:DataTable>
             </div>
         </div>
         <div class="col-lg-4">

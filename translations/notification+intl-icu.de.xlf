@@ -1165,6 +1165,10 @@
         <source>notification.preferences.description</source>
         <target>Worüber und auf welchem Weg Sie benachrichtigt werden.</target>
       </trans-unit>
+      <trans-unit id="emptyStateNext01" resname="notification.empty.show_all">
+        <source>notification.empty.show_all</source>
+        <target>Alle Benachrichtigungen anzeigen</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

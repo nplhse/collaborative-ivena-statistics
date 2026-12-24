@@ -96,6 +96,8 @@
             <twig:block name="empty_actions">
                 {% if query.search is not empty %}
                     <a class="btn btn-primary" href="{{ path('app_tools_vehicle_review', {segment: query.segment.value}) }}">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
+                {% else %}
+                    <a class="btn" href="{{ path('app_tools_index') }}" target="_top">{{ 'empty.tools.cta'|trans({}, 'shared') }}</a>
                 {% endif %}
             </twig:block>
         </twig:DataTable>

@@ -70,7 +70,11 @@
                 </div>
                 {% if candidates is empty %}
                     <div class="card-body">
-                        <twig:EmptyState :title="'encounter.review.no_candidates'|trans({}, 'EdVisit')" icon="tabler:link-off" />
+                        <twig:EmptyState :title="'encounter.review.no_candidates'|trans({}, 'EdVisit')" icon="tabler:link-off">
+                            <twig:block name="actions">
+                                <a class="btn" href="{{ skip_url }}">{{ 'encounter.review.action.leave_open'|trans({}, 'EdVisit') }}</a>
+                            </twig:block>
+                        </twig:EmptyState>
                     </div>
                 {% else %}
                     {% for candidate in candidates %}
