@@ -184,6 +184,17 @@ final class TransportTimeProfileAssemblerTest extends TestCase
         self::assertSame($specs['cases']['labels'], $specs['gender']['labels']);
     }
 
+    public function testOnlyTheUrgencySeriesNameTheColourOfTheirCategory(): void
+    {
+        $assembler = new TransportTimeProfileAssembler($this->translator());
+        $slice = $this->sliceWithUrgency(['under_10' => ['1' => 10]], ['under_10' => 100]);
+
+        $specs = $assembler->chartSpecs($slice, $this->bucketLabels(), 'en');
+
+        self::assertSame(['urgency-1', 'urgency-2', 'urgency-3'], array_column($specs['urgency']['series'], 'colorKey'));
+        self::assertSame([], array_column($specs['gender']['series'], 'colorKey'));
+    }
+
     public function testChartBucketWithoutCasesHasNoShareAndANoCasesLabel(): void
     {
         $assembler = new TransportTimeProfileAssembler($this->translator());
