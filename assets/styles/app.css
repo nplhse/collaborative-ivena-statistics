@@ -683,7 +683,8 @@
         text-align: start !important;
     }
 
-    /* Truncated badges (facets) wrap in cards instead; centred and clipped they lose both ends. */
+    /* Badges, also truncated ones (facets), wrap in cards; on one line, a long text is cut off (#3180). */
+    .data-table-cards--sm .data-table-cell__value .badge,
     .data-table-cards--sm .data-table-cell__value .text-truncate {
         text-align: start;
         white-space: normal !important;
@@ -867,7 +868,8 @@
         text-align: start !important;
     }
 
-    /* Truncated badges (facets) wrap in cards instead; centred and clipped they lose both ends. */
+    /* Badges, also truncated ones (facets), wrap in cards; on one line, a long text is cut off (#3180). */
+    .data-table-cards--md .data-table-cell__value .badge,
     .data-table-cards--md .data-table-cell__value .text-truncate {
         text-align: start;
         white-space: normal !important;
@@ -1051,7 +1053,8 @@
         text-align: start !important;
     }
 
-    /* Truncated badges (facets) wrap in cards instead; centred and clipped they lose both ends. */
+    /* Badges, also truncated ones (facets), wrap in cards; on one line, a long text is cut off (#3180). */
+    .data-table-cards--lg .data-table-cell__value .badge,
     .data-table-cards--lg .data-table-cell__value .text-truncate {
         text-align: start;
         white-space: normal !important;
