@@ -99,6 +99,7 @@ describe('analysis explorer charts: label escaping', () => {
             'hidden',
         );
         assert.equal(heatmap.series[0].data[0].x, 'SK1');
+        assert.equal(heatmap.tooltip.x.show, true);
         assert.equal(heatmap.tooltip.x.formatter('SK1'), 'SK1 (Notfallversorgung)');
         assert.equal(heatmap.tooltip.y.title.formatter('SK1'), 'SK1 (Notfallversorgung): ');
     });

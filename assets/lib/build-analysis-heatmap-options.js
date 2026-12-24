@@ -160,7 +160,11 @@ export function buildAnalysisHeatmapOptions(data, buildOptions = {}) {
             },
         },
         tooltip: {
-            x: { formatter: (label) => escapeTooltipTitle(tooltipLabel(label)) },
+            // ApexCharts hides the title of a heatmap tooltip by default; without it the row is missing.
+            x: {
+                show: true,
+                formatter: (label) => escapeTooltipTitle(tooltipLabel(label)),
+            },
             y: {
                 title: { formatter: (name) => escapeTooltipSeriesName(tooltipLabel(name)) },
                 formatter: (value, { seriesIndex, dataPointIndex } = {}) => {
