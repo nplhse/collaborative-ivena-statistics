@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\Application\Insights;
 
+use App\Shared\Application\Locale\ShareFormatter;
 use App\Statistics\Application\Insights\HospitalInsight;
 use App\Statistics\Application\Insights\HospitalInsightSelector;
 use App\Statistics\Application\Insights\HospitalInsightTrend;
@@ -18,7 +19,7 @@ final class HospitalInsightSelectorTest extends TestCase
 {
     public function testPhysicianInsightUsesBaselineDeltaInPercentagePoints(): void
     {
-        $selector = new HospitalInsightSelector($this->translator());
+        $selector = $this->selector();
 
         $insights = $selector->select(
             null,
@@ -59,7 +60,7 @@ final class HospitalInsightSelectorTest extends TestCase
      */
     public function testGermanInsightsUseDecimalCommas(): void
     {
-        $selector = new HospitalInsightSelector($this->translator());
+        $selector = $this->selector();
 
         $insights = $selector->select(
             12.25,
@@ -88,15 +89,15 @@ final class HospitalInsightSelectorTest extends TestCase
         );
 
         self::assertCount(2, $insights);
-        self::assertStringContainsString('percent=+12,3%', $insights[0]->body);
-        self::assertStringContainsString('primary_percent=15,9', $insights[1]->body);
-        self::assertStringContainsString('baseline_percent=13,4', $insights[1]->body);
+        self::assertStringContainsString("percent=+12,3\u{00A0}%", $insights[0]->body);
+        self::assertStringContainsString("primary_percent=15,9\u{00A0}%", $insights[1]->body);
+        self::assertStringContainsString("baseline_percent=13,4\u{00A0}%", $insights[1]->body);
         self::assertStringContainsString('delta_pp=+2,5 monthly_reminder.unit.percentage_points', $insights[1]->body);
     }
 
     public function testMetricInsideBaselineBandProducesNoInsight(): void
     {
-        $selector = new HospitalInsightSelector($this->translator());
+        $selector = $this->selector();
 
         $insights = $selector->select(
             null,
@@ -154,7 +155,7 @@ final class HospitalInsightSelectorTest extends TestCase
 
     public function testVolumeMomInsightIsSelectedWhenChangeIsSignificant(): void
     {
-        $selector = new HospitalInsightSelector($this->translator());
+        $selector = $this->selector();
 
         $insights = $selector->select(
             8.5,
@@ -174,7 +175,7 @@ final class HospitalInsightSelectorTest extends TestCase
 
     public function testAQuarterlyReminderNamesTheQuarterInTheVolumeInsight(): void
     {
-        $selector = new HospitalInsightSelector($this->translator());
+        $selector = $this->selector();
 
         $insights = $selector->select(
             8.5,
@@ -194,7 +195,7 @@ final class HospitalInsightSelectorTest extends TestCase
 
     public function testVolumeYoyInsightTakesPriorityOverMom(): void
     {
-        $selector = new HospitalInsightSelector($this->translator());
+        $selector = $this->selector();
 
         $insights = $selector->select(
             12.0,
@@ -213,7 +214,7 @@ final class HospitalInsightSelectorTest extends TestCase
 
     public function testQualityInsightWhenRejectionRateImproves(): void
     {
-        $selector = new HospitalInsightSelector($this->translator());
+        $selector = $this->selector();
 
         $insights = $selector->select(
             null,
@@ -233,7 +234,7 @@ final class HospitalInsightSelectorTest extends TestCase
 
     public function testQualityInsightCarriesTheRejectionRateNote(): void
     {
-        $selector = new HospitalInsightSelector($this->translator());
+        $selector = $this->selector();
 
         $insights = $selector->select(
             null,
@@ -253,7 +254,7 @@ final class HospitalInsightSelectorTest extends TestCase
 
     public function testResusInsightUsesBaselineComparison(): void
     {
-        $selector = new HospitalInsightSelector($this->translator());
+        $selector = $this->selector();
 
         $insights = $selector->select(
             null,
@@ -286,7 +287,7 @@ final class HospitalInsightSelectorTest extends TestCase
 
     public function testIndicationInsightUsesLargestDeviationBucket(): void
     {
-        $selector = new HospitalInsightSelector($this->translator());
+        $selector = $this->selector();
 
         $insights = $selector->select(
             null,
@@ -317,7 +318,7 @@ final class HospitalInsightSelectorTest extends TestCase
     public function testIndicationBucketWithoutShareIsSkipped(): void
     {
         // #1788: a bucket whose side has no cases has no share; it is no deviation (12 % vs. no value).
-        $selector = new HospitalInsightSelector($this->translator());
+        $selector = $this->selector();
 
         $insights = $selector->select(
             null,
@@ -352,7 +353,7 @@ final class HospitalInsightSelectorTest extends TestCase
             },
         );
 
-        new HospitalInsightSelector($translator)->select(
+        new HospitalInsightSelector($translator, new ShareFormatter($translator))->select(
             10.0,
             null,
             [],
@@ -372,7 +373,7 @@ final class HospitalInsightSelectorTest extends TestCase
      */
     private function selectFor(BenchmarkMetric $metric): array
     {
-        return new HospitalInsightSelector($this->translator())->select(
+        return $this->selector()->select(
             null,
             null,
             [$metric],
@@ -382,6 +383,13 @@ final class HospitalInsightSelectorTest extends TestCase
             'your last 12 months',
             'May 2026',
         );
+    }
+
+    private function selector(): HospitalInsightSelector
+    {
+        $translator = $this->translator();
+
+        return new HospitalInsightSelector($translator, new ShareFormatter($translator));
     }
 
     private function translator(): TranslatorInterface

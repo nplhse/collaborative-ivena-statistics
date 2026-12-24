@@ -54,9 +54,23 @@ final class LocaleNumberFormat
         return self::decimal($value, 1, $locale).'×';
     }
 
-    /** Share in percent, for example "15,9%" (no space, as on the statistics pages). */
+    /**
+     * Relative change in percent with the percent sign of the locale: DE "+15,9 %" (non-breaking space), EN "+15.9%".
+     * A share uses ShareFormatter, which knows the rounding limits.
+     */
     public static function percent(float $value, int $fractionDigits, string $locale, bool $signed = false): string
     {
-        return self::decimal($value, $fractionDigits, $locale, $signed).'%';
+        $formatter = new \NumberFormatter($locale, \NumberFormatter::PERCENT);
+        $formatter->setAttribute(\NumberFormatter::MIN_FRACTION_DIGITS, $fractionDigits);
+        $formatter->setAttribute(\NumberFormatter::MAX_FRACTION_DIGITS, $fractionDigits);
+
+        $rounded = round($value, $fractionDigits);
+        if (0.0 === $rounded) {
+            $rounded = 0.0; // no "-0,0 %"
+        }
+
+        $formatted = (string) $formatter->format($rounded / 100.0);
+
+        return $signed && $rounded >= 0.0 ? '+'.$formatted : $formatted;
     }
 }

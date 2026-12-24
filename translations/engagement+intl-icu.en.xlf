@@ -163,11 +163,11 @@
       </trans-unit>
       <trans-unit id="mr029" resname="monthly_reminder.trend.growing">
         <source>monthly_reminder.trend.growing</source>
-        <target>Over the last six {unit, select, quarter {quarters} other {months}}, volume grew by an average of {percent}% per {unit, select, quarter {quarter} other {month}}.</target>
+        <target>Over the last six {unit, select, quarter {quarters} other {months}}, volume grew by an average of {percent} per {unit, select, quarter {quarter} other {month}}.</target>
       </trans-unit>
       <trans-unit id="mr030" resname="monthly_reminder.trend.declining">
         <source>monthly_reminder.trend.declining</source>
-        <target>Over the last six {unit, select, quarter {quarters} other {months}}, volume declined by an average of {percent}% per {unit, select, quarter {quarter} other {month}}.</target>
+        <target>Over the last six {unit, select, quarter {quarters} other {months}}, volume declined by an average of {percent} per {unit, select, quarter {quarter} other {month}}.</target>
       </trans-unit>
       <trans-unit id="mr031" resname="monthly_reminder.trend.stable">
         <source>monthly_reminder.trend.stable</source>
@@ -179,7 +179,7 @@
       </trans-unit>
       <trans-unit id="mr033" resname="monthly_reminder.urgency.benchmark">
         <source>monthly_reminder.urgency.benchmark</source>
-        <target>{urgency} share: {percent}% ({delta} vs. {baseline})</target>
+        <target>{urgency} share: {percent} ({delta} vs. {baseline})</target>
       </trans-unit>
       <trans-unit id="mr034" resname="monthly_reminder.insight.volume_yoy.title">
         <source>monthly_reminder.insight.volume_yoy.title</source>
@@ -203,7 +203,7 @@
       </trans-unit>
       <trans-unit id="mr039" resname="monthly_reminder.insight.resus.body">
         <source>monthly_reminder.insight.resus.body</source>
-        <target>Resuscitation room rate in {period}: {primary_percent}% vs. {baseline_percent}% over {baseline} ({delta_pp}).</target>
+        <target>Resuscitation room rate in {period}: {primary_percent} vs. {baseline_percent} over {baseline} ({delta_pp}).</target>
       </trans-unit>
       <trans-unit id="mr040" resname="monthly_reminder.insight.cpr.title">
         <source>monthly_reminder.insight.cpr.title</source>
@@ -211,7 +211,7 @@
       </trans-unit>
       <trans-unit id="mr041" resname="monthly_reminder.insight.cpr.body">
         <source>monthly_reminder.insight.cpr.body</source>
-        <target>CPR rate in {period}: {primary_percent}% vs. {baseline_percent}% over {baseline} ({delta_pp}).</target>
+        <target>CPR rate in {period}: {primary_percent} vs. {baseline_percent} over {baseline} ({delta_pp}).</target>
       </trans-unit>
       <trans-unit id="mr042" resname="monthly_reminder.insight.physician.title">
         <source>monthly_reminder.insight.physician.title</source>
@@ -219,7 +219,7 @@
       </trans-unit>
       <trans-unit id="mr043" resname="monthly_reminder.insight.physician.body">
         <source>monthly_reminder.insight.physician.body</source>
-        <target>Physician escort rate in {period}: {primary_percent}% vs. {baseline_percent}% over {baseline} ({delta_pp}).</target>
+        <target>Physician escort rate in {period}: {primary_percent} vs. {baseline_percent} over {baseline} ({delta_pp}).</target>
       </trans-unit>
       <trans-unit id="mr044" resname="monthly_reminder.insight.benchmark.title">
         <source>monthly_reminder.insight.benchmark.title</source>
@@ -227,7 +227,7 @@
       </trans-unit>
       <trans-unit id="mr045" resname="monthly_reminder.insight.benchmark.body">
         <source>monthly_reminder.insight.benchmark.body</source>
-        <target>In {period}: {primary_percent}% vs. {baseline_percent}% over {baseline} ({delta_pp}).</target>
+        <target>In {period}: {primary_percent} vs. {baseline_percent} over {baseline} ({delta_pp}).</target>
       </trans-unit>
       <trans-unit id="mr046" resname="monthly_reminder.insight.direction.above">
         <source>monthly_reminder.insight.direction.above</source>
@@ -243,7 +243,7 @@
       </trans-unit>
       <trans-unit id="mr049" resname="monthly_reminder.insight.indication.body">
         <source>monthly_reminder.insight.indication.body</source>
-        <target>{indication} in {period}: {primary_percent}% vs. {baseline_percent}% over {baseline} ({delta_pp}).</target>
+        <target>{indication} in {period}: {primary_percent} vs. {baseline_percent} over {baseline} ({delta_pp}).</target>
       </trans-unit>
       <trans-unit id="mr050" resname="monthly_reminder.insight.quality.title">
         <source>monthly_reminder.insight.quality.title</source>

@@ -2,7 +2,7 @@
     <tr>
         {% for segment in segments %}
             {% if segment.percent > 0 %}
-                <td style="width:{{ segment.percent }}%;background-color:{{ segment.color }};font-size:0;line-height:0;{% if loop.first %}border-radius:4px 0 0 4px;{% endif %}{% if loop.last %}border-radius:0 4px 4px 0;{% endif %}">&nbsp;</td>
+                <td style="width:{{ segment.percent|round(1) }}%;background-color:{{ segment.color }};font-size:0;line-height:0;{% if loop.first %}border-radius:4px 0 0 4px;{% endif %}{% if loop.last %}border-radius:0 4px 4px 0;{% endif %}">&nbsp;</td>
             {% endif %}
         {% endfor %}
     </tr>
@@ -12,7 +12,7 @@
         <tr>
             <td style="font-size:12px;color:#667382;padding:2px 0;">
                 <span style="display:inline-block;width:8px;height:8px;background:{{ segment.color }};border-radius:2px;margin-right:6px;vertical-align:middle;"></span>
-                {{ segment.label }}: {{ segment.percent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) }}%
+                {{ segment.label }}: {{ segment.percent|format_share(dropZeroFraction: true) }}
             </td>
         </tr>
     {% endfor %}
