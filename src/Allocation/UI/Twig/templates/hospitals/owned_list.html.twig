@@ -12,7 +12,7 @@
             />
         </twig:block>
         <twig:block name="context">
-            <div class="text-body-secondary mt-1" data-testid="my-hospitals-header-count">
+            <div class="text-secondary mt-1" data-testid="my-hospitals-header-count">
                 {% if selection.isAll %}
                     {{ 'my_hospitals.header.count'|trans({count: scope.count}, 'allocation') }}
                 {% else %}
@@ -44,9 +44,9 @@
         {{ include('@Allocation/hospitals/_my_hospitals_summary.html.twig') }}
 
         {% set showCoverage = overview.hospitals|filter(status => status.history is not empty)|length > 0 %}
-        <div class="row row-cards">
+        <div class="row g-3">
             <div class="{{ showCoverage ? 'col-lg-8' : 'col-12' }}">
-                <div class="row row-cards" data-testid="my-hospitals-cards">
+                <div class="row g-3" data-testid="my-hospitals-cards">
                     {% for status in overview.hospitals %}
                         <div class="col-12">
                             {{ include('@Allocation/hospitals/_my_hospitals_card.html.twig') }}
