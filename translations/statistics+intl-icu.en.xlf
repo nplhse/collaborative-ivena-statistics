@@ -1905,10 +1905,6 @@
         <source>stats.indication.insights.index.top_title</source>
         <target>Top 25 indications</target>
       </trans-unit>
-      <trans-unit id="statsInd66b" resname="stats.indication.insights.index.top_groups_title">
-        <source>stats.indication.insights.index.top_groups_title</source>
-        <target>Top 10 indication groups</target>
-      </trans-unit>
       <trans-unit id="statsInd67" resname="stats.indication.insights.index.picker_title">
         <source>stats.indication.insights.index.picker_title</source>
         <target>Browse all indications</target>
@@ -1941,25 +1937,9 @@
         <source>stats.indication.picker.label</source>
         <target>Indication</target>
       </trans-unit>
-      <trans-unit id="statsInd81" resname="stats.indication.picker.placeholder">
-        <source>stats.indication.picker.placeholder</source>
-        <target>Search by name or code…</target>
-      </trans-unit>
-      <trans-unit id="statsInd82" resname="stats.indication.picker.submit">
-        <source>stats.indication.picker.submit</source>
-        <target>Open selection</target>
-      </trans-unit>
-      <trans-unit id="statsIndGrp01" resname="stats.indication.group.dashboard.title">
-        <source>stats.indication.group.dashboard.title</source>
-        <target>Indication group insight</target>
-      </trans-unit>
       <trans-unit id="statsIndGrp02" resname="stats.indication.group.members_title">
         <source>stats.indication.group.members_title</source>
         <target>Group members</target>
-      </trans-unit>
-      <trans-unit id="statsIndGrp03" resname="stats.indication.group.picker_label">
-        <source>stats.indication.group.picker_label</source>
-        <target>Indication groups</target>
       </trans-unit>
       <trans-unit id="statsIndGrp04" resname="stats.indication.group.compare_members">
         <source>stats.indication.group.compare_members</source>
@@ -1988,10 +1968,6 @@
       <trans-unit id="statsIndGrp05" resname="stats.indication.group.empty">
         <source>stats.indication.group.empty</source>
         <target>This group has no indications assigned yet.</target>
-      </trans-unit>
-      <trans-unit id="statsIndGrp06" resname="stats.indication.group.picker_empty">
-        <source>stats.indication.group.picker_empty</source>
-        <target>No indication groups have been set up yet. Administrators can create groups in the admin area.</target>
       </trans-unit>
       <trans-unit id="statsInd62" resname="stats.indication.summary.gender_title">
         <source>stats.indication.summary.gender_title</source>

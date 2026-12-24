@@ -4397,10 +4397,6 @@
         <source>stats.indication.group.compare_presets_label</source>
         <target>Schnellauswahl</target>
       </trans-unit>
-      <trans-unit id="Decc7f7475" resname="stats.indication.group.dashboard.title">
-        <source>stats.indication.group.dashboard.title</source>
-        <target>Indikationsgruppen-Einblick</target>
-      </trans-unit>
       <trans-unit id="Def53d6d93" resname="stats.indication.group.empty">
         <source>stats.indication.group.empty</source>
         <target>Dieser Gruppe sind noch keine Indikationen zugewiesen.</target>
@@ -4416,14 +4412,6 @@
       <trans-unit id="De6c6c8f9a" resname="stats.indication.group.members_title">
         <source>stats.indication.group.members_title</source>
         <target>Gruppenmitglieder</target>
-      </trans-unit>
-      <trans-unit id="De8773fe41" resname="stats.indication.group.picker_empty">
-        <source>stats.indication.group.picker_empty</source>
-        <target>Es wurden noch keine Indikationsgruppen eingerichtet. Administrator:innen können Gruppen im Admin-Bereich anlegen.</target>
-      </trans-unit>
-      <trans-unit id="Dee113936d" resname="stats.indication.group.picker_label">
-        <source>stats.indication.group.picker_label</source>
-        <target>Indikationsgruppen</target>
       </trans-unit>
       <trans-unit id="Dea2aa2ed6" resname="stats.indication.heatmap.mode.day_time">
         <source>stats.indication.heatmap.mode.day_time</source>
@@ -4529,10 +4517,6 @@
         <source>stats.indication.insights.index.pretitle</source>
         <target>Indikationsprofile</target>
       </trans-unit>
-      <trans-unit id="De00edd5a2" resname="stats.indication.insights.index.top_groups_title">
-        <source>stats.indication.insights.index.top_groups_title</source>
-        <target>Top 10 Indikationsgruppen</target>
-      </trans-unit>
       <trans-unit id="De701ca5dd" resname="stats.indication.insights.index.top_title">
         <source>stats.indication.insights.index.top_title</source>
         <target>Top 25 Indikationen</target>
@@ -4584,14 +4568,6 @@
       <trans-unit id="Deea34de0a" resname="stats.indication.picker.label">
         <source>stats.indication.picker.label</source>
         <target>Indikation</target>
-      </trans-unit>
-      <trans-unit id="Dea1a21d4e" resname="stats.indication.picker.placeholder">
-        <source>stats.indication.picker.placeholder</source>
-        <target>Nach Name oder Code suchen …</target>
-      </trans-unit>
-      <trans-unit id="De71d1a399" resname="stats.indication.picker.submit">
-        <source>stats.indication.picker.submit</source>
-        <target>Auswahl öffnen</target>
       </trans-unit>
       <trans-unit id="De67feb298" resname="stats.indication.section.age_groups">
         <source>stats.indication.section.age_groups</source>
