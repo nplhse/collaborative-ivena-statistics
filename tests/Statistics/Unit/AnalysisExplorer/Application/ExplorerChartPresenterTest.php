@@ -48,6 +48,27 @@ final class ExplorerChartPresenterTest extends TestCase
         self::assertNotNull($spec['absentLabels'][1]);
     }
 
+    public function testAHeatmapNamesAnIncompletePeriodInItsLabel(): void
+    {
+        $result = new AnalysisRunResult(
+            title: 'T',
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::CalendarMonth),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
+            rows: [
+                new AnalysisResultRow('202401', 'Jan 2024', '1', 'Male', ['allocation_count' => 4]),
+                new AnalysisResultRow('202402', 'Feb 2024', '1', 'Male', ['allocation_count' => 2]),
+            ],
+            totals: new AnalysisTotals([]),
+            dataLevels: ['202401' => TimeSeriesDataLevel::Complete, '202402' => TimeSeriesDataLevel::Partial],
+        );
+
+        $spec = $this->createExplorerChartPresenter()->buildSpecs($result, new PresentationConfig(chartType: ChartPresentationType::Heatmap))['heatmap'];
+
+        self::assertSame(['Jan 2024', 'Feb 2024 (stats.time_series.incomplete)'], $spec['rowLabels']);
+    }
+
     /**
      * #2996: B is hidden everywhere; A is hidden, zero or shown.
      *
