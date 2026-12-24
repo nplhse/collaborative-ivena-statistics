@@ -10,7 +10,7 @@
     --app-urgency-3: var(--tblr-green, var(--bs-green));
 
     /* Yellow on white is below 3:1, so charts draw this outline around it. Only a colour that needs one has the token. */
-    --app-urgency-2-outline: color-mix(in oklab, var(--app-urgency-2) 65%, black);
+    --app-urgency-2-outline: color-mix(in oklab, var(--app-urgency-2) 86%, black);
 }
 
 /* Bars and legend dots */

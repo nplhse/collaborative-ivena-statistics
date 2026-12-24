@@ -90,12 +90,12 @@ so that light and dark mode work without extra rules:
     --app-urgency-1: var(--tblr-red, var(--bs-red));
     --app-urgency-2: var(--tblr-yellow, var(--bs-yellow));
     --app-urgency-3: var(--tblr-green, var(--bs-green));
-    --app-urgency-2-outline: color-mix(in oklab, var(--app-urgency-2) 65%, black);
+    --app-urgency-2-outline: color-mix(in oklab, var(--app-urgency-2) 86%, black);
 }
 ```
 
 The prefix `--app-` exists already (`charts.css`). The key is the value of `AllocationUrgency`. A token
-that ends in `-outline` exists only for a colour below 3:1: 6.13:1 on white for yellow. In dark mode the yellow itself has the contrast.
+that ends in `-outline` exists only for a colour below 3:1: 3.18:1 on white for yellow. In dark mode the yellow itself has the contrast.
 
 | Place | Use |
 |---|---|
