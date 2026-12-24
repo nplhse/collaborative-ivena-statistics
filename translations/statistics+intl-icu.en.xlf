@@ -2521,6 +2521,18 @@
         <source>stats.benchmark.kpi.ratio_unavailable</source>
         <target>Ratio not computable: the comparison value is 0</target>
       </trans-unit>
+      <trans-unit id="statsBmNoCmp" resname="stats.benchmark.kpi.no_comparison">
+        <source>stats.benchmark.kpi.no_comparison</source>
+        <target>No comparison possible</target>
+      </trans-unit>
+      <trans-unit id="statsBmNoCases" resname="stats.benchmark.kpi.no_cases">
+        <source>stats.benchmark.kpi.no_cases</source>
+        <target>no cases</target>
+      </trans-unit>
+      <trans-unit id="statsBmTooFew" resname="stats.benchmark.kpi.too_few_cases">
+        <source>stats.benchmark.kpi.too_few_cases</source>
+        <target>Too few cases</target>
+      </trans-unit>
       <trans-unit id="statsBmObs" resname="stats.benchmark.kpi.observations">
         <source>stats.benchmark.kpi.observations</source>
         <target>from {count, plural, one {# value} other {# values}}</target>
