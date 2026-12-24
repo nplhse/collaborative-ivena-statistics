@@ -42,7 +42,7 @@
     {{ include('@Statistics/closure_analytics/_tabs.html.twig') }}
 
     {# Every block with a closure calculation loads in its own lazy frame (#1012); the page itself only renders the controls. #}
-    <div class="row row-deck row-cards g-3" data-testid="stats-closure-kpis">
+    <div class="row row-deck g-3" data-testid="stats-closure-kpis">
         <twig:LazyFrame id="stats-closure-duration" src="{{ durationFrameUrl }}" class="col-12 col-lg-4" data-testid="stats-closure-duration">
             {{ include('@Statistics/closure_analytics/_overview_duration_placeholder.html.twig') }}
         </twig:LazyFrame>

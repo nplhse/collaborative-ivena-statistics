@@ -2,8 +2,30 @@
 {# #2996: a chart that shows nothing but hidden values says so instead of drawing empty axes. #}
 {% set timeSeriesHidden = not withheld and stats_all_values_hidden(chartPayload.timeSeries.values, chartPayload.timeSeries.suppressedLabels) %}
 {% set heatmapHidden = not withheld and stats_all_values_hidden([chartPayload.heatmapDayTime.matrix, chartPayload.heatmapShift.matrix], [chartPayload.heatmapDayTime.suppressedLabels, chartPayload.heatmapShift.suppressedLabels]) %}
-<div class="row g-3 align-items-start mt-1">
-    <div class="col-lg-8 d-flex flex-column gap-3">
+{% set ageGroupLabels = [] %}
+{% set ageGroupValues = [] %}
+{% set ageGroupSuppressed = [] %}
+{% if not withheld %}
+    {% for row in dashboard.ageGroupDistribution %}
+        {% set ageGroupLabels = ageGroupLabels|merge([row.labelTranslationKey|trans({}, 'statistics')]) %}
+        {% set ageGroupValues = ageGroupValues|merge([row.suppressionLabel ? null : row.count]) %}
+        {% set ageGroupSuppressed = ageGroupSuppressed|merge([row.suppressionLabel]) %}
+    {% endfor %}
+{% endif %}
+{% set transportTimeLabels = [] %}
+{% set transportTimeValues = [] %}
+{% set transportTimeSuppressed = [] %}
+{% if not withheld %}
+    {% for row in dashboard.transportTimeDistribution %}
+        {% set transportTimeLabels = transportTimeLabels|merge([row.labelTranslationKey|trans({}, 'statistics')]) %}
+        {% set transportTimeValues = transportTimeValues|merge([row.suppressionLabel ? null : row.count]) %}
+        {% set transportTimeSuppressed = transportTimeSuppressed|merge([row.suppressionLabel]) %}
+    {% endfor %}
+{% endif %}
+{% set hasInsights = not withheld and dashboard.insights is not empty %}
+
+<div class="row g-3 mt-0">
+    <div class="{{ hasInsights ? 'col-lg-8' : 'col-12' }}">
         <twig:ChartCard
             title="{{ 'stats.indication.section.time_series'|trans({}, 'statistics') }}"
             chart="line"
@@ -19,9 +41,20 @@
                  data-missing-label="{{ 'stats.time_series.no_data'|trans({}, 'statistics') }}"
                  data-partial-label="{{ 'stats.time_series.incomplete'|trans({}, 'statistics') }}"></div>
         </twig:ChartCard>
+    </div>
+    {% if hasInsights %}
+        <div class="col-lg-4">
+            {{ include('@Statistics/indication_dashboard/_insight_highlight.html.twig') }}
+        </div>
+    {% endif %}
+</div>
 
+<h2 class="h3 mt-4 mb-3">{{ 'stats.overview.section.temporal_distribution'|trans({}, 'statistics') }}</h2>
+<div class="row row-deck g-3">
+    <div class="col-lg-8">
         <twig:ChartCard
             title="{{ 'stats.indication.section.occurrence'|trans({}, 'statistics') }}"
+            :headingLevel="3"
             chart="heatmap"
             :rows="7"
             :columns="12"
@@ -56,84 +89,11 @@
             {{ include('@Statistics/_heatmap_legend.html.twig') }}
             {{ include('@Statistics/_heatmap_hidden_legend.html.twig', {label: 'stats.heatmap.legend.hidden'|trans({}, 'statistics')}) }}
         </twig:ChartCard>
-
-        {% set ageGroupLabels = [] %}
-        {% set ageGroupValues = [] %}
-        {% set ageGroupSuppressed = [] %}
-        {% if not withheld %}
-            {% for row in dashboard.ageGroupDistribution %}
-                {% set ageGroupLabels = ageGroupLabels|merge([row.labelTranslationKey|trans({}, 'statistics')]) %}
-                {% set ageGroupValues = ageGroupValues|merge([row.suppressionLabel ? null : row.count]) %}
-                {% set ageGroupSuppressed = ageGroupSuppressed|merge([row.suppressionLabel]) %}
-            {% endfor %}
-        {% endif %}
-        <twig:ChartCard
-            title="{{ 'stats.indication.section.age_groups'|trans({}, 'statistics') }}"
-            size="sm"
-            :withheld="withheld"
-            :allHidden="stats_all_values_hidden(ageGroupValues, ageGroupSuppressed)"
-            download
-            headerClass="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2"
-            data-testid="stats-indication-age-groups"
-        >
-            <twig:block name="actions">
-                {% if dashboard.medianAge is not null %}
-                    <span class="text-secondary small" data-testid="stats-indication-median-age">{{ 'stats.indication.median_age'|trans(({age: dashboard.medianAge|round(0)}), 'statistics') }}{% if (dashboard.medianAgeObservations ?? null) is not null %} · {{ 'stats.benchmark.kpi.observations'|trans({count: dashboard.medianAgeObservations}, 'statistics') }}{% endif %}</span>
-                {% elseif (dashboard.medianAgeSuppressionLabel ?? null) is not null %}
-                    {# #2869: a median from too few values shows its text. #}
-                    <span class="text-secondary small" data-testid="stats-indication-median-age">{{ 'stats.indication.median_age_hidden'|trans({label: dashboard.medianAgeSuppressionLabel}, 'statistics') }}</span>
-                {% endif %}
-            </twig:block>
-            <div class="chart-sm"
-                 data-indication-dashboard-charts-target="ageGroupsChart"
-                 data-age-group-labels="{{ ageGroupLabels|json_encode|e('html_attr') }}"
-                 data-age-group-values="{{ ageGroupValues|json_encode|e('html_attr') }}"
-                 data-age-group-suppressed="{{ ageGroupSuppressed|json_encode|e('html_attr') }}"></div>
-        </twig:ChartCard>
-
-        {% if not withheld %}
-            {{ include('@Statistics/isochrone_origin_map/_embed.html.twig') }}
-        {% endif %}
     </div>
-
-    <div class="col-lg-4 d-flex flex-column gap-3">
-        {% if not withheld %}
-            {{ include('@Statistics/indication_dashboard/_insight_highlight.html.twig') }}
-        {% endif %}
-
-        {{ include('@Statistics/indication_dashboard/_distribution_card.html.twig', {
-            titleKey: 'stats.analysis.dimension.resources',
-            rows: dashboard.resourcesDistribution,
-            testId: 'stats-indication-resources',
-            labelClass: '',
-        }) }}
-
-        {{ include('@Statistics/indication_dashboard/_distribution_card.html.twig', {
-            titleKey: 'stats.analysis.dimension.features',
-            rows: dashboard.clinicalFeatures,
-            testId: 'stats-indication-clinical',
-            labelClass: '',
-        }) }}
-
-        {{ include('@Statistics/indication_dashboard/_distribution_card.html.twig', {
-            titleKey: 'stats.indication.section.transport',
-            rows: dashboard.transportDistribution,
-            knownCases: dashboard.transportTypeCases,
-            testId: 'stats-indication-transport',
-        }) }}
-
-        {% set transportTimeLabels = [] %}
-        {% set transportTimeValues = [] %}
-        {% set transportTimeSuppressed = [] %}
-        {% if not withheld %}
-            {% for row in dashboard.transportTimeDistribution %}
-                {% set transportTimeLabels = transportTimeLabels|merge([row.labelTranslationKey|trans({}, 'statistics')]) %}
-                {% set transportTimeValues = transportTimeValues|merge([row.suppressionLabel ? null : row.count]) %}
-                {% set transportTimeSuppressed = transportTimeSuppressed|merge([row.suppressionLabel]) %}
-            {% endfor %}
-        {% endif %}
+    <div class="col-lg-4">
         <twig:ChartCard
             title="{{ 'stats.indication.section.transport_time'|trans({}, 'statistics') }}"
+            :headingLevel="3"
             size="sm"
             :withheld="withheld"
             :allHidden="stats_all_values_hidden(transportTimeValues, transportTimeSuppressed)"
@@ -156,3 +116,67 @@
         </twig:ChartCard>
     </div>
 </div>
+
+<h2 class="h3 mt-4 mb-3">{{ 'stats.overview.section.patients_and_care'|trans({}, 'statistics') }}</h2>
+<div class="row row-deck g-3">
+    <div class="col-lg-8">
+        <twig:ChartCard
+            title="{{ 'stats.indication.section.age_groups'|trans({}, 'statistics') }}"
+            :headingLevel="3"
+            size="sm"
+            :withheld="withheld"
+            :allHidden="stats_all_values_hidden(ageGroupValues, ageGroupSuppressed)"
+            download
+            headerClass="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2"
+            data-testid="stats-indication-age-groups"
+        >
+            <twig:block name="actions">
+                {% if dashboard.medianAge is not null %}
+                    <span class="text-secondary small" data-testid="stats-indication-median-age">{{ 'stats.indication.median_age'|trans(({age: dashboard.medianAge|round(0)}), 'statistics') }}{% if (dashboard.medianAgeObservations ?? null) is not null %} · {{ 'stats.benchmark.kpi.observations'|trans({count: dashboard.medianAgeObservations}, 'statistics') }}{% endif %}</span>
+                {% elseif (dashboard.medianAgeSuppressionLabel ?? null) is not null %}
+                    {# #2869: a median from too few values shows its text. #}
+                    <span class="text-secondary small" data-testid="stats-indication-median-age">{{ 'stats.indication.median_age_hidden'|trans({label: dashboard.medianAgeSuppressionLabel}, 'statistics') }}</span>
+                {% endif %}
+            </twig:block>
+            <div class="chart-sm"
+                 data-indication-dashboard-charts-target="ageGroupsChart"
+                 data-age-group-labels="{{ ageGroupLabels|json_encode|e('html_attr') }}"
+                 data-age-group-values="{{ ageGroupValues|json_encode|e('html_attr') }}"
+                 data-age-group-suppressed="{{ ageGroupSuppressed|json_encode|e('html_attr') }}"></div>
+        </twig:ChartCard>
+    </div>
+    <div class="col-lg-4">
+        {{ include('@Statistics/indication_dashboard/_distribution_card.html.twig', {
+            titleKey: 'stats.analysis.dimension.features',
+            rows: dashboard.clinicalFeatures,
+            testId: 'stats-indication-clinical',
+            cardHeadingLevel: 3,
+            labelClass: '',
+        }) }}
+    </div>
+    <div class="col-md-6">
+        {{ include('@Statistics/indication_dashboard/_distribution_card.html.twig', {
+            titleKey: 'stats.analysis.dimension.resources',
+            rows: dashboard.resourcesDistribution,
+            testId: 'stats-indication-resources',
+            cardHeadingLevel: 3,
+            labelClass: '',
+        }) }}
+    </div>
+    <div class="col-md-6">
+        {{ include('@Statistics/indication_dashboard/_distribution_card.html.twig', {
+            titleKey: 'stats.indication.section.transport',
+            rows: dashboard.transportDistribution,
+            knownCases: dashboard.transportTypeCases,
+            testId: 'stats-indication-transport',
+            cardHeadingLevel: 3,
+        }) }}
+    </div>
+</div>
+
+{# One card with its own title, so it needs no section heading. The frame stays empty without travel times. #}
+{% if not withheld %}
+    <div class="mt-4">
+        {{ include('@Statistics/isochrone_origin_map/_embed.html.twig') }}
+    </div>
+{% endif %}

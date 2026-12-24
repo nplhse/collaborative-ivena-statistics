@@ -1,5 +1,6 @@
 <twig:Card
     title="{{ titleKey|trans({}, 'statistics') }}"
+    :headingLevel="cardHeadingLevel|default(2)"
     headerClass="py-2"
     data-testid="{{ testId }}"
 >

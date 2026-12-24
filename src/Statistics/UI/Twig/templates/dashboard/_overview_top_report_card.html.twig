@@ -1,11 +1,11 @@
 <div class="card h-100" data-testid="{{ section.testId }}">
     <div class="card-header py-2">
-        <h2 class="card-title mb-0">
+        <h3 class="card-title mb-0">
             <a href="{{ section.reportUrl }}" class="text-reset d-inline-flex align-items-center gap-1">
                 <span>{{ section.titleTranslationKey|trans({}, 'statistics') }}</span>
                 <twig:ux:icon name="tabler:external-link" style="height: 0.9em; width: 0.9em;" aria-hidden="true" />
             </a>
-        </h2>
+        </h3>
     </div>
     <div class="card-body{% if section.rows is not empty %} p-0{% endif %}">
         {% if section.rows is empty %}
@@ -25,7 +25,7 @@
                         {% for row in section.rows %}
                             <tr>
                                 <td>{{ row.rank }}</td>
-                                <td>{{ row.label }}</td>
+                                <td class="text-break hyphenate">{{ row.label }}</td>
                                 <td class="text-end text-nowrap">{{ row.suppressionLabel ?? row.count|format_count }}</td>
                                 <td class="text-end">{{ row.shareDisplay }}</td>
                             </tr>

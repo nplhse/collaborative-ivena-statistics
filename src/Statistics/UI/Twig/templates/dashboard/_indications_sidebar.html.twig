@@ -1,13 +1,13 @@
 <div class="card" data-testid="stats-executive-indications">
     <div class="card-header py-2">
-        <h2 class="card-title mb-0">
+        <h3 class="card-title mb-0">
             <a href="{{ executiveDashboard.indication.insightsUrl }}"
                class="text-reset d-inline-flex align-items-center gap-1"
                aria-label="{{ 'stats.overview.indication.link'|trans({}, 'statistics') }}">
                 <span>{{ 'stats.top_lists.top_diagnoses.label'|trans({}, 'statistics') }}</span>
                 <twig:ux:icon name="tabler:external-link" style="height: 0.9em; width: 0.9em;" aria-hidden="true" />
             </a>
-        </h2>
+        </h3>
     </div>
     <div class="card-body{% if comparisonWithheld|default(false) or executiveDashboard.indication.rows is not empty %} p-0{% endif %}">
         {% if comparisonWithheld|default(false) %}
@@ -30,7 +30,7 @@
                         {% for row in executiveDashboard.indication.rows %}
                             <tr>
                                 <td>{{ row.rank }}</td>
-                                <td>
+                                <td class="text-break hyphenate">
                                     {% if row.url %}
                                         <a href="{{ row.url }}" class="text-reset">{{ row.label }}</a>
                                     {% else %}
