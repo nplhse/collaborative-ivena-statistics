@@ -3843,7 +3843,7 @@
       </trans-unit>
       <trans-unit id="statsAex05" resname="stats.analysis_explorer.dimension.month">
         <source>stats.analysis_explorer.dimension.month</source>
-        <target>Month</target>
+        <target>Month (seasonal)</target>
       </trans-unit>
       <trans-unit id="statsAexDayDim" resname="stats.analysis_explorer.dimension.day">
         <source>stats.analysis_explorer.dimension.day</source>
@@ -4491,7 +4491,7 @@
       </trans-unit>
       <trans-unit id="statsAex90" resname="stats.analysis_explorer.description.grain.month">
         <source>stats.analysis_explorer.description.grain.month</source>
-        <target>Monthly</target>
+        <target>Seasonal monthly</target>
       </trans-unit>
       <trans-unit id="statsAex91" resname="stats.analysis_explorer.description.grain.year">
         <source>stats.analysis_explorer.description.grain.year</source>
@@ -4507,11 +4507,11 @@
       </trans-unit>
       <trans-unit id="statsAexMt11" resname="stats.analysis_explorer.description.grain.week">
         <source>stats.analysis_explorer.description.grain.week</source>
-        <target>Weekly</target>
+        <target>Seasonal weekly</target>
       </trans-unit>
       <trans-unit id="statsAexMt10" resname="stats.analysis_explorer.description.grain.quarter">
         <source>stats.analysis_explorer.description.grain.quarter</source>
-        <target>Quarterly</target>
+        <target>Seasonal quarterly</target>
       </trans-unit>
       <trans-unit id="statsAex92" resname="stats.analysis_explorer.allocations_by_dimension">
         <source>stats.analysis_explorer.allocations_by_dimension</source>
@@ -4592,6 +4592,30 @@
       <trans-unit id="statsAexChronoHelp" resname="stats.analysis_explorer.incomplete_period.help">
         <source>stats.analysis_explorer.incomplete_period.help</source>
         <target>This period is not complete: it is still running, lies only partly in the selection, or data is missing. The actual number of cases can be higher.</target>
+      </trans-unit>
+      <trans-unit id="statsAexSeason01" resname="stats.analysis_explorer.allocations_over_the_year">
+        <source>stats.analysis_explorer.allocations_over_the_year</source>
+        <target>Allocations within the year (seasonal)</target>
+      </trans-unit>
+      <trans-unit id="statsAexSeason02" resname="stats.analysis_explorer.allocations_by_dimension_over_the_year">
+        <source>stats.analysis_explorer.allocations_by_dimension_over_the_year</source>
+        <target>Allocations by {dimension} within the year (seasonal)</target>
+      </trans-unit>
+      <trans-unit id="statsAexSeason03" resname="stats.analysis_explorer.metric_over_the_year">
+        <source>stats.analysis_explorer.metric_over_the_year</source>
+        <target>{metric} within the year (seasonal)</target>
+      </trans-unit>
+      <trans-unit id="statsAexSeason04" resname="stats.analysis_explorer.metric_by_dimension_over_the_year">
+        <source>stats.analysis_explorer.metric_by_dimension_over_the_year</source>
+        <target>{metric} by {dimension} within the year (seasonal)</target>
+      </trans-unit>
+      <trans-unit id="statsAexSeason05" resname="stats.analysis_explorer.incomplete_season.help">
+        <source>stats.analysis_explorer.incomplete_season.help</source>
+        <target>Not every year has complete data for this period. The sum can therefore only be compared with the others to a limited extent.</target>
+      </trans-unit>
+      <trans-unit id="statsAexSeason06" resname="stats.analysis_explorer.description.metric_seasonal">
+        <source>stats.analysis_explorer.description.metric_seasonal</source>
+        <target>{metric} within the year, {grain}.</target>
       </trans-unit>
       <trans-unit id="statsAexChrono01" resname="stats.analysis_explorer.dimension.calendar_week">
         <source>stats.analysis_explorer.dimension.calendar_week</source>
@@ -4715,11 +4739,11 @@
       </trans-unit>
       <trans-unit id="statsAex122" resname="stats.analysis_explorer.dimension.quarter">
         <source>stats.analysis_explorer.dimension.quarter</source>
-        <target>Quarter</target>
+        <target>Quarter (seasonal)</target>
       </trans-unit>
       <trans-unit id="statsAex123" resname="stats.analysis_explorer.dimension.week">
         <source>stats.analysis_explorer.dimension.week</source>
-        <target>Calendar week</target>
+        <target>Week (seasonal)</target>
       </trans-unit>
       <trans-unit id="statsAex124" resname="stats.analysis_explorer.edit.rows">
         <source>stats.analysis_explorer.edit.rows</source>
@@ -5611,7 +5635,7 @@
       </trans-unit>
       <trans-unit id="statsAexSum14" resname="stats.analysis_explorer.summary.grain.month">
         <source>stats.analysis_explorer.summary.grain.month</source>
-        <target>monthly</target>
+        <target>seasonally (monthly)</target>
       </trans-unit>
       <trans-unit id="statsAexSum15" resname="stats.analysis_explorer.summary.grain.year">
         <source>stats.analysis_explorer.summary.grain.year</source>
@@ -5619,11 +5643,11 @@
       </trans-unit>
       <trans-unit id="statsAexSum16" resname="stats.analysis_explorer.summary.grain.quarter">
         <source>stats.analysis_explorer.summary.grain.quarter</source>
-        <target>by quarter</target>
+        <target>seasonally (quarterly)</target>
       </trans-unit>
       <trans-unit id="statsAexSum17" resname="stats.analysis_explorer.summary.grain.week">
         <source>stats.analysis_explorer.summary.grain.week</source>
-        <target>weekly</target>
+        <target>seasonally (weekly)</target>
       </trans-unit>
       <trans-unit id="statsAexDaySum" resname="stats.analysis_explorer.summary.grain.day">
         <source>stats.analysis_explorer.summary.grain.day</source>

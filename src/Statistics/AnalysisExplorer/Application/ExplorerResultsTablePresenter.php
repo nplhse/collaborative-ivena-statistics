@@ -14,7 +14,6 @@ use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
 use App\Statistics\AnalysisExplorer\Domain\DTO\BoxPlotStats;
-use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\BoxPlotTableColumn;
 use App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout;
@@ -64,7 +63,7 @@ final readonly class ExplorerResultsTablePresenter
         $hasCombinationColumn = $seriesAxis instanceof AnalysisAxisRef || $comparesReferences;
         $seriesColumnLabel = $comparesReferences
             ? $this->translator->trans('stats.analysis_explorer.reference_comparison.group', [], 'statistics')
-            : ($seriesAxis instanceof AnalysisAxisRef ? $this->axisLabel($seriesAxis) : '');
+            : ($seriesAxis instanceof AnalysisAxisRef ? $this->dimensionLabels->axisLabel($seriesAxis, $result->seasonalYears) : '');
         $metricColumns = $this->metricColumns($visibleMetricKeys);
         if ($hasCombinationColumn) {
             array_unshift($metricColumns, new ExplorerResultsTableMetricColumn(
@@ -135,17 +134,18 @@ final readonly class ExplorerResultsTablePresenter
         }
 
         return new ExplorerResultsTableViewModel(
-            primaryDimensionLabel: $this->axisLabel($viewConfig->rowAxis),
+            primaryDimensionLabel: $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears),
             metricColumns: $metricColumns,
             rows: $rows,
             formattedTotals: $formattedTotals,
             tableLayout: TableLayout::Flat,
-            rowAxisLabel: $this->axisLabel($viewConfig->rowAxis),
+            rowAxisLabel: $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears),
             columnAxisLabel: $seriesColumnLabel,
             showPercentOfTotal: $showPercentOfTotal,
             formattedTotalsPercentValues: $formattedTotalsPercentValues,
             footerRowLabel: $this->footerRowLabel($visibleMetricKeys),
             hasSuppressedCells: $result->hasSuppressedCells(),
+            seasonal: null !== $result->seasonalYears,
         );
     }
 
@@ -189,27 +189,28 @@ final readonly class ExplorerResultsTablePresenter
         }
 
         return new ExplorerResultsTableViewModel(
-            primaryDimensionLabel: $this->axisLabel($viewConfig->rowAxis),
+            primaryDimensionLabel: $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears),
             metricColumns: $metricColumns,
             rows: $rows,
             formattedTotals: [],
             tableLayout: TableLayout::Flat,
-            rowAxisLabel: $this->axisLabel($viewConfig->rowAxis),
+            rowAxisLabel: $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears),
             columnAxisLabel: $hasSeries ? $this->distributionSeriesAxisLabel($viewConfig, $result) : '',
             showPercentOfTotal: false,
             formattedTotalsPercentValues: [],
             hasSuppressedCells: $result->hasSuppressedCells(),
+            seasonal: null !== $result->seasonalYears,
         );
     }
 
     private function distributionSeriesAxisLabel(AnalysisViewConfig $viewConfig, AnalysisRunResult $result): string
     {
         if ($viewConfig->columnAxis instanceof AnalysisAxisRef) {
-            return $this->axisLabel($viewConfig->columnAxis);
+            return $this->dimensionLabels->axisLabel($viewConfig->columnAxis, $result->seasonalYears);
         }
 
         if ($result->columnAxis instanceof AnalysisAxisRef) {
-            return $this->axisLabel($result->columnAxis);
+            return $this->dimensionLabels->axisLabel($result->columnAxis, $result->seasonalYears);
         }
 
         return $this->translator->trans('stats.analysis_explorer.edit.hospital_population', [], 'statistics');
@@ -345,7 +346,7 @@ final readonly class ExplorerResultsTablePresenter
         }
 
         return new ExplorerResultsTableViewModel(
-            primaryDimensionLabel: $this->axisLabel($viewConfig->rowAxis),
+            primaryDimensionLabel: $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears),
             metricColumns: $metricColumns,
             rows: $rows,
             formattedTotals: $this->formatTotals($result, [$visualMetricKey]),
@@ -354,9 +355,9 @@ final readonly class ExplorerResultsTablePresenter
             formattedSeriesTotals: $formattedSeriesTotals,
             formattedGrandTotal: $result->grandTotalSuppressedLabel($visualMetricKey) ?? $this->formatMetricValue($visualMetricKey, $grandTotal),
             tableLayout: TableLayout::Matrix,
-            rowAxisLabel: $this->axisLabel($viewConfig->rowAxis),
+            rowAxisLabel: $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears),
             columnAxisLabel: $viewConfig->columnAxis instanceof AnalysisAxisRef
-                ? $this->axisLabel($viewConfig->columnAxis)
+                ? $this->dimensionLabels->axisLabel($viewConfig->columnAxis, $result->seasonalYears)
                 : '',
             showPercentOfTotal: $showPercentOfTotal,
             formattedSeriesFooterPercentValues: $formattedSeriesFooterPercentValues,
@@ -364,6 +365,7 @@ final readonly class ExplorerResultsTablePresenter
                 ? $this->percentHelper->formatPercent(100.0)
                 : '',
             hasSuppressedCells: $result->hasSuppressedCells(),
+            seasonal: null !== $result->seasonalYears,
         );
     }
 
@@ -417,20 +419,21 @@ final readonly class ExplorerResultsTablePresenter
         }
 
         return new ExplorerResultsTableViewModel(
-            primaryDimensionLabel: $this->axisLabel($viewConfig->rowAxis),
+            primaryDimensionLabel: $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears),
             metricColumns: [],
             rows: $rows,
             formattedTotals: $this->formatTotals($result, $metricKeys),
             hasSeries: true,
             seriesLabels: $columnLabels,
             tableLayout: TableLayout::MatrixMetricsAsRows,
-            rowAxisLabel: $this->axisLabel($viewConfig->rowAxis),
+            rowAxisLabel: $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears),
             columnAxisLabel: $viewConfig->columnAxis instanceof AnalysisAxisRef
-                ? $this->axisLabel($viewConfig->columnAxis)
+                ? $this->dimensionLabels->axisLabel($viewConfig->columnAxis, $result->seasonalYears)
                 : '',
             hasMetricSubRows: true,
             showPercentOfTotal: $showPercentOfTotal,
             hasSuppressedCells: $result->hasSuppressedCells(),
+            seasonal: null !== $result->seasonalYears,
         );
     }
 
@@ -590,20 +593,6 @@ final readonly class ExplorerResultsTablePresenter
         return null === $value || $denominatorHidden ? '' : ExplorerValueState::NotApplicable;
     }
 
-    private function axisLabel(AnalysisAxisRef $axis): string
-    {
-        if ($axis->isTemporalPrimary()) {
-            return $this->temporalDimensionLabel($axis->resolvedGrain());
-        }
-
-        return $this->dimensionLabels->label($axis->dimensionKey);
-    }
-
-    private function temporalDimensionLabel(AnalysisDimensionGrain $grain): string
-    {
-        return $this->translator->trans($grain->labelTranslationKey(), [], 'statistics');
-    }
-
     private function metricLabel(AnalysisMetricKey $metricKey): string
     {
         $profile = $this->profileRegistry->profileFor($metricKey);
@@ -686,6 +675,6 @@ final readonly class ExplorerResultsTablePresenter
 
     private function sortValue(string $bucket, AnalysisRunResult $result): ?string
     {
-        return $result->rowAxis->isTemporalPrimary() && $result->rowAxis->resolvedGrain()->isChronological() ? $bucket : null;
+        return $result->rowAxis->isTemporalPrimary() ? $bucket : null;
     }
 }

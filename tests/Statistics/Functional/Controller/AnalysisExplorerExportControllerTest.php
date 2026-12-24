@@ -191,7 +191,7 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
             'rows' => ['dimension' => 'gender', 'grain' => 'total'],
         ]));
 
-        self::assertStringContainsString('Month,Allocations', $this->stripBom($monthCsv));
+        self::assertStringContainsString('"Month (timeline)",Allocations', $this->stripBom($monthCsv));
         self::assertStringContainsString('Gender,Allocations', $this->stripBom($genderCsv));
         self::assertStringContainsString('Male,4', $this->stripBom($genderCsv));
         self::assertStringContainsString('Female,1', $this->stripBom($genderCsv));

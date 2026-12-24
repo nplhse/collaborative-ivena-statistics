@@ -11,7 +11,6 @@ use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisTotals;
-use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\BoxPlotTableColumn;
 use App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout;
@@ -77,7 +76,7 @@ final readonly class ExplorerResultsTableExportBuilder
         $countMetric = $this->countMetricForPercent($result);
         $hasSeries = $result->hasSeries();
         $headers = [
-            new TabularExportColumn('row', $this->axisLabel($viewConfig->rowAxis)),
+            new TabularExportColumn('row', $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears)),
         ];
         if ($hasSeries) {
             $headers[] = new TabularExportColumn(
@@ -152,7 +151,7 @@ final readonly class ExplorerResultsTableExportBuilder
         $tableColumns = $this->profileRegistry->tableColumnsFor($viewConfig->visualMetricKey);
         $hasSeries = $result->hasSeries();
         $headers = [
-            new TabularExportColumn('row', $this->axisLabel($viewConfig->rowAxis)),
+            new TabularExportColumn('row', $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears)),
         ];
         if ($hasSeries) {
             $headers[] = new TabularExportColumn(
@@ -186,11 +185,11 @@ final readonly class ExplorerResultsTableExportBuilder
     private function distributionSeriesAxisLabel(AnalysisViewConfig $viewConfig, AnalysisRunResult $result): string
     {
         if ($viewConfig->columnAxis instanceof AnalysisAxisRef) {
-            return $this->axisLabel($viewConfig->columnAxis);
+            return $this->dimensionLabels->axisLabel($viewConfig->columnAxis, $result->seasonalYears);
         }
 
         if ($result->columnAxis instanceof AnalysisAxisRef) {
-            return $this->axisLabel($result->columnAxis);
+            return $this->dimensionLabels->axisLabel($result->columnAxis, $result->seasonalYears);
         }
 
         return $this->translator->trans('stats.analysis_explorer.edit.hospital_population', [], 'statistics');
@@ -219,7 +218,7 @@ final readonly class ExplorerResultsTableExportBuilder
         $showPercent = $viewConfig->showsPercentOfTotal() && $summable;
         $matrix = AnalysisMatrix::fromRunResult($result);
         $headers = [
-            new TabularExportColumn('row', $this->axisLabel($viewConfig->rowAxis)),
+            new TabularExportColumn('row', $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears)),
         ];
         foreach ($matrix->orderedColumnKeys as $colKey) {
             $headers[] = new TabularExportColumn($colKey, $matrix->columnLabels[$colKey]);
@@ -302,7 +301,7 @@ final readonly class ExplorerResultsTableExportBuilder
             static fn (AnalysisMetricKey $metricKey): bool => !$showPercent || AnalysisMetricKey::PercentOfTotal !== $metricKey,
         ));
         $headers = [
-            new TabularExportColumn('row', $this->axisLabel($viewConfig->rowAxis)),
+            new TabularExportColumn('row', $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears)),
             new TabularExportColumn('metric', $this->translator->trans('stats.analysis_explorer.table.metric', [], 'statistics')),
         ];
         foreach ($matrix->orderedColumnKeys as $colKey) {
@@ -365,20 +364,6 @@ final readonly class ExplorerResultsTableExportBuilder
         AnalysisMetricKey $metricKey,
     ): int|float|null {
         return $matrix->cells[$rowKey][$colKey][$metricKey->value] ?? null;
-    }
-
-    private function axisLabel(AnalysisAxisRef $axis): string
-    {
-        if ($axis->isTemporalPrimary()) {
-            return $this->temporalDimensionLabel($axis->resolvedGrain());
-        }
-
-        return $this->dimensionLabels->label($axis->dimensionKey);
-    }
-
-    private function temporalDimensionLabel(AnalysisDimensionGrain $grain): string
-    {
-        return $this->translator->trans($grain->labelTranslationKey(), [], 'statistics');
     }
 
     private function metricLabel(AnalysisMetricKey $metricKey): string

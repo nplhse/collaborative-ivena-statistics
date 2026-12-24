@@ -40,7 +40,7 @@ final class DefaultAnalysisViewFactoryTest extends TestCase
         self::assertSame('allocation_count', $config->visualMetricKey->value);
         self::assertSame([AnalysisMetricKey::AllocationCount], $config->metricKeys);
         self::assertSame(AnalysisDimensionKey::Time->value, $config->rowAxis->dimensionKey);
-        self::assertSame(AnalysisDimensionGrain::Month, $config->rowAxis->resolvedGrain());
+        self::assertSame(AnalysisDimensionGrain::CalendarMonth, $config->rowAxis->resolvedGrain());
         self::assertNull($config->columnAxis);
         self::assertSame($filter, $config->statisticsFilter);
         self::assertSame(ChartPresentationType::Bar, $config->presentation->chartType);

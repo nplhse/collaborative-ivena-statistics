@@ -33,6 +33,24 @@ enum AnalysisDimensionGrain: string
         };
     }
 
+    public function isSeasonal(): bool
+    {
+        return $this->isTemporal() && !$this->isChronological();
+    }
+
+    /**
+     * The chronological unit whose periods a seasonal unit adds up.
+     */
+    public function chronological(): self
+    {
+        return match ($this) {
+            self::Month => self::CalendarMonth,
+            self::Quarter => self::CalendarQuarter,
+            self::Week => self::CalendarWeek,
+            default => $this,
+        };
+    }
+
     public function registryTemporalKey(): string
     {
         return self::Total === $this

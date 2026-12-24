@@ -31,8 +31,8 @@ final class AllocationsAnalysisRunnerTest extends TestCase
         $connection = $this->createStub(Connection::class);
         $result = $this->createStub(\Doctrine\DBAL\Result::class);
         $result->method('fetchAllAssociative')->willReturn([
-            ['bucket' => '2024-06', 'count' => 12],
-            ['bucket' => '2024-07', 'count' => 8],
+            ['bucket' => 202406, 'count' => 12],
+            ['bucket' => 202407, 'count' => 8],
         ]);
         $connection->method('executeQuery')->willReturn($result);
 
@@ -40,13 +40,12 @@ final class AllocationsAnalysisRunnerTest extends TestCase
 
         $runResult = $runner->run($this->analysisQuery(
             AnalysisDimensionKey::Time,
-            AnalysisDimensionGrain::Month,
+            AnalysisDimensionGrain::CalendarMonth,
         ));
 
         self::assertSame('allocation_count', $runResult->visualMetricKey->value);
         self::assertSame(20.0, $runResult->totalFor(AnalysisMetricKey::AllocationCount));
-        self::assertCount(2, $runResult->rows);
-        self::assertSame('2024-06', $runResult->rows[0]->bucketLabel);
+        self::assertSame('202406', $runResult->rows[0]->bucket);
         self::assertSame(12, $runResult->rows[0]->valueFor(AnalysisMetricKey::AllocationCount));
     }
 
@@ -102,11 +101,11 @@ final class AllocationsAnalysisRunnerTest extends TestCase
         $connection = $this->createMock(Connection::class);
         $result = $this->createStub(\Doctrine\DBAL\Result::class);
         $result->method('fetchAllAssociative')->willReturn([
-            ['bucket' => '2024-06', 'series' => 1, 'count' => 3],
+            ['bucket' => 202406, 'series' => 1, 'count' => 3],
         ]);
         $connection->expects(self::once())
             ->method('executeQuery')
-            ->with(self::callback(static fn (string $sql): bool => str_contains($sql, 'created_month AS bucket')
+            ->with(self::callback(static fn (string $sql): bool => str_contains($sql, 'created_year * 100 + a.created_month')
                 && str_contains($sql, 'gender_code AS series')
                 && str_contains($sql, 'GROUP BY bucket, series')))
             ->willReturn($result);
@@ -116,7 +115,7 @@ final class AllocationsAnalysisRunnerTest extends TestCase
 
         $runner = $this->createAllocationsAnalysisRunner($connection, $translator);
 
-        [$rowAxis, $columnAxis] = $this->axesFromLegacy(AnalysisDimensionKey::Gender, AnalysisDimensionGrain::Month);
+        [$rowAxis, $columnAxis] = $this->axesFromLegacy(AnalysisDimensionKey::Gender, AnalysisDimensionGrain::CalendarMonth);
 
         $runResult = $runner->run(new AnalysisQuery(
             dataSourceKey: AnalysisDataSourceKey::Allocations,
@@ -129,7 +128,7 @@ final class AllocationsAnalysisRunnerTest extends TestCase
         ));
 
         self::assertTrue($runResult->hasColumnAxis());
-        self::assertSame('2024-06', $runResult->rows[0]->bucketLabel);
+        self::assertSame('202406', $runResult->rows[0]->bucket);
         self::assertSame('Male', $runResult->rows[0]->seriesLabel);
     }
 

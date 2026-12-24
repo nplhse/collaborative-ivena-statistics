@@ -23,7 +23,8 @@ final readonly class AnalysisRunResult
      *                                                                text shown instead; their values are null
      * @param list<string>                          $columnKeys       series keys in display order; when empty, the order
      *                                                                in which the rows name them
-     * @param array<array-key, TimeSeriesDataLevel> $dataLevels       bucket => data level of a chronological row axis (#2997)
+     * @param array<array-key, TimeSeriesDataLevel> $dataLevels       bucket => data level of a time axis in the rows (#2997)
+     * @param string|null                           $seasonalYears    the years a seasonal axis adds up, for example `2016–2025`
      */
     public function __construct(
         public string $title,
@@ -37,6 +38,7 @@ final readonly class AnalysisRunResult
         public ?string $measureKey = null,
         public array $columnKeys = [],
         public array $dataLevels = [],
+        public ?string $seasonalYears = null,
     ) {
     }
 
@@ -84,6 +86,7 @@ final readonly class AnalysisRunResult
             measureKey: $this->measureKey,
             columnKeys: $this->columnKeys,
             dataLevels: $this->dataLevels,
+            seasonalYears: $this->seasonalYears,
         );
     }
 
@@ -91,7 +94,7 @@ final readonly class AnalysisRunResult
      * @param list<AnalysisResultRow>               $rows
      * @param array<array-key, TimeSeriesDataLevel> $dataLevels
      */
-    public function withDataLevels(array $rows, array $dataLevels): self
+    public function withDataLevels(array $rows, array $dataLevels, ?string $seasonalYears = null): self
     {
         return new self(
             title: $this->title,
@@ -105,6 +108,7 @@ final readonly class AnalysisRunResult
             measureKey: $this->measureKey,
             columnKeys: $this->columnKeys,
             dataLevels: $dataLevels,
+            seasonalYears: $seasonalYears,
         );
     }
 

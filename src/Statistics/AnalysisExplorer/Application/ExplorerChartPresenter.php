@@ -8,7 +8,6 @@ use App\Statistics\AnalysisExplorer\Application\DTO\AnalysisMatrix;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
 use App\Statistics\AnalysisExplorer\Domain\DTO\BoxPlotStats;
-use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
@@ -56,6 +55,7 @@ final readonly class ExplorerChartPresenter
                 measureKey: $result->measureKey,
                 columnKeys: $result->columnKeys,
                 dataLevels: $result->dataLevels,
+                seasonalYears: $result->seasonalYears,
             );
         }
 
@@ -338,7 +338,7 @@ final readonly class ExplorerChartPresenter
             'valueLabel' => $this->metricLabel($result->visualMetricKey, $result->measureKey),
             'valueFormat' => $this->metricFormat($result->visualMetricKey),
             'percentScale' => 'percent' === $this->metricFormat($result->visualMetricKey),
-            'xAxisLabel' => $this->axisLabel($result->rowAxis),
+            'xAxisLabel' => $this->dimensionLabels->axisLabel($result->rowAxis, $result->seasonalYears),
             'yAxisLabel' => $this->metricLabel($result->visualMetricKey, $result->measureKey),
         ];
     }
@@ -384,7 +384,7 @@ final readonly class ExplorerChartPresenter
                 'type' => 'boxPlot',
                 'data' => $points,
             ]],
-            'xAxisLabel' => $this->axisLabel($result->rowAxis),
+            'xAxisLabel' => $this->dimensionLabels->axisLabel($result->rowAxis, $result->seasonalYears),
             'yAxisLabel' => $this->metricLabel($result->visualMetricKey, $result->measureKey),
             'valueFormat' => $this->metricFormat($result->visualMetricKey),
         ];
@@ -482,9 +482,9 @@ final readonly class ExplorerChartPresenter
             'chartType' => 'boxPlot',
             'series' => $chartSeries,
             'multiSeries' => true,
-            'xAxisLabel' => $this->axisLabel($result->rowAxis),
+            'xAxisLabel' => $this->dimensionLabels->axisLabel($result->rowAxis, $result->seasonalYears),
             'yAxisLabel' => $this->metricLabel($result->visualMetricKey, $result->measureKey),
-            'seriesAxisLabel' => $columnAxis instanceof AnalysisAxisRef ? $this->axisLabel($columnAxis) : null,
+            'seriesAxisLabel' => $columnAxis instanceof AnalysisAxisRef ? $this->dimensionLabels->axisLabel($columnAxis, $result->seasonalYears) : null,
             'valueFormat' => $this->metricFormat($result->visualMetricKey),
         ];
     }
@@ -522,7 +522,7 @@ final readonly class ExplorerChartPresenter
             $spec['stacked'] = true;
         }
 
-        $spec['xAxisLabel'] = $this->axisLabel($result->rowAxis);
+        $spec['xAxisLabel'] = $this->dimensionLabels->axisLabel($result->rowAxis, $result->seasonalYears);
         $spec['yAxisLabel'] = $this->metricLabel($result->visualMetricKey, $result->measureKey);
 
         return $spec;
@@ -554,8 +554,8 @@ final readonly class ExplorerChartPresenter
             'valueLabel' => $this->metricLabel($result->visualMetricKey, $result->measureKey),
             'valueFormat' => $this->metricFormat($result->visualMetricKey),
             'percentScale' => 'percent' === $this->metricFormat($result->visualMetricKey),
-            'xAxisLabel' => $columnAxis instanceof AnalysisAxisRef ? $this->axisLabel($columnAxis) : null,
-            'yAxisLabel' => $this->axisLabel($result->rowAxis),
+            'xAxisLabel' => $columnAxis instanceof AnalysisAxisRef ? $this->dimensionLabels->axisLabel($columnAxis, $result->seasonalYears) : null,
+            'yAxisLabel' => $this->dimensionLabels->axisLabel($result->rowAxis, $result->seasonalYears),
         ];
     }
 
@@ -628,20 +628,6 @@ final readonly class ExplorerChartPresenter
         }
 
         return $this->primaryBucketLimiter->limit($labels, $values, $series, $cap, includeRemainderBucket: false);
-    }
-
-    private function axisLabel(AnalysisAxisRef $axis): string
-    {
-        if ($axis->isTemporalPrimary()) {
-            return $this->temporalDimensionLabel($axis->resolvedGrain());
-        }
-
-        return $this->dimensionLabels->label($axis->dimensionKey);
-    }
-
-    private function temporalDimensionLabel(AnalysisDimensionGrain $grain): string
-    {
-        return $this->translator->trans($grain->labelTranslationKey(), [], 'statistics');
     }
 
     private function metricLabel(AnalysisMetricKey $metricKey, ?string $measureKey = null): string

@@ -6,9 +6,7 @@ namespace App\Statistics\AnalysisExplorer\Application;
 
 use App\Statistics\AnalysisExplorer\Domain\AnalysisQuery;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
-use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
-use App\Statistics\Application\TimeSeries\TimeSeriesAxisFiller;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisDimension;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisResult;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisResultRow as GenericAnalysisResultRow;
@@ -335,11 +333,14 @@ final readonly class ExplorerAllocationResultMapper
     {
         $now = $this->clock->now();
         $grain = $query->rowAxis->resolvedGrain();
+        $buckets = array_map(static fn (AnalysisResultRow $row): string => $row->bucket, $rows);
 
         if ($grain->isChronological()) {
-            return ExplorerChronologicalAxis::keys($grain, $query->periodBounds, array_map(static fn (AnalysisResultRow $row): string => $row->bucket, $rows), $now);
+            return ExplorerChronologicalAxis::keys($grain, $query->periodBounds, $buckets, $now);
         }
 
-        return AnalysisDimensionGrain::Month === $grain ? TimeSeriesAxisFiller::calendarMonthKeys($query->periodBounds, $now) : [];
+        return $grain->isSeasonal()
+            ? ExplorerChronologicalAxis::seasonalKeys($grain, $query->periodBounds, $buckets, $now)
+            : [];
     }
 }

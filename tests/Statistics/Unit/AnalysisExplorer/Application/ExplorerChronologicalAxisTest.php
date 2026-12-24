@@ -27,6 +27,17 @@ final class ExplorerChronologicalAxisTest extends TestCase
         self::assertSame($expected, ExplorerChronologicalAxis::keys($grain, $bounds, $observed, new \DateTimeImmutable($now)));
     }
 
+    public function testASeasonalAxisFollowsTheYear(): void
+    {
+        $now = new \DateTimeImmutable('2025-02-10');
+        $winter = new StatisticsPeriodBounds(new \DateTimeImmutable('2024-12-01'), new \DateTimeImmutable('2025-03-01'));
+
+        self::assertSame(['1', '2', '12'], ExplorerChronologicalAxis::seasonalKeys(AnalysisDimensionGrain::Month, $winter, ['12'], $now));
+        self::assertSame(['1', '2', '3', '4'], ExplorerChronologicalAxis::seasonalKeys(AnalysisDimensionGrain::Quarter, new StatisticsPeriodBounds(null), ['3'], $now));
+        self::assertCount(52, ExplorerChronologicalAxis::seasonalKeys(AnalysisDimensionGrain::Week, new StatisticsPeriodBounds(null), ['7'], $now));
+        self::assertCount(53, ExplorerChronologicalAxis::seasonalKeys(AnalysisDimensionGrain::Week, new StatisticsPeriodBounds(null), ['53'], $now));
+    }
+
     /**
      * @return iterable<string, array{AnalysisDimensionGrain, ?string, ?string, list<string>, string, list<string>}>
      */

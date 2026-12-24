@@ -49,9 +49,9 @@ final class ExplorerEditFormSummaryFactoryTest extends KernelTestCase
     public static function timeGrains(): iterable
     {
         yield 'day' => ['day', 'Day · Allocations'];
-        yield 'week' => ['week', 'Calendar week · Allocations'];
-        yield 'month' => ['month', 'Month · Allocations'];
-        yield 'quarter' => ['quarter', 'Quarter · Allocations'];
+        yield 'week' => ['week', 'Week (seasonal) · Allocations'];
+        yield 'month' => ['month', 'Month (seasonal) · Allocations'];
+        yield 'quarter' => ['quarter', 'Quarter (seasonal) · Allocations'];
         yield 'year' => ['year', 'Year · Allocations'];
         yield 'total' => ['total', 'Total (entire period) · Allocations'];
     }

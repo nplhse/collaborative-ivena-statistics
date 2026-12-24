@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\AnalysisExplorer\Application;
 
+use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -27,6 +28,20 @@ final readonly class ExplorerDimensionLabel
         }
 
         return $this->translator->trans('stats.analysis_explorer.dimension.'.$dimensionKey, [], 'statistics', $locale);
+    }
+
+    /**
+     * The label of an axis in charts, tables and exports. A seasonal axis names the years it adds up (#2997).
+     */
+    public function axisLabel(AnalysisAxisRef $axis, ?string $seasonalYears): string
+    {
+        if (!$axis->isTemporalPrimary()) {
+            return $this->label($axis->dimensionKey);
+        }
+
+        $label = $this->translator->trans($axis->resolvedGrain()->labelTranslationKey(), [], 'statistics');
+
+        return null !== $seasonalYears && $axis->resolvedGrain()->isSeasonal() ? $label.', '.$seasonalYears : $label;
     }
 
     /**
