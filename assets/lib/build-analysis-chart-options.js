@@ -146,6 +146,9 @@ function seriesPalette(series) {
     );
 }
 
+/** Unrounded shares of one bar can add up to 100.00000000000001 (#3185). */
+const PERCENT_SUM_TOLERANCE = 1e-6;
+
 /** ApexCharts draws at 85 % by default. Category colours keep the tone and contrast they have in the bars and badges. */
 const SOLID_FILL = { fill: { opacity: 1 } };
 
@@ -473,7 +476,7 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
                 maxVal === 0
                     ? undefined
                     : percentScale
-                      ? maxVal <= 100
+                      ? maxVal <= 100 + PERCENT_SUM_TOLERANCE
                           ? 100
                           : Math.ceil(maxVal * 1.05)
                       : Math.ceil(maxVal * 1.1),
