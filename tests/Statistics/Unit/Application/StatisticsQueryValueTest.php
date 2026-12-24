@@ -40,6 +40,32 @@ final class StatisticsQueryValueTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{mixed, ?int}>
+     */
+    public static function positiveIntValues(): iterable
+    {
+        yield 'digits' => ['12', 12];
+        yield 'surrounding spaces' => [' 7 ', 7];
+        yield 'integer value' => [5, 5];
+        yield 'zero' => ['0', null];
+        yield 'negative' => ['-3', null];
+        yield 'decimal' => ['1.5', null];
+        yield 'exponent' => ['1e3', null];
+        yield 'digits followed by letters' => ['12abc', null];
+        yield 'largest accepted number' => ['999999999', 999999999];
+        yield 'beyond the integer range' => ['99999999999', null];
+        yield 'array' => [['1'], null];
+        yield 'missing' => [null, null];
+    }
+
+    #[DataProvider('positiveIntValues')]
+    public function testPositiveIntDropsEverythingButANumberAboveZero(mixed $value, ?int $expected): void
+    {
+        self::assertSame($expected, StatisticsQueryValue::parsePositiveInt($value));
+        self::assertSame($expected, StatisticsQueryValue::positiveInt(new InputBag(['v' => $value]), 'v'));
+    }
+
+    /**
      * @return iterable<string, array{array<string, mixed>, bool}>
      */
     public static function boolValues(): iterable

@@ -17,8 +17,8 @@ use App\Statistics\Application\Insights\InsightPopulationFilter;
 use App\Statistics\Application\IsochroneOriginMap\Dto\IsochroneOriginHeatmapView;
 use App\Statistics\Application\IsochroneOriginMap\IsochroneOriginHeatmapAssembler;
 use App\Statistics\Application\StatisticsContextFactory;
-use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsPeriodResolver;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\CaseFlow\Application\CaseFlowPrivacySuppressor;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowMode;
@@ -46,7 +46,6 @@ final class IsochroneOriginHeatmapController extends AbstractController
         private readonly CaseFlowOriginDistributionQuery $originDistributionQuery,
         private readonly CaseFlowPrivacySuppressor $privacySuppressor,
         private readonly GeographicMapPayloadBuilder $geographicMapPayloadBuilder,
-        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
     ) {
     }
 
@@ -55,6 +54,7 @@ final class IsochroneOriginHeatmapController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(StatisticsDrawerFilterValueResolver::class)] StatisticsDrawerFilter $drawerFilter,
     ): Response {
         $context = $this->statisticsContextFactory->create($user, $filter);
         $scope = $this->statisticsScopeResolver->resolveCriteria($context);
@@ -63,13 +63,12 @@ final class IsochroneOriginHeatmapController extends AbstractController
         $population = $this->resolvePopulation($request);
 
         // #1041: the embedding page decides whether its drawer applies by keeping or removing the keys in the URL.
-        $drawerFilter = $this->drawerFilterFactory->fromRequest($request);
         $heatmap = $this->assembler->build(
             $filter,
             $scope,
             $period,
             null,
-            $this->resolveDepartmentWasClosed($request),
+            $drawerFilter->departmentWasClosed,
             $drawerFilter,
             $population,
         );
@@ -90,13 +89,13 @@ final class IsochroneOriginHeatmapController extends AbstractController
     {
         $dimension = $request->query->get('dimension');
 
-        return \is_string($dimension) && '' !== $dimension && null !== $this->positiveIntQuery($request, 'id');
+        return \is_string($dimension) && '' !== $dimension && null !== StatisticsQueryValue::positiveInt($request->query, 'id');
     }
 
     private function resolvePopulation(Request $request): ?InsightPopulationFilter
     {
         $dimension = $request->query->get('dimension');
-        $id = $this->positiveIntQuery($request, 'id');
+        $id = StatisticsQueryValue::positiveInt($request->query, 'id');
         if (\is_string($dimension) && '' !== $dimension && null !== $id) {
             $dimensionKey = InsightDimensionKey::tryFrom($dimension);
             if (!$dimensionKey instanceof InsightDimensionKey) {
@@ -122,7 +121,7 @@ final class IsochroneOriginHeatmapController extends AbstractController
      */
     private function resolveIndicationIds(Request $request): ?array
     {
-        $indicationId = $this->positiveIntQuery($request, 'indicationId');
+        $indicationId = StatisticsQueryValue::positiveInt($request->query, 'indicationId');
         if (null !== $indicationId) {
             $subject = $this->subjectResolver->resolveSingle($indicationId);
             if (!$subject instanceof IndicationSubject) {
@@ -132,7 +131,7 @@ final class IsochroneOriginHeatmapController extends AbstractController
             return $subject->indicationIds;
         }
 
-        $groupId = $this->positiveIntQuery($request, 'groupId');
+        $groupId = StatisticsQueryValue::positiveInt($request->query, 'groupId');
         if (null !== $groupId) {
             $subject = $this->subjectResolver->resolveGroup($groupId);
             if (!$subject instanceof IndicationSubject) {
@@ -184,35 +183,5 @@ final class IsochroneOriginHeatmapController extends AbstractController
                 GeographicMapLayer::HospitalPin,
             ],
         );
-    }
-
-    private function resolveDepartmentWasClosed(Request $request): ?bool
-    {
-        $raw = $request->query->get('departmentWasClosed');
-        if (null === $raw || '' === $raw) {
-            return null;
-        }
-
-        if ('1' === $raw || 'true' === $raw) {
-            return true;
-        }
-
-        if ('0' === $raw || 'false' === $raw) {
-            return false;
-        }
-
-        return null;
-    }
-
-    private function positiveIntQuery(Request $request, string $key): ?int
-    {
-        $raw = $request->query->get($key);
-        if (!is_numeric($raw)) {
-            return null;
-        }
-
-        $value = (int) $raw;
-
-        return $value > 0 ? $value : null;
     }
 }
