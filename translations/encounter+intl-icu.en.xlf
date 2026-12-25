@@ -621,10 +621,6 @@
         <source>encounter.assignment.action.defer</source>
         <target>Leave unassigned for now</target>
       </trans-unit>
-      <trans-unit id="Enc89D4D8DB" resname="encounter.assignment.action.open">
-        <source>encounter.assignment.action.open</source>
-        <target>Review</target>
-      </trans-unit>
       <trans-unit id="EncF621A1E1B" resname="encounter.assignment.deferred.title">
         <source>encounter.assignment.deferred.title</source>
         <target>Left unassigned for now ({count})</target>

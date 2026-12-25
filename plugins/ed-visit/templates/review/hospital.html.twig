@@ -40,7 +40,6 @@
 
 {% block page_content %}
     {% set cell = '@EdVisit/review/_cell.html.twig' %}
-    {% set action = {key: 'action', type: 'custom', label: '', align: 'end', cellTemplate: cell, mobileAction: true, mobileMenuTemplate: '@EdVisit/review/_menu_action.html.twig'} %}
     {% set pair_columns = [
         {key: 'arrival', type: 'custom', label: 'encounter.review.column.arrival', labelDomain: 'EdVisit', cellTemplate: cell, sortable: true, sortKey: 'arrival'},
         {key: 'anchor', type: 'custom', label: 'encounter.review.column.anchor', labelDomain: 'EdVisit', cellTemplate: cell},
@@ -48,12 +47,10 @@
         {key: 'agreement', type: 'custom', label: 'encounter.review.column.agreement', labelDomain: 'EdVisit', cellTemplate: cell, sortable: true, sortKey: 'agreement'},
         {key: 'patient', type: 'custom', label: 'encounter.review.column.patient', labelDomain: 'EdVisit', cellTemplate: cell},
         {key: context.filter.value == 'open' ? 'open_status' : 'status', type: 'custom', label: 'encounter.review.column.status', labelDomain: 'EdVisit', cellTemplate: cell},
-        action,
     ] %}
     {% set columns = context.filter.value == 'no_proposal' ? [
         {key: 'allocation', type: 'custom', label: 'encounter.review.column.arrival', labelDomain: 'EdVisit', cellTemplate: cell},
         {key: 'allocation_details', type: 'custom', label: 'encounter.review.column.allocation', labelDomain: 'EdVisit', cellTemplate: cell},
-        action,
     ] : pair_columns %}
 
     {{ include('@Shared/tools/_progress.html.twig', {
@@ -75,6 +72,16 @@
             :orderBy="context.isSortable() ? context.orderBy : null"
             :tabs="tabs"
             :columns="columns"
+            :rowActions="[{
+                key: 'review',
+                label: 'encounter.review.action.review',
+                labelDomain: 'EdVisit',
+                icon: 'tabler:clipboard-check',
+                primary: true,
+                route: 'app_tools_encounter_review_allocation',
+                routeParams: {allocationId: 'allocation_id'},
+                query: context.query()|merge({id: hospital.id}),
+            }]"
             :cellContext="{hospital_id: hospital.id, query: context.query()}"
             emptyTitle="{{ 'encounter.review.empty'|trans({}, 'EdVisit') }}"
             emptyIcon="tabler:checks"

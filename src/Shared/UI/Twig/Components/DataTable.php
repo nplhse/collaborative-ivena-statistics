@@ -11,6 +11,7 @@ use App\Shared\UI\Twig\DataTable\DataTableColumn;
 use App\Shared\UI\Twig\DataTable\DataTableColumnType;
 use App\Shared\UI\Twig\DataTable\DataTableMobileBreakpoint;
 use App\Shared\UI\Twig\DataTable\DataTableMobileLayout;
+use App\Shared\UI\Twig\DataTable\DataTableRowAction;
 use App\Shared\UI\Twig\DataTable\DataTableValueResolver;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -166,6 +167,17 @@ final class DataTable
     public string $mobileBreakpoint = DataTableMobileBreakpoint::Md->value;
 
     /**
+     * Actions of a single row, shown in a fixed last column (#3034): at most one primary action as a button, the
+     * others in the "more" menu. Arrays use the parameter names of DataTableRowAction as keys.
+     *
+     * @var list<DataTableRowAction|array{key: string, label: string, icon: string, route: string, routeParams?: array<string, string>, query?: array<string, mixed>, labelDomain?: string, primary?: bool, visibleProperty?: string|null}>
+     */
+    public array $rowActions = [];
+
+    /** Row property with the name of the record; it completes the accessible names of the row actions. */
+    public ?string $rowNameProperty = null;
+
+    /**
      * Bulk actions for selected rows. Selection is enabled when actions, a form action and a CSRF token are set.
      *
      * @var list<DataTableBulkAction>
@@ -238,7 +250,7 @@ final class DataTable
 
     public function getColumnCount(): int
     {
-        return \count($this->getVisibleColumns()) + ($this->isBulkEnabled() ? 1 : 0);
+        return \count($this->getVisibleColumns()) + ($this->isBulkEnabled() ? 1 : 0) + ([] === $this->rowActions ? 0 : 1);
     }
 
     public function isDeclarative(): bool
@@ -648,13 +660,66 @@ final class DataTable
     }
 
     /**
+     * The actions this row offers, with their links: the primary action and the items of the "more" menu.
+     *
+     * @param object|array<string, mixed> $row
+     *
+     * @return array{primary: array{action: DataTableRowAction, url: string}|null, more: list<array{action: DataTableRowAction, url: string}>}
+     */
+    public function rowActionsFor(object|array $row): array
+    {
+        $primary = null;
+        $more = [];
+        $hasPrimary = false;
+        foreach ($this->rowActions as $config) {
+            $action = DataTableRowAction::fromMixed($config);
+            if ($action->primary && $hasPrimary) {
+                throw new \InvalidArgumentException('A DataTable row has at most one primary action.');
+            }
+            $hasPrimary = $hasPrimary || $action->primary;
+
+            if (null !== $action->visibleProperty && !$this->valueResolver->read($row, $action->visibleProperty)) {
+                continue;
+            }
+            $params = $this->resolveRouteParams($row, $action->routeParams);
+            if (null === $params) {
+                continue;
+            }
+
+            $item = ['action' => $action, 'url' => $this->urlGenerator->generate($action->route, [...$action->query, ...$params])];
+            if ($action->primary) {
+                $primary = $item;
+            } else {
+                $more[] = $item;
+            }
+        }
+
+        return ['primary' => $primary, 'more' => $more];
+    }
+
+    /**
+     * @param object|array<string, mixed> $row
+     */
+    public function rowName(object|array $row): ?string
+    {
+        return $this->nameAt($row, $this->rowNameProperty);
+    }
+
+    /**
      * Name of the record for the accessible name of an icon link: the row value at `actionNameProperty` (#3001).
      *
      * @param object|array<string, mixed> $row
      */
     public function actionRecordName(object|array $row, DataTableColumn $column): ?string
     {
-        $property = $column->option('actionNameProperty');
+        return $this->nameAt($row, $column->option('actionNameProperty'));
+    }
+
+    /**
+     * @param object|array<string, mixed> $row
+     */
+    private function nameAt(object|array $row, mixed $property): ?string
+    {
         if (!\is_string($property) || '' === $property) {
             return null;
         }
@@ -679,6 +744,19 @@ final class DataTable
             $params = [];
         }
 
+        $resolved = $this->resolveRouteParams($row, $params);
+
+        return null === $resolved ? null : $this->urlGenerator->generate($route, $resolved);
+    }
+
+    /**
+     * @param object|array<string, mixed> $row
+     * @param array<mixed>                $params route parameter => row property
+     *
+     * @return array<string, string>|null null when the row has no value for a parameter
+     */
+    private function resolveRouteParams(object|array $row, array $params): ?array
+    {
         $resolved = [];
         foreach ($params as $name => $property) {
             if (!\is_string($name) || !\is_string($property)) {
@@ -691,7 +769,7 @@ final class DataTable
             $resolved[$name] = $scalar;
         }
 
-        return $this->urlGenerator->generate($route, $resolved);
+        return $resolved;
     }
 
     /**

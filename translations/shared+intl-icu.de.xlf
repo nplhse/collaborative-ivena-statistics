@@ -629,6 +629,14 @@
         <source>label.data_table.row_actions</source>
         <target>Aktionen</target>
       </trans-unit>
+      <trans-unit id="lblDtRowActionsMoreDe" resname="label.data_table.row_actions_more">
+        <source>label.data_table.row_actions_more</source>
+        <target>Weitere Aktionen</target>
+      </trans-unit>
+      <trans-unit id="lblDtRowActionOfDe" resname="label.data_table.row_action_of">
+        <source>label.data_table.row_action_of</source>
+        <target>{action}: {name}</target>
+      </trans-unit>
       <trans-unit id="lblDtRowShowDe" resname="label.data_table.row_show">
         <source>label.data_table.row_show</source>
         <target>Details anzeigen</target>
