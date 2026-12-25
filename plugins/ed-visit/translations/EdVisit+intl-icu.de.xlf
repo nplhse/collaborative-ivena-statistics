@@ -947,7 +947,7 @@
       </trans-unit>
       <trans-unit id="EdVA6B06A5A" resname="encounter.course.agreement">
         <source>encounter.course.agreement</source>
-        <target>Übereinstimmung {percent} %</target>
+        <target>Übereinstimmung {percent}</target>
       </trans-unit>
       <trans-unit id="EdV48A5BE10" resname="encounter.course.anchor.admission">
         <source>encounter.course.anchor.admission</source>

@@ -9,7 +9,7 @@
                     <span class="min-w-0 hyphenate">{{ labels[row.key] ?? row.key }}</span>
                     <span class="text-secondary text-nowrap">
                         <span data-testid="encounter-count">{{ include('@EdVisit/glossary/_count.html.twig', {count: row.count}) }}</span>
-                        {% if row.share is not null %}&nbsp;&nbsp;{{ row.share|format_number({fraction_digit: 1}) }}&nbsp;%{% endif %}
+                        {% if row.share is not null %}&nbsp;&nbsp;{{ row.share|format_share(short: true) }}{% endif %}
                     </span>
                 </div>
                 <div class="progress progress-sm">
