@@ -19,24 +19,7 @@
 
         {% block extra %}{% endblock %}
 
-        <div class="card mb-3" data-testid="review-details-samples">
-            <div class="card-header">
-                <h2 class="card-title">{{ 'title.indication.sample_allocations'|trans({}, 'allocation') }}</h2>
-            </div>
-            {% if sample_allocations is empty %}
-                <div class="card-body">
-                    <p class="text-secondary mb-0">{{ 'review_details.no_samples'|trans({}, 'allocation') }}</p>
-                </div>
-            {% else %}
-                <div class="list-group list-group-flush">
-                    {% for allocation in sample_allocations %}
-                        <a class="list-group-item list-group-item-action" href="{{ path('app_explore_allocation_show', {publicId: allocation.public_id}) }}">
-                            #{{ allocation.id }}, {{ allocation.created_at|date('d.m.Y') }}{% if allocation.hospital_name %} ({{ allocation.hospital_name }}){% endif %}
-                        </a>
-                    {% endfor %}
-                </div>
-            {% endif %}
-        </div>
+        {{ include('@Allocation/sample_allocations/_table.html.twig') }}
     </div>
 
     <div class="col-lg-4">

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Allocation\Application\Contracts;
 
+use App\Allocation\Application\DTO\SampleAllocation;
 use App\Allocation\Domain\Enum\ReferringReviewSegment;
 use Doctrine\DBAL\Query\QueryBuilder;
 
@@ -67,7 +68,7 @@ interface ReferringReviewReaderInterface
     /**
      * @param list<int>|null $hospitalIds
      *
-     * @return list<array{id: int, public_id: string, created_at: string, hospital_name: string|null}>
+     * @return list<SampleAllocation>
      */
     public function sampleAllocations(int $termId, ?array $hospitalIds, int $limit = 5): array;
 

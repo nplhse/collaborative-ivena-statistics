@@ -7,6 +7,7 @@ namespace App\Allocation\Infrastructure\Query\FreeText;
 use App\Allocation\Application\Contracts\ReferringReviewReaderInterface;
 use App\Allocation\Domain\Enum\ReferringReviewSegment;
 use App\Allocation\Domain\Enum\ReferringTermDecision;
+use App\Allocation\Infrastructure\Query\SampleAllocationRows;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -183,21 +184,7 @@ final readonly class ReferringReviewQuery implements ReferringReviewReaderInterf
     #[\Override]
     public function sampleAllocations(int $termId, ?array $hospitalIds, int $limit = 5): array
     {
-        $rows = $this->linksOf($termId, $hospitalIds)
-            ->select('a.id', 'a.public_id', 'a.created_at', 'h.name AS hospital_name')
-            ->leftJoin('a', 'hospital', 'h', 'h.id = a.hospital_id')
-            ->orderBy('a.created_at', 'DESC')
-            ->addOrderBy('a.id', 'DESC')
-            ->setMaxResults($limit)
-            ->executeQuery()
-            ->fetchAllAssociative();
-
-        return array_map(static fn (array $row): array => [
-            'id' => (int) $row['id'],
-            'public_id' => (string) $row['public_id'],
-            'created_at' => (string) $row['created_at'],
-            'hospital_name' => null === $row['hospital_name'] ? null : (string) $row['hospital_name'],
-        ], $rows);
+        return SampleAllocationRows::newest($this->linksOf($termId, $hospitalIds), $limit);
     }
 
     #[\Override]

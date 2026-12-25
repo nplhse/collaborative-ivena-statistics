@@ -199,8 +199,8 @@ the review tools (#1402, [tools.md](../tools.md)). Administrators and hospital o
   an alias names its main spelling instead of a type and a dispatch centre. Owners see only spellings of their own
   allocations. The "Review" button is there only for users who may decide, correct or unlink the spelling.
 - **Decision page:** type and dispatch centre on the left, with the context: occurrences, how the spelling was
-  written (prefix counts), the dispatch centres of the allocations and up to five sample allocations linking to
-  Explore. It never shows free text. The type is preselected from the prefix written most often, otherwise the
+  written (prefix counts) and the dispatch centres of the allocations. Up to five sample allocations are in a table
+  below the form. The page never shows free text. The type is preselected from the prefix written most often, otherwise the
   stored proposal; a different type is stored as chosen by hand (`type_basis = manual`). On the right the dispatch
   centre candidates: dispatch centres of confirmed spellings with the same code, then those of the allocations. When
   confirmed spellings of a code lie in two dispatch centres, a warning shows them.
@@ -241,7 +241,8 @@ vehicle review: administrators and hospital owners see it.
   may decide or correct the term.
 - **Decision page:** the hospital select (all catalog hospitals) is preselected with the decided hospital or the single
   proposal, the place select (the address cities of the catalog) with the decided place or the place the term names.
-  The context shows the allocations, the receiving hospitals and up to five sample allocations; on the right how the
+  The context shows the allocations and the receiving hospitals, a table below the form up to five sample allocations;
+  on the right how the
   links resolve now, with the strategy. It never shows free text.
 - **Decisions:** "Assign hospital" stores the hospital, "Mark as place" the place (its hospital then follows per
   allocation as in `PlaceWithoutReceivingStrategy`), "Reject" marks the term as no catalog hospital and deletes its

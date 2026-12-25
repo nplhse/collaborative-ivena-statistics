@@ -142,17 +142,6 @@
                             <dt class="col-5 col-md-3">{{ activity.label|trans }}</dt>
                             <dd class="col-7 col-md-9">{{ users.link(activity.user, {avatar: 'inline'}) }}, {{ activity.at|date('d.m.Y H:i') }}</dd>
                         {% endfor %}
-                        {% if sample_allocations is not empty %}
-                            <dt class="col-5 col-md-3">{{ 'title.indication.sample_allocations'|trans({}, 'allocation') }}</dt>
-                            <dd class="col-7 col-md-9 mb-0">
-                                {% for allocation in sample_allocations %}
-                                    <a href="{{ path('app_explore_allocation_show', {publicId: allocation.public_id}) }}" target="_top" class="d-block">
-                                        #{{ allocation.id }} — {{ allocation.created_at|date('d.m.Y') }}
-                                        {% if allocation.hospital_name %} ({{ allocation.hospital_name }}){% endif %}
-                                    </a>
-                                {% endfor %}
-                            </dd>
-                        {% endif %}
                     </dl>
                 </div>
             </div>
@@ -287,6 +276,10 @@
         {% endif %}
     </div>
     {{ form_end(form) }}
+
+    {% if sample_allocations is not empty %}
+        <div class="mt-3">{{ include('@Allocation/sample_allocations/_table.html.twig') }}</div>
+    {% endif %}
 
     <script nonce="{{ csp_nonce('script') }}">
         document.querySelectorAll('.suggestion-pick').forEach((button) => {

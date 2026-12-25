@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Allocation\Application\Contracts;
 
+use App\Allocation\Application\DTO\SampleAllocation;
 use App\Allocation\Domain\Enum\VehicleReviewSegment;
 use Doctrine\DBAL\Query\QueryBuilder;
 
@@ -122,7 +123,7 @@ interface VehicleReviewReaderInterface
      *
      * @param list<int>|null $hospitalIds
      *
-     * @return list<array{id: int, public_id: string, created_at: string, hospital_name: string|null}>
+     * @return list<SampleAllocation>
      */
     public function sampleAllocations(int $vehicleId, ?array $hospitalIds, int $limit = 5): array;
 }
