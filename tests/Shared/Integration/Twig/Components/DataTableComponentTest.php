@@ -756,6 +756,19 @@ final class DataTableComponentTest extends KernelTestCase
         self::assertCount(0, $row->filter('a, button'));
     }
 
+    public function testATableWithTwoPrimaryRowActionsIsRejected(): void
+    {
+        $action = ['label' => 'Review', 'icon' => 'tabler:clipboard-check', 'route' => 'app_explore_hospital_show', 'routeParams' => ['publicId' => 'publicId'], 'primary' => true];
+
+        $this->expectExceptionMessage('at most one primary action');
+
+        $this->renderTwigComponent('DataTable', [
+            'rows' => [['publicId' => self::ROW_ID, 'name' => 'Kiel']],
+            'columns' => [['key' => 'name', 'label' => 'label.name']],
+            'rowActions' => [['key' => 'first', ...$action], ['key' => 'second', ...$action]],
+        ]);
+    }
+
     public function testCardsMenuCollectsEveryActionColumn(): void
     {
         $crawler = new Crawler((string) $this->renderTwigComponent('DataTable', [
