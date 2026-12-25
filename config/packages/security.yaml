@@ -36,6 +36,8 @@ security:
             custom_authenticators:
                 - App\User\Infrastructure\Security\LoginFormAuthenticator
             user_checker: App\User\Infrastructure\Security\UserAccountStatusChecker
+            # Signs an account out on its next request after it was disabled (#3289).
+            user_checker_on_refresh: true
 
             # One-time login link by email (#1355): opt-in and never for administrators (User::isLoginLinkAllowed(),
             # part of the signature). The link opens a confirmation page; only its POST signs in, so mail scanners that

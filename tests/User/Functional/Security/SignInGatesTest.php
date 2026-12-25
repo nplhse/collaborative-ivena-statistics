@@ -104,6 +104,21 @@ final class SignInGatesTest extends WebTestCase
         self::assertResponseRedirects('/login');
     }
 
+    /** #3289: the account is disabled by an administrator while its user is signed in. */
+    public function testADisabledAccountIsSignedOutOnItsNextRequest(): void
+    {
+        $user = UserFactory::createOne();
+        PasswordLogin::loginUser($this->client, $user);
+        $this->client->request(Request::METHOD_GET, '/settings/account');
+        self::assertResponseIsSuccessful();
+
+        $this->reload($user)->setIsEnabled(false);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->client->request(Request::METHOD_GET, '/settings/account');
+
+        self::assertResponseRedirects('/login');
+    }
+
     /** Signs the user in through a remember-me cookie only, as after an expired session. */
     private function useRememberMeCookieOnly(User $user): void
     {
