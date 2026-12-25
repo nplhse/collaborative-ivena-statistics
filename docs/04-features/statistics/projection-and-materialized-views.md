@@ -132,7 +132,8 @@ Rules:
 - **Warming the overview, closed department assignments and transport time profile (#3205).** The same two places queue
   `WarmPublicViewsCache` (`async_priority_low`). `PublicViewsCacheWarmer` builds the public view of the three pages for
   the last 12 months and for all time through the factories of the pages, as a viewer without own hospitals. Such a
-  viewer also needs the hospitals behind each cell. Other scopes stay lazy.
+  viewer also needs the hospitals behind each cell. For the transport time profile it also reads the data status of the
+  hospitals, which the temporal data coverage of the data quality rating needs (#3004). Other scopes stay lazy.
 - **Warming after a deploy and at the start of a month (#3205).** The pools live in `var/cache`, which every deploy starts empty, so
   a corrected calculation shows at once. After the switch to the new release the deploy queues `RefreshStatisticsCaches`
   with `app:statistics:warm-caches --apply`, and the scheduler sends the same message on the first day of every month at 01:20,

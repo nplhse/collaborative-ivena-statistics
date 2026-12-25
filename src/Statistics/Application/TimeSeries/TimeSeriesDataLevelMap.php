@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\TimeSeries;
 
-use App\Allocation\Application\DTO\MyHospitals\CoveredPeriod;
 use App\Allocation\Application\DTO\MyHospitals\HospitalDataSnapshot;
-use App\Allocation\Application\Hospital\MyHospitals\DataStatusFindingRules;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 
 /**
@@ -26,7 +24,7 @@ use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 final readonly class TimeSeriesDataLevelMap
 {
     /**
-     * @param list<array{first: \DateTimeImmutable, last: \DateTimeImmutable, periods: list<CoveredPeriod>, volumes: array<string, int>}> $hospitals
+     * @param list<array{delivered: DeliveredPeriods, volumes: array<string, int>}> $hospitals
      */
     private function __construct(
         private TimeSeriesGrain $grain,
@@ -42,32 +40,10 @@ final readonly class TimeSeriesDataLevelMap
     {
         $hospitals = [];
         foreach ($snapshots as $snapshot) {
-            $periods = self::merged($snapshot->coveredPeriods);
-            $firsts = [];
-            $lasts = [];
-            if ([] !== $periods) {
-                $firsts[] = $periods[0]->firstDay;
-                $lasts[] = $periods[\count($periods) - 1]->lastDay;
+            $delivered = DeliveredPeriods::fromSnapshot($snapshot);
+            if ($delivered instanceof DeliveredPeriods) {
+                $hospitals[] = ['delivered' => $delivered, 'volumes' => $snapshot->monthlyVolumes];
             }
-            if ($snapshot->firstAllocationAt instanceof \DateTimeImmutable) {
-                $firsts[] = $snapshot->firstAllocationAt->setTime(0, 0);
-            }
-            if ($snapshot->lastAllocationAt instanceof \DateTimeImmutable) {
-                $lasts[] = $snapshot->lastAllocationAt->setTime(0, 0);
-            }
-            if ([] === $firsts || [] === $lasts) {
-                continue;
-            }
-
-            $first = min($firsts);
-            $last = max($lasts);
-            $recordsPerDay = $snapshot->allocationCount / ((int) $first->diff($last)->days + 1);
-            $hospitals[] = [
-                'first' => $first,
-                'last' => $last,
-                'periods' => self::bridged($periods, $recordsPerDay),
-                'volumes' => $snapshot->monthlyVolumes,
-            ];
         }
 
         return new self($grain, $hospitals, $detailed);
@@ -94,15 +70,15 @@ final readonly class TimeSeriesDataLevelMap
     {
         $levels = [];
         foreach ($this->hospitals as $hospital) {
-            if ($hospital['last'] < $first || $hospital['first'] > $last) {
+            if ($hospital['delivered']->lastDay < $first || $hospital['delivered']->firstDay > $last) {
                 continue;
             }
 
             // Days before the first and after the last day with data are not part of the hospital's time series.
-            $from = max($first, $hospital['first']);
-            $to = min($last, $hospital['last']);
+            $from = max($first, $hospital['delivered']->firstDay);
+            $to = min($last, $hospital['delivered']->lastDay);
             $days = (int) $from->diff($to)->days + 1;
-            $covered = self::coveredDays($hospital['periods'], $from, $to);
+            $covered = $hospital['delivered']->coveredDays($from, $to);
             $allocations = self::volumeOfWholeMonths($hospital['volumes'], $first, $last);
             $levels[] = match (true) {
                 $covered >= $days => TimeSeriesDataLevel::Complete,
@@ -129,7 +105,7 @@ final readonly class TimeSeriesDataLevelMap
      */
     public function firstDay(): ?\DateTimeImmutable
     {
-        return [] === $this->hospitals ? null : min(array_column($this->hospitals, 'first'));
+        return [] === $this->hospitals ? null : min(array_map(static fn (array $hospital): \DateTimeImmutable => $hospital['delivered']->firstDay, $this->hospitals));
     }
 
     /**
@@ -143,80 +119,20 @@ final readonly class TimeSeriesDataLevelMap
         }
 
         foreach ($this->hospitals as $hospital) {
-            $from = $hospital['first'];
-            $to = $hospital['last'];
+            $from = $hospital['delivered']->firstDay;
+            $to = $hospital['delivered']->lastDay;
             if ($period->from instanceof \DateTimeImmutable) {
                 $from = max($from, $period->from->setTime(0, 0));
             }
             if ($period->toExclusive instanceof \DateTimeImmutable) {
                 $to = min($to, $period->toExclusive->modify('-1 microsecond')->setTime(0, 0));
             }
-            if ($from <= $to && self::coveredDays($hospital['periods'], $from, $to) < (int) $from->diff($to)->days + 1) {
+            if ($from <= $to && $hospital['delivered']->coveredDays($from, $to) < (int) $from->diff($to)->days + 1) {
                 return true;
             }
         }
 
         return false;
-    }
-
-    /**
-     * Overlapping and adjacent periods are merged, so overlapping imports count once.
-     *
-     * @param list<CoveredPeriod> $periods
-     *
-     * @return list<CoveredPeriod>
-     */
-    private static function merged(array $periods): array
-    {
-        usort($periods, static fn (CoveredPeriod $a, CoveredPeriod $b): int => $a->firstDay <=> $b->firstDay);
-
-        $merged = [];
-        foreach ($periods as $period) {
-            $first = $period->firstDay->setTime(0, 0);
-            $last = $period->lastDay->setTime(0, 0);
-            $previous = array_pop($merged);
-            if (null !== $previous && $first <= $previous->lastDay->modify('+1 day')) {
-                $merged[] = new CoveredPeriod($previous->firstDay, max($previous->lastDay, $last));
-
-                continue;
-            }
-            if (null !== $previous) {
-                $merged[] = $previous;
-            }
-            $merged[] = new CoveredPeriod($first, $last);
-        }
-
-        return $merged;
-    }
-
-    /**
-     * IVENA files carry no export period, so it is derived from the first and the last record, and a day without
-     * records at the edge of an export looks like a gap. As for the day gaps in My Hospitals (#1092), a gap between two
-     * imports counts only when the hospital would normally have recorded at least
-     * {@see DataStatusFindingRules::DAY_GAP_MIN_EXPECTED_RECORDS} records in it; a shorter gap is bridged.
-     *
-     * @param list<CoveredPeriod> $periods merged and sorted
-     *
-     * @return list<CoveredPeriod>
-     */
-    private static function bridged(array $periods, float $recordsPerDay): array
-    {
-        $bridged = [];
-        foreach ($periods as $period) {
-            $previous = array_pop($bridged);
-            if (null !== $previous) {
-                $gapDays = (int) $previous->lastDay->diff($period->firstDay)->days - 1;
-                if ($recordsPerDay * (float) $gapDays < DataStatusFindingRules::DAY_GAP_MIN_EXPECTED_RECORDS) {
-                    $bridged[] = new CoveredPeriod($previous->firstDay, $period->lastDay);
-
-                    continue;
-                }
-                $bridged[] = $previous;
-            }
-            $bridged[] = $period;
-        }
-
-        return $bridged;
     }
 
     /**
@@ -230,22 +146,5 @@ final readonly class TimeSeriesDataLevelMap
         $before = $last->modify('+1 day')->format('Y-m');
 
         return array_sum(array_filter($volumes, static fn (string $month): bool => $month >= $from && $month < $before, \ARRAY_FILTER_USE_KEY));
-    }
-
-    /**
-     * @param list<CoveredPeriod> $periods
-     */
-    private static function coveredDays(array $periods, \DateTimeImmutable $from, \DateTimeImmutable $to): int
-    {
-        $days = 0;
-        foreach ($periods as $period) {
-            $start = max($period->firstDay, $from);
-            $end = min($period->lastDay, $to);
-            if ($end >= $start) {
-                $days += (int) $start->diff($end)->days + 1;
-            }
-        }
-
-        return $days;
     }
 }

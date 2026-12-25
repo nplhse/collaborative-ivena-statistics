@@ -58,7 +58,7 @@
                             <dt class="col-5 col-md-4">{{ 'label.referring.receiving_hospitals'|trans({}, 'allocation') }}</dt>
                             <dd class="col-7 col-md-8" data-test="referring-review-receiving">
                                 {% for hospital in receiving_hospitals %}
-                                    <span class="text-nowrap">{{ hospital.name }}: {{ hospital.allocations|format_number }}</span>{% if not loop.last %}<span class="text-secondary"> · </span>{% endif %}
+                                    <div>{{ hospital.name }}: {{ hospital.allocations|format_number }}</div>
                                 {% endfor %}
                             </dd>
                         {% endif %}
@@ -84,25 +84,7 @@
                 <div class="card-header">
                     <h2 class="card-title">{{ 'title.referring.resolutions'|trans({}, 'allocation') }}</h2>
                 </div>
-                {% if resolutions is empty %}
-                    <div class="card-body">
-                        <p class="text-secondary mb-0">{{ 'referring.review.no_links'|trans({}, 'allocation') }}</p>
-                    </div>
-                {% else %}
-                    <div class="list-group list-group-flush">
-                        {% for resolution in resolutions %}
-                            <div class="list-group-item" data-test="referring-review-resolution">
-                                <div class="d-flex align-items-start gap-2">
-                                    <strong class="flex-fill">{{ resolution.hospital_name ?? 'referring.review.unresolved'|trans({}, 'allocation') }}</strong>
-                                    <span class="text-secondary text-nowrap">{{ 'label.referring.allocation_count'|trans({count: resolution.allocations}, 'allocation') }}</span>
-                                </div>
-                                {% if resolution.resolved_by %}
-                                    <twig:Badge variant="secondary">{{ ('referring.resolution.' ~ resolution.resolved_by)|trans({}, 'allocation') }}</twig:Badge>
-                                {% endif %}
-                            </div>
-                        {% endfor %}
-                    </div>
-                {% endif %}
+                {{ include('@Allocation/referring/_resolutions.html.twig', {resolutions: resolutions}) }}
             </div>
         </div>
     </div>

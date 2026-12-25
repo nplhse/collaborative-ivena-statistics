@@ -53,6 +53,26 @@ Department, speciality, indication, occasion, assignment-type, and infection ran
 
 The first paint loads KPIs (`ClosedDepartmentMetricsQuery::fetchKpis`: counts, distinct departments, closed mean transport) and a single `GROUPING SETS` scan for time series plus heatmap (`ClosedDepartmentSliceQuery::fetchSummary`). Gender, urgency, resources, clinical flags, and both transport means stay on `GET /statistics/closed-department-assignments/details`. The six ranking cards (department, speciality, indication, occasion, assignment, infection) load together in one lazy Turbo Frame (`GET /statistics/closed-department-assignments/rankings`), same pattern as Overview top reports. The dispatch-area list stays a separate lazy frame (`GET /statistics/closed-department-assignments/cards/dispatch-area`). Data quality uses the same lazy drawer as Overview (`dataQualityLazyLoad`, `GET /statistics/data-quality/drawer`) and is not queried on first paint. Scope/period query parameters and the filter drawer are forwarded via `StatisticsNavigationUrlBuilder`; every number, the frames and the isochrone map apply the drawer, which does not offer *Department was closed* (#1041, [statistics-filter-and-scope.md](statistics-filter-and-scope.md)). Empty states skip the frames.
 
+## Statistics overview
+
+The section "Capacity and closures" of the overview (`GET /statistics/overview/capacity`, #3199) shows the number of
+forced allocations, their share of all allocations and the time series. It calls
+`ClosedDepartmentAssignmentsService::buildSummary` like this page, so population, filters, comparison rule, small-cell
+rule and cached results are the same.
+
+When the overview shows no closures, the section has more room for the forced allocations:
+
+- **Comparison:** the count and the share are compared with the previous period
+  (`OverviewForcedAllocationComparisonFactory`), with the
+  [comparison period of the overview](statistics-filter-and-scope.md#overview-comparison-period-1071). The change of the
+  share is in percentage points. The tiles show the change without a rating. A previous period without allocations has
+  no count, so there is no comparison. There is also none for all time, and when the comparison rule withholds the
+  previous period. Then the tiles show only the current value.
+- **Moving average:** three months, or seven days in a day series, as in the time series at the top of the overview.
+
+The closures next to them are described in
+[closure-analytics.md](closure-analytics.md#closures-on-the-statistics-overview).
+
 ## Monthly Report
 
 The Monthly Report (`/statistics/reports/monthly`) includes a compact summary of the same metrics: closed count, share of all assignments, month-over-month change, affected departments, and urgency of closed assignments. It reuses `ClosedDepartmentMetricsQuery` and `DepartmentWasClosedSql` rather than a second definition. A link forwards the report's Hospital Scope, month and drawer filter to this detailed analysis. Months with allocations but no closed cases still show the section with zeros. Drawer filters of the report apply to the summary as well ([statistics-filter-and-scope.md](statistics-filter-and-scope.md)).

@@ -9,6 +9,7 @@ use App\Statistics\ClosureAnalytics\Application\ClosureDurationFormatter;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureDurationDistributionGroup;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureDurationLoad;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureHeatmapCell;
+use App\Statistics\ClosureAnalytics\Application\DTO\ClosureOverviewSummary;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureTimeBucket;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -54,6 +55,31 @@ final readonly class ClosureAnalyticsChartPayloadFactory
                 ),
                 'matrix' => $matrix,
                 'durationLabel' => $this->translator->trans('stats.closure.chart.hours', domain: 'statistics'),
+            ],
+        ];
+    }
+
+    /**
+     * The development chart of the statistics overview (#3199), with the data level of each point.
+     *
+     * @return array<string, mixed>
+     */
+    public function overviewSummary(ClosureOverviewSummary $summary): array
+    {
+        return [
+            'timeSeries' => [
+                'labels' => $summary->labels,
+                'closedHours' => array_map(
+                    static fn (?int $minutes): ?int => null === $minutes ? null : (int) round($minutes / 60),
+                    $summary->closedMinutes,
+                ),
+                'levels' => $summary->levels,
+                'levelTexts' => [
+                    'missing' => $this->translator->trans('stats.time_series.no_data', domain: 'statistics'),
+                    'partial' => $this->translator->trans('stats.time_series.incomplete', domain: 'statistics'),
+                ],
+                'seriesLabel' => $this->translator->trans('stats.closure.chart.duration', domain: 'statistics'),
+                'tooltipSuffix' => $this->translator->trans('stats.closure.chart.hours', domain: 'statistics'),
             ],
         ];
     }

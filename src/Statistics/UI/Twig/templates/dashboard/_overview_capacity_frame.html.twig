@@ -1,0 +1,138 @@
+{# Forced allocations and closures on the overview (#3199). Each part is null when it has no data or may not be shown. #}
+<turbo-frame id="stats-overview-capacity" target="_top" data-testid="stats-overview-capacity">
+    {% if forced or closures %}
+        <h2 class="h3 mt-4 mb-3">{{ 'stats.overview.section.capacity'|trans({}, 'statistics') }}</h2>
+        {% set forcedChart %}
+            {% if forced and forced.timeSeries.labels is not empty %}
+                {% set seriesHidden = stats_all_values_hidden(forcedPayload.timeSeries.counts, forcedPayload.timeSeries.suppressedLabels) %}
+                <twig:ChartCard
+                    chart="line"
+                    :allHidden="seriesHidden"
+                    download
+                    :downloadTitle="'stats.overview.capacity.forced_series'|trans({}, 'statistics')"
+                    class="h-100"
+                    data-testid="stats-overview-capacity-forced-series"
+                >
+                    <twig:block name="hiddenActions">{{ include('@Statistics/_hidden_chart_actions.html.twig') }}</twig:block>
+                    <twig:block name="header">
+                        {{ include('@Statistics/dashboard/_linked_card_title.html.twig', {
+                            link: forcedLink,
+                            title: 'stats.overview.capacity.forced_series',
+                            headingLevel: 3,
+                        }) }}
+                    </twig:block>
+                    <div data-controller="closed-department-assignments-charts"
+                         data-closed-department-assignments-charts-payload-value="{{ forcedPayload|json_encode|e('html_attr') }}">
+                        <div class="chart-lg"
+                             data-closed-department-assignments-charts-target="timeSeriesChart"
+                             data-series-label="{{ 'stats.closed_department.kpi.closed_count'|trans({}, 'statistics') }}"
+                             {% if not closures %}
+                             data-moving-average-months-label="{{ 'stats.time_series.moving_average_months'|trans({}, 'statistics') }}"
+                             data-moving-average-days-label="{{ 'stats.time_series.moving_average_days'|trans({}, 'statistics') }}"
+                             {% endif %}
+                             data-missing-label="{{ 'stats.time_series.no_data'|trans({}, 'statistics') }}"
+                             data-partial-label="{{ 'stats.time_series.incomplete'|trans({}, 'statistics') }}"></div>
+                    </div>
+                </twig:ChartCard>
+            {% endif %}
+        {% endset %}
+
+        {% if closures %}
+            <div class="row g-3">
+                {% if forced %}
+                    {% set countHidden = forced.kpis.closedCountSuppressionLabel %}
+                    <div class="col-6 col-xl-3">
+                        <twig:KpiCard
+                            :label="'stats.closed_department.kpi.closed_count'|trans({}, 'statistics')"
+                            :value="countHidden ?? forced.kpis.closedCount"
+                            class="h-100"
+                            data-testid="stats-overview-capacity-forced-count"
+                        />
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <twig:KpiCard
+                            :label="'stats.overview.capacity.forced_share'|trans({}, 'statistics')"
+                            :value="forced.kpis.sharePercent"
+                            format="share"
+                            class="h-100"
+                            data-testid="stats-overview-capacity-forced-share"
+                        />
+                    </div>
+                {% endif %}
+                <div class="col-6 col-xl-3">
+                    <twig:KpiCard
+                        :label="'stats.overview.capacity.closures'|trans({}, 'statistics')"
+                        :value="closures.closureCount"
+                        class="h-100"
+                        data-testid="stats-overview-capacity-closure-count"
+                    />
+                </div>
+                <div class="col-6 col-xl-3">
+                    <twig:KpiCard
+                        :label="'stats.overview.capacity.closed_time'|trans({}, 'statistics')"
+                        :value="closures.totalClosedMinutes|closure_duration"
+                        class="h-100"
+                        data-testid="stats-overview-capacity-closed-time"
+                    />
+                </div>
+                {% if forcedChart|trim is not empty %}
+                    <div class="col-lg-6">{{ forcedChart }}</div>
+                {% endif %}
+                {% if closures.labels is not empty %}
+                    <div class="{{ forcedChart|trim is empty ? 'col-12' : 'col-lg-6' }}">
+                        <twig:ChartCard
+                            chart="line"
+                            download
+                            :downloadTitle="'stats.overview.capacity.closure_series'|trans({}, 'statistics')"
+                            class="h-100"
+                            data-testid="stats-overview-capacity-closure-series"
+                        >
+                            <twig:block name="header">
+                                {{ include('@Statistics/dashboard/_linked_card_title.html.twig', {
+                                    link: closureLink,
+                                    title: 'stats.overview.capacity.closure_series',
+                                    headingLevel: 3,
+                                }) }}
+                                {% if closures.lacksMonths %}
+                                    <span class="text-secondary small ms-auto me-2" data-testid="stats-overview-capacity-coverage">
+                                        {{- 'stats.overview.capacity.coverage'|trans({months: closures.monthsWithData, total: closures.monthCount}, 'statistics') -}}
+                                    </span>
+                                {% endif %}
+                            </twig:block>
+                            <div data-controller="closure-analytics-charts"
+                                 data-closure-analytics-charts-payload-value="{{ closurePayload|json_encode|e('html_attr') }}">
+                                <div class="chart-lg" data-closure-analytics-charts-target="timeSeriesChart"></div>
+                            </div>
+                        </twig:ChartCard>
+                    </div>
+                {% endif %}
+            </div>
+        {% else %}
+            <div class="row g-3">
+                <div class="{{ forcedChart|trim is empty ? 'col-12' : 'col-lg-4' }}">
+                    {# The tiles at the top of the overview name the comparison period. #}
+                    {{ include('@Statistics/_kpi_compare_tiles.html.twig', {
+                        metrics: forcedComparison.metrics,
+                        suppressRatios: forcedComparison.suppressRatios,
+                        showComparison: forcedComparison.hasComparison,
+                        sideAShortKey: 'stats.overview.kpi.current_short',
+                        sideBShortKey: 'stats.overview.kpi.base_short',
+                        testIdPrefix: 'stats-overview-capacity',
+                        columnClass: forcedChart|trim is empty ? 'col-12 col-md-6' : 'col-12 col-md-6 col-lg-12',
+                        fillHeight: true,
+                        metricLabelKeys: {
+                            forced_allocations: 'stats.closed_department.kpi.closed_count',
+                            forced_allocation_share: 'stats.overview.capacity.forced_share',
+                        },
+                    }, with_context: false) }}
+                </div>
+                {% if forcedChart|trim is not empty %}
+                    <div class="col-lg-8">{{ forcedChart }}</div>
+                {% endif %}
+            </div>
+        {% endif %}
+        {% if stats_cells_suppressed() %}
+            {{ include('@Statistics/_cell_suppression_note.html.twig', {noteClass: 'mt-3'}) }}
+        {% endif %}
+    {% endif %}
+</turbo-frame>

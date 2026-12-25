@@ -4365,6 +4365,30 @@
         <source>my_hospitals.legend.no_records</source>
         <target>No allocations</target>
       </trans-unit>
+      <trans-unit id="TitleIndicationShowRawEn" resname="title.indication.show_raw">
+        <source>title.indication.show_raw</source>
+        <target>Raw indication</target>
+      </trans-unit>
+      <trans-unit id="LabelIndicationWithoutNameEn" resname="label.indication.without_name">
+        <source>label.indication.without_name</source>
+        <target>Without name</target>
+      </trans-unit>
+      <trans-unit id="ReviewDetailsPropertiesEn" resname="review_details.properties">
+        <source>review_details.properties</source>
+        <target>Details</target>
+      </trans-unit>
+      <trans-unit id="ReviewDetailsNoSamplesEn" resname="review_details.no_samples">
+        <source>review_details.no_samples</source>
+        <target>There are no sample allocations from hospitals you may see.</target>
+      </trans-unit>
+      <trans-unit id="TitleVehicleShowEn" resname="title.vehicle.show">
+        <source>title.vehicle.show</source>
+        <target>Vehicle</target>
+      </trans-unit>
+      <trans-unit id="LabelVehicleCanonicalEn" resname="label.vehicle.canonical">
+        <source>label.vehicle.canonical</source>
+        <target>Main spelling</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

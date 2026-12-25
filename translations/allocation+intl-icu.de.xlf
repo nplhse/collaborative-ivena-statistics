@@ -4365,6 +4365,30 @@
         <source>my_hospitals.legend.no_records</source>
         <target>Ohne Zuweisungen</target>
       </trans-unit>
+      <trans-unit id="TitleIndicationShowRawDe" resname="title.indication.show_raw">
+        <source>title.indication.show_raw</source>
+        <target>Rohindikation</target>
+      </trans-unit>
+      <trans-unit id="LabelIndicationWithoutNameDe" resname="label.indication.without_name">
+        <source>label.indication.without_name</source>
+        <target>Ohne Namen</target>
+      </trans-unit>
+      <trans-unit id="ReviewDetailsPropertiesDe" resname="review_details.properties">
+        <source>review_details.properties</source>
+        <target>Details</target>
+      </trans-unit>
+      <trans-unit id="ReviewDetailsNoSamplesDe" resname="review_details.no_samples">
+        <source>review_details.no_samples</source>
+        <target>Es gibt keine Beispiel-Zuweisungen aus Krankenhäusern, die Sie sehen dürfen.</target>
+      </trans-unit>
+      <trans-unit id="TitleVehicleShowDe" resname="title.vehicle.show">
+        <source>title.vehicle.show</source>
+        <target>Fahrzeug</target>
+      </trans-unit>
+      <trans-unit id="LabelVehicleCanonicalDe" resname="label.vehicle.canonical">
+        <source>label.vehicle.canonical</source>
+        <target>Hauptschreibweise</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -9,10 +9,8 @@ use App\Allocation\Application\Indication\IndicationRawReviewActivities;
 use App\Allocation\Application\Indication\IndicationRawReviewNavigator;
 use App\Allocation\Application\Indication\IndicationRawReviewRefused;
 use App\Allocation\Application\Indication\IndicationRawReviewService;
-use App\Allocation\Application\Service\HospitalPermissionAccess;
 use App\Allocation\Domain\Entity\IndicationNormalized;
 use App\Allocation\Domain\Entity\IndicationRaw;
-use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Allocation\Domain\Enum\IndicationRawReviewWorklistSegment;
 use App\Allocation\Infrastructure\Query\IndicationRawOccurrenceQuery;
 use App\Allocation\Infrastructure\Repository\IndicationNormalizedRepository;
@@ -44,7 +42,7 @@ final class ReviewIndicationRawController extends AbstractController
         private readonly IndicationRawOccurrenceQuery $occurrenceQuery,
         private readonly IndicationMatchSuggestionService $suggestionService,
         private readonly TranslatorInterface $translator,
-        private readonly HospitalPermissionAccess $hospitalPermissionAccess,
+        private readonly IndicationRawReviewScope $scope,
     ) {
     }
 
@@ -102,7 +100,7 @@ final class ReviewIndicationRawController extends AbstractController
             'initial_label' => $initialLabel,
             'context' => $context,
             'occurrence_count' => $this->occurrenceQuery->fetchOccurrenceCount((int) $raw->getId()),
-            'sample_allocations' => $this->occurrenceQuery->fetchSampleAllocations((int) $raw->getId(), $user instanceof User ? $this->sampleHospitalIds($user) : []),
+            'sample_allocations' => $this->occurrenceQuery->fetchSampleAllocations((int) $raw->getId(), $user instanceof User ? $this->scope->sampleHospitalIds($user) : []),
             'suggestions' => $this->suggestionService->suggest($raw),
             'other_user_activities' => IndicationRawReviewActivities::byOtherUsers($raw, $user instanceof User ? $user : null),
             'can_edit_match' => $this->isGranted(IndicationRawReviewVoter::EDIT_MATCH),
@@ -332,19 +330,5 @@ final class ReviewIndicationRawController extends AbstractController
         $button = $form->get($name);
 
         return $button instanceof ClickableInterface && $button->isClicked();
-    }
-
-    /**
-     * Sample allocations link to Explore, which shows only the viewer's own hospitals (#1566).
-     *
-     * @return list<int>|null null = all hospitals
-     */
-    private function sampleHospitalIds(User $user): ?array
-    {
-        if ($this->hospitalPermissionAccess->isAdministrator($user)) {
-            return null;
-        }
-
-        return $this->hospitalPermissionAccess->resolveHospitalIdsWithPermission($user, HospitalPermission::View);
     }
 }

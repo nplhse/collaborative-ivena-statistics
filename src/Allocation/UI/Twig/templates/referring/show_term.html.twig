@@ -1,0 +1,76 @@
+{% extends '@Shared/_layout_vertical.html.twig' %}
+
+{% block title %}{{ 'title.referring.review_item'|trans({}, 'allocation') }}: {{ term.term }} - {{ parent() }}{% endblock %}
+
+{% block page_header %}
+    <twig:PageHeader :title="term.term">
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs :items="[
+                { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
+                { label: t('title.referring.review_worklist', {}, 'allocation'), path: path('app_tools_referring_review', worklist_query) },
+                { label: term.term }
+            ]" />
+        </twig:block>
+        <twig:block name="leading">
+            <span class="avatar avatar-lg rounded">
+                <twig:ux:icon name="tabler:building-hospital" width="36px" height="36px" />
+            </span>
+        </twig:block>
+        <twig:block name="context">
+            <div class="list-inline list-inline-dots text-secondary mt-1">
+                <twig:AdminObjectId :id="term.id" />
+                <div class="list-inline-item">{{ 'title.referring.review_item'|trans({}, 'allocation') }}</div>
+                <div class="list-inline-item">{{ include('@Allocation/referring/_review_status_badge.html.twig', {decision: term.decision ? term.decision.value : null}) }}</div>
+            </div>
+        </twig:block>
+    </twig:PageHeader>
+{% endblock %}
+
+{% block page_content %}
+    {% embed '@Allocation/review_details/_detail.html.twig' with {
+        review_url: can_decide ? path('app_tools_referring_review_item', {id: term.id}|merge(worklist_query)) : null,
+        review_label: 'btn.referring.review'|trans({}, 'allocation'),
+        created_at: term.createdAt,
+        updated_at: null,
+    } %}
+        {% block properties %}
+            {# An open term has no decision; the card below shows how its allocations resolve now. #}
+            {% if term.decision %}
+                <div class="datagrid-item">
+                    <div class="datagrid-title">{{ 'label.referring.result'|trans({}, 'allocation') }}</div>
+                    <div class="datagrid-content" data-testid="referring-term-result">
+                        {% if term.hospital %}
+                            {{ explore_entity_link(term.hospital) }}
+                        {% elseif term.place %}
+                            {{ 'referring.review.place_named'|trans({place: term.place}, 'allocation') }}
+                        {% else %}
+                            –
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+            <div class="datagrid-item">
+                <div class="datagrid-title">{{ 'label.referring.allocations'|trans({}, 'allocation') }}</div>
+                <div class="datagrid-content" data-testid="referring-term-allocations">{{ allocations|format_count }}</div>
+            </div>
+            {% if receiving_hospitals is not empty %}
+                <div class="datagrid-item">
+                    <div class="datagrid-title">{{ 'label.referring.receiving_hospitals'|trans({}, 'allocation') }}</div>
+                    <div class="datagrid-content text-wrap" data-testid="referring-term-receiving">
+                        {% for hospital in receiving_hospitals %}
+                            <div>{{ hospital.name }}: {{ hospital.allocations|format_count }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        {% endblock %}
+        {% block extra %}
+            <div class="card mb-3" data-testid="referring-term-resolutions">
+                <div class="card-header">
+                    <h2 class="card-title">{{ 'title.referring.resolutions'|trans({}, 'allocation') }}</h2>
+                </div>
+                {{ include('@Allocation/referring/_resolutions.html.twig', {resolutions: resolutions}) }}
+            </div>
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

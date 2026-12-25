@@ -90,14 +90,14 @@
                         <dt class="col-5 col-md-4">{{ 'label.vehicle.written_as'|trans({}, 'allocation') }}</dt>
                         <dd class="col-7 col-md-8" data-test="vehicle-review-prefixes">
                             {% for prefix, count in prefix_counts %}
-                                <span class="text-nowrap">{{ prefix == '' ? 'vehicle.review.without_prefix'|trans({}, 'allocation') : ('vehicle.prefix.' ~ prefix)|trans({}, 'allocation') }}: {{ count|format_number }}</span>{% if not loop.last %}<span class="text-secondary"> · </span>{% endif %}
+                                <div>{{ prefix == '' ? 'vehicle.review.without_prefix'|trans({}, 'allocation') : ('vehicle.prefix.' ~ prefix)|trans({}, 'allocation') }}: {{ count|format_number }}</div>
                             {% endfor %}
                         </dd>
 
                         <dt class="col-5 col-md-4">{{ 'label.vehicle.allocation_dispatch_areas'|trans({}, 'allocation') }}</dt>
                         <dd class="col-7 col-md-8" data-test="vehicle-review-allocation-areas">
                             {% for area in allocation_areas %}
-                                <span class="text-nowrap">{{ area.name }}: {{ area.occurrences|format_number }}</span>{% if not loop.last %}<span class="text-secondary"> · </span>{% endif %}
+                                <div>{{ area.name }}: {{ area.occurrences|format_number }}</div>
                             {% endfor %}
                         </dd>
 

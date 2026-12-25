@@ -136,6 +136,21 @@ A line above the chart says how many allocations the analysis evaluates, for exa
   result, the empty state names the missing imports in a sentence. Analyses of the hospitals data source have no mark.
 - The CSV and PNG exports do not contain the line.
 
+**Core dimensions (#2868).** An allocation without a known value on an axis is left out of the rows, of the percentages
+and of the included allocations. With two axes, one unknown value is enough. The line does not say which axis it was
+(ADR 059 defers a breakdown per dimension).
+
+| Dimension | Left out as unknown |
+|---|---|
+| Age group | no age, or an age above 99 |
+| Transport time (groups) | no transport time, or a negative one |
+| Gender, occasion, indication, secondary indication, infection, transport type, hospital cohort | no value |
+| A single clinical feature or resource, for example ventilation | no value; "no" is a known value |
+| Clinical features, clinical resources (all in one axis) | nothing: a feature without a value counts like "no", so the line shows 100 % |
+| Time, urgency, department, speciality, assignment, hospital, dispatch area, state | nothing: the projection always has a value |
+
+For the secondary indication and the infection, no value can also mean that there is none.
+
 ## Acceptance tests of plugin dimensions
 
 The criteria of ADR 059, section 12, for the Analysis Explorer and the tests that cover them (#2845):

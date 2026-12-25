@@ -9,6 +9,7 @@ use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
 use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsResult;
+use App\Statistics\ClosureAnalytics\Application\DTO\ClosureTimeBucket;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureTimeMetrics;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureTemporalQuery;
 use Psr\Clock\ClockInterface;
@@ -65,7 +66,20 @@ final readonly class ClosureOverviewCache
     }
 
     /**
-     * @param \Closure(): object $compute
+     * The development series alone, for the statistics overview (#3199).
+     *
+     * @return list<ClosureTimeBucket>
+     */
+    public function timeSeries(ClosureAnalyticsCriteria $criteria): array
+    {
+        /** @var list<ClosureTimeBucket> $series */
+        $series = $this->get('closure_time_series', $criteria, fn (): array => $this->temporalQuery->fetchTimeSeries($criteria));
+
+        return $series;
+    }
+
+    /**
+     * @param \Closure(): (object|list<ClosureTimeBucket>) $compute
      */
     private function get(string $name, ClosureAnalyticsCriteria $criteria, \Closure $compute): mixed
     {
@@ -76,7 +90,7 @@ final readonly class ClosureOverviewCache
             $this->tableWriteVersion->of(self::NAME_TABLES),
         ]));
         $miss = false;
-        $value = $this->cache->get($key, function (ItemInterface $item) use ($compute, &$miss): object {
+        $value = $this->cache->get($key, function (ItemInterface $item) use ($compute, &$miss): object|array {
             $item->expiresAfter(self::TTL_SECONDS);
             $miss = true;
 

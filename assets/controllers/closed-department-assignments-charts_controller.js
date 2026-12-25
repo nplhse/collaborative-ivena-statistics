@@ -13,7 +13,13 @@ import { isolatedPointMarkers, lineMarkers } from '../lib/chart-markers.js';
 import { formatCount, formatShare } from '../lib/format-number.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
 import { pointTooltip } from '../lib/suppressed-cells.js';
-import { levelTooltip, partialPointMarkers } from '../lib/time-series-levels.js';
+import {
+    levelTooltip,
+    movingAverage,
+    movingAverageWindow,
+    partialPointMarkers,
+    partialWindows,
+} from '../lib/time-series-levels.js';
 import { categoryTooltipTitle } from '../lib/chart-tooltip-title.js';
 
 /* stimulusFetch: 'lazy' */
@@ -133,8 +139,22 @@ export default class extends Controller {
             missing: element.dataset.missingLabel ?? 'No data',
             partial: element.dataset.partialLabel ?? 'incomplete',
         };
-        const colors = ['#206bc4'];
-        const chartSeries = [{ name: isShare ? 'Share' : 'Count', data: values }];
+        // #3199: only a chart with a label for it shows the moving average (the overview without closures).
+        const windowSize = movingAverageWindow(labels);
+        const movingAverageLabel =
+            windowSize === 7
+                ? element.dataset.movingAverageDaysLabel
+                : element.dataset.movingAverageMonthsLabel;
+        const showMovingAverage =
+            !isShare && movingAverageLabel !== undefined && values.length >= windowSize;
+        const averageIsPartial = partialWindows(levels, windowSize);
+        const colors = showMovingAverage ? ['#206bc4', '#6c757d'] : ['#206bc4'];
+        const chartSeries = [
+            { name: element.dataset.seriesLabel ?? (isShare ? 'Share' : 'Count'), data: values },
+        ];
+        if (showMovingAverage) {
+            chartSeries.push({ name: movingAverageLabel, data: movingAverage(values, windowSize) });
+        }
 
         const chart = new ApexCharts(this.timeSeriesChartTarget, {
             chart: {
@@ -160,7 +180,14 @@ export default class extends Controller {
                     formatter: categoryTooltipTitle(labels, formatChartMonthLabel),
                 },
                 y: {
-                    formatter: (value, { dataPointIndex } = {}) => {
+                    formatter: (value, { seriesIndex, dataPointIndex } = {}) => {
+                        if (seriesIndex === 1) {
+                            return levelTooltip(
+                                pointTooltip(value, null),
+                                averageIsPartial[dataPointIndex] ? 'partial' : 'complete',
+                                levelTexts,
+                            );
+                        }
                         if (suppressedLabels[dataPointIndex]) {
                             return suppressedLabels[dataPointIndex];
                         }
@@ -175,10 +202,12 @@ export default class extends Controller {
                     },
                 },
             },
-            stroke: { curve: 'straight', width: 3 },
+            stroke: showMovingAverage
+                ? { curve: 'straight', width: [3, 2], dashArray: [0, 6] }
+                : { curve: 'straight', width: 3 },
             markers: lineMarkers(labels.length, {
                 discrete: [
-                    ...isolatedPointMarkers(chartSeries, colors),
+                    ...isolatedPointMarkers(chartSeries, colors, [0]),
                     ...partialPointMarkers(levels, 0, colors[0]),
                 ],
             }),
@@ -194,7 +223,13 @@ export default class extends Controller {
                             : formatCount(value),
                 },
             },
-            legend: { show: false },
+            legend: {
+                show: showMovingAverage,
+                position: 'top',
+                horizontalAlign: 'right',
+                fontSize: '12px',
+                markers: { size: 4 },
+            },
         });
 
         chart.render();

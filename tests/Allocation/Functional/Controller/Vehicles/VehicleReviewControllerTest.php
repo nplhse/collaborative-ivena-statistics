@@ -294,6 +294,52 @@ final class VehicleReviewControllerTest extends WebTestCase
         self::assertNull($this->connection()->fetchOne("SELECT alias_of_id FROM vehicle WHERE call_sign = '3-83-2'"));
     }
 
+    /**
+     * The details page (#3241) has the access rule of the review page.
+     */
+    public function testTheTitleOpensTheDetailsOfOwnSpellings(): void
+    {
+        $this->client->loginUser($this->owner);
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review?search=3-83-1');
+        $crawler = $this->client->click($crawler->filter('table.table tbody td.data-table-cell--primary a')->link());
+
+        self::assertResponseIsSuccessful();
+        $id = $this->vehicleId('3-83-1');
+        self::assertStringEndsWith('/tools/vehicle-review/'.$id.'/details?search=3-83-1', $crawler->getUri() ?? '');
+        self::assertSame('2', $crawler->filter('[data-testid="vehicle-occurrences"]')->text());
+        self::assertSame('without prefix: 2', $crawler->filter('[data-testid="vehicle-prefixes"]')->text());
+        self::assertCount(2, $crawler->filter('[data-testid="review-details-samples"] a'));
+        self::assertSame('/tools/vehicle-review/'.$id.'?search=3-83-1', $crawler->filter('[data-testid="review-details-review"]')->attr('href'));
+
+        $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$this->vehicleId('3-84-1').'/details');
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * MTK 3-83-2 is an alias of MTK 3-83-1: administrators see the aliases and may unlink them, owners see neither.
+     */
+    public function testTheDetailsConnectAnAliasWithItsMainSpelling(): void
+    {
+        $main = $this->vehicleId('3-83-1');
+        $alias = $this->vehicleId('3-83-2');
+        $this->connection()->executeStatement('UPDATE vehicle SET alias_of_id = :main WHERE id = :alias', ['main' => $main, 'alias' => $alias]);
+
+        $this->client->loginUser($this->owner);
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$alias.'/details');
+        self::assertSame('/tools/vehicle-review/'.$main.'/details', $crawler->filter('[data-testid="vehicle-canonical"] a')->attr('href'));
+        self::assertSelectorNotExists('[data-testid="review-details-review"]');
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$main.'/details');
+        self::assertSame('3', $crawler->filter('[data-testid="vehicle-occurrences"]')->text());
+        self::assertSelectorNotExists('[data-testid="vehicle-aliases"]');
+
+        $this->client->loginUser(UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]));
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$main.'/details');
+        self::assertSame('/tools/vehicle-review/'.$alias.'/details', $crawler->filter('[data-testid="vehicle-aliases"] a')->attr('href'));
+        $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$alias.'/details');
+        self::assertSelectorExists('[data-testid="review-details-review"]');
+    }
+
     private function ownHospital(Hospital $hospital): void
     {
         $this->owner->addHospital($hospital);

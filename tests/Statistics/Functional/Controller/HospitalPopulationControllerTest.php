@@ -227,6 +227,23 @@ final class HospitalPopulationControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(404);
     }
 
+    public function testCategoriesAreNamedInTheLanguageOfTheUser(): void
+    {
+        $client = self::createClient();
+        $this->seedHospitals();
+        HospitalFactory::createOne(['tier' => null, 'size' => HospitalSize::MEDIUM, 'location' => HospitalLocation::MIXED]);
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER'], 'locale' => 'de']));
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/hospital-population/coverage');
+
+        $names = static fn (string $table): array => $crawler
+            ->filter(sprintf('[data-testid="stats-hospital-population-coverage-%s"] tbody tr td:first-child', $table))
+            ->each(static fn ($node): string => trim((string) $node->text()));
+        self::assertSame(['Basisversorgung', 'Erweiterte Versorgung', 'Umfassende Versorgung', 'Unbekannt'], $names('tier'));
+        self::assertSame(['Klein', 'Mittel', 'Groß'], $names('size'));
+        self::assertSame(['Ländlich', 'Gemischt', 'Städtisch'], $names('location'));
+    }
+
     private function seedHospitals(): void
     {
         $state = StateFactory::createOne(['name' => 'HpCtrlState']);

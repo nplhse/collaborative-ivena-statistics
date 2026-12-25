@@ -194,6 +194,10 @@ the review tools (#1402, [tools.md](../tools.md)). Administrators and hospital o
   the tabs Open, Confirmed and Rejected, most occurrences first. Owners see only spellings that occur in the
   allocations of their own hospitals, with those counts; administrators see all. Aliases and spellings without links
   do not appear. The progress counts confirmed and rejected spellings.
+- **Details page (#3241):** the title of a row opens a read-only page (`/tools/vehicle-review/{id}/details`) with code,
+  call sign, type, dispatch centre, the context of the decision page and, for administrators, the aliases. The page of
+  an alias names its main spelling instead of a type and a dispatch centre. Owners see only spellings of their own
+  allocations. The "Review" button is there only for users who may decide, correct or unlink the spelling.
 - **Decision page:** type and dispatch centre on the left, with the context: occurrences, how the spelling was
   written (prefix counts), the dispatch centres of the allocations and up to five sample allocations linking to
   Explore. It never shows free text. The type is preselected from the prefix written most often, otherwise the
@@ -231,6 +235,10 @@ vehicle review: administrators and hospital owners see it.
   allocations, in the tabs Open, Without proposal, Decided and Rejected, most allocations first. Owners see only terms
   in the allocations of their own hospitals, with those counts, and no Rejected tab (a rejected term has no links any
   more); administrators see all.
+- **Details page (#3241):** the title of a row opens a read-only page (`/tools/referring-review/{id}/details`) with the
+  decision, the allocations, the receiving hospitals, how the links resolve now and up to five sample allocations.
+  Owners see only their own terms and counts, as on the decision page. The "Review" button is there only for users who
+  may decide or correct the term.
 - **Decision page:** the hospital select (all catalog hospitals) is preselected with the decided hospital or the single
   proposal, the place select (the address cities of the catalog) with the decided place or the place the term names.
   The context shows the allocations, the receiving hospitals and up to five sample allocations; on the right how the

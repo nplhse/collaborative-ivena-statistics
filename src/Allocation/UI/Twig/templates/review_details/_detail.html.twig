@@ -1,0 +1,69 @@
+{#
+    Read-only details of a record of a review list (#3241), in the layout of the Explore details pages.
+    Expects `review_url` (null without the right to decide), `review_label`, `sample_allocations`, `created_at`
+    and `updated_at` (may be null). The block `properties` holds the datagrid items of the record,
+    the optional block `extra` more cards.
+#}
+<div class="row g-3" data-testid="review-details">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header">
+                <h2 class="card-title">{{ 'review_details.properties'|trans({}, 'allocation') }}</h2>
+            </div>
+            <div class="card-body">
+                <div class="datagrid">
+                    {% block properties %}{% endblock %}
+                </div>
+            </div>
+        </div>
+
+        {% block extra %}{% endblock %}
+
+        <div class="card mb-3" data-testid="review-details-samples">
+            <div class="card-header">
+                <h2 class="card-title">{{ 'title.indication.sample_allocations'|trans({}, 'allocation') }}</h2>
+            </div>
+            {% if sample_allocations is empty %}
+                <div class="card-body">
+                    <p class="text-secondary mb-0">{{ 'review_details.no_samples'|trans({}, 'allocation') }}</p>
+                </div>
+            {% else %}
+                <div class="list-group list-group-flush">
+                    {% for allocation in sample_allocations %}
+                        <a class="list-group-item list-group-item-action" href="{{ path('app_explore_allocation_show', {publicId: allocation.public_id}) }}">
+                            #{{ allocation.id }}, {{ allocation.created_at|date('d.m.Y') }}{% if allocation.hospital_name %} ({{ allocation.hospital_name }}){% endif %}
+                        </a>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        {% if review_url %}
+            <twig:Card class="mb-3 d-print-none">
+                <div class="card-title">{{ 'catalog.section.actions'|trans({}, 'allocation') }}</div>
+                <div class="btn-list flex-column">
+                    <a href="{{ review_url }}" class="btn btn-primary" data-testid="review-details-review">
+                        <twig:ux:icon name="tabler:clipboard-check" class="me-2" width="1em" height="1em" />
+                        {{ review_label }}
+                    </a>
+                </div>
+            </twig:Card>
+        {% endif %}
+
+        <twig:Card class="mb-3">
+            <div class="card-title">{{ 'label.basic_info'|trans({}, 'messages') }}</div>
+            <div class="mb-2">
+                <twig:ux:icon name="tabler:calendar-clock" width="1.5em" height="1.5em" />
+                {{ 'label.created_at'|trans({}, 'messages') }} <strong>{{ created_at|date('d.m.Y H:i') }}</strong>
+            </div>
+            {% if updated_at %}
+                <div class="mb-2">
+                    <twig:ux:icon name="tabler:calendar-clock" width="1.5em" height="1.5em" />
+                    {{ 'label.updated_at'|trans({}, 'messages') }} <strong>{{ updated_at|date('d.m.Y H:i') }}</strong>
+                </div>
+            {% endif %}
+        </twig:Card>
+    </div>
+</div>

@@ -4,8 +4,9 @@
     All other metrics (volume, age, night, weekend) describe the case mix and stay neutral grey.
 #}
 {% set favourableWhenHigher = {with_physician: true, resus: true, cathlab: true, mean_transport: false} %}
-<div data-testid="{{ testIdPrefix }}-tiles">
-    <div class="row row-deck row-cards g-3">
+{% set fill = fillHeight|default(false) %}
+<div data-testid="{{ testIdPrefix }}-tiles"{% if fill %} class="d-flex h-100"{% endif %}>
+    <div class="row row-deck row-cards g-3{% if fill %} flex-fill{% endif %}">
         {% for metric in metrics %}
             {% set higherIsFavourable = favourableWhenHigher[metric.key.value] ?? null %}
             {# Tone follows the delta as shown: +0,04 pp is displayed as +0,0 and is no change. #}

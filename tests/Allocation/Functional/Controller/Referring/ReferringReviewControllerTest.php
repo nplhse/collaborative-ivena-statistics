@@ -140,6 +140,48 @@ final class ReferringReviewControllerTest extends WebTestCase
     }
 
     /**
+     * The details page (#3241) has the access rule of the review page and counts the owner's allocations only.
+     */
+    public function testTheTitleOpensTheDetailsOfOwnTerms(): void
+    {
+        $this->connection()->executeStatement("INSERT INTO allocation_referring_term (allocation_id, referring_term_id) SELECT l.allocation_id, (SELECT id FROM referring_term WHERE term = 'nordtal') FROM allocation_referring_term l JOIN referring_term t ON t.id = l.referring_term_id WHERE t.term = 'woanders'");
+        $this->client->loginUser($this->owner);
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/tools/referring-review?search=nordtal');
+        $link = $crawler->filter('table.table tbody td.data-table-cell--primary a')->link();
+        $details = '/tools/referring-review/'.$this->termId('nordtal').'/details?search=nordtal';
+        self::assertStringEndsWith($details, $link->getUri());
+
+        $crawler = $this->client->click($link);
+        self::assertResponseIsSuccessful();
+        self::assertSame('2', $crawler->filter('[data-testid="referring-term-allocations"]')->text());
+        self::assertSame('Klinikum Musterstadt: 2', $crawler->filter('[data-testid="referring-term-receiving"]')->text());
+        self::assertCount(2, $crawler->filter('[data-testid="review-details-samples"] a'));
+        self::assertSelectorNotExists('[data-testid="referring-term-result"]');
+        self::assertSelectorTextContains('[data-testid="referring-term-resolutions"]', 'Klinikum Nordtal');
+        self::assertSame('/tools/referring-review/'.$this->termId('nordtal').'?search=nordtal', $crawler->filter('[data-testid="review-details-review"]')->attr('href'));
+
+        $this->client->request(Request::METHOD_GET, '/tools/referring-review/'.$this->termId('woanders').'/details');
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testTheDetailsOfADecidedTermOfferTheReviewOnlyToAdministrators(): void
+    {
+        $this->connection()->executeStatement("UPDATE referring_term SET decision = 'hospital', hospital_id = :id WHERE term = 'nordtal'", ['id' => $this->hospitals[1]]);
+        $details = '/tools/referring-review/'.$this->termId('nordtal').'/details';
+
+        $this->client->loginUser($this->owner);
+        $crawler = $this->client->request(Request::METHOD_GET, $details);
+        $publicId = $this->connection()->fetchOne('SELECT public_id FROM hospital WHERE id = :id', ['id' => $this->hospitals[1]]);
+        self::assertSame('/explore/hospital/'.$publicId, $crawler->filter('[data-testid="referring-term-result"] a')->attr('href'));
+        self::assertSelectorNotExists('[data-testid="review-details-review"]');
+
+        $this->client->loginUser(UserFactory::createOne(['roles' => [UserRole::ADMIN]]));
+        $this->client->request(Request::METHOD_GET, $details);
+        self::assertSelectorExists('[data-testid="review-details-review"]');
+    }
+
+    /**
      * @return list<array{term: string, decision: string|null, hospital_id: int|null, links: int}>
      */
     private function terms(): array
