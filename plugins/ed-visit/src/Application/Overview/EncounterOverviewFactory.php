@@ -70,7 +70,7 @@ final readonly class EncounterOverviewFactory
             coverage: $coverage,
             allTimeCoverage: $allTime,
             coverageCalendar: EncounterCoverageCalendar::fromVisits(
-                array_map(static fn (array $routes): int => array_sum($routes), $this->reader->visitsByBucket($hospitalId, EncounterPeriod::allTime(), TimeGrain::Month)),
+                $this->reader->visitsByBucket($hospitalId, EncounterPeriod::allTime(), TimeGrain::Month),
                 $this->clock->now(),
             ),
             routeLink: $this->routeLink($routeLinkCounts, $this->reader->bonusDecidedLinksByRoute($hospitalId, $period)),

@@ -47,7 +47,7 @@ final class EncounterCoverageCalendarTest extends TestCase
      */
     private function calendar(array $visits, string $now): EncounterCoverageCalendar
     {
-        return EncounterCoverageCalendar::fromVisits($visits, new \DateTimeImmutable($now));
+        return EncounterCoverageCalendar::fromVisits(array_map(static fn (int $count): array => ['ems' => $count - 1, 'self' => 1], $visits), new \DateTimeImmutable($now));
     }
 
     /**

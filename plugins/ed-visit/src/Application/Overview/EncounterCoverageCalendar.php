@@ -23,7 +23,7 @@ final readonly class EncounterCoverageCalendar
     }
 
     /**
-     * @param array<string, int> $visits first day of the month `Y-m-d` => visits, only months with visits
+     * @param array<string, array<string, int>> $visits first day of the month `Y-m-d` => arrival route => visits, only months with visits
      */
     public static function fromVisits(array $visits, \DateTimeImmutable $now): self
     {
@@ -36,7 +36,7 @@ final readonly class EncounterCoverageCalendar
         $end = max($lastMonth, $currentMonth);
         $months = [];
         for ($month = new \DateTimeImmutable(min(array_keys($visits))); ($key = $month->format('Y-m-d')) <= $end; $month = $month->modify('+1 month')) {
-            $count = $visits[$key] ?? 0;
+            $count = array_sum($visits[$key] ?? []);
             $state = match (true) {
                 $key === $currentMonth => CoverageState::InProgress,
                 $count > 0 => CoverageState::Covered,
