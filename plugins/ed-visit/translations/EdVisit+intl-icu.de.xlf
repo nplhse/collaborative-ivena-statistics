@@ -3393,6 +3393,26 @@
         <source>stats.encounter.show_all</source>
         <target>Alle anzeigen</target>
       </trans-unit>
+      <trans-unit id="EdVCoverage1" resname="stats.encounter.coverage.month.covered">
+        <source>stats.encounter.coverage.month.covered</source>
+        <target>{visits, plural, one {# Besuch} other {# Besuche}}</target>
+      </trans-unit>
+      <trans-unit id="EdVCoverage2" resname="stats.encounter.coverage.month.gap">
+        <source>stats.encounter.coverage.month.gap</source>
+        <target>Keine Besuche (mögliche Lücke)</target>
+      </trans-unit>
+      <trans-unit id="EdVCoverage3" resname="stats.encounter.coverage.month.not-delivered">
+        <source>stats.encounter.coverage.month.not-delivered</source>
+        <target>Noch keine Daten</target>
+      </trans-unit>
+      <trans-unit id="EdVCoverage4" resname="stats.encounter.coverage.month.in-progress">
+        <source>stats.encounter.coverage.month.in-progress</source>
+        <target>{visits, plural, =0 {Monat läuft noch} one {# Besuch, Monat läuft noch} other {# Besuche, Monat läuft noch}}</target>
+      </trans-unit>
+      <trans-unit id="EdVCoverage5" resname="stats.encounter.coverage.no_gaps">
+        <source>stats.encounter.coverage.no_gaps</source>
+        <target>Kein Monat ohne Besuche zwischen dem ersten und dem letzten Besuch.</target>
+      </trans-unit>
       <trans-unit id="EdV20967F62" resname="stats.encounter.coverage.title">
         <source>stats.encounter.coverage.title</source>
         <target>Datenabdeckung</target>

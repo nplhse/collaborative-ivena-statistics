@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Cards on the statistics overview: mean time to physician contact, MTS categories, arrival mode, the ten most frequent
   MTS indicators and a box plot of the time from the first physician contact to the discharge (#2844).
 - The synthetic ED visits have an MTS indicator (#2844).
+- The data coverage on the ED visit page shows all stored visits per month and lists the months without visits as possible
+  gaps, in the common display of the application (#3247).
 
 ### Changed
 
