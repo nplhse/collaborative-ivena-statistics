@@ -8,12 +8,14 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Entity\Encounter;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Encounter\Domain\Enum\Gender;
+use App\Statistics\Contract\FactSource\FactDimension;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\Tests\Support\Translation\AssertsNoMissingTranslations;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalogCuration;
 use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalogFirstSeenWriter;
+use Cois\Plugin\EdVisit\Application\Statistics\EdVisitFactSources;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Cois\Plugin\EdVisit\Domain\Entity\MtsAlias;
@@ -133,6 +135,22 @@ final class MtsGlossaryControllerTest extends WebTestCase
             $crawler->filter('#categories [data-testid="glossary-catalog-usage"]')->first()->attr('href'),
         );
         self::assertSelectorTextContains('#categories [data-testid="glossary-catalog-usages"]', 'Stored as');
+    }
+
+    /**
+     * The Analysis Explorer links the MTS dimensions to these sections (#1531).
+     */
+    public function testTheMtsDimensionsNameSectionsOfThisPage(): void
+    {
+        $this->client->loginUser($this->user(['ROLE_USER']));
+        $crawler = $this->overview();
+        $dimensions = array_filter(EdVisitFactSources::factSources()[0]->dimensions, static fn (FactDimension $dimension): bool => null !== $dimension->glossaryRoute);
+
+        self::assertSame(['ed_visit.mts_category', 'ed_visit.mts_diagram'], array_column($dimensions, 'key'));
+        foreach ($dimensions as $dimension) {
+            self::assertRouteSame((string) $dimension->glossaryRoute);
+            self::assertCount(1, $crawler->filter('#'.$dimension->glossarySection), $dimension->key);
+        }
     }
 
     public function testBetaUserWithoutGrantSeesNoCounts(): void

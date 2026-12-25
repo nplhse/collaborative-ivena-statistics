@@ -109,6 +109,16 @@ final readonly class ExplorerPluginDimensions
         return $this->isPluginDimension($key) ? $this->dimensionRegistry->get($key)->label : null;
     }
 
+    /**
+     * @return array{route: string, section: ?string}|null
+     */
+    public function glossaryPage(string $key): ?array
+    {
+        $dimension = $this->isPluginDimension($key) ? $this->dimensionRegistry->get($key) : null;
+
+        return null === $dimension?->glossaryRoute ? null : ['route' => $dimension->glossaryRoute, 'section' => $dimension->glossarySection];
+    }
+
     public function bucketLabel(string $key, string $bucket): ?TranslatableInterface
     {
         return $this->isPluginDimension($key) ? ($this->dimensionRegistry->get($key)->valueLabelTranslatables[$bucket] ?? null) : null;

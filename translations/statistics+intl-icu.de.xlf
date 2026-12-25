@@ -1469,6 +1469,10 @@
         <source>stats.analysis_explorer.edit.swap_axes</source>
         <target>Zeilen / Spalten</target>
       </trans-unit>
+      <trans-unit id="statsAexGloss1" resname="stats.analysis_explorer.edit.glossary_link">
+        <source>stats.analysis_explorer.edit.glossary_link</source>
+        <target>{dimension} im Glossar (neuer Tab)</target>
+      </trans-unit>
       <trans-unit id="statsAex129" resname="stats.analysis_explorer.edit.table_layout">
         <source>stats.analysis_explorer.edit.table_layout</source>
         <target>Tabellenlayout</target>
