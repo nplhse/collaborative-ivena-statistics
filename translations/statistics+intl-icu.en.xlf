@@ -5805,6 +5805,10 @@
         <source>stats.reports.transport_time_profile.overall</source>
         <target>{percent} overall</target>
       </trans-unit>
+      <trans-unit id="statsTtp32b" resname="stats.reports.transport_time_profile.overall_hidden">
+        <source>stats.reports.transport_time_profile.overall_hidden</source>
+        <target>overall {reason}</target>
+      </trans-unit>
       <trans-unit id="statsTtp34" resname="stats.reports.transport_time_profile.rank.new">
         <source>stats.reports.transport_time_profile.rank.new</source>
         <target>new</target>

@@ -17,6 +17,8 @@ final readonly class TransportTimeProfileMatrixRow
         public ?float $overallPercent = null,
         /** Shown instead of the label, which is then the tooltip (#3003). */
         public ?string $shortLabel = null,
+        /** Shown instead of the overall share when it is hidden (#3202). */
+        public ?string $overallSuppressionLabel = null,
     ) {
     }
 }
