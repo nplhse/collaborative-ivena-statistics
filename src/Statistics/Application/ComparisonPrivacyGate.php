@@ -14,6 +14,7 @@ use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Insights\InsightPopulationFilter;
 use App\User\Domain\Entity\User;
 use Psr\Log\LoggerInterface;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Applies {@see ComparisonPrivacyRule} to one statistics result of the current viewer (#1857). Administrators are
@@ -23,7 +24,7 @@ use Psr\Log\LoggerInterface;
  * A result in a narrower scope is also withheld when the remainder "all assignments minus the scope" fails the rule
  * (ADR 058), so that subtracting two shown results cannot disclose a population the rule would not show.
  */
-final class ComparisonPrivacyGate
+final class ComparisonPrivacyGate implements ResetInterface
 {
     /** @var array<string, bool> */
     private array $memo = [];
@@ -34,6 +35,12 @@ final class ComparisonPrivacyGate
         private readonly LoggerInterface $logger,
         private readonly ?OperationalMetrics $metrics = null,
     ) {
+    }
+
+    #[\Override]
+    public function reset(): void
+    {
+        $this->memo = [];
     }
 
     public function isWithheld(

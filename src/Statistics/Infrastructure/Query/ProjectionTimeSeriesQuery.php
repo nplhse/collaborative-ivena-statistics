@@ -11,8 +11,9 @@ use App\Statistics\Infrastructure\Entity\AllocationStatsProjection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
+use Symfony\Contracts\Service\ResetInterface;
 
-final class ProjectionTimeSeriesQuery
+final class ProjectionTimeSeriesQuery implements ResetInterface
 {
     private bool $earliestCreatedAtLoaded = false;
 
@@ -24,6 +25,13 @@ final class ProjectionTimeSeriesQuery
         private readonly ProjectionDrawerFilterApplier $drawerFilterApplier,
         private readonly ProjectionResultCache $cache,
     ) {
+    }
+
+    #[\Override]
+    public function reset(): void
+    {
+        $this->earliestCreatedAtLoaded = false;
+        $this->earliestCreatedAt = null;
     }
 
     /**

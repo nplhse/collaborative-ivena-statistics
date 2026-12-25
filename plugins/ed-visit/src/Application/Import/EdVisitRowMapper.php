@@ -26,6 +26,7 @@ use Cois\Plugin\EdVisit\Domain\Enum\IsolationCode;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
 use Cois\Plugin\EdVisit\Domain\Enum\ReferralSource;
 use Cois\Plugin\EdVisit\Domain\Enum\VitalsReference;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Validates one row of an `ed_visit` file against the field contract (EdVisitDimension) and maps it to
@@ -40,7 +41,7 @@ use Cois\Plugin\EdVisit\Domain\Enum\VitalsReference;
  *   when any vital is set, a measurement time only with `admission_measurement`.
  * - A row without ED admission and without first assessment contact is skipped, not rejected.
  */
-final class EdVisitRowMapper
+final class EdVisitRowMapper implements ResetInterface
 {
     private const string TIMESTAMP_FORMAT = 'Y-m-d\TH:i';
     private const string TIMEZONE = 'Europe/Berlin';
@@ -54,6 +55,12 @@ final class EdVisitRowMapper
     public function __construct(
         private readonly DepartmentCatalogInterface $departmentCatalog,
     ) {
+    }
+
+    #[\Override]
+    public function reset(): void
+    {
+        $this->departments = [];
     }
 
     /**
