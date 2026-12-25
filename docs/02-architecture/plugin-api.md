@@ -548,6 +548,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
   guidelines, with its percent sign; a whole share has no decimal.
 - `ChartCard` (#2996): the optional `allHidden` replaces a chart whose values are all hidden by a placeholder with a
   visible text.
+- `ChartCard`, `Placeholder` (#3090, minor): the optional block `hiddenActions` of `ChartCard` holds buttons for the
+  reader when all values are hidden. `chart` takes the new shape `bar-horizontal`.
 - `DataTable` (#3001): an `actions` column takes the optional `actionNameProperty`, the row value that names the record
   in the accessible name of the icon link. Icon links and `boolean` cells have a visually hidden text.
 - Plugin data tables (#2888): `PluginBundleInterface::dataTables()` lists the plugin's tables with hospital or personal

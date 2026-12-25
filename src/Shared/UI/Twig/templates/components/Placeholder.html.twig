@@ -13,6 +13,12 @@
                         <div class="placeholder flex-fill rounded-top" style="height: {{ height }}%;"></div>
                     {% endfor %}
                 </div>
+            {% elseif chart == 'bar-horizontal' %}
+                <div class="d-flex flex-column justify-content-between gap-2 h-100">
+                    {% for width in this.barHeights %}
+                        <div class="placeholder flex-fill rounded-end" style="width: {{ width }}%;"></div>
+                    {% endfor %}
+                </div>
             {% elseif chart == 'line' %}
                 <svg class="w-100 h-100 text-secondary opacity-25" viewBox="0 0 100 40" preserveAspectRatio="none" focusable="false">
                     <polyline points="0,30 10,26 20,28 30,20 40,22 50,15 60,18 70,12 80,16 90,10 100,13" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" />

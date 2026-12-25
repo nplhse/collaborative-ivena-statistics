@@ -37,7 +37,8 @@ final class CellSuppressionEarlyArrivalControllerTest extends DashboardControlle
         self::assertStringContainsString('Cases < 10 0 hidden', $page);
         self::assertStringContainsString('CellFew < 10', $page);
         self::assertStringContainsString('CellBig hidden', $page);
-        $specs = (string) $crawler->filter('[data-generic-analysis-chart-specs-value]')->attr('data-generic-analysis-chart-specs-value');
-        self::assertStringContainsString('"suppressedLabels"', $specs);
+        // #3090: no time class has a value to show, so the chart and its data are left out.
+        self::assertCount(1, $crawler->filter('[data-testid="stats-ttp-chart-card"] [data-testid="chart-card-all-hidden"]'));
+        self::assertCount(0, $crawler->filter('[data-generic-analysis-chart-specs-value]'));
     }
 }

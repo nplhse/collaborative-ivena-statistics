@@ -82,7 +82,7 @@ final class HiddenChartControllerTest extends DashboardControllerTestCase
     {
         $crawler = $this->page('/statistics/insights/indications/{few}?scope=public&period=all', false);
 
-        self::assertCount(0, $crawler->filter('[data-testid="stats-indication-heatmap"] button'));
+        self::assertCount(0, $crawler->filter('[data-testid="stats-indication-heatmap"] button[data-indication-dashboard-charts-mode-param]'));
     }
 
     public function testTheExplorerSaysThatAllValuesAreHiddenAndKeepsTheTable(): void

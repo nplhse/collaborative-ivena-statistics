@@ -67,6 +67,7 @@ final class ChartCardComponentTest extends KernelTestCase
         $crawler = new Crawler($twig->createTemplate(<<<'TWIG'
             <twig:ChartCard title="Age groups" allHidden download data-testid="cases" data-controller="demo-chart">
                 <twig:block name="actions"><span class="median">Median age</span></twig:block>
+                <twig:block name="hiddenActions"><button type="button">Change period</button></twig:block>
                 <div data-demo-chart-target="chart">41</div>
                 <twig:block name="footer"><a href="/details">Details</a></twig:block>
             </twig:ChartCard>
@@ -74,11 +75,11 @@ final class ChartCardComponentTest extends KernelTestCase
 
         $card = $crawler->filter('[data-testid="cases"]');
         self::assertSame(
-            ['Age groups', null, 'All values hidden', 1, 1, 1, 0, 0],
+            ['Age groups', null, 'All values hidden Too few cases or hospitals to show values here. Change period', 1, 1, 1, 0, 0],
             [
                 $card->filter('.card-title')->text(),
                 $card->attr('data-controller'),
-                trim($card->filter('[data-testid="chart-card-all-hidden"]')->text()),
+                trim((string) preg_replace('/\s+/', ' ', $card->filter('[data-testid="chart-card-all-hidden"]')->text())),
                 $card->filter('.withheld-placeholder')->count(),
                 $card->filter('.card-actions .median')->count(),
                 $card->filter('.card-footer a')->count(),

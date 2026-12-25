@@ -165,6 +165,7 @@ final class MonthlyReportKpiTilesTemplateTest extends KernelTestCase
                 'chartType' => 'bar',
                 'labels' => [],
                 'counts' => [],
+                'suppressedLabels' => [],
             ],
             importCreateUrl: '/import/new',
             dashboardUrl: '/statistics',

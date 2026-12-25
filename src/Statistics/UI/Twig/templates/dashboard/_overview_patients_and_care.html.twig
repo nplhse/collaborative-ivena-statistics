@@ -7,6 +7,7 @@
             :statisticsFilter="statisticsFilter"
             :withheld="comparisonWithheld|default(false)"
             :rows="comparisonWithheld|default(false) ? null : executiveDashboard.charts.ageGroupDistribution"
+            :filterResetUrl="statsFilterDrawer.activeCount|default(0) > 0 ? statsFilterDrawerResetUrl|default(null) : null"
         />
     </div>
     {% if featuresWidget is not null %}

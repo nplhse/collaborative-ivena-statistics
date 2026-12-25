@@ -34,6 +34,7 @@
             download
             data-testid="stats-indication-time-series"
         >
+            <twig:block name="hiddenActions">{{ include('@Statistics/_hidden_chart_actions.html.twig') }}</twig:block>
             <div class="chart-lg"
                  data-indication-dashboard-charts-target="timeSeriesChart"
                  data-moving-average-months-label="{{ 'stats.time_series.moving_average_months'|trans({}, 'statistics') }}"
@@ -65,6 +66,7 @@
             bodyClass="pt-2"
             data-testid="stats-indication-heatmap"
         >
+            <twig:block name="hiddenActions">{{ include('@Statistics/_hidden_chart_actions.html.twig') }}</twig:block>
             <twig:block name="actions">
                 {% if not heatmapHidden %}
                     <div class="btn-group btn-group-sm" role="group" aria-label="{{ 'stats.indication.heatmap.mode.label'|trans({}, 'statistics') }}">
@@ -93,6 +95,7 @@
     <div class="col-lg-4">
         <twig:ChartCard
             title="{{ 'stats.indication.section.transport_time'|trans({}, 'statistics') }}"
+            chart="bar-horizontal"
             :headingLevel="3"
             size="sm"
             :withheld="withheld"
@@ -101,6 +104,7 @@
             headerClass="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2"
             data-testid="stats-indication-transport-time"
         >
+            <twig:block name="hiddenActions">{{ include('@Statistics/_hidden_chart_actions.html.twig') }}</twig:block>
             <twig:block name="actions">
                 {% if dashboard.meanTransportMinutes is not null %}
                     <span class="text-secondary small" data-testid="stats-indication-mean-transport">{{ 'stats.indication.mean_transport'|trans(({minutes: dashboard.meanTransportMinutes|format_number({fraction_digit: 1, rounding_mode: 'halfup'})}), 'statistics') }}{% if (dashboard.meanTransportObservations ?? null) is not null %} · {{ 'stats.benchmark.kpi.observations'|trans({count: dashboard.meanTransportObservations}, 'statistics') }}{% endif %}</span>
@@ -130,6 +134,7 @@
             headerClass="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2"
             data-testid="stats-indication-age-groups"
         >
+            <twig:block name="hiddenActions">{{ include('@Statistics/_hidden_chart_actions.html.twig') }}</twig:block>
             <twig:block name="actions">
                 {% if dashboard.medianAge is not null %}
                     <span class="text-secondary small" data-testid="stats-indication-median-age">{{ 'stats.indication.median_age'|trans(({age: dashboard.medianAge|round(0)}), 'statistics') }}{% if (dashboard.medianAgeObservations ?? null) is not null %} · {{ 'stats.benchmark.kpi.observations'|trans({count: dashboard.medianAgeObservations}, 'statistics') }}{% endif %}</span>

@@ -2,6 +2,7 @@
 {% set charts = comparisonWithheld|default(false) ? null : executiveDashboard.charts.chartPayload %}
 {% set timeSeriesHidden = charts is not null and stats_all_values_hidden(charts.timeSeries.values, charts.timeSeries.suppressedLabels) %}
 <twig:ChartCard chart="line" :withheld="comparisonWithheld|default(false)" :allHidden="timeSeriesHidden" download :downloadTitle="'stats.indication.section.time_series'|trans({}, 'statistics')" data-testid="stats-overview-time-series">
+    <twig:block name="hiddenActions">{{ include('@Statistics/_hidden_chart_actions.html.twig') }}</twig:block>
     <twig:block name="header">
         {{ include('@Statistics/dashboard/_linked_card_title.html.twig', {
             link: overviewPortalLinks.timeSeries[0] ?? null,
