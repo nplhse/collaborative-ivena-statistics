@@ -168,6 +168,112 @@ final class TransportTimeProfileCellSuppressorTest extends TestCase
         self::assertSame([null, self::CASES, $noCases, null, null, null, null], $series[2]['suppressedLabels']);
     }
 
+    /**
+     * F has 9 cases in total (5 + 4). M (60 + 60) is too large for that, but its overall share would give F away as the
+     * rest of 100 %. A hidden share of the row also hides its deviations.
+     */
+    public function testTheOverallShareOfASmallGroupIsHiddenWithASecondOne(): void
+    {
+        $rows = $this->overallRows('gender', [
+            'M' => ['under_10' => 60, '10_20' => 60],
+            'F' => ['under_10' => 5, '10_20' => 4],
+        ]);
+
+        self::assertSame(['M' => self::COMPLEMENTARY, 'F' => self::CASES], $this->overalls($rows));
+        self::assertNull($rows[0]->overallPercent);
+    }
+
+    /**
+     * Physician: 3 of 53 cases are hidden, and 53 minus the shown 50 would give them away. The shown cell keeps its
+     * share, but not its deviation: share minus deviation is the overall share.
+     */
+    public function testAnOverallShareThatGivesAHiddenCellAwayIsHiddenWithItsDeviations(): void
+    {
+        $rows = $this->overallRows('physician', ['with_physician' => ['under_10' => 3, '10_20' => 50]]);
+
+        self::assertSame(['with_physician' => self::COMPLEMENTARY], $this->overalls($rows));
+        $shown = $rows[0]->cells['10_20'];
+        self::assertSame([50, 10.0, null, ''], [$shown->count, $shown->percent, $shown->deltaPp, $shown->heatClass]);
+    }
+
+    /**
+     * Physician: the hidden cells have 6 + 7 = 13 cases together, so the overall share gives neither of them away.
+     */
+    public function testAnOverallShareThatGivesNoHiddenCellAwayIsShown(): void
+    {
+        $rows = $this->overallRows('physician', ['with_physician' => ['under_10' => 6, '10_20' => 7, '20_30' => 50]]);
+
+        self::assertSame(['with_physician' => 25.0], $this->overalls($rows));
+        self::assertSame(5.0, $rows[0]->cells['20_30']->deltaPp);
+    }
+
+    /**
+     * under_10 hides group 1 (4 cases) and group 2 as its complement; both overall shares would give them away. Group 3
+     * is the smallest one, but has no hidden cell and keeps its overall share. Group 4 has no cases: 0 % is no small cell.
+     */
+    public function testAGroupWithoutAHiddenCellKeepsItsOverallShare(): void
+    {
+        $rows = $this->overallRows('urgency', [
+            '1' => ['under_10' => 4, '10_20' => 90],
+            '2' => ['under_10' => 11, '10_20' => 80],
+            '3' => ['under_10' => 12, '10_20' => 12],
+            '4' => ['under_10' => 0, '10_20' => 0],
+        ]);
+
+        self::assertSame(['1' => self::COMPLEMENTARY, '2' => self::COMPLEMENTARY, '3' => 25.0, '4' => 25.0], $this->overalls($rows));
+    }
+
+    public function testAViewerWhoSeesEveryCellGetsTheOverallShareOfASmallGroup(): void
+    {
+        $rows = $this->overallRows('physician', ['with_physician' => ['under_10' => 3]], CellSuppressionContext::none());
+
+        self::assertSame(['with_physician' => 25.0], $this->overalls($rows));
+        self::assertSame(5.0, $rows[0]->cells['under_10']->deltaPp);
+    }
+
+    /**
+     * Applies the rule to one section whose rows have an overall share of 25 % and whose cells deviate by 5 points.
+     *
+     * @param array<array-key, array<string, int>> $rows row key => bucket => count
+     *
+     * @return list<TransportTimeProfileMatrixRow>
+     */
+    private function overallRows(string $section, array $rows, ?CellSuppressionContext $cells = null): array
+    {
+        $matrixRows = [];
+        $hospitals = [];
+        foreach ($rows as $rowKey => $counts) {
+            $matrixCells = [];
+            foreach ($counts as $bucket => $count) {
+                $matrixCells[$bucket] = new TransportTimeProfileCell(200, false, $count, 10.0, 5.0, 'heat');
+                $hospitals[$section.'.'.$bucket.'.'.('physician' === $section ? '1' : $rowKey)] = [2, 3, 4];
+            }
+            $matrixRows[] = new TransportTimeProfileMatrixRow((string) $rowKey, (string) $rowKey, 'percent', $matrixCells, 25.0);
+        }
+
+        [$result] = $this->suppressor()->apply(
+            [new TransportTimeProfileMatrixSection($section, 'title', $matrixRows)],
+            $cells ?? $this->cells($hospitals),
+        );
+
+        return $result[0]->rows;
+    }
+
+    /**
+     * @param list<TransportTimeProfileMatrixRow> $rows
+     *
+     * @return array<array-key, float|string|null> the overall share, or the text shown instead
+     */
+    private function overalls(array $rows): array
+    {
+        $overalls = [];
+        foreach ($rows as $row) {
+            $overalls[$row->key] = $row->overallSuppressionLabel ?? $row->overallPercent;
+        }
+
+        return $overalls;
+    }
+
     private function suppressor(): TransportTimeProfileCellSuppressor
     {
         return new TransportTimeProfileCellSuppressor(new CellSuppressionLabel(new IdentityTranslator()));

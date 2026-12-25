@@ -64,11 +64,33 @@ final readonly class CellSuppressionContext
             return [];
         }
 
+        return CellSuppression::partition($this->cells($casesByKey), $this->ownHospitalIds);
+    }
+
+    /**
+     * Whether these hidden cells of a partition can be calculated from its total and its shown cells: there is only
+     * one, or together they are still too small.
+     *
+     * @param array<string, int> $hiddenCasesByKey
+     */
+    public function needsComplement(array $hiddenCasesByKey): bool
+    {
+        return null !== $this->ownHospitalIds
+            && CellSuppression::needsComplement($this->cells($hiddenCasesByKey), array_keys($hiddenCasesByKey), $this->ownHospitalIds);
+    }
+
+    /**
+     * @param array<string, int> $casesByKey
+     *
+     * @return array<string, array{cases: int, hospitalIds: list<int>}>
+     */
+    private function cells(array $casesByKey): array
+    {
         $cells = [];
         foreach ($casesByKey as $key => $cases) {
             $cells[$key] = ['cases' => $cases, 'hospitalIds' => $this->hospitalsByCell[$key] ?? []];
         }
 
-        return CellSuppression::partition($cells, $this->ownHospitalIds);
+        return $cells;
     }
 }

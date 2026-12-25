@@ -142,7 +142,7 @@ final class CellSuppression
      * @param list<TKey>                                             $hiddenKeys
      * @param list<int>                                              $ownHospitalIds
      */
-    private static function needsComplement(array $cells, array $hiddenKeys, array $ownHospitalIds, bool $hospitalsOnly): bool
+    public static function needsComplement(array $cells, array $hiddenKeys, array $ownHospitalIds, bool $hospitalsOnly = false): bool
     {
         if ([] === $hiddenKeys) {
             return false;

@@ -23,6 +23,10 @@
                                 <span class="d-block small text-secondary fw-normal">
                                     {{ 'stats.reports.transport_time_profile.overall'|trans({percent: row.overallPercent|format_share(dropZeroFraction: true)}, 'statistics') }}
                                 </span>
+                            {% elseif row.overallSuppressionLabel %}
+                                <span class="d-block small text-secondary fw-normal">
+                                    {{ 'stats.reports.transport_time_profile.overall_hidden'|trans({reason: row.overallSuppressionLabel}, 'statistics') }}
+                                </span>
                             {% endif %}
                         </th>
                         {% for bucket, cell in row.cells %}

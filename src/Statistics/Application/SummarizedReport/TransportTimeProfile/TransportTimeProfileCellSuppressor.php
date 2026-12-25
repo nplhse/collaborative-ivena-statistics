@@ -17,7 +17,9 @@ use App\Statistics\Application\SummarizedReport\TransportTimeProfile\Dto\Transpo
  * - the case counts of the buckets add up to the known total, so they are one partition; a hidden bucket hides its
  *   whole column, because its rows would add up to the hidden count;
  * - gender, urgency and transport mode add up to the bucket, so each bucket's rows are a partition;
- * - physician, resuscitation room and cath lab, and the top 5 rankings, are single cells.
+ * - physician, resuscitation room and cath lab, and the top 5 rankings, are single cells;
+ * - the overall share of a row is hidden when the group is too small, or when it would give a hidden cell of the row
+ *   away; the deviations from it go with it (#3202).
  */
 final readonly class TransportTimeProfileCellSuppressor
 {
@@ -74,15 +76,29 @@ final readonly class TransportTimeProfileCellSuppressor
         $result = [];
         foreach ($sections as $section) {
             $hidden = $this->hiddenCells($section, $cells);
+            $hiddenOveralls = $this->hiddenOveralls($section, $hiddenBuckets, $hidden, $cells);
             $rows = [];
             foreach ($section->rows as $row) {
+                $overallLabel = $hiddenOveralls[$row->key] ?? null;
                 $rowCells = [];
                 foreach ($row->cells as $bucket => $cell) {
                     $bucket = (string) $bucket;
                     $label = $hiddenBuckets[$bucket] ?? $hidden[$row->key][$bucket] ?? null;
-                    $rowCells[$bucket] = null !== $label && !$cell->isEmpty() ? $cell->suppressed($label) : $cell;
+                    $rowCells[$bucket] = match (true) {
+                        null !== $label && !$cell->isEmpty() => $cell->suppressed($label),
+                        null !== $overallLabel => $cell->withoutDeviation(),
+                        default => $cell,
+                    };
                 }
-                $rows[] = new TransportTimeProfileMatrixRow($row->key, $row->label, $row->kind, $rowCells, $row->overallPercent, $row->shortLabel);
+                $rows[] = new TransportTimeProfileMatrixRow(
+                    $row->key,
+                    $row->label,
+                    $row->kind,
+                    $rowCells,
+                    null === $overallLabel ? $row->overallPercent : null,
+                    $row->shortLabel,
+                    $overallLabel,
+                );
             }
             $result[] = new TransportTimeProfileMatrixSection($section->key, $section->titleKey, $rows);
         }
@@ -142,6 +158,80 @@ final readonly class TransportTimeProfileCellSuppressor
         }
 
         return $chartSpecs;
+    }
+
+    /**
+     * The overall share stands for the sum of the row, so it is checked like a cell with all cases and hospitals of
+     * the row.
+     *
+     * @param array<string, string>                $hiddenBuckets
+     * @param array<string, array<string, string>> $hiddenCells   result of {@see self::hiddenCells()}
+     *
+     * @return array<string, string> row key => text
+     */
+    private function hiddenOveralls(TransportTimeProfileMatrixSection $section, array $hiddenBuckets, array $hiddenCells, CellSuppressionContext $cells): array
+    {
+        $casesByRow = [];
+        $hospitalsByRow = [];
+        $hiddenCasesByRow = [];
+        foreach ($section->rows as $row) {
+            $dimension = self::PARTITIONS[$section->key] ?? self::RATES[$row->key] ?? null;
+            if (null === $dimension || null === $row->overallPercent) {
+                continue;
+            }
+
+            $value = isset(self::PARTITIONS[$section->key]) ? $row->key : '1';
+            $casesByRow[$row->key] = 0;
+            $hospitalsByRow[$row->key] = [];
+            $hiddenCasesByRow[$row->key] = [];
+            foreach ($row->cells as $bucket => $cell) {
+                if ($cell->isEmpty()) {
+                    continue;
+                }
+                $key = $dimension.'.'.$bucket.'.'.$value;
+                $casesByRow[$row->key] += $cell->count ?? 0;
+                $hospitalsByRow[$row->key] = [...$hospitalsByRow[$row->key], ...($cells->hospitalsByCell[$key] ?? [])];
+                if (isset($hiddenBuckets[$bucket]) || isset($hiddenCells[$row->key][$bucket])) {
+                    $hiddenCasesByRow[$row->key][$key] = $cell->count ?? 0;
+                }
+            }
+        }
+
+        $overalls = new CellSuppressionContext($cells->ownHospitalIds, $hospitalsByRow);
+        $hidden = [];
+        foreach ($section->rows as $row) {
+            // A group without any case has a share of 0 %, which is no small cell.
+            $cases = $casesByRow[$row->key] ?? 0;
+            if (0 === $cases) {
+                continue;
+            }
+            $reason = $overalls->reason($row->key, $cases)
+                ?? ($cells->needsComplement($hiddenCasesByRow[$row->key]) ? CellSuppressionReason::Complementary : null);
+            if ($reason instanceof CellSuppressionReason) {
+                $hidden[$row->key] = $reason;
+            }
+        }
+
+        if (isset(self::PARTITIONS[$section->key])) {
+            // Only a row with a hidden cell protects another one: the cells of any other row add up to its overall share.
+            $candidates = array_filter(
+                $casesByRow,
+                static fn (int $cases, int|string $rowKey): bool => $cases > 0
+                    && !isset($hidden[$rowKey])
+                    && [] !== $hiddenCasesByRow[$rowKey]
+                    && [] !== array_diff($hospitalsByRow[$rowKey], $cells->ownHospitalIds ?? []),
+                \ARRAY_FILTER_USE_BOTH,
+            );
+            asort($candidates);
+            foreach (array_keys($candidates) as $rowKey) {
+                if (!$overalls->needsComplement(array_intersect_key($casesByRow, $hidden))) {
+                    break;
+                }
+                $hidden[$rowKey] = CellSuppressionReason::Complementary;
+            }
+        }
+
+        return array_map($this->cellSuppressionLabel->label(...), $hidden);
     }
 
     /**

@@ -307,7 +307,10 @@ Pages that apply it so far:
 - The transport time profile: the case counts of the buckets are one partition, and a hidden bucket hides its
   whole column, because its rows would add up to the hidden count; gender, urgency and transport mode are partitions
   per bucket; the rates and the top 5 rankings are single cells (a hidden ranking keeps its entity and hides its
-  share). Charts leave hidden buckets out. In the gender and urgency charts a hidden share is a gap named in the
+  share). The overall share of a row is hidden when the group has too few cases or hospitals in all buckets together,
+  and when it would give a hidden cell of the row away; in the three partitions a second overall share is then hidden
+  as well. A row without its overall share shows no deviation from it and no heat colour (#3202). Charts leave hidden
+  buckets out. In the gender and urgency charts a hidden share is a gap named in the
   tooltip, and the other groups of the bucket keep their share, so the bar ends below 100 % (#3186). Insights skip
   hidden cells and need every bucket for an overall rate. The former "small sample" marking stays for cells that are
   shown.
