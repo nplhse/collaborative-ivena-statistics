@@ -28,11 +28,11 @@ interface VisitDistributionReaderInterface
     public function byArrivalMode(array $hospitalIds, ?\DateTimeImmutable $from, ?\DateTimeImmutable $toExclusive): array;
 
     /**
-     * An alias or merged code counts for its target.
+     * An alias or merged code counts for its target. PHP turns a numeric code into an integer key.
      *
      * @param list<int> $hospitalIds
      *
-     * @return array<int, array<string, int>> hospital id => code of the MTS indicator => visits
+     * @return array<int, array<array-key, int>> hospital id => code of the MTS indicator => visits
      */
     public function byMtsIndicator(array $hospitalIds, ?\DateTimeImmutable $from, ?\DateTimeImmutable $toExclusive): array;
 }

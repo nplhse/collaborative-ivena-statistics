@@ -162,7 +162,7 @@ final readonly class EdVisitWidgets implements StatisticsWidgetProviderInterface
     }
 
     /**
-     * @param array<int, array<string, int>> $visits hospital id => code of the indicator => visits
+     * @param array<int, array<array-key, int>> $visits hospital id => code of the indicator => visits
      */
     private function indicators(array $visits): ?RankingResult
     {
@@ -181,7 +181,7 @@ final readonly class EdVisitWidgets implements StatisticsWidgetProviderInterface
     }
 
     /**
-     * @param array<int, array<string, int>> $visits hospital id => value => visits
+     * @param array<int, array<array-key, int>> $visits hospital id => value => visits
      */
     private static function distribution(array $visits): ?DistributionResult
     {
