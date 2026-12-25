@@ -3279,7 +3279,7 @@
       </trans-unit>
       <trans-unit id="statsDqFresh1De" resname="stats.data_quality.freshness.summary_ok">
         <source>stats.data_quality.freshness.summary_ok</source>
-        <target>Der Datenstand {total, plural, one {des Krankenhauses} other {aller # Krankenhäuser mit Daten im Zeitraum}} reicht mindestens bis zum {day}. Davor können Monate fehlen.</target>
+        <target>Die Daten {total, plural, one {des Krankenhauses} other {aller # Krankenhäuser mit Daten im Zeitraum}} reichen mindestens bis zum {day}. Davor können Monate fehlen.</target>
       </trans-unit>
       <trans-unit id="statsDqFresh2De" resname="stats.data_quality.freshness.summary_stale">
         <source>stats.data_quality.freshness.summary_stale</source>
@@ -3307,7 +3307,7 @@
       </trans-unit>
       <trans-unit id="statsDqFreshR0De" resname="stats.data_quality.freshness.summary_rhythm_ok">
         <source>stats.data_quality.freshness.summary_rhythm_ok</source>
-        <target>Der Datenstand {total, plural, one {des Krankenhauses} other {aller # Krankenhäuser mit Daten im Zeitraum}} reicht mindestens bis zum Ende des vorletzten Monats, Quartals oder Jahres {total, plural, one {seines} other {ihres}} Import-Rhythmus. Davor können Monate fehlen.</target>
+        <target>Die Daten {total, plural, one {des Krankenhauses} other {aller # Krankenhäuser mit Daten im Zeitraum}} reichen mindestens bis zum Ende des vorletzten Monats, Quartals oder Jahres {total, plural, one {seines} other {ihres}} Import-Rhythmus. Davor können Monate fehlen.</target>
       </trans-unit>
       <trans-unit id="statsDqFreshR1De" resname="stats.data_quality.freshness.summary_rhythm_stale">
         <source>stats.data_quality.freshness.summary_rhythm_stale</source>
