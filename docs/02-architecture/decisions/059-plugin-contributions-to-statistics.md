@@ -79,6 +79,7 @@ privacy rules; the plugin supplies metadata and data.
   | Single figure | value; cases per hospital |
   | Frequency distribution | per bucket: key, cases, contributing hospital ids; cases per hospital for the whole result; the buckets form one partition |
   | Statistic | median, Q1, Q3, named percentiles; valid observations per hospital |
+  | Grouped statistic (added with #2844) | one statistic per bucket, for example a box plot by category; the buckets form one partition of the observations |
 
   For a `Shared` result the plugin also returns cases per hospital in all assignments of the same population, for the
   remainder check. The core computes shares and percentages, applies the rules and passes only released values to the

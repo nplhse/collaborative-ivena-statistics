@@ -59,8 +59,8 @@ final class StatisticsWidgetValidatorTest extends TestCase
     public function testADistributionNeedsBucketsAndATemplate(): void
     {
         self::assertSame([
-            $this->definition('stay.classes').': the distribution has no buckets.',
-            $this->definition('stay.classes').': a distribution needs a template.',
+            $this->definition('stay.classes').': the form "distribution" needs buckets.',
+            $this->definition('stay.classes').': the form "distribution" needs a template.',
         ], $this->problems($this->widget('stay.classes', WidgetForm::Distribution)));
     }
 
@@ -72,11 +72,39 @@ final class StatisticsWidgetValidatorTest extends TestCase
         ], $this->problems($this->widget('stay.classes', WidgetForm::Distribution, ['short', 'short', 'Too long'], '@Stay/classes.html.twig')));
     }
 
-    public function testOnlyADistributionHasBuckets(): void
+    public function testAFigureHasNoBuckets(): void
     {
         self::assertSame(
-            [$this->definition('stay.count').': only a distribution has buckets.'],
+            [$this->definition('stay.count').': the form "figure" has no buckets.'],
             $this->problems($this->widget('stay.count', buckets: ['short'])),
+        );
+    }
+
+    public function testAGroupedStatisticHasBuckets(): void
+    {
+        self::assertSame([], $this->problems($this->widget('stay.times', WidgetForm::GroupedStatistic, ['short'], '@Stay/times.html.twig')));
+        self::assertSame([
+            $this->definition('stay.times').': the form "grouped_statistic" needs buckets.',
+            $this->definition('stay.times').': the form "grouped_statistic" needs a template.',
+        ], $this->problems($this->widget('stay.times', WidgetForm::GroupedStatistic)));
+    }
+
+    public function testALimitBelongsToADistribution(): void
+    {
+        $template = '@Stay/classes.html.twig';
+
+        self::assertSame([], $this->problems($this->widget('stay.top', WidgetForm::Distribution, ['short', 'missing'], $template, 10, ['missing'])));
+        self::assertSame(
+            [$this->definition('stay.top').': the limit must be at least 1.', $this->definition('stay.top').': the unranked bucket "other" is not declared.'],
+            $this->problems($this->widget('stay.top', WidgetForm::Distribution, ['short'], $template, 0, ['other'])),
+        );
+        self::assertSame(
+            [$this->definition('stay.top').': unranked buckets need a limit.'],
+            $this->problems($this->widget('stay.top', WidgetForm::Distribution, ['short'], $template, null, ['short'])),
+        );
+        self::assertSame(
+            [$this->definition('stay.count').': only a distribution has a limit.'],
+            $this->problems($this->widget('stay.count', limit: 10)),
         );
     }
 
@@ -103,8 +131,9 @@ final class StatisticsWidgetValidatorTest extends TestCase
 
     /**
      * @param list<string> $buckets
+     * @param list<string> $unranked
      */
-    private function widget(string $key, WidgetForm $form = WidgetForm::Figure, array $buckets = [], ?string $template = null): StatisticsWidget
+    private function widget(string $key, WidgetForm $form = WidgetForm::Figure, array $buckets = [], ?string $template = null, ?int $limit = null, array $unranked = []): StatisticsWidget
     {
         $label = new TranslatableMessage('label');
 
@@ -115,6 +144,8 @@ final class StatisticsWidgetValidatorTest extends TestCase
             StatisticsPolicy::OwnHospitals,
             array_map(static fn (string $bucket): FactBucket => new FactBucket($bucket, $label), $buckets),
             template: $template,
+            limit: $limit,
+            unranked: $unranked,
         );
     }
 
