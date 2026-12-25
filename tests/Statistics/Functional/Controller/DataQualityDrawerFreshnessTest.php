@@ -42,6 +42,25 @@ final class DataQualityDrawerFreshnessTest extends DashboardControllerTestCase
         self::assertSelectorTextNotContains('[data-testid="stats-data-quality-freshness-list"]', 'Klinikum Complete');
     }
 
+    /**
+     * #3004: the last day with data comes from 2025, so it says nothing about the missing months July to December 2024.
+     */
+    public function testTheSentenceDoesNotClaimCompleteDataForAHospitalWithMissingMonths(): void
+    {
+        self::mockTime('2026-11-29 12:00:00');
+        $client = $this->createClientAsAdministrator();
+        $hospital = HospitalFactory::createOne(['name' => 'Klinikum Gap', 'isParticipating' => true]);
+        $this->cases((int) $hospital->getId(), ['2024-01-10', '2024-06-20', '2025-01-10']);
+
+        $client->request(Request::METHOD_GET, '/statistics/data-quality/drawer?scope=public&period=year&year=2024');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains(
+            '[data-testid="stats-data-quality-freshness-summary"]',
+            'The data of the hospital reach at least up to 31.12.2024. Months before that may be missing.',
+        );
+    }
+
     public function testInAPeriodReachingTodayEachHospitalFollowsItsRhythm(): void
     {
         // On 6 December 2026: monthly needs data up to 31 October, quarterly up to 30 June 2026.

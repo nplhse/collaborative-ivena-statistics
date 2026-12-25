@@ -4,6 +4,7 @@ import { onThemeChange } from '../lib/chart-theme.js';
 import { registerExportableChart } from '../lib/chart-export-registry.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
 import { pointTooltip } from '../lib/suppressed-cells.js';
+import { wrapAxisLabel } from '../lib/wrap-axis-label.js';
 
 const POPULATION_BOX_PLOT_COLOR = '#868e96';
 const PARTICIPANTS_BOX_PLOT_COLOR = '#339af0';
@@ -156,8 +157,13 @@ export default class extends Controller {
             },
             xaxis: {
                 type: 'category',
+                // Long names take two lines; ApexCharts would leave out the middle one when the space is tight.
                 labels: {
                     trim: false,
+                    rotate: 0,
+                    hideOverlappingLabels: false,
+                    style: { fontSize: '10px' },
+                    formatter: (value) => wrapAxisLabel(value),
                 },
             },
             yaxis: {

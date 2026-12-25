@@ -9,6 +9,7 @@ use App\Statistics\AnalysisExplorer\Application\Comparison\ScopeHospitalIdsReade
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 
 /**
  * Data levels of the time series of a scope (#2997). The levels show partial points only to viewers who may see the
@@ -18,6 +19,7 @@ final readonly class TimeSeriesDataLevels
 {
     public function __construct(
         private ScopeHospitalIdsReaderInterface $scopeHospitalIds,
+        #[Target('projection_cached')]
         private HospitalDataSnapshotReaderInterface $snapshots,
     ) {
     }

@@ -8,6 +8,7 @@ use App\Statistics\Application\Message\RefreshStatisticsCaches;
 use App\Statistics\Application\Message\WarmBenchmarkingCache;
 use App\Statistics\Application\Message\WarmCaseFlowCache;
 use App\Statistics\Application\Message\WarmClosureVolumeBurdenCache;
+use App\Statistics\Application\Message\WarmPublicViewsCache;
 use App\Statistics\Application\MessageHandler\RefreshStatisticsCachesHandler;
 use App\Statistics\UI\Console\Command\WarmStatisticsCachesCommand;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -42,6 +43,7 @@ final class WarmStatisticsCachesCommandTest extends KernelTestCase
 
         self::assertQueuedMessageCount(1, 'async_priority_low', WarmBenchmarkingCache::class);
         self::assertQueuedMessageCount(1, 'async_priority_low', WarmCaseFlowCache::class);
+        self::assertQueuedMessageCount(1, 'async_priority_low', WarmPublicViewsCache::class);
         self::assertQueuedMessageCount(1, 'async_priority_low', WarmClosureVolumeBurdenCache::class);
         self::assertSame('today', $closureCache->get('burden', static fn (): string => 'today'));
     }

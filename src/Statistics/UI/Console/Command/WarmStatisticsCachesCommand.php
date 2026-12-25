@@ -27,7 +27,7 @@ final readonly class WarmStatisticsCachesCommand
         bool $apply = false,
     ): int {
         if (!$apply) {
-            $io->note('Dry run: would queue the warming of the default views of Benchmarking, Case Flow and Closure Analytics. Nothing was queued. Re-run with --apply to queue it.');
+            $io->note('Dry run: would queue the warming of the default views of Benchmarking, Case Flow, the overview, closed department assignments, the transport time profile and Closure Analytics. Nothing was queued. Re-run with --apply to queue it.');
 
             return Command::SUCCESS;
         }

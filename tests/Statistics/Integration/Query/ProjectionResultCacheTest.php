@@ -6,6 +6,7 @@ namespace App\Tests\Statistics\Integration\Query;
 
 use App\Allocation\Application\Explore\Catalog\CatalogDimensionKey;
 use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
+use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Query\Catalog\CatalogCoverageQuery;
 use App\Shared\Infrastructure\Doctrine\TableWriteVersion;
 use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
@@ -13,15 +14,24 @@ use App\Shared\Infrastructure\Monitoring\Sentry\SentryMonitoringSettings;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Benchmarking\Application\Contract\BenchmarkAggregationProviderInterface;
+use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\ClosedDepartmentMetricsQuery;
+use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\ClosedDepartmentSliceQuery;
+use App\Statistics\DataQuality\Infrastructure\Query\DataQualityHospitalAllocationCountsQuery;
 use App\Statistics\Infrastructure\Query\Overview\GetOverviewDashboardMetricsQuery;
 use App\Statistics\Infrastructure\Query\Overview\OverviewQueryCriteria;
+use App\Statistics\Infrastructure\Query\Overview\OverviewSliceQuery;
+use App\Statistics\Infrastructure\Query\Overview\OverviewTopEntitiesBatchQuery;
+use App\Statistics\Infrastructure\Query\ProjectionDiagnosisQuery;
 use App\Statistics\Infrastructure\Query\ProjectionResultCache;
+use App\Statistics\Infrastructure\Query\SummarizedReport\TransportTimeProfileSliceQuery;
+use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
@@ -172,6 +182,67 @@ final class ProjectionResultCacheTest extends KernelTestCase
         self::assertSame([0, 2], [substr_count($after, 'Old name'), substr_count($after, 'New name')]);
     }
 
+    /**
+     * @return iterable<string, array{\Closure(ContainerInterface, StatisticsPeriodBounds): mixed}>
+     */
+    public static function cachedQueries(): iterable
+    {
+        $scope = new StatisticsScopeCriteria([7]);
+        $criteria = static fn (StatisticsPeriodBounds $period): OverviewQueryCriteria => OverviewQueryCriteria::fromPeriodBounds($period, [7]);
+
+        yield 'overview charts' => [static fn (ContainerInterface $c, StatisticsPeriodBounds $period): mixed => $c->get(OverviewSliceQuery::class)($criteria($period))];
+        yield 'overview top lists' => [static fn (ContainerInterface $c, StatisticsPeriodBounds $period): mixed => $c->get(OverviewTopEntitiesBatchQuery::class)($criteria($period), 5)];
+        yield 'closed department key figures' => [static fn (ContainerInterface $c, StatisticsPeriodBounds $period): mixed => $c->get(ClosedDepartmentMetricsQuery::class)->fetchKpis($period->from, $period->toExclusive, $scope)];
+        yield 'closed department metrics' => [static fn (ContainerInterface $c, StatisticsPeriodBounds $period): mixed => $c->get(ClosedDepartmentMetricsQuery::class)->fetch($period->from, $period->toExclusive, $scope)];
+        yield 'closed department charts' => [static fn (ContainerInterface $c, StatisticsPeriodBounds $period): mixed => $c->get(ClosedDepartmentSliceQuery::class)->fetchSummary($period->from, $period->toExclusive, $scope)];
+        yield 'closed department rankings' => [static fn (ContainerInterface $c, StatisticsPeriodBounds $period): mixed => $c->get(ClosedDepartmentSliceQuery::class)->fetchRankings($period->from, $period->toExclusive, $scope)];
+        yield 'top diagnoses' => [static fn (ContainerInterface $c, StatisticsPeriodBounds $period): mixed => $c->get(ProjectionDiagnosisQuery::class)->fetchTopDiagnosisAggregates($period->from, $period->toExclusive, [7], 5)];
+        yield 'cases per hospital of the data quality' => [static fn (ContainerInterface $c, StatisticsPeriodBounds $period): mixed => $c->get(DataQualityHospitalAllocationCountsQuery::class)->fetch(null, $period, $scope)];
+        yield 'transport time profile' => [static fn (ContainerInterface $c, StatisticsPeriodBounds $period): mixed => $c->get(TransportTimeProfileSliceQuery::class)->fetch($scope, $period)];
+    }
+
+    /**
+     * @param \Closure(ContainerInterface, StatisticsPeriodBounds): mixed $query
+     */
+    #[DataProvider('cachedQueries')]
+    public function testAQueryReadsTheProjectionAgainOnlyAfterAWrite(\Closure $query): void
+    {
+        $result = static fn (string $now): string => serialize($query(self::getContainer(), new StatisticsPeriodBounds(new \DateTimeImmutable('2025-01-01'), new \DateTimeImmutable($now))));
+
+        $first = $result(self::NOW);
+        [$secondLater, $aggregatesOfSecond] = $this->countingAggregates(static fn (): string => $result('2025-03-21 10:00:01'));
+        $this->insertRow(5, '2025-03-21 09:00:00');
+        $afterWrite = $result('2025-03-21 10:00:02');
+
+        self::assertSame([$first, 0], [$secondLater, $aggregatesOfSecond]);
+        self::assertNotSame($first, $afterWrite);
+    }
+
+    public function testChartsWithTheirHospitalsAreAResultOfTheirOwn(): void
+    {
+        $query = self::getContainer()->get(OverviewSliceQuery::class);
+        $criteria = new OverviewQueryCriteria(null, null, [7]);
+
+        $hospitals = [$query($criteria)->hospitalsByCell, $query($criteria, true)->hospitalsByCell['time_series.2025-01'] ?? null];
+
+        self::assertSame([[], [7]], $hospitals);
+    }
+
+    public function testARenamedSpecialityShowsAtOnceInTheTopListsAndRankings(): void
+    {
+        $speciality = SpecialityFactory::createOne(['name' => 'Old name', 'createdBy' => UserFactory::createOne()]);
+        $this->connection->executeStatement('UPDATE allocation_stats_projection SET speciality_id = ?', [(int) $speciality->getId()]);
+        $names = static fn (): array => [
+            self::getContainer()->get(OverviewTopEntitiesBatchQuery::class)(new OverviewQueryCriteria(null, null, [7]), 5)[OverviewTopEntitiesBatchQuery::DIMENSION_SPECIALITY][0]['label'],
+            self::getContainer()->get(ClosedDepartmentSliceQuery::class)->fetchRankings(null, null, new StatisticsScopeCriteria([7]))->specialities[0]['name'],
+        ];
+
+        $before = $names();
+        $this->connection->executeStatement("UPDATE speciality SET name = 'New name' WHERE id = ?", [(int) $speciality->getId()]);
+
+        self::assertSame([['Old name', 'Old name'], ['New name', 'New name']], [$before, $names()]);
+    }
+
     public function testAResultOutlivesTheUsualTimeBetweenTwoImports(): void
     {
         $clock = new MockClock(self::NOW);
@@ -285,13 +356,13 @@ final class ProjectionResultCacheTest extends KernelTestCase
                 speciality_id, department_id, assignment_id, indication_normalized_id,
                 created_at, arrival_at,
                 created_year, created_quarter, created_month, created_week, created_day, created_weekday, created_hour,
-                day_time_bucket_code, shift_bucket_code, transport_time_minutes, urgency_code, age
+                day_time_bucket_code, shift_bucket_code, transport_time_minutes, urgency_code, age, department_was_closed
             ) VALUES (
                 :id, 1, 7, 1, 3,
                 1, 1, 1, :indication,
                 :created_at, :created_at,
                 :year, :quarter, :month, :week, :day, :weekday, :hour,
-                1, 1, 30, 1, 40
+                1, 1, 30, 1, 40, TRUE
             )
             SQL, [
             'id' => $id,

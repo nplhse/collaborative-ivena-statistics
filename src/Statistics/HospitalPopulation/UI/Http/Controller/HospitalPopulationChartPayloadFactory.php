@@ -9,9 +9,15 @@ use App\Statistics\HospitalPopulation\Application\DTO\BedsCategoryBoxPlotRow;
 use App\Statistics\HospitalPopulation\Application\DTO\DescriptiveStats;
 use App\Statistics\HospitalPopulation\Application\DTO\HospitalPopulationAllocationsResult;
 use App\Statistics\HospitalPopulation\Application\DTO\HospitalPopulationBedsResult;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class HospitalPopulationChartPayloadFactory
 {
+    public function __construct(
+        private TranslatorInterface $translator,
+    ) {
+    }
+
     /**
      * @return array{
      *     bedsBoxPlotByCareLevel: array{
@@ -44,9 +50,9 @@ final readonly class HospitalPopulationChartPayloadFactory
         $allocationBasis = $result->allocationBasis;
 
         return [
-            'allocationByTier' => $this->buildGroupedBarPayload($allocationBasis->byTier, 'Allocations by tier'),
-            'allocationBySize' => $this->buildGroupedBarPayload($allocationBasis->bySize, 'Allocations by size'),
-            'allocationByLocation' => $this->buildGroupedBarPayload($allocationBasis->byLocation, 'Allocations by location'),
+            'allocationByTier' => $this->buildGroupedBarPayload($allocationBasis->byTier, 'stats.hospital_population.allocation.chart_by_tier'),
+            'allocationBySize' => $this->buildGroupedBarPayload($allocationBasis->bySize, 'stats.hospital_population.allocation.chart_by_size'),
+            'allocationByLocation' => $this->buildGroupedBarPayload($allocationBasis->byLocation, 'stats.hospital_population.allocation.chart_by_location'),
         ];
     }
 
@@ -57,12 +63,12 @@ final readonly class HospitalPopulationChartPayloadFactory
      *
      * @return array{categories: list<string>, series: list<array{name: string, data: list<int|null>}>, suppressedLabels: list<string|null>}
      */
-    private function buildGroupedBarPayload(array $rows, string $label): array
+    private function buildGroupedBarPayload(array $rows, string $labelKey): array
     {
         return [
             'categories' => array_map(static fn (AllocationGroupStats $row): string => $row->label, $rows),
             'series' => [[
-                'name' => $label,
+                'name' => $this->translator->trans($labelKey, [], 'statistics'),
                 'data' => array_map(static fn (AllocationGroupStats $row): ?int => $row->totalAllocations, $rows),
             ]],
             'suppressedLabels' => array_map(static fn (AllocationGroupStats $row): ?string => $row->suppressionLabel, $rows),
@@ -91,7 +97,7 @@ final readonly class HospitalPopulationChartPayloadFactory
             'population' => [
                 'series' => [
                     [
-                        'name' => 'All',
+                        'name' => $this->translator->trans('stats.hospital_population.table.population', [], 'statistics'),
                         'type' => 'boxPlot',
                         'data' => $populationData,
                     ],
@@ -100,7 +106,7 @@ final readonly class HospitalPopulationChartPayloadFactory
             'participants' => [
                 'series' => [
                     [
-                        'name' => 'Participants',
+                        'name' => $this->translator->trans('stats.hospital_population.table.participants', [], 'statistics'),
                         'type' => 'boxPlot',
                         'data' => $participantData,
                     ],

@@ -10,7 +10,9 @@ use App\Allocation\Domain\Enum\HospitalTier;
 use App\Statistics\HospitalPopulation\Application\BedsBoxPlotBuilder;
 use App\Statistics\HospitalPopulation\Application\DescriptiveStatisticsCalculator;
 use App\Statistics\HospitalPopulation\Application\DTO\HospitalPopulationSnapshot;
+use App\Statistics\HospitalPopulation\Application\HospitalCategoryLabels;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\IdentityTranslator;
 
 final class BedsBoxPlotBuilderTest extends TestCase
 {
@@ -18,7 +20,7 @@ final class BedsBoxPlotBuilderTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->builder = new BedsBoxPlotBuilder(new DescriptiveStatisticsCalculator());
+        $this->builder = new BedsBoxPlotBuilder(new DescriptiveStatisticsCalculator(), new HospitalCategoryLabels(new IdentityTranslator()));
     }
 
     public function testBuildsSeparateCareLevelAndLocationBreakdowns(): void
@@ -34,19 +36,19 @@ final class BedsBoxPlotBuilderTest extends TestCase
         self::assertCount(3, $breakdown->byCareLevel);
         self::assertCount(3, $breakdown->byLocation);
 
-        self::assertSame('Basic', $breakdown->byCareLevel[0]->label);
+        self::assertSame('stats.case_flow.tier.basic', $breakdown->byCareLevel[0]->label);
         self::assertSame(1, $breakdown->byCareLevel[0]->population->count);
         self::assertSame(100, $breakdown->byCareLevel[0]->population->minimum);
 
         $fullCareLevel = $breakdown->byCareLevel[2];
-        self::assertSame('Full', $fullCareLevel->label);
+        self::assertSame('stats.case_flow.tier.full', $fullCareLevel->label);
         self::assertSame(2, $fullCareLevel->population->count);
         self::assertSame(300, $fullCareLevel->population->minimum);
         self::assertSame(500, $fullCareLevel->population->maximum);
         self::assertSame(1, $fullCareLevel->participants->count);
 
         $urbanLocation = $breakdown->byLocation[2];
-        self::assertSame('Urban', $urbanLocation->label);
+        self::assertSame('stats.case_flow.location.urban', $urbanLocation->label);
         self::assertSame(2, $urbanLocation->population->count);
         self::assertSame(500, $urbanLocation->participants->minimum);
     }
@@ -64,7 +66,7 @@ final class BedsBoxPlotBuilderTest extends TestCase
         self::assertSame(0, $breakdown->byCareLevel[1]->population->count);
         self::assertSame(0, $breakdown->byCareLevel[2]->population->count);
 
-        self::assertSame('Mixed', $breakdown->byLocation[1]->label);
+        self::assertSame('stats.case_flow.location.mixed', $breakdown->byLocation[1]->label);
         self::assertSame(1, $breakdown->byLocation[1]->population->count);
     }
 
