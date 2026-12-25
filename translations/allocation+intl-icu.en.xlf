@@ -209,10 +209,6 @@
         <source>title.indication.suggestions</source>
         <target>Match suggestions</target>
       </trans-unit>
-      <trans-unit id="IndRevSmp" resname="title.indication.sample_allocations">
-        <source>title.indication.sample_allocations</source>
-        <target>Sample allocations</target>
-      </trans-unit>
       <trans-unit id="IndTabRev" resname="indication.tab.review">
         <source>indication.tab.review</source>
         <target>Review worklist</target>
@@ -3525,10 +3521,6 @@
         <source>title.vehicle.review_context</source>
         <target>Context</target>
       </trans-unit>
-      <trans-unit id="Veh82f14c8e1b" resname="title.vehicle.sample_allocations">
-        <source>title.vehicle.sample_allocations</source>
-        <target>Sample allocations</target>
-      </trans-unit>
       <trans-unit id="Veh624ea23dd1" resname="title.vehicle.dispatch_area_candidates">
         <source>title.vehicle.dispatch_area_candidates</source>
         <target>Dispatch centre candidates</target>
@@ -3836,10 +3828,6 @@
       <trans-unit id="Reff36f0c0aea" resname="title.referring.review_context">
         <source>title.referring.review_context</source>
         <target>Context</target>
-      </trans-unit>
-      <trans-unit id="Ref1b44383154" resname="title.referring.sample_allocations">
-        <source>title.referring.sample_allocations</source>
-        <target>Recent allocations</target>
       </trans-unit>
       <trans-unit id="Refeeb16f8018" resname="title.referring.resolutions">
         <source>title.referring.resolutions</source>
@@ -4397,8 +4385,8 @@
         <source>review_details.properties</source>
         <target>Details</target>
       </trans-unit>
-      <trans-unit id="ReviewDetailsNoSamplesEn" resname="review_details.no_samples">
-        <source>review_details.no_samples</source>
+      <trans-unit id="ReviewDetailsNoSamplesEn" resname="sample_allocations.empty">
+        <source>sample_allocations.empty</source>
         <target>There are no sample allocations from hospitals you may see.</target>
       </trans-unit>
       <trans-unit id="TitleVehicleShowEn" resname="title.vehicle.show">
@@ -4408,6 +4396,18 @@
       <trans-unit id="LabelVehicleCanonicalEn" resname="label.vehicle.canonical">
         <source>label.vehicle.canonical</source>
         <target>Main spelling</target>
+      </trans-unit>
+      <trans-unit id="TitleSampleAllocationsEn" resname="title.sample_allocations">
+        <source>title.sample_allocations</source>
+        <target>Sample allocations</target>
+      </trans-unit>
+      <trans-unit id="SampleAllocationsTimeEn" resname="sample_allocations.time">
+        <source>sample_allocations.time</source>
+        <target>Time</target>
+      </trans-unit>
+      <trans-unit id="SampleAllocationsPatientEn" resname="sample_allocations.patient">
+        <source>sample_allocations.patient</source>
+        <target>Patient</target>
       </trans-unit>
     </body>
   </file>

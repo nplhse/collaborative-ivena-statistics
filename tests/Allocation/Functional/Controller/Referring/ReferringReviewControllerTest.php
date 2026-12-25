@@ -156,7 +156,7 @@ final class ReferringReviewControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('2', $crawler->filter('[data-testid="referring-term-allocations"]')->text());
         self::assertSame('Klinikum Musterstadt: 2', $crawler->filter('[data-testid="referring-term-receiving"]')->text());
-        self::assertCount(2, $crawler->filter('[data-testid="review-details-samples"] a'));
+        self::assertCount(2, $crawler->filter('[data-testid="sample-allocations"] tbody a'));
         self::assertSelectorNotExists('[data-testid="referring-term-result"]');
         self::assertSelectorTextContains('[data-testid="referring-term-resolutions"]', 'Klinikum Nordtal');
         self::assertSame('/tools/referring-review/'.$this->termId('nordtal').'?search=nordtal', $crawler->filter('[data-testid="review-details-review"]')->attr('href'));

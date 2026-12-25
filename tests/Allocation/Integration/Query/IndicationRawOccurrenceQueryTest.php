@@ -13,6 +13,7 @@ use App\Allocation\Infrastructure\Factory\AssignmentFactory;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\Allocation\Infrastructure\Factory\OccasionFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
@@ -83,13 +84,22 @@ final class IndicationRawOccurrenceQueryTest extends KernelTestCase
             'gender' => AllocationGender::MALE,
             'transportType' => AllocationTransportType::GROUND,
             'urgency' => AllocationUrgency::EMERGENCY,
+            'age' => 67,
+            'indicationNormalized' => IndicationNormalizedFactory::createOne(['code' => 904, 'name' => 'Assigned Indication']),
+            'secondaryIndicationRaw' => IndicationRawFactory::createOne(['code' => 905, 'name' => 'Secondary Raw']),
+            'secondaryIndicationNormalized' => null,
+            'department' => DepartmentFactory::createOne(['name' => 'Cardiology']),
         ]);
 
         self::assertSame(1, $this->query->fetchOccurrenceCount((int) $raw->getId()));
 
         $samples = $this->query->fetchSampleAllocations((int) $raw->getId(), null);
         self::assertCount(1, $samples);
-        self::assertSame('Occurrence Hospital', $samples[0]['hospital_name']);
+        self::assertSame('Occurrence Hospital', $samples[0]->hospitalName);
+        // The assigned indication comes before the raw one; without an assignment the raw one is shown.
+        self::assertSame([904, 'Assigned Indication'], [$samples[0]->indicationCode, $samples[0]->indicationName]);
+        self::assertSame([905, 'Secondary Raw'], [$samples[0]->secondaryIndicationCode, $samples[0]->secondaryIndicationName]);
+        self::assertSame(['Cardiology', 'M', 67, 1], [$samples[0]->departmentName, $samples[0]->gender, $samples[0]->age, $samples[0]->urgency]);
 
         // Restricted to the viewer's hospitals (#1566): the own hospital keeps the sample, others and none drop it.
         self::assertCount(1, $this->query->fetchSampleAllocations((int) $raw->getId(), [(int) $hospital->getId()]));

@@ -115,39 +115,16 @@ SQL,
             return [];
         }
 
-        $hospitalCondition = null === $hospitalIds ? '' : 'AND a.hospital_id IN (:hospitalIds)';
-        $parameters = ['rawId' => $rawId, 'limit' => $limit];
-        $types = [];
+        $allocations = $this->connection->createQueryBuilder()
+            ->from('allocation', 'a')
+            ->where('a.indication_raw_id = :rawId OR a.secondary_indication_raw_id = :rawId')
+            ->setParameter('rawId', $rawId);
         if (null !== $hospitalIds) {
-            $parameters['hospitalIds'] = $hospitalIds;
-            $types['hospitalIds'] = ArrayParameterType::INTEGER;
+            $allocations->andWhere('a.hospital_id IN (:hospitalIds)')
+                ->setParameter('hospitalIds', $hospitalIds, ArrayParameterType::INTEGER);
         }
 
-        /** @var list<array{id: int|string, public_id: string, created_at: string, hospital_name: string|null}> $rows */
-        $rows = $this->connection->executeQuery(
-            <<<SQL
-SELECT a.id,
-       a.public_id,
-       a.created_at,
-       h.name AS hospital_name
-FROM allocation a
-LEFT JOIN hospital h ON h.id = a.hospital_id
-WHERE (a.indication_raw_id = :rawId
-   OR a.secondary_indication_raw_id = :rawId)
-  {$hospitalCondition}
-ORDER BY a.created_at DESC
-LIMIT :limit
-SQL,
-            $parameters,
-            $types,
-        )->fetchAllAssociative();
-
-        return array_map(static fn (array $row): array => [
-            'id' => (int) $row['id'],
-            'public_id' => $row['public_id'],
-            'created_at' => $row['created_at'],
-            'hospital_name' => $row['hospital_name'],
-        ], $rows);
+        return SampleAllocationRows::newest($allocations, $limit);
     }
 
     /**

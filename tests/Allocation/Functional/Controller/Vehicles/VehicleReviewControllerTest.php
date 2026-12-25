@@ -309,7 +309,7 @@ final class VehicleReviewControllerTest extends WebTestCase
         self::assertStringEndsWith('/tools/vehicle-review/'.$id.'/details?search=3-83-1', $crawler->getUri() ?? '');
         self::assertSame('2', $crawler->filter('[data-testid="vehicle-occurrences"]')->text());
         self::assertSame('without prefix: 2', $crawler->filter('[data-testid="vehicle-prefixes"]')->text());
-        self::assertCount(2, $crawler->filter('[data-testid="review-details-samples"] a'));
+        self::assertCount(2, $crawler->filter('[data-testid="sample-allocations"] tbody a'));
         self::assertSame('/tools/vehicle-review/'.$id.'?search=3-83-1', $crawler->filter('[data-testid="review-details-review"]')->attr('href'));
 
         $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$this->vehicleId('3-84-1').'/details');

@@ -1,0 +1,23 @@
+{#
+    Sample allocations as a table. Expects `sample_allocations`, a list of SampleAllocation; every row opens its
+    allocation in Explore.
+#}
+<twig:DataTable
+    class="mb-3"
+    data-testid="sample-allocations"
+    title="{{ 'title.sample_allocations'|trans({}, 'allocation') }}"
+    :rows="sample_allocations"
+    emptyTitle="{{ 'sample_allocations.empty'|trans({}, 'allocation') }}"
+    emptyDescription=""
+    emptyIcon="tabler:ambulance"
+    mobileLayout="cards"
+    mobilePrimaryColumn="createdAt"
+    mobileBreakpoint="sm"
+    :columns="[
+        { key: 'createdAt', type: 'custom', label: 'sample_allocations.time', labelDomain: 'allocation', cellTemplate: '@Allocation/sample_allocations/_cell_time.html.twig' },
+        { key: 'indication', type: 'custom', label: 'label.indication', labelDomain: 'messages', cellTemplate: '@Allocation/sample_allocations/_cell_indication.html.twig' },
+        { key: 'department', type: 'text', label: 'label.department', labelDomain: 'messages', property: 'departmentName' },
+        { key: 'patient', type: 'custom', label: 'sample_allocations.patient', labelDomain: 'allocation', nowrap: true, cellTemplate: '@Allocation/allocations/_cell_age.html.twig' },
+        { key: 'urgency', type: 'badge', label: 'label.urgency', labelDomain: 'messages', nowrap: true, property: 'urgency', badgePalette: 'allocation_urgency_code' },
+    ]"
+/>

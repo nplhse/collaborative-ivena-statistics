@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Allocation\Application\Contracts;
 
+use App\Allocation\Application\DTO\SampleAllocation;
+
 /**
  * The allocations that contain a raw indication, as primary or secondary indication.
  */
@@ -19,7 +21,7 @@ interface IndicationRawOccurrenceReaderInterface
      *
      * @param list<int>|null $hospitalIds
      *
-     * @return list<array{id: int, public_id: string, created_at: string, hospital_name: string|null}>
+     * @return list<SampleAllocation>
      */
     public function fetchSampleAllocations(int $rawId, ?array $hospitalIds, int $limit = 5): array;
 }

@@ -90,9 +90,9 @@ final class ShowIndicationRawControllerTest extends WebTestCase
 
         $crawler = $this->show($client, $raw);
 
-        $samples = $crawler->filter('[data-testid="review-details-samples"] a');
+        $samples = $crawler->filter('[data-testid="sample-allocations"] tbody a');
         self::assertCount(1, $samples);
-        self::assertStringContainsString('Own Hospital', $samples->text());
+        self::assertStringContainsString('Own Hospital', $crawler->filter('[data-testid="sample-allocations"] tbody')->text());
         self::assertSame('2', $crawler->filter('[data-testid="raw-indication-occurrences"]')->text());
         $this->assertNoMissingTranslations($client->getProfile() ?: null);
     }

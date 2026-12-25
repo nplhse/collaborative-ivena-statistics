@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Allocation\Infrastructure\Query\FreeText;
 
 use App\Allocation\Application\Contracts\VehicleReviewReaderInterface;
+use App\Allocation\Application\DTO\SampleAllocation;
 use App\Allocation\Domain\Enum\VehicleReviewSegment;
 use App\Allocation\Domain\Enum\VehicleStatus;
+use App\Allocation\Infrastructure\Query\SampleAllocationRows;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -357,27 +359,12 @@ SQL,
      *
      * @param list<int>|null $hospitalIds
      *
-     * @return list<array{id: int, public_id: string, created_at: string, hospital_name: string|null}>
+     * @return list<SampleAllocation>
      */
     #[\Override]
     public function sampleAllocations(int $vehicleId, ?array $hospitalIds, int $limit = 5): array
     {
-        $qb = $this->linksOf($vehicleId, $hospitalIds)
-            ->select('a.id', 'a.public_id', 'a.created_at', 'h.name AS hospital_name')
-            ->leftJoin('a', 'hospital', 'h', 'h.id = a.hospital_id')
-            ->orderBy('a.created_at', 'DESC')
-            ->addOrderBy('a.id', 'DESC')
-            ->setMaxResults($limit);
-
-        return array_map(
-            static fn (array $row): array => [
-                'id' => (int) $row['id'],
-                'public_id' => (string) $row['public_id'],
-                'created_at' => (string) $row['created_at'],
-                'hospital_name' => null === $row['hospital_name'] ? null : (string) $row['hospital_name'],
-            ],
-            $qb->executeQuery()->fetchAllAssociative(),
-        );
+        return SampleAllocationRows::newest($this->linksOf($vehicleId, $hospitalIds), $limit);
     }
 
     /**

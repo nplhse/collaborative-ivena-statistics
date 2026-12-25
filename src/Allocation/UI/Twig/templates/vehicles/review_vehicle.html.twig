@@ -100,18 +100,6 @@
                                 <div>{{ area.name }}: {{ area.occurrences|format_number }}</div>
                             {% endfor %}
                         </dd>
-
-                        {% if sample_allocations is not empty %}
-                            <dt class="col-5 col-md-4">{{ 'title.vehicle.sample_allocations'|trans({}, 'allocation') }}</dt>
-                            <dd class="col-7 col-md-8 mb-0">
-                                {% for allocation in sample_allocations %}
-                                    <a href="{{ path('app_explore_allocation_show', {publicId: allocation.public_id}) }}" target="_top" class="d-block">
-                                        #{{ allocation.id }} — {{ allocation.created_at|date('d.m.Y') }}
-                                        {% if allocation.hospital_name %} ({{ allocation.hospital_name }}){% endif %}
-                                    </a>
-                                {% endfor %}
-                            </dd>
-                        {% endif %}
                     </dl>
                 </div>
             </div>
@@ -194,6 +182,10 @@
         <div class="d-none">{{ form_widget(form.reopen) }}{% if not can_decide %}{{ form_widget(form.reject) }}{{ form_widget(form.confirm) }}{% endif %}</div>
     {% endif %}
     {{ form_end(form) }}
+
+    {% if sample_allocations is not empty %}
+        <div class="mt-3">{{ include('@Allocation/sample_allocations/_table.html.twig') }}</div>
+    {% endif %}
 
     {% if can_correct %}
         {% if vehicle.aliasOf %}

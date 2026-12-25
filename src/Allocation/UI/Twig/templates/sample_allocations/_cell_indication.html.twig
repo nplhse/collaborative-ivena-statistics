@@ -1,0 +1,8 @@
+{% if row.indicationName is null %}
+    <span class="text-secondary">–</span>
+{% else %}
+    <div><span class="badge">{{ row.indicationCode }}</span> {{ row.indicationName }}</div>
+{% endif %}
+{% if row.secondaryIndicationName is not null %}
+    <div class="fst-italic mt-1"><span class="badge">{{ row.secondaryIndicationCode }}</span> {{ row.secondaryIndicationName }}</div>
+{% endif %}

@@ -92,6 +92,10 @@ that part is the same in every tool.
 - **Details pages (#3241):** the title of a row in the indication, vehicle and referring worklists opens a
   read-only details page in the layout of the Explore details pages
   (`@Allocation/review_details/_detail.html.twig`), the row action "Review" opens the decision page.
+- **Sample allocations (#3260):** the details and review pages of the indication, vehicle and referring worklists show up
+  to five sample allocations in one shared table (`@Allocation/sample_allocations/_table.html.twig`, rows from
+  `SampleAllocationRows`): time and hospital, indication, department, gender and age, urgency. The time opens the
+  allocation in Explore. The table never shows free text.
 - **Status badges (#1402):** every status in the tools is a `<twig:Badge>` with one colour per status. The review
   status of a raw indication (`@Allocation/indications/_review_status_badge.html.twig`) is yellow for "needs review",
   green for "matched" and grey otherwise, on the review page, in the worklist and in the Explore list; the
