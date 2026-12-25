@@ -54,8 +54,7 @@ final class OverviewCapacityController extends AbstractController
         $cells = $this->cellSuppressionViewer->context($user);
         $forced = $this->forcedAllocations->buildSummary($criteria, $cells);
         $hasForced = $forced->kpis->totalCount > 0;
-        // Closures have no patient, so the filter drawer cannot apply to them.
-        $closures = $drawerFilter->isActive() ? null : $this->closureSummaryFactory->create($user, $filter);
+        $closures = $this->closureSummaryFactory->create($user, $filter, $drawerFilter);
 
         return $this->render('@Statistics/dashboard/_overview_capacity_frame.html.twig', [
             'forced' => $hasForced ? $forced : null,

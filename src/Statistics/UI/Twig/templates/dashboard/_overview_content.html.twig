@@ -51,7 +51,7 @@
     {% endfor %}
     {% if not comparisonWithheld %}
         <twig:LazyFrame id="stats-overview-capacity" src="{{ overviewCapacityUrl }}" data-testid="stats-overview-capacity-frame">
-            {{ include('@Statistics/dashboard/_overview_capacity_placeholder.html.twig') }}
+            {{ include('@Statistics/dashboard/_overview_capacity_placeholder.html.twig', {withClosures: overviewCapacityWithClosures}, with_context: false) }}
         </twig:LazyFrame>
     {% endif %}
     {{ include('@Statistics/dashboard/_overview_top_lists.html.twig') }}

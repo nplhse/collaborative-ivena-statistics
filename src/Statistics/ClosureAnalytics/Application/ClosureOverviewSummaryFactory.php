@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosureAnalytics\Application;
 
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
@@ -28,11 +29,11 @@ final readonly class ClosureOverviewSummaryFactory
     }
 
     /**
-     * Null when the viewer may not see closures in this scope, or when no closure import reaches into the period.
+     * Null when the selection cannot show closures ({@see self::supports()}), or when no closure import reaches into the period.
      */
-    public function create(?User $user, StatisticsFilter $filter): ?ClosureOverviewSummary
+    public function create(?User $user, StatisticsFilter $filter, StatisticsDrawerFilter $drawerFilter): ?ClosureOverviewSummary
     {
-        if (!$this->isOwnScope($user, $filter)) {
+        if (!$this->supports($user, $filter, $drawerFilter)) {
             return null;
         }
 
@@ -63,6 +64,14 @@ final readonly class ClosureOverviewSummaryFactory
             $byMonth ? \count($labels) : null,
             $byMonth ? \count(array_filter($closedMinutes, \is_int(...))) : null,
         );
+    }
+
+    /**
+     * Closures belong to the viewer's own hospitals. They have no patient, so the filter drawer cannot apply to them.
+     */
+    public function supports(?User $user, StatisticsFilter $filter, StatisticsDrawerFilter $drawerFilter): bool
+    {
+        return !$drawerFilter->isActive() && $this->isOwnScope($user, $filter);
     }
 
     /**
