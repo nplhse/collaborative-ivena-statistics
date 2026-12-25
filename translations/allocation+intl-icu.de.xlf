@@ -1501,22 +1501,6 @@
         <source>my_hospitals.month.state.in_progress</source>
         <target>Bisher {allocations, plural, one {# Zuweisung} other {# Zuweisungen}}, Monat läuft noch</target>
       </trans-unit>
-      <trans-unit id="myHospLegPartialDe" resname="my_hospitals.legend.partial">
-        <source>my_hospitals.legend.partial</source>
-        <target>Teilweise abgedeckt</target>
-      </trans-unit>
-      <trans-unit id="myHospLegMissingDe" resname="my_hospitals.legend.missing">
-        <source>my_hospitals.legend.missing</source>
-        <target>Lücke zwischen Importen</target>
-      </trans-unit>
-      <trans-unit id="myHospLegOutsideDe" resname="my_hospitals.legend.outside">
-        <source>my_hospitals.legend.outside</source>
-        <target>Ohne Daten</target>
-      </trans-unit>
-      <trans-unit id="myHospLegInProgDe" resname="my_hospitals.legend.in_progress">
-        <source>my_hospitals.legend.in_progress</source>
-        <target>Laufender Monat</target>
-      </trans-unit>
       <trans-unit id="myHospCovTitleDe" resname="my_hospitals.coverage.title">
         <source>my_hospitals.coverage.title</source>
         <target>Datenabdeckung</target>
@@ -1524,18 +1508,6 @@
       <trans-unit id="myHospCovSubDe" resname="my_hospitals.coverage.subtitle">
         <source>my_hospitals.coverage.subtitle</source>
         <target>Alle Monate seit den ersten Daten, eine Zeile pro Jahr</target>
-      </trans-unit>
-      <trans-unit id="myHospLegLessDe" resname="my_hospitals.legend.less">
-        <source>my_hospitals.legend.less</source>
-        <target>Weniger</target>
-      </trans-unit>
-      <trans-unit id="myHospLegMoreDe" resname="my_hospitals.legend.more">
-        <source>my_hospitals.legend.more</source>
-        <target>Mehr</target>
-      </trans-unit>
-      <trans-unit id="myHospLegVolumeDe" resname="my_hospitals.legend.volume">
-        <source>my_hospitals.legend.volume</source>
-        <target>Volumen</target>
       </trans-unit>
       <trans-unit id="myHospStNoAllocDe" resname="my_hospitals.month.state.no_allocations">
         <source>my_hospitals.month.state.no_allocations</source>
@@ -4384,6 +4356,14 @@
       <trans-unit id="desc5b571d4cea" resname="my_hospitals.header.description">
         <source>my_hospitals.header.description</source>
         <target>Die Krankenhäuser, auf deren Daten Sie zugreifen dürfen.</target>
+      </trans-unit>
+      <trans-unit id="myHospitalsLegend1" resname="my_hospitals.legend.quantity">
+        <source>my_hospitals.legend.quantity</source>
+        <target>Zuweisungen</target>
+      </trans-unit>
+      <trans-unit id="myHospitalsLegend2" resname="my_hospitals.legend.no_records">
+        <source>my_hospitals.legend.no_records</source>
+        <target>Ohne Zuweisungen</target>
       </trans-unit>
     </body>
   </file>

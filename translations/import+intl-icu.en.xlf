@@ -629,10 +629,6 @@
         <source>import.coverage.days_of_period</source>
         <target>{covered, number} of {total, plural, one {# day} other {# days}}</target>
       </trans-unit>
-      <trans-unit id="impCov54b7214aEn" resname="import.coverage.gaps.title">
-        <source>import.coverage.gaps.title</source>
-        <target>Potential gaps</target>
-      </trans-unit>
       <trans-unit id="impCov870df330En" resname="import.coverage.gaps.hint">
         <source>import.coverage.gaps.hint</source>
         <target>Days without records can be legitimate depending on the dataset and are not a confirmed error.</target>
@@ -657,18 +653,6 @@
         <source>import.coverage.heatmap.cell.closure</source>
         <target>{day}: {count, plural, =0 {no active closure} one {# active closure} other {# active closures}}</target>
       </trans-unit>
-      <trans-unit id="impCovLessEn" resname="import.coverage.heatmap.legend.less">
-        <source>import.coverage.heatmap.legend.less</source>
-        <target>Less</target>
-      </trans-unit>
-      <trans-unit id="impCovMoreEn" resname="import.coverage.heatmap.legend.more">
-        <source>import.coverage.heatmap.legend.more</source>
-        <target>More</target>
-      </trans-unit>
-      <trans-unit id="impCov25f89027En" resname="import.coverage.heatmap.legend.gap">
-        <source>import.coverage.heatmap.legend.gap</source>
-        <target>Potential gap</target>
-      </trans-unit>
       <trans-unit id="impCovd9364461En" resname="import.coverage.heatmap.legend.none">
         <source>import.coverage.heatmap.legend.none</source>
         <target>No active closure</target>
@@ -676,30 +660,6 @@
       <trans-unit id="impCov129480dbEn" resname="import.coverage.heatmap.omitted">
         <source>import.coverage.heatmap.omitted</source>
         <target>The period is too long for the daily view.</target>
-      </trans-unit>
-      <trans-unit id="impCovG0En" resname="import.coverage.gaps.summary">
-        <source>import.coverage.gaps.summary</source>
-        <target>{count, plural, one {# gap} other {# gaps}} · {days, plural, one {# day} other {# days}} without data</target>
-      </trans-unit>
-      <trans-unit id="impCovG1En" resname="import.coverage.gaps.show_all">
-        <source>import.coverage.gaps.show_all</source>
-        <target>Show all {count} gaps</target>
-      </trans-unit>
-      <trans-unit id="impCovG2En" resname="import.coverage.gaps.show_less">
-        <source>import.coverage.gaps.show_less</source>
-        <target>Show less</target>
-      </trans-unit>
-      <trans-unit id="impCovG3En" resname="import.coverage.gaps.column.from">
-        <source>import.coverage.gaps.column.from</source>
-        <target>From</target>
-      </trans-unit>
-      <trans-unit id="impCovG4En" resname="import.coverage.gaps.column.to">
-        <source>import.coverage.gaps.column.to</source>
-        <target>To</target>
-      </trans-unit>
-      <trans-unit id="impCovG5En" resname="import.coverage.gaps.column.days">
-        <source>import.coverage.gaps.column.days</source>
-        <target>Duration</target>
       </trans-unit>
       <trans-unit id="imp8A59819E" resname="import.delete.modal.body.encounter">
         <source>import.delete.modal.body.encounter</source>
@@ -852,6 +812,14 @@
       <trans-unit id="descaf361a827f" resname="import.index.description">
         <source>import.index.description</source>
         <target>Uploaded IVENA exports and the state of their processing.</target>
+      </trans-unit>
+      <trans-unit id="coverageQuantity1" resname="import.coverage.heatmap.quantity.allocation">
+        <source>import.coverage.heatmap.quantity.allocation</source>
+        <target>Allocations</target>
+      </trans-unit>
+      <trans-unit id="coverageQuantity2" resname="import.coverage.heatmap.quantity.closure">
+        <source>import.coverage.heatmap.quantity.closure</source>
+        <target>Active closures</target>
       </trans-unit>
     </body>
   </file>

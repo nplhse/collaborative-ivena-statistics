@@ -16,6 +16,7 @@ Use these instead of copying Tabler page-header, card, modal, badge, alert, filt
 | Navigation through editorial pages (full tree or a section) | [`Content:PageNavigation`](../04-features/content/page-navigation.md) |
 | An empty result set | `EmptyState` |
 | Content that is withheld but keeps the page layout | [`Placeholder`](#placeholder) |
+| For which part of a period data exists | [`CoverageMonthGrid`, `CoverageGaps`, `CoverageLegend`](#data-coverage) |
 | A block with an expensive calculation that loads after the page | [`LazyFrame`](#lazyframe) |
 | A notice, flash, or validation message | `Alert` |
 | A short status | `Badge` |
@@ -1044,6 +1045,43 @@ Rules for the frame action:
     {{ include('@Statistics/closure_analytics/_overview_analysis_placeholder.html.twig') }}
 </twig:LazyFrame>
 ```
+
+## Data coverage
+
+Three components show for which part of a period data exists (#3247). The states and their names are in the
+[design guidelines](design-guidelines.md#data-coverage-of-a-period), as enum `App\Shared\Application\DataCoverage\CoverageState`.
+The components only display. The page decides which state a month has, and who may see it.
+
+`CoverageMonthGrid`: one row per year, one cell per month.
+
+| Property | Default | Notes |
+|----------|---------|--------|
+| `label` | `''` | Name of the grid for screen readers. Always set it |
+| `months` | `[]` | In chronological order: `month` (a date), `state` (`CoverageState`), `description` (translated text for title and screen readers) and optionally `count` |
+
+With `count`, covered months have four shades relative to the busiest month of the grid. Without it they have one tone.
+
+`CoverageLegend`: the legend for a grid or a calendar.
+
+| Property | Default | Notes |
+|----------|---------|--------|
+| `states` | `[]` | Values of `CoverageState` that the display can show |
+| `quantity` | `null` | What the shades count, for example "Allocations". Without it there is no scale |
+| `noRecordsLabel` | `null` | Name of `no-records` on this page, for example "No allocations" |
+
+`CoverageGaps`: a table with from, to and duration. It shows the first 10 gaps, the rest behind a toggle.
+
+| Property | Default | Notes |
+|----------|---------|--------|
+| `gaps` | `[]` | List of `App\Shared\Application\DataCoverage\CoverageGap`, in chronological order |
+| `emptyText` | `''` | Text without gaps. It names what was checked |
+
+```twig
+<twig:CoverageMonthGrid label="Data coverage: Hospital A" :months="months" />
+<twig:CoverageLegend quantity="Allocations" :states="['partial', 'gap', 'in-progress']" />
+```
+
+The calendar per day belongs to the import page. It uses the same cells (`.coverage-cell.is-…`).
 
 ## Placeholder
 

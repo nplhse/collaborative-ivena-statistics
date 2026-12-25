@@ -905,6 +905,70 @@
         <source>empty.tools.cta</source>
         <target>Alle Tools anzeigen</target>
       </trans-unit>
+      <trans-unit id="coverage1" resname="coverage.state.covered">
+        <source>coverage.state.covered</source>
+        <target>Abgedeckt</target>
+      </trans-unit>
+      <trans-unit id="coverage2" resname="coverage.state.partial">
+        <source>coverage.state.partial</source>
+        <target>Teilweise abgedeckt</target>
+      </trans-unit>
+      <trans-unit id="coverage3" resname="coverage.state.no-records">
+        <source>coverage.state.no-records</source>
+        <target>Ohne Datensätze</target>
+      </trans-unit>
+      <trans-unit id="coverage4" resname="coverage.state.gap">
+        <source>coverage.state.gap</source>
+        <target>Mögliche Lücke</target>
+      </trans-unit>
+      <trans-unit id="coverage5" resname="coverage.state.not-delivered">
+        <source>coverage.state.not-delivered</source>
+        <target>Noch keine Daten</target>
+      </trans-unit>
+      <trans-unit id="coverage6" resname="coverage.state.in-progress">
+        <source>coverage.state.in-progress</source>
+        <target>Laufender Monat</target>
+      </trans-unit>
+      <trans-unit id="coverage7" resname="coverage.legend.less">
+        <source>coverage.legend.less</source>
+        <target>Weniger</target>
+      </trans-unit>
+      <trans-unit id="coverage8" resname="coverage.legend.more">
+        <source>coverage.legend.more</source>
+        <target>Mehr</target>
+      </trans-unit>
+      <trans-unit id="coverage9" resname="coverage.gaps.days">
+        <source>coverage.gaps.days</source>
+        <target>{count, plural, one {# Tag} other {# Tage}}</target>
+      </trans-unit>
+      <trans-unit id="coverage10" resname="coverage.gaps.title">
+        <source>coverage.gaps.title</source>
+        <target>Mögliche Lücken</target>
+      </trans-unit>
+      <trans-unit id="coverage11" resname="coverage.gaps.summary">
+        <source>coverage.gaps.summary</source>
+        <target>{count, plural, one {# Lücke} other {# Lücken}} · {days, plural, one {# Tag} other {# Tage}} ohne Daten</target>
+      </trans-unit>
+      <trans-unit id="coverage12" resname="coverage.gaps.show_all">
+        <source>coverage.gaps.show_all</source>
+        <target>Alle {count} Lücken anzeigen</target>
+      </trans-unit>
+      <trans-unit id="coverage13" resname="coverage.gaps.show_less">
+        <source>coverage.gaps.show_less</source>
+        <target>Weniger anzeigen</target>
+      </trans-unit>
+      <trans-unit id="coverage14" resname="coverage.gaps.column.from">
+        <source>coverage.gaps.column.from</source>
+        <target>Von</target>
+      </trans-unit>
+      <trans-unit id="coverage15" resname="coverage.gaps.column.to">
+        <source>coverage.gaps.column.to</source>
+        <target>Bis</target>
+      </trans-unit>
+      <trans-unit id="coverage16" resname="coverage.gaps.column.days">
+        <source>coverage.gaps.column.days</source>
+        <target>Dauer</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

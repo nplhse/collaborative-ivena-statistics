@@ -1,0 +1,19 @@
+{# Legend of the data coverage: the scale of the volume and the states of the display (#3247). #}
+<div{{ attributes.defaults({class: 'coverage-legend text-secondary small'}) }}>
+    {% if quantity %}
+        <div class="coverage-legend-scale">
+            <span class="me-1">{{ quantity }}:</span>
+            {{ 'coverage.legend.less'|trans({}, 'shared') }}
+            {% for level in 1..4 %}
+                <span class="coverage-cell is-covered is-level-{{ level }}" aria-hidden="true"></span>
+            {% endfor %}
+            {{ 'coverage.legend.more'|trans({}, 'shared') }}
+        </div>
+    {% endif %}
+    {% for state in this.stateItems %}
+        <div class="coverage-legend-item" data-state="{{ state.value }}">
+            <span class="coverage-cell is-{{ state.value }}{{ state.value in ['covered', 'partial'] ? ' is-level-3' }}" aria-hidden="true"></span>
+            {{ state.value == 'no-records' and noRecordsLabel ? noRecordsLabel : ('coverage.state.' ~ state.value)|trans({}, 'shared') }}
+        </div>
+    {% endfor %}
+</div>
