@@ -41,6 +41,18 @@
         font-size: 10.5pt;
     }
 
+    /* The name of the installation at the top of the first sheet (#3161). */
+    .print-header {
+        margin-bottom: 1rem;
+        padding-bottom: 0.4rem;
+        border-bottom: 1px solid #000;
+        color: #000;
+        font-size: 16pt;
+        font-weight: 600;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+
     /* Interactive and purely navigational parts. */
     .navbar,
     .site-footer,
@@ -224,9 +236,7 @@
         margin: 12mm;
     }
 
-    /* On the Explorer page the table comes last: the print date goes on its sheet instead of an empty one. */
-    .stats-aex-print-landscape,
-    body:has(.stats-aex-table-card.stats-aex-print-landscape) .print-meta {
+    .stats-aex-print-landscape {
         page: wide-table;
     }
 
@@ -368,13 +378,5 @@
     .data-table-card > .card-footer {
         padding-block: 0.4rem;
         background: transparent;
-    }
-
-    .print-meta {
-        margin-top: 1rem;
-        padding-top: 0.4rem;
-        border-top: 1px solid var(--tblr-border-color);
-        color: #49566c;
-        font-size: 8.5pt;
     }
 }

@@ -22,6 +22,8 @@ final class DataTableComponentTest extends KernelTestCase
 {
     use InteractsWithTwigComponents;
 
+    private const string ROW_ID = '0193f5e2-7c4a-7d1b-9a2e-3f4b5c6d7e8f';
+
     public function testContentBlockRemainsEscapeHatch(): void
     {
         $html = (string) $this->renderTwigComponent(
@@ -727,6 +729,46 @@ final class DataTableComponentTest extends KernelTestCase
         );
     }
 
+    public function testRowActionsShowThePrimaryActionAndPutTheOthersIntoTheMenu(): void
+    {
+        $row = $this->renderRowActions(['publicId' => self::ROW_ID, 'name' => 'Kiel', 'editable' => true]);
+
+        $primary = $row->filter('td:last-child a.btn');
+        self::assertSame('/explore/hospital/'.self::ROW_ID.'?from=list', $primary->attr('href'));
+        self::assertSame('Review', trim($primary->text()));
+        self::assertSame('Review: Kiel', $primary->attr('aria-label'));
+        self::assertSame(['Edit', 'Show'], $row->filter('td:last-child .dropdown-item')->each(static fn (Crawler $item): string => trim($item->text())));
+        self::assertSame('More actions: Kiel', $row->filter('td:last-child button')->attr('aria-label'));
+    }
+
+    public function testARowDoesNotOfferAnActionThatIsNotVisibleForIt(): void
+    {
+        $row = $this->renderRowActions(['publicId' => self::ROW_ID, 'name' => 'Kiel', 'editable' => false]);
+
+        self::assertSame(['Show'], $row->filter('.dropdown-item')->each(static fn (Crawler $item): string => trim($item->text())));
+    }
+
+    public function testARowWithoutAnyActionShowsNoButtonAndNoMenu(): void
+    {
+        $row = $this->renderRowActions(['publicId' => null, 'name' => 'Kiel', 'editable' => true]);
+
+        self::assertCount(2, $row->filter('td'), 'The cell stays, so the columns keep their place.');
+        self::assertCount(0, $row->filter('a, button'));
+    }
+
+    public function testATableWithTwoPrimaryRowActionsIsRejected(): void
+    {
+        $action = ['label' => 'Review', 'icon' => 'tabler:clipboard-check', 'route' => 'app_explore_hospital_show', 'routeParams' => ['publicId' => 'publicId'], 'primary' => true];
+
+        $this->expectExceptionMessageIsOrContains('at most one primary action');
+
+        $this->renderTwigComponent('DataTable', [
+            'rows' => [['publicId' => self::ROW_ID, 'name' => 'Kiel']],
+            'columns' => [['key' => 'name', 'label' => 'label.name']],
+            'rowActions' => [['key' => 'first', ...$action], ['key' => 'second', ...$action]],
+        ]);
+    }
+
     public function testCardsMenuCollectsEveryActionColumn(): void
     {
         $crawler = new Crawler((string) $this->renderTwigComponent('DataTable', [
@@ -915,5 +957,24 @@ final class DataTableComponentTest extends KernelTestCase
         $title = $this->renderTwigComponent('DataTable', ['title' => 'Imports', 'headingLevel' => $level])->crawler()->filter('.card-title');
 
         self::assertSame([$tag, 'card-title'], [$title->nodeName(), $title->attr('class')]);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function renderRowActions(array $row): Crawler
+    {
+        $route = ['route' => 'app_explore_hospital_show', 'routeParams' => ['publicId' => 'publicId']];
+
+        return new Crawler((string) $this->renderTwigComponent('DataTable', [
+            'rows' => [$row],
+            'columns' => [['key' => 'name', 'label' => 'label.name']],
+            'rowNameProperty' => 'name',
+            'rowActions' => [
+                ['key' => 'edit', 'label' => 'Edit', 'icon' => 'tabler:pencil', 'visibleProperty' => 'editable', ...$route],
+                ['key' => 'review', 'label' => 'Review', 'icon' => 'tabler:clipboard-check', 'primary' => true, 'query' => ['from' => 'list'], ...$route],
+                ['key' => 'show', 'label' => 'Show', 'icon' => 'tabler:eye', ...$route],
+            ],
+        ]))->filter('tbody tr');
     }
 }

@@ -5,7 +5,6 @@ import {
     loadPendingFrames,
     rememberMapWidths,
     restoreChartsAfterPrint,
-    updatePrintTime,
 } from '../../../assets/lib/print-preparation.js';
 
 class FakeElement {
@@ -66,14 +65,6 @@ test('hands the drawn width of a map to the print styles', () => {
     rememberMapWidths(rootWith([map]));
 
     assert.equal(properties.get('--print-map-width'), '1110px');
-});
-
-test('writes the moment of printing', () => {
-    const time = new FakeElement();
-
-    updatePrintTime(rootWith([time]), new Date(Date.UTC(2026, 10, 23, 12, 30)), 'de-DE');
-
-    assert.match(time.textContent, /23\.11\.2026/);
 });
 
 test('switches lazy frames to eager and waits until they loaded', async () => {

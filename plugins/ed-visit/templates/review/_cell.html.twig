@@ -51,12 +51,7 @@
     </small>
 {% elseif column.key == 'route' %}
     {{ ('encounter.review.value.route_' ~ row.arrival_route)|trans({}, 'EdVisit') }}
-{% elseif column.key == 'action' %}
-    {% if review_link %}
-        <a class="btn btn-sm btn-outline-primary" href="{{ review_link }}" data-test="encounter-review-open">
-            {{ (row.proposal_allocation_id is defined ? 'encounter.review.open_proposal' : 'encounter.review.action.review')|trans({}, 'EdVisit') }}
-        </a>
-    {% elseif row.proposal_allocation_id is defined %}
-        <span class="text-secondary">{{ 'encounter.review.no_open_proposal'|trans({}, 'EdVisit') }}</span>
+    {% if row.proposal_allocation_id is null %}
+        <small class="text-secondary d-block">{{ 'encounter.review.no_open_proposal'|trans({}, 'EdVisit') }}</small>
     {% endif %}
 {% endif %}

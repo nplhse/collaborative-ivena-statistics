@@ -7,7 +7,7 @@
 #}
 {% set cards = this.mobileCards %}
 
-<div class="table-responsive{% if cards %} data-table-cards data-table-cards--{{ this.mobileBreakpointMode.value }}{% endif %}"{% if cards %} data-testid="data-table-cards"{% endif %}>
+<div class="table-responsive{% if this.rowActions %} data-table--row-actions{% endif %}{% if cards %} data-table-cards data-table-cards--{{ this.mobileBreakpointMode.value }}{% endif %}"{% if cards %} data-testid="data-table-cards"{% endif %}>
     <table class="table card-table"{% if cards %} role="table"{% endif %}>
         <thead{% if cards %} role="rowgroup"{% endif %}>
             <tr{% if cards %} role="row"{% endif %}>
@@ -50,6 +50,9 @@
                         {% endif %}
                     </th>
                 {% endfor %}
+                {% if this.rowActions %}
+                    <th scope="col" class="w-1 d-print-none"{% if cards %} role="columnheader"{% endif %}><span class="visually-hidden">{{ 'label.data_table.row_actions'|trans({}, 'shared') }}</span></th>
+                {% endif %}
             </tr>
         </thead>
         <tbody{% if cards %} role="rowgroup"{% endif %}>
@@ -112,6 +115,11 @@
                             {% endif %}
                         </td>
                     {% endfor %}
+                    {% if this.rowActions %}
+                        <td class="data-table-cell--actions text-end text-nowrap d-print-none"{% if cards %} role="cell"{% endif %}>
+                            {{ include('@Shared/components/data_table/_row_actions.html.twig', {row: row}) }}
+                        </td>
+                    {% endif %}
                 </tr>
             {% else %}
                 <tr{% if cards %} class="data-table-row--empty" role="row"{% endif %}>

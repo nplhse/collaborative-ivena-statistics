@@ -1,0 +1,50 @@
+{#
+    Actions of one row (rowActions, #3034): the primary action as a button, the others in the "more" menu. In a narrow
+    table and in cards, CSS shows only the icon of the primary action; its label stays the accessible name.
+    The fixed popper strategy keeps the menu from being clipped by .table-responsive.
+#}
+{% set actions = this.rowActionsFor(row) %}
+{% set name = this.rowName(row) %}
+{% if actions.primary or actions.more %}
+    <div class="data-table-row-actions">
+        {% if actions.primary %}
+            {% set label = actions.primary.action.label|trans({}, actions.primary.action.labelDomain) %}
+            <a
+                class="btn btn-sm btn-outline-primary data-table-row-actions__primary"
+                href="{{ actions.primary.url }}"
+                target="_top"
+                title="{{ label }}"
+                aria-label="{{ name is null ? label : 'label.data_table.row_action_of'|trans({action: label, name: name}, 'shared') }}"
+                data-testid="data-table-row-action-{{ actions.primary.action.key }}"
+            >
+                <twig:ux:icon name="{{ actions.primary.action.icon }}" class="icon" aria-hidden="true" />
+                <span class="data-table-row-actions__label">{{ label }}</span>
+            </a>
+        {% endif %}
+        {% if actions.more %}
+            {% set menuLabel = 'label.data_table.row_actions_more'|trans({}, 'shared') %}
+            <div class="dropdown">
+                <button
+                    type="button"
+                    class="btn btn-action"
+                    data-bs-toggle="dropdown"
+                    data-bs-popper-config='{"strategy":"fixed"}'
+                    aria-expanded="false"
+                    title="{{ menuLabel }}"
+                    aria-label="{{ name is null ? menuLabel : 'label.data_table.row_action_of'|trans({action: menuLabel, name: name}, 'shared') }}"
+                    data-testid="data-table-row-actions-more"
+                >
+                    <twig:ux:icon name="tabler:dots-vertical" class="icon" aria-hidden="true" />
+                </button>
+                <div class="dropdown-menu dropdown-menu-end">
+                    {% for item in actions.more %}
+                        <a class="dropdown-item" href="{{ item.url }}" target="_top" data-testid="data-table-row-action-{{ item.action.key }}">
+                            <twig:ux:icon name="{{ item.action.icon }}" class="icon dropdown-item-icon" aria-hidden="true" />
+                            {{ item.action.label|trans({}, item.action.labelDomain) }}
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+{% endif %}

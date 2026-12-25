@@ -1,0 +1,4 @@
+{# A raw indication can have a code without a name; the review action opens it. #}
+{% if row.name|trim %}
+    <a href="{{ path('app_tools_indication_review_item', {publicId: row.publicId, segment: context.query.segment.value, search: context.query.search}) }}" target="_top">{{ row.name }}</a>
+{% endif %}

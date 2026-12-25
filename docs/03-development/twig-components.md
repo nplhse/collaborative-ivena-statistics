@@ -723,6 +723,17 @@ from the columns class, falls back to the default for any other key, sorts empty
 
 `rowLink` makes the whole row open the record (#3034, used by the lists of allocations and MCI cases). The cell template marks the title link with the class `data-table-title-link`; CSS extends this link over the row, or over the card on phones. Other links, buttons and inputs, and elements with a `title`, stay above it. Text in such a row can hardly be selected with the mouse.
 
+`rowActions` adds a fixed last column with the actions of a row (#3034). Each entry is a `DataTableRowAction` or an array with its parameter names:
+
+| Key | Meaning |
+|---|---|
+| `key`, `label`, `labelDomain`, `icon` | Identifier (`data-testid="data-table-row-action-{key}"`), translation key and domain, Tabler icon. The icon is required, because a narrow table shows only the icon of the primary action. |
+| `primary` | The action is a button. At most one per table; the others stand in the "more" menu. |
+| `route`, `routeParams`, `query` | Target: `routeParams` maps route parameters to row properties, `query` adds the same values to every row. Without a value for a route parameter the row does not show the action. |
+| `visibleProperty` | Row property that must be truthy for the row to show the action, for example the result of a voter. The target checks the permission again. |
+
+`rowNameProperty` names the row property with the name of the record. It completes the accessible names, for example *Review: Chest pain*. Below 992 px table width (container query) and in cards, the primary action shows only its icon. A row without any action keeps an empty cell. Every action is a link: an action that changes data leads to a page or a confirmation. The column is not part of the column picker and is not printed. Do not combine `rowActions` with an `actions` column or `mobileAction`.
+
 Available vs visible columns: each column has a stable `key` and `visible` (default
 true). Set `columnVisibilityEnabled` on the table and `configurable: true` on the
 columns a user may toggle. `required: true` keeps an essential column visible.
@@ -908,13 +919,13 @@ Limitations: declarative tables only (ignored with the `content` block). Not mea
 | Explore hospitals | name (participation icon labelled with `mobileLabel`) | `lg` |
 | Explore indications, raw tab | name | `lg` |
 | Explore indications, normalized tab | name | `md` |
-| Indication review worklist | name (review button via `mobileMenuTemplate`) | `md` |
+| Indication review worklist | name (link), review action (`rowActions`) | `md` |
 | Explore MCI cases | case title (link); then hospital, times | `md` |
 | Explore users | username | `md` |
 | Explore dispatch areas, specialities | name | `md` |
 | Explore departments, assignments, indication groups, infections, secondary transports, occasions, states | name | `sm` |
 | Closure analytics: events and intervals | event | `lg` |
-| Closure analytics: recurring profiles | configuration (open-profile link via `mobileMenuTemplate`) | `lg` |
+| Closure analytics: recurring profiles | configuration (link) | `lg` |
 | Closure analytics: closure units, profile composition | name / speciality | `lg` |
 | Closure analytics: assignments of an event | start | `sm` |
 

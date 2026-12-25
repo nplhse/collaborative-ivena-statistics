@@ -522,8 +522,26 @@
    Rules here are safe in table layout (they only take effect on grid/flex boxes or on elements that
    exist only in cards). Everything that changes the table look sits in the container queries below,
    one per DataTableMobileBreakpoint (sm/md/lg). Keep the three blocks identical apart from the width. */
-.data-table-cards {
+.data-table-cards,
+.data-table--row-actions {
     container: data-table-cards / inline-size;
+}
+
+/* Row actions (DataTable rowActions): the primary action shows its label only when the table has room for it. */
+.data-table-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+@container data-table-cards (max-width: 991.98px) {
+    .data-table-row-actions__label {
+        display: none;
+    }
+
+    .btn.data-table-row-actions__primary .icon {
+        margin: 0;
+    }
 }
 
 .data-table-cards .data-table-cell__label {

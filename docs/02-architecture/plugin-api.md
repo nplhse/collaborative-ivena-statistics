@@ -563,6 +563,9 @@ Changes on `develop` that belong to 1.0.0 until the release.
   in the accessible name of the icon link. Icon links and `boolean` cells have a visually hidden text.
 - `DataTable` (#3034, minor): the optional `rowLink` makes the whole row open the record. The cell template marks the
   title link with the class `data-table-title-link`.
+- `DataTable` (#3034, minor): the optional `rowActions` adds a fixed last column with one primary action and a "more"
+  menu, `rowNameProperty` completes the accessible names. The entries take the parameters of
+  `App\Shared\UI\Twig\DataTable\DataTableRowAction`. The `actions` column type and `mobileAction` stay.
 - Plugin data tables (#2888): `PluginBundleInterface::dataTables()` lists the plugin's tables with hospital or personal
   data as `App\Plugin\Contract\PluginDataTable`, and the application stores the list with the plugin key and uses it
   for removed plugins. A parent of the plugin needs the key column `id`. The person

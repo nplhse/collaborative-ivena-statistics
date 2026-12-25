@@ -50,12 +50,15 @@
             emptyDescription="{{ (query.search is not empty ? 'empty.filtered.description' : 'empty.catalog.description')|trans({}, 'shared') }}"
             emptyIcon="{{ query.search is not empty ? 'tabler:filter-off' : 'tabler:inbox' }}"
             :cellContext="{ query: query }"
+            rowNameProperty="term"
+            :rowActions="[
+                { key: 'review', label: 'btn.referring.review', labelDomain: 'allocation', icon: 'tabler:clipboard-check', primary: true, route: 'app_tools_referring_review_item', routeParams: { id: 'id' }, query: { search: query.search } },
+            ]"
             :columns="[
-                { key: 'term', type: 'text', labelDomain: 'allocation', label: 'label.referring.term', property: 'term', sortable: true, sortKey: 'term' },
+                { key: 'term', type: 'custom', cellTemplate: '@Allocation/referring/_cell_worklist_title.html.twig', labelDomain: 'allocation', label: 'label.referring.term', property: 'term', sortable: true, sortKey: 'term' },
                 { key: 'result', type: 'custom', labelDomain: 'allocation', label: 'label.referring.result', cellTemplate: '@Allocation/referring/_cell_result.html.twig' },
                 { key: 'status', type: 'custom', labelDomain: 'allocation', label: 'label.referring.status', cellTemplate: '@Allocation/referring/_cell_status.html.twig' },
                 { key: 'allocations', type: 'number', labelDomain: 'allocation', label: 'label.referring.allocations', property: 'allocations', sortable: true, sortKey: 'allocations' },
-                { key: 'actions', type: 'custom', label: '', align: 'end', cellTemplate: '@Allocation/referring/_cell_review_action.html.twig', mobileAction: true, mobileMenuTemplate: '@Allocation/referring/_menu_review_action.html.twig' },
             ]"
         >
             <twig:block name="search">

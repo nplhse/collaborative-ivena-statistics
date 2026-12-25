@@ -113,7 +113,7 @@ final class MatchReviewControllerTest extends WebTestCase
         // 128 / 144 = 0.89, a proposal. 14:00: no visit. One self-presenter at 18:00 stays unlinked.
         $linked = $this->allocationAt($this->hospital, $this->ivena, '10:00');
         $proposed = $this->allocationAt($this->hospital, $this->ivena, '12:00');
-        $this->allocationAt($this->hospital, $this->ivena, '14:00');
+        $unmatched = $this->allocationAt($this->hospital, $this->ivena, '14:00');
         $this->visitAt($this->hospital, $this->ed, '10:05');
         $this->visitAt($this->hospital, $this->ed, '12:20', age: 71);
         $this->visitAt($this->hospital, $this->ed, '18:00', mode: ArrivalMode::Self);
@@ -168,6 +168,7 @@ final class MatchReviewControllerTest extends WebTestCase
 
         $crawler = $this->client->request(Request::METHOD_GET, $this->hospitalUrl().'?from=2026-10-01&to=2026-10-31&segment=no_proposal');
         self::assertSelectorTextContains('[data-test="encounter-review-list"] tbody', '12.10.2026 14:00');
+        self::assertStringContainsString('/allocations/'.$unmatched->getId(), (string) $crawler->filter('[data-testid="data-table-row-action-review"]')->attr('href'));
 
         // Unlinked visits have their own page, reached from the overview.
         $crawler = $this->client->request(Request::METHOD_GET, $this->hospitalUrl().'/overview?from=2026-10-01&to=2026-10-31');

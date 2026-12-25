@@ -369,10 +369,6 @@
         <source>print.action</source>
         <target>Drucken</target>
       </trans-unit>
-      <trans-unit id="PrintPrintedAtDe" resname="print.printed_at">
-        <source>print.printed_at</source>
-        <target>Gedruckt am {date}</target>
-      </trans-unit>
       <trans-unit id="SitemapTitleDe" resname="sitemap.title">
         <source>sitemap.title</source>
         <target>Sitemap</target>
@@ -628,6 +624,14 @@
       <trans-unit id="lblDtRowActionsDe" resname="label.data_table.row_actions">
         <source>label.data_table.row_actions</source>
         <target>Aktionen</target>
+      </trans-unit>
+      <trans-unit id="lblDtRowActionsMoreDe" resname="label.data_table.row_actions_more">
+        <source>label.data_table.row_actions_more</source>
+        <target>Weitere Aktionen</target>
+      </trans-unit>
+      <trans-unit id="lblDtRowActionOfDe" resname="label.data_table.row_action_of">
+        <source>label.data_table.row_action_of</source>
+        <target>{action}: {name}</target>
       </trans-unit>
       <trans-unit id="lblDtRowShowDe" resname="label.data_table.row_show">
         <source>label.data_table.row_show</source>

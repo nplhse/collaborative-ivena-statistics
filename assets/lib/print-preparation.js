@@ -41,17 +41,6 @@ export function rememberMapWidths(root) {
     }
 }
 
-/** The page may have been open for a while: the printout names the moment of printing. */
-export function updatePrintTime(root, now, locale) {
-    const text = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'long' }).format(
-        now,
-    );
-
-    for (const element of root.querySelectorAll('[data-print-time]')) {
-        element.textContent = text;
-    }
-}
-
 /** Loads lazy frames below the fold, so the printout does not miss sections nobody scrolled to. */
 export async function loadPendingFrames(root, timeoutMs = FRAME_TIMEOUT_MS) {
     const frames = [...root.querySelectorAll('turbo-frame[src][loading="lazy"]:not([complete])')];
@@ -77,7 +66,6 @@ export function installPrintPreparation(target, root) {
     target.addEventListener('beforeprint', () => {
         fitChartsToPaper(root);
         rememberMapWidths(root);
-        updatePrintTime(root, new Date(), root.documentElement.lang || undefined);
     });
     target.addEventListener('afterprint', () => restoreChartsAfterPrint(root));
 }

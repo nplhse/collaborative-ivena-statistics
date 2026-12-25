@@ -380,7 +380,19 @@ the tooltip. The legend of a distribution card lists one entry per line, and no 
 - Lists with sorting, paging or row actions SHOULD use `DataTable`. A small fixed set of figures MAY use a plain Tabler table.
 - Text SHOULD be left-aligned, numbers right-aligned (`text-end`). The unit MUST be in the header or next to each value.
 - A plain table MUST have `th scope="col"` or `scope="row"` and a name: a caption (may be visually hidden) or `aria-labelledby` with the card title.
-- The title of a row MUST be the link that opens the record. The title is the value by which people name the record: the name of a hospital, the indication of an allocation. A table MUST NOT add a second link or icon for the same target. Its title column MUST NOT be hidden by the column picker (#3034). A list whose title is not clearly a link to the record, such as the indication of an allocation, MAY make the whole row clickable with `rowLink`. Other links in the row keep their target.
+- The title of a row MUST be the link that opens the record. The title is the value by which people name the record: the name of a hospital, the indication of an allocation. A table MUST NOT add a second link or icon that only opens the record. Its title column MUST NOT be hidden by the column picker (#3034). A list whose title is not clearly a link to the record, such as the indication of an allocation, MAY make the whole row clickable with `rowLink`. Other links in the row keep their target.
+- Actions of a row MUST use `rowActions` of `DataTable` (#3034). They stand in the last column, and on the right of the title in a card. A table MAY have one primary action, whose label names a task, such as "Review"; it MAY lead to the same page as the title. All other actions stand in the "more" menu. A narrow table shows only the icon of the primary action. A row MUST NOT offer an action the user may not run.
+
+```twig
+{# Do: the title opens the record, the action names a task #}
+<twig:DataTable rowNameProperty="name" :rowActions="[
+    { key: 'review', label: 'btn.indication.review', labelDomain: 'allocation', icon: 'tabler:clipboard-check', primary: true, route: '…', routeParams: { publicId: 'publicId' } },
+]" … />
+
+{# Don't: an own column with a button that only repeats the title link #}
+{ key: 'open', type: 'custom', label: '', cellTemplate: '@Context/_open_button.html.twig' }
+```
+
 - Properties of a record SHOULD be shown as a Tabler `datagrid`, without "Label: **value**" lines on the same page.
 
 ## Navigation, overlays and motion
