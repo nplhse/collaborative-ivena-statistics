@@ -9,6 +9,6 @@
     <div class="d-flex align-items-center gap-2 py-1" data-testid="{{ widget.key }}-row" data-key="{{ row.key }}">
         <span class="legend {{ colors[row.key] }}"></span>
         <span class="min-w-0 hyphenate">{{ row.label|trans }}</span>
-        <span class="ms-auto text-secondary text-nowrap">{{ row.cases|format_number }}&nbsp;&nbsp;{{ row.share|format_number({fraction_digit: 1}) }}&nbsp;%</span>
+        <span class="ms-auto text-secondary text-nowrap">{{ row.cases|format_number }}&nbsp;&nbsp;{{ row.share|format_share(short: true) }}</span>
     </div>
 {% endfor %}

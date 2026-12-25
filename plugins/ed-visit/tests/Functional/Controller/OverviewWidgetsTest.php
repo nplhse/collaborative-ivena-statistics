@@ -40,12 +40,12 @@ final class OverviewWidgetsTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/statistics/overview/widgets/ed_visit?scope=my_hospitals&period=month&year=2026&month=10');
 
         self::assertResponseIsSuccessful();
-        self::assertSame('Immediate 3 27.3 %', $this->rows($crawler, 'ed_visit.mts_categories')[0], 'V1, B1 and B4 of 11 visits.');
-        self::assertContains('Ambulance 5 45.5 %', $this->rows($crawler, 'ed_visit.arrival_modes'), 'V1–V3, B1 and B4.');
+        self::assertSame('Immediate 3 27.3%', $this->rows($crawler, 'ed_visit.mts_categories')[0], 'V1, B1 and B4 of 11 visits.');
+        self::assertContains('Ambulance 5 45.5%', $this->rows($crawler, 'ed_visit.arrival_modes'), 'V1–V3, B1 and B4.');
         self::assertSame([
-            '1 Schock 2 18.2 %',
-            '2 Erbrechen 1 9.1 %',
-            'Not documented 8 72.7 %',
+            '1 Schock 2 18.2%',
+            '2 Erbrechen 1 9.1%',
+            'Not documented 8 72.7%',
         ], $this->rows($crawler, 'ed_visit.top_mts_indicators'));
         self::assertSelectorTextSame('[data-testid="stats-widget-ed_visit.mean_time_to_physician"] .h1', '57 min');
         self::assertSame(['Very urgent 144 150 160 170 176'], $this->rows($crawler, 'ed_visit.physician_to_discharge'), 'V2 and V3; the other categories have only one valid duration.');

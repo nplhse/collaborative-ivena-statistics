@@ -15,7 +15,7 @@
                     <td>{{ row.rank }}</td>
                     <td class="text-break hyphenate">{{ row.label|trans }}</td>
                     <td class="text-end text-nowrap">{{ row.cases|format_number }}</td>
-                    <td class="text-end text-nowrap">{{ row.share|format_number({fraction_digit: 1}) }}&nbsp;%</td>
+                    <td class="text-end text-nowrap">{{ row.share|format_share(short: true) }}</td>
                 </tr>
             {% endfor %}
         </tbody>
