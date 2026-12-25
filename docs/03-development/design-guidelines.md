@@ -515,6 +515,8 @@ How to apply these rules on the statistics pages (#2998):
   it, like tables.
 - A difference of two shares in percentage points uses `formatShareChange()` (`+1,2 %`); the rounding limits do not
   apply to it.
+- The tooltip of a box plot shows its values with at most one decimal, with `formatDecimal()` in the same file. The unit is on
+  the axis.
 - PHP and JavaScript pass the same cases in `tests/Fixtures/NumberFormat/cases.json`.
 
 ### Charts
