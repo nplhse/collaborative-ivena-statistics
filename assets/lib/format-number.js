@@ -76,6 +76,17 @@ export function formatCount(value, locale) {
 /**
  * @param {number} value
  * @param {string} [locale]
+ * @returns {string} with at most one decimal, for example "1.240" or "12,5"
+ */
+export function formatDecimal(value, locale) {
+    return new Intl.NumberFormat(pageLocale(locale), { maximumFractionDigits: 1 }).format(
+        roundOneDecimal(value),
+    );
+}
+
+/**
+ * @param {number} value
+ * @param {string} [locale]
  * @returns {string} for example "1,8×"
  */
 export function formatFactor(value, locale) {

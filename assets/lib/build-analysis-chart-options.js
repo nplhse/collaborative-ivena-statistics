@@ -1,3 +1,4 @@
+import { boxPlotTooltip } from './box-plot-tooltip.js';
 import { categoryColor, LIGHT_CHART_COLORS } from './chart-colors.js';
 import { isolatedPointMarkers, lineMarkers } from './chart-markers.js';
 import { buildAnalysisHeatmapOptions } from './build-analysis-heatmap-options.js';
@@ -253,6 +254,8 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
                 },
             },
             legend: { show: isMulti, formatter: escapeLegendText },
+            // With `shared`, ApexCharts often passes another series than the one of the hovered box.
+            tooltip: { shared: !isMulti, intersect: isMulti, custom: boxPlotTooltip(data) },
             dataLabels: { enabled: false },
             grid: {
                 strokeDashArray: 4,
