@@ -945,7 +945,8 @@ encounter, like the ED visit plugin, has one record per encounter by constructio
 **Consumers:** `StatisticsWidgetPass` (validation in `Kernel::build()`); the statistics overview through
 `StatisticsWidgetRegistry`, `OfferedWidgets` and `OverviewWidgetsController`
 
-**Implementations:** in the `test` environment `InpatientStayWidgets` (`tests/Fixtures/Plugin/InpatientStay/`)
+**Implementations:** `EdVisitWidgets` of the [ED visit plugin](../../plugins/ed-visit/README.md); in the `test`
+environment `InpatientStayWidgets` (`tests/Fixtures/Plugin/InpatientStay/`)
 
 A plugin describes cards for the statistics overview (ADR 059, "Privacy"). It has at most one provider, which lists its
 widgets (`StatisticsWidget`) in display order and returns the result of one widget for a scope and a period

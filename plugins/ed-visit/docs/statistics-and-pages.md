@@ -74,6 +74,31 @@ them ([encounter fact sources](../../../docs/02-architecture/extension-points.md
   office is missing in the Explorer until a release of the plugin lists it, and a name changed there has no effect here.
 - **Linkage:** the application adds the dimension "linked / not linked" on its own. It counts every allocation.
 
+## Cards on the statistics overview
+
+Implemented in #2844 (ADR 059). `EdVisitWidgets` describes the cards. The application shows them below "Patients and
+care" when the scope holds only hospitals of the user and the user has `ENCOUNTER_VIEW_AGGREGATES` for this plugin at each
+of them ([statistics widgets](../../../docs/02-architecture/extension-points.md#statistics-widgets)). Every count is exact.
+
+| Card | Values | Display |
+|---|---|---|
+| MTS categories | `mts_category` of the initial triage | segmented bar |
+| Arrival mode | `arrival_mode`; `other` is a documented value | segmented bar |
+| Top 10 indicators (MTS) | `mts_indicator` of the initial triage; an alias or merged code counts for its target | ranking |
+
+- **Population:** every stored visit of the hospitals in scope, linked to an allocation or not. The other figures of the
+  overview count allocations, so the numbers differ. The three cards have the same number of visits.
+- **Period:** the time anchor of the visit (`encounter.anchor_at`), lower bound included, upper bound excluded.
+- **Numerator and denominator:** a share is the visits with the value divided by all visits. "Not documented" is a row of
+  its own and part of the denominator.
+- **Links decided by the bonus:** they do not matter here, because the cards do not compare MTS with the allocation.
+  Such visits keep their values, unlike in the [Explorer](#dimensions-in-the-analysis-explorer).
+- **Hospitals without ED data:** the header of the card names the visits and how many hospitals of the scope they come
+  from. Without any visit in the period the card is left out.
+- **Indicator list:** the 70 indicators are fixed in the code (`EdVisitWidgets::MTS_INDICATORS`) with their German names,
+  which also the English page shows. An indicator that a release does not list counts in the row "Not in the indicator
+  list". This row and "Not documented" have no rank. The core adds up the ranks after 10 in the row "Other".
+
 ## Hospital overview
 
 Implemented in #1055. Statistics page `/statistics/encounter-analytics` ("Encounter data (beta)" in the
