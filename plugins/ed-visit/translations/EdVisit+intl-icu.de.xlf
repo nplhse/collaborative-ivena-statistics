@@ -3705,10 +3705,6 @@
         <source>ed_visit.widget.share</source>
         <target>Anteil</target>
       </trans-unit>
-      <trans-unit id="EdVB21AD25C" resname="ed_visit.widget.unlisted_indicator">
-        <source>ed_visit.widget.unlisted_indicator</source>
-        <target>Nicht in der Indikatorenliste</target>
-      </trans-unit>
       <trans-unit id="EdVD24AFC0D" resname="ed_visit.widget.mean_time_to_physician">
         <source>ed_visit.widget.mean_time_to_physician</source>
         <target>Mittlere Zeit bis zum Arztkontakt</target>

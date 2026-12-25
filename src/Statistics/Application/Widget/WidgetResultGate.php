@@ -12,12 +12,14 @@ use App\Statistics\Contract\StatisticsPolicy;
 use App\Statistics\Contract\Widget\DistributionResult;
 use App\Statistics\Contract\Widget\FigureResult;
 use App\Statistics\Contract\Widget\GroupedStatisticResult;
+use App\Statistics\Contract\Widget\RankingResult;
 use App\Statistics\Contract\Widget\StatisticResult;
 use App\Statistics\Contract\Widget\StatisticsWidget;
 use App\Statistics\Contract\Widget\WidgetForm;
 use App\Statistics\Contract\Widget\WidgetQuery;
 use App\Statistics\Contract\Widget\WidgetResultInterface;
 use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Applies the privacy rules to the result of a plugin widget (ADR 059, "Privacy") and computes the shares. It can only
@@ -46,7 +48,8 @@ final class WidgetResultGate
 
         return match (true) {
             WidgetForm::Figure === $widget->form && $result instanceof FigureResult => self::figure($widget, $result, $query, $ownHospitalIds),
-            WidgetForm::Distribution === $widget->form && $result instanceof DistributionResult => self::distribution($widget, $result, $query, $ownHospitalIds),
+            WidgetForm::Distribution === $widget->form && $result instanceof DistributionResult,
+            WidgetForm::Ranking === $widget->form && $result instanceof RankingResult => self::distribution($widget, $result, $query, $ownHospitalIds),
             WidgetForm::Statistic === $widget->form && $result instanceof StatisticResult => self::statistic($widget, $result, $query, $ownHospitalIds),
             WidgetForm::GroupedStatistic === $widget->form && $result instanceof GroupedStatisticResult => self::groupedStatistic($widget, $result, $query, $ownHospitalIds),
             default => throw self::invalid($widget, \sprintf('%s does not match the form "%s"', $result::class, $widget->form->value)),
@@ -119,7 +122,7 @@ final class WidgetResultGate
     /**
      * @param list<int>|null $ownHospitalIds
      */
-    private static function distribution(StatisticsWidget $widget, DistributionResult $result, WidgetQuery $query, ?array $ownHospitalIds): ?ReleasedDistribution
+    private static function distribution(StatisticsWidget $widget, DistributionResult|RankingResult $result, WidgetQuery $query, ?array $ownHospitalIds): ?ReleasedDistribution
     {
         self::assertCounts($widget, $result->casesByHospital, $query);
         self::assertPartition($widget, $result);
@@ -139,8 +142,8 @@ final class WidgetResultGate
             $reason = $hidden[$index] ?? null;
             $isHidden = $reason instanceof CellSuppressionReason;
             $released[] = new ReleasedDistributionRow(
-                $row['bucket']?->key,
-                $row['bucket']->label ?? new TranslatableMessage('stats.widget.other', [], 'statistics'),
+                $row['key'],
+                $row['label'],
                 $row['rank'],
                 $isHidden ? null : $row['cases'],
                 $isHidden || 0 === $total ? null : 100 * $row['cases'] / $total,
@@ -152,44 +155,59 @@ final class WidgetResultGate
     }
 
     /**
-     * The rows to display: all buckets in their declared order, or with a limit the ranking, the added up rest and the
-     * unranked buckets. The rest is added up before the cell rule, which therefore judges it as one cell.
+     * The rows to display: the declared buckets in their order. A ranking puts its values and the added up rest before
+     * them. The rest is added up before the cell rule, which therefore judges it as one cell.
      *
-     * @return list<array{bucket: FactBucket|null, rank: int|null, cases: int, hospitalIds: list<int>}>
+     * @return list<array{key: string|null, label: TranslatableInterface, rank: int|null, cases: int, hospitalIds: list<int>}>
      */
-    private static function rows(StatisticsWidget $widget, DistributionResult $result): array
+    private static function rows(StatisticsWidget $widget, DistributionResult|RankingResult $result): array
     {
-        $rows = array_map(static fn (FactBucket $bucket): array => [
-            'bucket' => $bucket,
-            'rank' => null,
-            'cases' => $result->buckets[$bucket->key]['cases'] ?? 0,
-            'hospitalIds' => $result->buckets[$bucket->key]['hospitalIds'] ?? [],
-        ], $widget->buckets);
-        if (null === $widget->limit) {
-            return $rows;
+        $declared = array_map(static fn (FactBucket $bucket): array => self::row($bucket->key, $bucket->label, $result), $widget->buckets);
+        if ($result instanceof DistributionResult) {
+            return $declared;
         }
 
-        $unranked = array_filter($rows, static fn (array $row): bool => \in_array($row['bucket']->key, $widget->unranked, true));
-        $ranked = array_filter(array_diff_key($rows, $unranked), static fn (array $row): bool => $row['cases'] > 0);
-        usort($ranked, static fn (array $a, array $b): int => $b['cases'] <=> $a['cases']);
+        $values = [];
+        foreach (array_diff_key($result->labels, array_flip(self::declaredKeys($widget))) as $key => $label) {
+            $row = self::row((string) $key, $label, $result);
+            if ($row['cases'] > 0) {
+                $values[] = $row;
+            }
+        }
+        usort($values, static fn (array $a, array $b): int => [$b['cases'], $a['key']] <=> [$a['cases'], $b['key']]);
 
         $ranking = [];
-        foreach (\array_slice($ranked, 0, $widget->limit) as $index => $row) {
+        foreach (\array_slice($values, 0, $widget->limit) as $index => $row) {
             $row['rank'] = $index + 1;
             $ranking[] = $row;
         }
 
-        $rest = \array_slice($ranked, $widget->limit);
+        $rest = null === $widget->limit ? [] : \array_slice($values, $widget->limit);
         if ([] !== $rest) {
             $ranking[] = [
-                'bucket' => null,
+                'key' => null,
+                'label' => new TranslatableMessage('stats.widget.other', [], 'statistics'),
                 'rank' => null,
                 'cases' => array_sum(array_column($rest, 'cases')),
                 'hospitalIds' => array_values(array_unique(array_merge(...array_column($rest, 'hospitalIds')))),
             ];
         }
 
-        return [...$ranking, ...array_values($unranked)];
+        return [...$ranking, ...$declared];
+    }
+
+    /**
+     * @return array{key: string, label: TranslatableInterface, rank: null, cases: int, hospitalIds: list<int>}
+     */
+    private static function row(string $key, TranslatableInterface $label, DistributionResult|RankingResult $result): array
+    {
+        return [
+            'key' => $key,
+            'label' => $label,
+            'rank' => null,
+            'cases' => $result->buckets[$key]['cases'] ?? 0,
+            'hospitalIds' => $result->buckets[$key]['hospitalIds'] ?? [],
+        ];
     }
 
     private static function releasedStatistic(StatisticsWidget $widget, StatisticResult $result): ReleasedStatistic
@@ -251,9 +269,9 @@ final class WidgetResultGate
         }
     }
 
-    private static function assertPartition(StatisticsWidget $widget, DistributionResult $result): void
+    private static function assertPartition(StatisticsWidget $widget, DistributionResult|RankingResult $result): void
     {
-        self::assertKnownBuckets($widget, array_keys($result->buckets));
+        self::assertKnownBuckets($widget, array_keys($result instanceof RankingResult ? array_diff_key($result->buckets, $result->labels) : $result->buckets));
 
         $contributing = array_keys(array_filter($result->casesByHospital));
         foreach ($result->buckets as $key => $bucket) {
@@ -270,14 +288,22 @@ final class WidgetResultGate
     }
 
     /**
-     * @param list<string> $keys
+     * @param list<int|string> $keys
      */
     private static function assertKnownBuckets(StatisticsWidget $widget, array $keys): void
     {
-        $unknown = array_diff($keys, array_map(static fn (FactBucket $bucket): string => $bucket->key, $widget->buckets));
+        $unknown = array_diff($keys, self::declaredKeys($widget));
         if ([] !== $unknown) {
             throw self::invalid($widget, \sprintf('the bucket "%s" is not declared', reset($unknown)));
         }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function declaredKeys(StatisticsWidget $widget): array
+    {
+        return array_map(static fn (FactBucket $bucket): string => $bucket->key, $widget->buckets);
     }
 
     /**

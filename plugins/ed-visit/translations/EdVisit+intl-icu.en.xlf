@@ -3705,10 +3705,6 @@
         <source>ed_visit.widget.share</source>
         <target>Share</target>
       </trans-unit>
-      <trans-unit id="EdVB21AD25C" resname="ed_visit.widget.unlisted_indicator">
-        <source>ed_visit.widget.unlisted_indicator</source>
-        <target>Not in the indicator list</target>
-      </trans-unit>
       <trans-unit id="EdVD24AFC0D" resname="ed_visit.widget.mean_time_to_physician">
         <source>ed_visit.widget.mean_time_to_physician</source>
         <target>Mean time to physician contact</target>

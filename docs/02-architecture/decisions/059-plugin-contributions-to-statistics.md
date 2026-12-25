@@ -78,6 +78,7 @@ privacy rules; the plugin supplies metadata and data.
   |---|---|
   | Single figure | value; cases per hospital |
   | Frequency distribution | per bucket: key, cases, contributing hospital ids; cases per hospital for the whole result; the buckets form one partition |
+  | Ranking (added with #2844) | like a frequency distribution, for values that are known only at runtime, with the name of each value |
   | Statistic | median, Q1, Q3, named percentiles; valid observations per hospital |
   | Grouped statistic (added with #2844) | one statistic per bucket, for example a box plot by category; the buckets form one partition of the observations |
 

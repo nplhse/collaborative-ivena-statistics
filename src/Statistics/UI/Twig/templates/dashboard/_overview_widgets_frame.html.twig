@@ -2,8 +2,8 @@
 <turbo-frame id="{{ frameId }}" target="_top" data-testid="{{ frameId }}">
     {% if cards is not empty %}
         {% set wide = cards|filter(card => card.widget.form.value == 'grouped_statistic') %}
-        {% set rankings = cards|filter(card => card.widget.limit is not null) %}
-        {% set others = cards|filter(card => card.widget.limit is null and card.widget.form.value != 'grouped_statistic') %}
+        {% set rankings = cards|filter(card => card.widget.form.value == 'ranking') %}
+        {% set others = cards|filter(card => card.widget.form.value not in ['ranking', 'grouped_statistic']) %}
         <h2 class="h3 mt-4 mb-3">{{ title|trans }}</h2>
         <div class="row g-3">
             {% if rankings is not empty and others is not empty %}

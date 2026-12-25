@@ -15,6 +15,9 @@ enum WidgetForm: string
     /** Cases per bucket of one partition, see {@see DistributionResult}. */
     case Distribution = 'distribution';
 
+    /** The most frequent values of a list that is known only at runtime, see {@see RankingResult}. */
+    case Ranking = 'ranking';
+
     /** A median with quartiles, see {@see StatisticResult}. */
     case Statistic = 'statistic';
 

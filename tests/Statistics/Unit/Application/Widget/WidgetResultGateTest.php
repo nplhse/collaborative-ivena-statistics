@@ -17,6 +17,7 @@ use App\Statistics\Contract\StatisticsPolicy;
 use App\Statistics\Contract\Widget\DistributionResult;
 use App\Statistics\Contract\Widget\FigureResult;
 use App\Statistics\Contract\Widget\GroupedStatisticResult;
+use App\Statistics\Contract\Widget\RankingResult;
 use App\Statistics\Contract\Widget\StatisticResult;
 use App\Statistics\Contract\Widget\StatisticsWidget;
 use App\Statistics\Contract\Widget\WidgetForm;
@@ -121,36 +122,39 @@ final class WidgetResultGateTest extends TestCase
         self::assertTrue($released->hasHiddenValues());
     }
 
-    public function testALimitRanksTheBucketsAndAddsUpTheRest(): void
+    public function testARankingSortsTheValuesAndAddsUpTheRest(): void
     {
-        $widget = $this->widget(WidgetForm::Distribution, StatisticsPolicy::OwnHospitals, ['a', 'missing', 'b', 'c', 'd', 'never'], 2, ['missing']);
-        $result = new DistributionResult([
+        $result = $this->ranking([
             'a' => ['cases' => 10, 'hospitalIds' => [1]],
-            'b' => ['cases' => 40, 'hospitalIds' => [1]],
-            'c' => ['cases' => 5, 'hospitalIds' => [1]],
+            'c' => ['cases' => 20, 'hospitalIds' => [1]],
+            'b' => ['cases' => 20, 'hospitalIds' => [1]],
+            '7' => ['cases' => 5, 'hospitalIds' => [1]],
             'd' => ['cases' => 20, 'hospitalIds' => [1]],
             'missing' => ['cases' => 25, 'hospitalIds' => [1]],
         ], [1 => 100]);
 
+        $released = $this->distribution($this->rankingWidget(StatisticsPolicy::OwnHospitals, 2, ['missing', 'never']), $result, $this->query([1]));
+
         self::assertSame([
-            ['b', 1, 40, 40.0, null],
-            ['d', 2, 20, 20.0, null],
-            [null, null, 15, 15.0, null],
+            ['b', 1, 20, 20.0, null],
+            ['c', 2, 20, 20.0, null],
+            [null, null, 35, 35.0, null],
             ['missing', null, 25, 25.0, null],
-        ], $this->rows($this->distribution($widget, $result, $this->query([1]))));
+            ['never', null, 0, 0.0, null],
+        ], $this->rows($released), 'Equal values follow their key; the declared buckets have no rank.');
+        self::assertEquals(new TranslatableMessage('name b'), $released->rows[0]->label);
     }
 
     public function testARankingWithinTheLimitHasNoRest(): void
     {
-        $widget = $this->widget(WidgetForm::Distribution, StatisticsPolicy::OwnHospitals, ['a', 'b'], 2);
-        $result = new DistributionResult(['a' => ['cases' => 4, 'hospitalIds' => [1]]], [1 => 4]);
+        $result = $this->ranking(['7' => ['cases' => 4, 'hospitalIds' => [1]]], [1 => 4]);
 
-        self::assertSame([['a', 1, 4, 100.0, null]], $this->rows($this->distribution($widget, $result, $this->query([1]))));
+        self::assertSame([['7', 1, 4, 100.0, null]], $this->rows($this->distribution($this->rankingWidget(StatisticsPolicy::OwnHospitals, 2), $result, $this->query([1]))));
     }
 
     public function testTheRestOfARankingIsJudgedAsOneCell(): void
     {
-        $widget = $this->widget(WidgetForm::Distribution, StatisticsPolicy::Shared, ['a', 'b', 'c', 'd'], 2);
+        $widget = $this->rankingWidget(StatisticsPolicy::Shared, 2);
         $buckets = [
             'a' => ['cases' => 60, 'hospitalIds' => [1, 2, 3]],
             'b' => ['cases' => 30, 'hospitalIds' => [1, 2, 3]],
@@ -158,7 +162,7 @@ final class WidgetResultGateTest extends TestCase
         ];
 
         // 6 + 4 = 10 cases of three hospitals may be shown.
-        $shown = new DistributionResult([...$buckets, 'd' => ['cases' => 4, 'hospitalIds' => [3]]], [1 => 40, 2 => 30, 3 => 30], self::ALL);
+        $shown = $this->ranking([...$buckets, 'd' => ['cases' => 4, 'hospitalIds' => [3]]], [1 => 40, 2 => 30, 3 => 30], self::ALL);
         self::assertSame([
             ['a', 1, 60, 60.0, null],
             ['b', 2, 30, 30.0, null],
@@ -166,7 +170,7 @@ final class WidgetResultGateTest extends TestCase
         ], $this->rows($this->distribution($widget, $shown, $this->query())));
 
         // 6 + 3 = 9 cases may not, and the smallest shown row protects them.
-        $hidden = new DistributionResult([...$buckets, 'd' => ['cases' => 3, 'hospitalIds' => [3]]], [1 => 40, 2 => 30, 3 => 29], self::ALL);
+        $hidden = $this->ranking([...$buckets, 'd' => ['cases' => 3, 'hospitalIds' => [3]]], [1 => 40, 2 => 30, 3 => 29], self::ALL);
         self::assertSame(
             [null, CellSuppressionReason::Complementary, CellSuppressionReason::Cases],
             array_map(static fn (ReleasedDistributionRow $row): ?CellSuppressionReason => $row->hidden, $this->distribution($widget, $hidden, $this->query())->rows),
@@ -243,6 +247,7 @@ final class WidgetResultGateTest extends TestCase
         yield 'more cases than in all assignments' => ['a hospital has more cases in the scope than in all assignments', WidgetForm::Figure, $shared, new FigureResult(1, [1 => 2], [1 => 1])];
         yield 'statistic without a median' => ['a statistic with observations has no median', WidgetForm::Statistic, $own, new StatisticResult(null, null, null, [1 => 5])];
         yield 'unknown bucket' => ['the bucket "black" is not declared', WidgetForm::Distribution, $own, new DistributionResult(['black' => ['cases' => 1, 'hospitalIds' => [1]]], [1 => 1])];
+        yield 'ranked value without a name' => ['the bucket "black" is not declared', WidgetForm::Ranking, $own, new RankingResult(['black' => ['cases' => 1, 'hospitalIds' => [1]]], [], [1 => 1])];
         yield 'unknown group' => ['the bucket "black" is not declared', WidgetForm::GroupedStatistic, $own, new GroupedStatisticResult(['black' => new StatisticResult(1.0, null, null, [1 => 1])])];
         yield 'negative bucket' => ['a count is negative', WidgetForm::Distribution, $own, new DistributionResult($red(-1, 1), [1 => 1])];
         yield 'buckets are no partition' => ['the buckets do not add up to the cases per hospital', WidgetForm::Distribution, $own, new DistributionResult($red(4, 1), [1 => 5])];
@@ -252,9 +257,8 @@ final class WidgetResultGateTest extends TestCase
 
     /**
      * @param list<string> $buckets
-     * @param list<string> $unranked
      */
-    private function widget(WidgetForm $form, StatisticsPolicy $policy = StatisticsPolicy::Shared, array $buckets = [], ?int $limit = null, array $unranked = []): StatisticsWidget
+    private function widget(WidgetForm $form, StatisticsPolicy $policy = StatisticsPolicy::Shared, array $buckets = [], ?int $limit = null): StatisticsWidget
     {
         $label = new TranslatableMessage('label');
 
@@ -265,8 +269,34 @@ final class WidgetResultGateTest extends TestCase
             $policy,
             array_map(static fn (string $bucket): FactBucket => new FactBucket($bucket, $label), $buckets),
             limit: $limit,
-            unranked: $unranked,
         );
+    }
+
+    /**
+     * @param list<string> $buckets
+     */
+    private function rankingWidget(StatisticsPolicy $policy, int $limit, array $buckets = []): StatisticsWidget
+    {
+        return $this->widget(WidgetForm::Ranking, $policy, $buckets, $limit);
+    }
+
+    /**
+     * Every bucket except "missing" has a name.
+     *
+     * @param array<array-key, array{cases: int, hospitalIds: list<int>}> $buckets
+     * @param array<int, int>                                             $cases
+     * @param array<int, int>|null                                        $all
+     */
+    private function ranking(array $buckets, array $cases, ?array $all = null): RankingResult
+    {
+        $labels = [];
+        foreach (array_keys($buckets) as $key) {
+            if ('missing' !== $key) {
+                $labels[$key] = new TranslatableMessage('name '.$key);
+            }
+        }
+
+        return new RankingResult($buckets, $labels, $cases, $all);
     }
 
     /**
@@ -277,7 +307,7 @@ final class WidgetResultGateTest extends TestCase
         return new WidgetQuery($hospitalIds, null, null, null);
     }
 
-    private function distribution(StatisticsWidget $widget, DistributionResult $result, WidgetQuery $query): ReleasedDistribution
+    private function distribution(StatisticsWidget $widget, DistributionResult|RankingResult $result, WidgetQuery $query): ReleasedDistribution
     {
         $released = WidgetResultGate::release($widget, $result, $query, self::OWN);
         self::assertInstanceOf(ReleasedDistribution::class, $released);
