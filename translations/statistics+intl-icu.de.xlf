@@ -4889,6 +4889,46 @@
         <source>stats.overview.section.patients_and_care</source>
         <target>Patienten und Versorgung</target>
       </trans-unit>
+      <trans-unit id="deOvCapacity01" resname="stats.overview.section.capacity">
+        <source>stats.overview.section.capacity</source>
+        <target>Kapazität und Schließungen</target>
+      </trans-unit>
+      <trans-unit id="deOvCapacity02" resname="stats.overview.capacity.loading">
+        <source>stats.overview.capacity.loading</source>
+        <target>Notzuweisungen und Schließungen werden geladen</target>
+      </trans-unit>
+      <trans-unit id="deOvCapacity03" resname="stats.overview.capacity.forced_share">
+        <source>stats.overview.capacity.forced_share</source>
+        <target>Anteil Notzuweisungen</target>
+      </trans-unit>
+      <trans-unit id="deOvCapacity04" resname="stats.overview.capacity.forced_series">
+        <source>stats.overview.capacity.forced_series</source>
+        <target>Notzuweisungen über die Zeit</target>
+      </trans-unit>
+      <trans-unit id="deOvCapacity05" resname="stats.overview.capacity.closures">
+        <source>stats.overview.capacity.closures</source>
+        <target>Schließungen</target>
+      </trans-unit>
+      <trans-unit id="deOvCapacity06" resname="stats.overview.capacity.closed_time">
+        <source>stats.overview.capacity.closed_time</source>
+        <target>Schließungszeit</target>
+      </trans-unit>
+      <trans-unit id="deOvCapacity07" resname="stats.overview.capacity.closure_series">
+        <source>stats.overview.capacity.closure_series</source>
+        <target>Schließungszeit über die Zeit</target>
+      </trans-unit>
+      <trans-unit id="deOvCapacity08" resname="stats.overview.capacity.coverage">
+        <source>stats.overview.capacity.coverage</source>
+        <target>Daten für {months} von {total} Monaten</target>
+      </trans-unit>
+      <trans-unit id="deOvCapacity09" resname="stats.overview.capacity.link_forced">
+        <source>stats.overview.capacity.link_forced</source>
+        <target>Analyse der Notzuweisungen öffnen</target>
+      </trans-unit>
+      <trans-unit id="deOvCapacity10" resname="stats.overview.capacity.link_closures">
+        <source>stats.overview.capacity.link_closures</source>
+        <target>Schließungsanalyse öffnen</target>
+      </trans-unit>
       <trans-unit id="deOvSecTopLists" resname="stats.overview.section.top_lists">
         <source>stats.overview.section.top_lists</source>
         <target>Häufigste Nennungen</target>

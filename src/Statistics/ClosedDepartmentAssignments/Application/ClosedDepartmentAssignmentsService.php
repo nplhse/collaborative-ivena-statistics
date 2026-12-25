@@ -9,6 +9,7 @@ use App\Statistics\Application\TimeSeries\TimeSeriesDataLevels;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentAssignmentsCriteria;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentAssignmentsResult;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentHeatmapData;
+use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentKpiSet;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentNamedCardView;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentNamedRow;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentTimeSeries;
@@ -61,6 +62,18 @@ final readonly class ClosedDepartmentAssignmentsService
             $this->assembler->weekdayDayTimeHeatmap($slice, $cells),
             $this->assembler->exploreUrl($criteria),
             true,
+        );
+    }
+
+    /**
+     * The key figures of {@see self::buildSummary()} without its charts.
+     */
+    public function buildKpis(ClosedDepartmentAssignmentsCriteria $criteria, ?CellSuppressionContext $cells = null): ClosedDepartmentKpiSet
+    {
+        return $this->assembler->kpis(
+            $this->metricsQuery->fetchKpis($criteria->period->from, $criteria->period->toExclusive, $criteria->scope, $criteria->drawerFilter),
+            // Details: the hospitals of the metrics only, not those of the charts.
+            $this->withHospitals($criteria, $cells, true),
         );
     }
 

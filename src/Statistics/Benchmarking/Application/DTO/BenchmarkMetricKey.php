@@ -8,6 +8,8 @@ enum BenchmarkMetricKey: string
 {
     case Total = 'total';
     case CasesPerDay = 'cases_per_day';
+    case ForcedAllocations = 'forced_allocations';
+    case ForcedAllocationShare = 'forced_allocation_share';
     case WithPhysician = 'with_physician';
     case Resus = 'resus';
     case Cathlab = 'cathlab';

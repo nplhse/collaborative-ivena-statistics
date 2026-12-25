@@ -1549,6 +1549,46 @@
         <source>stats.overview.section.patients_and_care</source>
         <target>Patients and care</target>
       </trans-unit>
+      <trans-unit id="enOvCapacity01" resname="stats.overview.section.capacity">
+        <source>stats.overview.section.capacity</source>
+        <target>Capacity and closures</target>
+      </trans-unit>
+      <trans-unit id="enOvCapacity02" resname="stats.overview.capacity.loading">
+        <source>stats.overview.capacity.loading</source>
+        <target>Loading forced allocations and closures</target>
+      </trans-unit>
+      <trans-unit id="enOvCapacity03" resname="stats.overview.capacity.forced_share">
+        <source>stats.overview.capacity.forced_share</source>
+        <target>Share of forced allocations</target>
+      </trans-unit>
+      <trans-unit id="enOvCapacity04" resname="stats.overview.capacity.forced_series">
+        <source>stats.overview.capacity.forced_series</source>
+        <target>Forced allocations over time</target>
+      </trans-unit>
+      <trans-unit id="enOvCapacity05" resname="stats.overview.capacity.closures">
+        <source>stats.overview.capacity.closures</source>
+        <target>Closures</target>
+      </trans-unit>
+      <trans-unit id="enOvCapacity06" resname="stats.overview.capacity.closed_time">
+        <source>stats.overview.capacity.closed_time</source>
+        <target>Closed time</target>
+      </trans-unit>
+      <trans-unit id="enOvCapacity07" resname="stats.overview.capacity.closure_series">
+        <source>stats.overview.capacity.closure_series</source>
+        <target>Closed time over time</target>
+      </trans-unit>
+      <trans-unit id="enOvCapacity08" resname="stats.overview.capacity.coverage">
+        <source>stats.overview.capacity.coverage</source>
+        <target>Data for {months} of {total} months</target>
+      </trans-unit>
+      <trans-unit id="enOvCapacity09" resname="stats.overview.capacity.link_forced">
+        <source>stats.overview.capacity.link_forced</source>
+        <target>Open the analysis of forced allocations</target>
+      </trans-unit>
+      <trans-unit id="enOvCapacity10" resname="stats.overview.capacity.link_closures">
+        <source>stats.overview.capacity.link_closures</source>
+        <target>Open the closure analysis</target>
+      </trans-unit>
       <trans-unit id="enOvSecTopLists" resname="stats.overview.section.top_lists">
         <source>stats.overview.section.top_lists</source>
         <target>Most frequent entries</target>
