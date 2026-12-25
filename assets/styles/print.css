@@ -94,6 +94,21 @@
         overflow: visible !important;
     }
 
+    /* The calendar of an import cannot scroll on paper: its longest form has 59 weeks, the medium one 26 (#3168). */
+    .import-coverage-calendar {
+        --import-coverage-cell: 5.5px;
+        --import-coverage-gap: 1.5px;
+    }
+
+    .import-coverage-calendar.is-medium {
+        --import-coverage-cell: 12px;
+        --import-coverage-gap: 4px;
+    }
+
+    .import-coverage-calendar .import-coverage-cell {
+        border-radius: 1px;
+    }
+
     /* A4 is narrower than the card breakpoint: without a container, tables stay tables on paper. */
     .data-table-cards {
         container-type: normal !important;
