@@ -87,6 +87,7 @@
 
     /* Screen scroll containers would cut their content off at the page edge. */
     .table-responsive,
+    .stats-aex-table-scroll,
     .closure-timeline-scroll,
     .closure-timeline-scroll--years {
         max-height: none !important;
@@ -184,6 +185,62 @@
     table {
         width: 100% !important;
         font-size: 9pt;
+    }
+
+    /* A results table with many columns gets sheets of its own in landscape format (#3148). */
+    @page wide-table {
+        size: A4 landscape;
+        margin: 12mm;
+    }
+
+    /* On the Explorer page the table comes last: the print date goes on its sheet instead of an empty one. */
+    .stats-aex-print-landscape,
+    body:has(.stats-aex-table-card.stats-aex-print-landscape) .print-meta {
+        page: wide-table;
+    }
+
+    /* A card around the table keeps the width of the portrait sheet: its edge would run through the table. */
+    .card:has(details.stats-aex-print-landscape[open]) {
+        border: 0 !important;
+    }
+
+    .stats-aex-print-landscape .card-body {
+        padding-inline: 0.25rem !important;
+    }
+
+    .stats-aex-print-landscape .stats-aex-table {
+        width: 100% !important;
+        min-width: 0 !important;
+        font-size: 7.5pt;
+    }
+
+    .stats-aex-print-landscape .stats-aex-table .small {
+        font-size: 6.5pt;
+    }
+
+    .stats-aex-print-landscape .stats-aex-table > :not(caption) > tr > * {
+        min-width: 0 !important;
+        padding: 2px 1px !important;
+    }
+
+    .stats-aex-print-landscape .stats-aex-table > :not(caption) > tr > :is(td, tbody th) {
+        white-space: nowrap !important;
+    }
+
+    /* "< 3 hosp." may break before its last word, a number may not. */
+    .stats-aex-print-landscape .stats-aex-table .d-print-inline {
+        white-space: normal;
+    }
+
+    .stats-aex-print-landscape .stats-aex-table .table-sort {
+        margin: 0;
+        padding: 0 !important;
+        font-size: 6.5pt;
+        white-space: normal !important;
+    }
+
+    .stats-aex-print-landscape .stats-aex-table th:last-child .table-sort {
+        white-space: nowrap !important;
     }
 
     thead {

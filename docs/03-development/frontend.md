@@ -201,6 +201,9 @@ applies automatically when the browser prints and does not change the screen lay
   `.page-header.d-print-none`.
 - Printed output is always light and A4. DataTables stay tables on paper instead of switching to
   their mobile cards.
+- A results table of the Analysis Explorer with more than 8 columns is printed on sheets of its own in landscape
+  format, with short forms of the texts for hidden values. It is made for 26 columns (weekday by hour); above that,
+  the printout says that columns can be missing (`ExplorerResultsTableViewModel`, #3148).
 - A paginated DataTable prints the current page only and says so in its footer.
 - Charts are scaled to the paper by `assets/lib/print-preparation.js`; controllers need no print code.
 - Lazy Turbo Frames that have not loaded yet are left out of a printout from the browser menu. The

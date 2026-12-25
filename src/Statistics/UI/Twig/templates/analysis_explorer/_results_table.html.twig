@@ -1,4 +1,4 @@
-<div class="card stats-aex-table-card"
+<div class="card stats-aex-table-card{% if table and table.isPrintedInLandscape %} stats-aex-print-landscape{% endif %}"
      data-testid="stats-analysis-explorer-table"
      data-live-id="analysis-explorer-table-{{ analysisRevision }}">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
@@ -7,7 +7,7 @@
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             {% if not form.showPercentOfTotal.vars.disabled %}
-                <div class="mb-0" data-testid="stats-analysis-explorer-show-percent-field">
+                <div class="mb-0 d-print-none" data-testid="stats-analysis-explorer-show-percent-field">
                     {{ form_widget(form.showPercentOfTotal, {
                         label_attr: {class: 'checkbox-switch'},
                         attr: {
@@ -19,7 +19,7 @@
                 </div>
             {% endif %}
             {% if not form.tableLayout.vars.disabled %}
-                <div data-testid="stats-analysis-explorer-table-layout-field">
+                <div class="d-print-none" data-testid="stats-analysis-explorer-table-layout-field">
                     <label class="visually-hidden" for="{{ form.tableLayout.vars.id }}">
                         {{ 'stats.analysis_explorer.edit.table_layout'|trans({}, 'statistics') }}
                     </label>

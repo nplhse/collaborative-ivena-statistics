@@ -8,6 +8,12 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout;
 
 final readonly class ExplorerResultsTableViewModel
 {
+    /** Up to this number of columns, a table fits on A4 in portrait format (#3148). */
+    private const int MAX_COLUMNS_PORTRAIT = 8;
+
+    /** Up to this number of columns, a table fits on A4 in landscape format: a label, 24 hours and the total. */
+    private const int MAX_COLUMNS_LANDSCAPE = 26;
+
     /**
      * @param list<ExplorerResultsTableMetricColumn>   $metricColumns
      * @param list<ExplorerResultsTableRow>            $rows
@@ -58,6 +64,18 @@ final readonly class ExplorerResultsTableViewModel
         }
 
         return 1 + \count($this->metricColumns);
+    }
+
+    /** Printed in landscape format, with smaller text and short forms of the texts for hidden values. */
+    public function isPrintedInLandscape(): bool
+    {
+        return $this->hasData() && $this->columnCount() > self::MAX_COLUMNS_PORTRAIT;
+    }
+
+    /** Columns can be missing on paper: the printout says so. */
+    public function mayExceedPaper(): bool
+    {
+        return $this->hasData() && $this->columnCount() > self::MAX_COLUMNS_LANDSCAPE;
     }
 
     public function isClientSortable(): bool
