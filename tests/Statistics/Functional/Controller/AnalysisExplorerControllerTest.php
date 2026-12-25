@@ -15,6 +15,8 @@ use App\Allocation\Infrastructure\Factory\InfectionFactory;
 use App\Allocation\Infrastructure\Factory\OccasionFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Import\Domain\Enum\ImportStatus;
+use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Domain\Entity\SavedExplorerView;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisViewVisibility;
@@ -528,7 +530,16 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         $importIds = [];
         foreach (['Explorer Hospital', 'Explorer Hospital 2', 'Explorer Hospital 3'] as $name) {
             $hospital = HospitalFactory::createOne(['name' => $name, 'owner' => $user, 'createdBy' => $user]);
-            $import = ImportFactory::createOne(['name' => $name.' Import', 'hospital' => $hospital, 'createdBy' => $user]);
+            // The import covers the day of its allocation, so no imports are missing (#3123).
+            $import = ImportFactory::createOne([
+                'name' => $name.' Import',
+                'hospital' => $hospital,
+                'createdBy' => $user,
+                'type' => ImportType::ALLOCATION,
+                'status' => ImportStatus::COMPLETED,
+                'exportStartsAt' => $allocationAttributes['createdAt'],
+                'exportEndsAt' => $allocationAttributes['createdAt']->modify('+1 day'),
+            ]);
             $importIds[] = (int) $import->getId();
             AllocationFactory::createOne([...$allocationAttributes, 'import' => $import, 'hospital' => $hospital]);
         }

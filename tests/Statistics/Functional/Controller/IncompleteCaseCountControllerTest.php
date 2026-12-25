@@ -23,6 +23,7 @@ use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -57,6 +58,7 @@ final class IncompleteCaseCountControllerTest extends DashboardControllerTestCas
     {
         $overview = '/statistics/?scope=%s&period=%s';
         $insight = '/statistics/insights/indications/%%d?scope=%s&period=%s';
+        $explorer = '/statistics/analysis/explorer?scope=%s&period=%s';
         $benchmarking = '/statistics/benchmarking?scope=%s&period=%s&comparison_scope=public&comparison_period=all';
         $compare = '/statistics/insights/compare?scope=%s&period=%s&subject_a_dimension=indications&subject_a_id=%%d&subject_b_dimension=indications&subject_b_id=%%d&comparison_scope=public&comparison_period=all';
         $march = 'month&year=2026&month=3';
@@ -67,6 +69,10 @@ final class IncompleteCaseCountControllerTest extends DashboardControllerTestCas
         yield 'overview, all hospitals, administrator' => [sprintf($overview, 'public', 'all'), true, ['stats-overview-incomplete']];
         yield 'insights, own hospital' => [sprintf($insight, 'hospital:%d', 'all'), false, ['stats-indication-incomplete']];
         yield 'insights, all hospitals' => [sprintf($insight, 'public', 'all'), false, []];
+        yield 'explorer, own hospital' => [sprintf($explorer, 'hospital:%d', 'all'), false, ['stats-analysis-explorer-data-basis-incomplete']];
+        yield 'explorer, own hospital, month without a gap' => [sprintf($explorer, 'hospital:%d', $march), false, []];
+        yield 'explorer, all hospitals' => [sprintf($explorer, 'public', 'all'), false, []];
+        yield 'explorer, all hospitals, administrator' => [sprintf($explorer, 'public', 'all'), true, ['stats-analysis-explorer-data-basis-incomplete', 'stats-analysis-explorer-incomplete']];
         yield 'benchmarking, own hospital against all' => [sprintf($benchmarking, 'hospital:%d', 'all'), false, ['stats-benchmark-selection-incomplete-a']];
         yield 'benchmarking, administrator' => [sprintf($benchmarking, 'hospital:%d', 'all'), true, ['stats-benchmark-selection-incomplete-a', 'stats-benchmark-selection-incomplete-b']];
         yield 'insights compare, own hospital against all' => [sprintf($compare, 'hospital:%d', 'all'), false, ['stats-insights-compare-selection-incomplete-a']];
@@ -79,7 +85,46 @@ final class IncompleteCaseCountControllerTest extends DashboardControllerTestCas
     #[DataProvider('views')]
     public function testOnlyViewersWhoMayKnowTheGapSeeTheMark(string $url, bool $administrator, array $expected): void
     {
+        $crawler = $this->open($url, $administrator);
+
+        self::assertSelectorNotExists('[data-testid="stats-comparison-withheld"]');
+        self::assertSame($expected, $crawler->filter('[data-testid*="-incomplete"]')->extract(['data-testid']));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, bool}>
+     */
+    public static function emptyViews(): iterable
+    {
+        $february = 'scope=hospital:%d&period=month&year=2026&month=2';
+        $april = 'scope=hospital:%d&period=month&year=2026&month=4';
+
+        yield 'overview, month without imports' => ['/statistics/?'.$february, 'stats-overview-empty', true];
+        yield 'overview, month after the last delivery' => ['/statistics/?'.$april, 'stats-overview-empty', false];
+        yield 'insights, month without imports' => ['/statistics/insights/indications/%d?'.$february, 'stats-insights-empty', true];
+        yield 'explorer, month without imports' => ['/statistics/analysis/explorer?'.$february, 'stats-analysis-explorer-chart-empty', true];
+        yield 'explorer, month after the last delivery' => ['/statistics/analysis/explorer?'.$april, 'stats-analysis-explorer-chart-empty', false];
+    }
+
+    #[DataProvider('emptyViews')]
+    public function testAnEmptySelectionNamesTheMissingImports(string $url, string $testId, bool $named): void
+    {
+        $crawler = $this->open($url, false);
+
+        self::assertSame($named, str_contains($crawler->filter('[data-testid="'.$testId.'"]')->text(), 'imports of at least one hospital of this selection are missing'));
+    }
+
+    public function testTheExplorerDoesNotAdviseAgainstAnImportWhenImportsAreMissing(): void
+    {
+        $crawler = $this->open('/statistics/analysis/explorer?scope=hospital:%d&period=month&year=2026&month=2', false);
+
+        self::assertStringNotContainsString('Importing more data will not fill', $crawler->filter('[data-testid="stats-analysis-explorer-chart-empty"]')->text());
+    }
+
+    private function open(string $url, bool $administrator): Crawler
+    {
         $client = self::createClient();
+        $client->followRedirects();
         self::mockTime(new \DateTimeImmutable(self::NOW));
         $client->loginUser(UserFactory::find(['username' => $administrator ? 'incomplete-admin' : 'incomplete-owner']));
 
@@ -87,10 +132,9 @@ final class IncompleteCaseCountControllerTest extends DashboardControllerTestCas
             'hospital:%d' => 'hospital:'.self::$gapHospitalId,
             '%d' => (string) self::$indicationId,
         ]));
-
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('[data-testid="stats-comparison-withheld"]');
-        self::assertSame($expected, $crawler->filter('[data-testid*="-incomplete"]')->extract(['data-testid']));
+
+        return $crawler;
     }
 
     private static function seed(): void

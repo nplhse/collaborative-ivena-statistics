@@ -11,6 +11,10 @@
 {% else %}
     {% set emptyDescription = null %}
 {% endif %}
+{% if importsMissing|default(false) %}
+    {# The help for "no data" says that more imports do not help, which is wrong here. #}
+    {% set emptyDescription = (reason == 'no_data' ? '' : emptyDescription ~ ' ') ~ 'stats.data_state.incomplete.help'|trans({}, 'statistics') %}
+{% endif %}
 <twig:EmptyState
     title="{{ reason == 'withheld' ? 'stats.comparison_withheld.title'|trans({}, 'statistics') : ('stats.analysis_explorer.empty_state.' ~ reason)|trans({}, 'statistics') }}"
     description="{{ emptyDescription }}"

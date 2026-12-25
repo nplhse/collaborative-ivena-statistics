@@ -12,6 +12,9 @@
 {% if contextLine|default('') is not empty and emptyDescription != contextDescription and not filterActive %}
     {% set emptyDescription = emptyDescription ~ ' ' ~ contextLine %}
 {% endif %}
+{% if importsMissing|default(false) %}
+    {% set emptyDescription = emptyDescription ~ ' ' ~ 'stats.data_state.incomplete.help'|trans({}, 'statistics') %}
+{% endif %}
 <div data-testid="{{ testId }}">
     <twig:EmptyState
         title="{{ emptyTitle }}"

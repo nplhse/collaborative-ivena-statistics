@@ -59,6 +59,7 @@
                     contextDescription: 'stats.empty_selection.body'|trans({}, 'statistics'),
                     hasSourceData: emptySelection.hasSourceData,
                     canImport: emptySelection.canImport,
+                    importsMissing: caseCountIncomplete,
                     importUrl: path('app_import_new'),
                 }) }}
             {% else %}
