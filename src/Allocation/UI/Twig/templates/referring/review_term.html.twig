@@ -58,7 +58,7 @@
                             <dt class="col-5 col-md-4">{{ 'label.referring.receiving_hospitals'|trans({}, 'allocation') }}</dt>
                             <dd class="col-7 col-md-8" data-test="referring-review-receiving">
                                 {% for hospital in receiving_hospitals %}
-                                    <span class="text-nowrap">{{ hospital.name }}: {{ hospital.allocations|format_number }}</span>{% if not loop.last %}<span class="text-secondary"> · </span>{% endif %}
+                                    <div>{{ hospital.name }}: {{ hospital.allocations|format_number }}</div>
                                 {% endfor %}
                             </dd>
                         {% endif %}
