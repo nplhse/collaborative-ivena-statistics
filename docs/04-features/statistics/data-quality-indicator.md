@@ -157,6 +157,10 @@ quarterly or yearly hospitals, the summary speaks of the period before last of e
 names the reference day per rhythm, and each listed hospital shows its rhythm next to its last day
 (`DataFreshnessResult::followsRhythms()`).
 
+The last day with data can come from an export after the period. It shows how far the data reach, not that every month
+before it was delivered. When no hospital is listed, the summary therefore always adds that months before that day may be
+missing (#3004). This addition does not depend on the data, so it says nothing about a single hospital.
+
 The panel names hospitals for administrators only. Other viewers see the summary line with the full count, their own
 stale hospitals (those they can access) by name, and one line "n more hospitals" for the others, without names, days or
 rhythms; this also holds when the drawer is called directly (#2802, `DataFreshnessResult::visibleTo()`).

@@ -3127,11 +3127,11 @@
       </trans-unit>
       <trans-unit id="statsDqFresh1" resname="stats.data_quality.freshness.summary_ok">
         <source>stats.data_quality.freshness.summary_ok</source>
-        <target>All {total, plural, one {# hospital} other {# hospitals}} with data in the period {total, plural, one {has} other {have}} data up to {day}.</target>
+        <target>The data of {total, plural, one {the hospital} other {all # hospitals with data in the period}} reach at least up to {day}. Months before that may be missing.</target>
       </trans-unit>
       <trans-unit id="statsDqFresh2" resname="stats.data_quality.freshness.summary_stale">
         <source>stats.data_quality.freshness.summary_stale</source>
-        <target>{stale, plural, one {# of {total} hospitals with data in the period has} other {# of {total} hospitals with data in the period have}} no data up to {day}. Figures for the end of the period may be too low.</target>
+        <target>{total, plural, one {The hospital with data in the period has} other {{stale, plural, one {# of {total, number} hospitals with data in the period has} other {# of {total, number} hospitals with data in the period have}}}} no data up to {day}. Figures for the end of the period may be too low.</target>
       </trans-unit>
       <trans-unit id="statsDqFresh3" resname="stats.data_quality.drawer.freshness_title">
         <source>stats.data_quality.drawer.freshness_title</source>
@@ -3155,11 +3155,11 @@
       </trans-unit>
       <trans-unit id="statsDqFreshR0En" resname="stats.data_quality.freshness.summary_rhythm_ok">
         <source>stats.data_quality.freshness.summary_rhythm_ok</source>
-        <target>All {total, plural, one {# hospital} other {# hospitals}} with data in the period {total, plural, one {has} other {have}} data up to the end of the month, quarter or year before last of {total, plural, one {its} other {their}} import rhythm.</target>
+        <target>The data of {total, plural, one {the hospital} other {all # hospitals with data in the period}} reach at least up to the end of the month, quarter or year before last of {total, plural, one {its} other {their}} import rhythm. Months before that may be missing.</target>
       </trans-unit>
       <trans-unit id="statsDqFreshR1En" resname="stats.data_quality.freshness.summary_rhythm_stale">
         <source>stats.data_quality.freshness.summary_rhythm_stale</source>
-        <target>{stale, plural, one {# of {total} hospitals with data in the period has} other {# of {total} hospitals with data in the period have}} no data up to the end of the month, quarter or year before last of their import rhythm. Figures for the end of the period may be too low.</target>
+        <target>{total, plural, one {The hospital with data in the period has} other {{stale, plural, one {# of {total, number} hospitals with data in the period has} other {# of {total, number} hospitals with data in the period have}}}} no data up to the end of the month, quarter or year before last of {total, plural, one {its} other {their}} import rhythm. Figures for the end of the period may be too low.</target>
       </trans-unit>
       <trans-unit id="statsDqFreshR2En" resname="stats.data_quality.freshness.help_running_rhythm">
         <source>stats.data_quality.freshness.help_running_rhythm</source>
