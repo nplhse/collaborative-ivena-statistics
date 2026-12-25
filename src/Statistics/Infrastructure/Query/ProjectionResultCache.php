@@ -21,7 +21,7 @@ use Symfony\Contracts\Cache\ItemInterface;
  * Every key contains the write version of the projection ({@see TableWriteVersion}): any insert, update, delete or
  * truncate of the table, by a rebuild, an import cleanup or plain SQL, leads to new keys, so a cached result never
  * outlives the rows it was computed from (apart from the few seconds PostgreSQL may take to publish another
- * connection's writes). Old entries are not deleted; they expire after the TTL.
+ * connection's writes). Old entries expire after the TTL.
  *
  * Periods of the statistics end at "now" to the second, so their bounds are no key on their own. A period selects
  * exactly the projection rows between its first and its last row (`created_at`), so two periods with the same first
@@ -29,8 +29,11 @@ use Symfony\Contracts\Cache\ItemInterface;
  */
 final readonly class ProjectionResultCache
 {
-    /** Bounds the life of entries whose version cannot change any more, and covers a reset of the table's counters. */
-    private const int TTL_SECONDS = 86400;
+    /**
+     * 90 days (#3205): longer than the usual time between two imports, so a result stays until the projection changes.
+     * Bounds the space of entries of older versions, and covers a reset of the table's counters.
+     */
+    private const int TTL_SECONDS = 90 * 86400;
 
     /** Raise when the shape of a cached result changes, so a running release does not read old entries. */
     private const string KEY_VERSION = 'v2';

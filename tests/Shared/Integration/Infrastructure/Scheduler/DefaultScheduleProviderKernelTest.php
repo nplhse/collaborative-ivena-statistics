@@ -29,9 +29,11 @@ use App\Shared\Application\Monitoring\Message\WatchHealthMessage;
 use App\Shared\Infrastructure\Scheduler\DefaultScheduleProvider;
 use App\Statistics\Application\Message\CheckOverviewMaterializedViews;
 use App\Statistics\Application\Message\RebuildClosureVolumeProjection;
+use App\Statistics\Application\Message\RefreshStatisticsCaches;
 use App\Storage\Application\Message\MeasureStorageMessage;
 use App\User\Application\Message\AggregateLoginFailuresMessage;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Messenger\RunCommandMessage;
 use Symfony\Component\Scheduler\Generator\MessageContext;
 use Symfony\Component\Scheduler\RecurringMessage;
 use Symfony\Component\Scheduler\Trigger\CronExpressionTrigger;
@@ -74,6 +76,8 @@ final class DefaultScheduleProviderKernelTest extends KernelTestCase
                 RefreshPageStatisticsMessage::class,
                 AggregateLoginFailuresMessage::class,
                 CheckOverviewMaterializedViews::class,
+                RunCommandMessage::class,
+                RefreshStatisticsCaches::class,
             ],
             $this->messageClasses($recurringMessages),
         );

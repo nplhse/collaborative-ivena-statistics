@@ -190,8 +190,9 @@ Typical order (Symfony recipe plus project tasks):
 6. **`plugin:status`** — `app:plugin:status --strict` checks the installed plugins and stores their keys and data tables ([plugins.md](plugins.md#apppluginstatus)). It runs after the migrations, because a plugin with new migrations is a problem. When it finds a problem, the deploy fails before the switch: the old release stays active, but the migrations have already run and the maintenance mode stays on. Fix the reported problem and deploy again
 7. Symlink switch to the new release (`current`)
 8. **`messenger:restart`** — `systemctl --user restart messenger.service`
-9. **`maintenance:off-after-deploy`** — `app:maintenance off`, unless the deploy runs with `-o keep_maintenance=true`. A failed deploy leaves the maintenance mode on
-10. Cleanup: releases beyond `keep_releases` (2) are deleted. Files that must survive a release change belong in `shared/`.
+9. **`statistics:warm-caches`**: `app:statistics:warm-caches --apply` queues the warming of the default statistics views, because a release starts with an empty cache (#3205). The worker computes them in the background
+10. **`maintenance:off-after-deploy`** — `app:maintenance off`, unless the deploy runs with `-o keep_maintenance=true`. A failed deploy leaves the maintenance mode on
+11. Cleanup: releases beyond `keep_releases` (2) are deleted. Files that must survive a release change belong in `shared/`.
 
 **First deploy:** If the systemd unit does not exist yet, `messenger:restart` fails. Either create the unit first (see [messenger-workers.md](messenger-workers.md)) or set `messenger_restart_on_deploy: false` in `hosts.yaml` until the worker is ready.
 

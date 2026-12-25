@@ -122,6 +122,12 @@ task('messenger:restart-after-failure', function () {
     invoke('messenger:restart');
 });
 
+// Every release starts with an empty var/cache (#3205). Only queues the work; the worker of the new release computes it.
+desc('Queue the warming of the default statistics views');
+task('statistics:warm-caches', function () {
+    run('cd {{release_or_current_path}} && {{bin/console}} app:statistics:warm-caches --apply {{console_options}}');
+});
+
 // Maintenance mode (#1680, ADR 046): on before the migrations, off after the switch to the new release.
 // `dep deploy -o keep_maintenance=true` keeps it on for one-time commands; switch it off with `dep maintenance:off`.
 // A failed deploy leaves it on: the old release then keeps users away from a half-migrated schema.
@@ -257,6 +263,7 @@ before('database:migrate', 'maintenance:on');
 after('database:migrate', 'research:grant-export-access');
 after('research:grant-export-access', 'plugin:status');
 after('deploy:publish', 'messenger:restart');
+after('deploy:publish', 'statistics:warm-caches');
 after('deploy:publish', 'maintenance:off-after-deploy');
 after('deploy:info', 'sentry:deploy-started');
 after('deploy:publish', 'sentry:release');

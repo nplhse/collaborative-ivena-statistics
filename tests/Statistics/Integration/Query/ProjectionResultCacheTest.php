@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Statistics\Integration\Query;
 
 use App\Allocation\Application\Explore\Catalog\CatalogDimensionKey;
+use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Query\Catalog\CatalogCoverageQuery;
 use App\Shared\Infrastructure\Doctrine\TableWriteVersion;
 use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Clock\MockClock;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
@@ -147,6 +149,43 @@ final class ProjectionResultCacheTest extends KernelTestCase
 
         // Primary: rows 2, 3 and 4 of hospital 7 since 2025; comparison: all rows of all time (#2316).
         self::assertSame([[3, 4], [3, 4], 0, [4, 5]], [$first, $secondLater, $aggregatesOfSecond, $afterWrite]);
+    }
+
+    public function testARenamedIndicationShowsAtOnceInBothBenchmarks(): void
+    {
+        $provider = self::getContainer()->get(BenchmarkAggregationProviderInterface::class);
+        $indicationId = (int) IndicationNormalizedFactory::createOne(['name' => 'Old name'])->getId();
+        $this->insertRow(5, '2025-03-21 09:00:00', $indicationId);
+        $scope = new StatisticsScopeCriteria([7]);
+        $period = new StatisticsPeriodBounds(null);
+        $labels = static fn (): string => serialize([
+            $provider->aggregate($scope, $period, $scope, $period)->distributionRows,
+            $provider->aggregateForOverview($scope, $period, $scope, $period)->distributionRows,
+        ]);
+
+        $before = $labels();
+        $this->connection->executeStatement("UPDATE indication_normalized SET name = 'New name' WHERE id = ?", [$indicationId]);
+        $after = $labels();
+
+        // One label per benchmark.
+        self::assertSame([2, 0], [substr_count($before, 'Old name'), substr_count($before, 'New name')]);
+        self::assertSame([0, 2], [substr_count($after, 'Old name'), substr_count($after, 'New name')]);
+    }
+
+    public function testAResultOutlivesTheUsualTimeBetweenTwoImports(): void
+    {
+        $clock = new MockClock(self::NOW);
+        $cache = new ProjectionResultCache($this->connection, self::getContainer()->get(TableWriteVersion::class), new ArrayAdapter(clock: $clock));
+        $computed = 0;
+        $compute = static function () use (&$computed): int {
+            return ++$computed;
+        };
+
+        $cache->get('test', ['a'], $compute);
+        $clock->modify('+60 days');
+        $cache->get('test', ['a'], $compute);
+
+        self::assertSame(1, $computed);
     }
 
     public function testSelfBenchmarkOfTwoEmptyScopesReadsNothing(): void
