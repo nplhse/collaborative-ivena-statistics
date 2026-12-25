@@ -70,6 +70,13 @@ class HospitalShortNameSighting
         return $this->rowCount;
     }
 
+    /** Counts one more import with its rows. */
+    public function addImport(int $rowCount): void
+    {
+        ++$this->importCount;
+        $this->rowCount += $rowCount;
+    }
+
     public function replaceCounts(int $importCount, int $rowCount): void
     {
         $this->importCount = $importCount;

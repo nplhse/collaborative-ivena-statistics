@@ -26,9 +26,9 @@ use App\Import\Application\Service\ImportRunCommitGuard;
 use App\Import\Application\Service\ImportRunErrorClassifier;
 use App\Import\Application\Service\ImportRunLifecycle;
 use App\Import\Application\Service\ImportRunPermissionCheck;
-use App\Import\Application\ShortName\ShortNameRefresh;
 use App\Import\Application\ShortName\ShortNameRowCheck;
 use App\Import\Application\ShortName\ShortNameRowCheckFactory;
+use App\Import\Application\ShortName\UnknownShortNameDispatcher;
 use App\Import\Application\Structure\ImportFileStructureGuard;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportRunReasonCode;
@@ -71,7 +71,7 @@ final readonly class ImportAllocationsMessageHandler
         private ImportRunTelemetryInterface $telemetry,
         private DurationClockInterface $durations,
         private ShortNameRowCheckFactory $shortNameRowCheckFactory,
-        private ShortNameRefresh $shortNameRefresh,
+        private UnknownShortNameDispatcher $unknownShortNames,
     ) {
     }
 
@@ -169,6 +169,7 @@ final readonly class ImportAllocationsMessageHandler
         $error = null;
         $this->auditContext->pushSuppressedEntityAudit(ImportRunSuppressedAuditClasses::fqcnList());
         $this->commitGuard->activate($context);
+        $firstRun = !$import->hasRunBefore();
         try {
             // A resumed run may have committed chunks before it failed; remove them like a previous run's data.
             // The cleanup is a guarded commit, so it never deletes data of a newer run.
@@ -203,7 +204,7 @@ final readonly class ImportAllocationsMessageHandler
             $this->telemetry->finishSpan();
             $status = $outcome instanceof ImportRunOutcome ? $outcome->status->value : ImportRunStatus::Superseded->value;
             if ($outcome instanceof ImportRunOutcome) {
-                $this->shortNameRefresh->afterRun($import, $summary);
+                $this->unknownShortNames->afterRun($import, $summary, $firstRun);
             }
         } catch (ImportRunSupersededException) {
             $status = ImportRunStatus::Superseded->value;

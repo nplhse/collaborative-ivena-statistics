@@ -29,9 +29,9 @@ use App\Import\Application\Service\ImportRunCommitGuard;
 use App\Import\Application\Service\ImportRunErrorClassifier;
 use App\Import\Application\Service\ImportRunLifecycle;
 use App\Import\Application\Service\ImportRunPermissionCheck;
-use App\Import\Application\ShortName\ShortNameRefresh;
 use App\Import\Application\ShortName\ShortNameRowCheck;
 use App\Import\Application\ShortName\ShortNameRowCheckFactory;
+use App\Import\Application\ShortName\UnknownShortNameDispatcher;
 use App\Import\Application\Structure\ImportFileStructureGuard;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportRunReasonCode;
@@ -78,7 +78,7 @@ final readonly class ImportClosuresMessageHandler
         private ImportHospitalOverride $hospitalOverride,
         private DurationClockInterface $durations,
         private ShortNameRowCheckFactory $shortNameRowCheckFactory,
-        private ShortNameRefresh $shortNameRefresh,
+        private UnknownShortNameDispatcher $unknownShortNames,
     ) {
     }
 
@@ -109,7 +109,7 @@ final readonly class ImportClosuresMessageHandler
 
             $this->applyResult($fresh, $summary, $writer, $this->runtimeSince($started), $profile);
             $this->flushWithImportIntent('import.run.finished', $fresh);
-            $this->shortNameRefresh->afterRun($fresh, $summary);
+            $this->unknownShortNames->afterRun($fresh, $summary, 1 === $fresh->getRunCount());
 
             return $summary;
         } catch (\Throwable $e) {
@@ -177,6 +177,7 @@ final readonly class ImportClosuresMessageHandler
         $error = null;
         $this->auditContext->pushSuppressedEntityAudit(ImportRunSuppressedAuditClasses::fqcnList());
         $this->commitGuard->activate($context);
+        $firstRun = !$import->hasRunBefore();
         try {
             // A resumed run may have committed chunks before it failed; remove them like a previous run's data.
             // The cleanup is a guarded commit, so it never deletes data of a newer run.
@@ -217,7 +218,7 @@ final readonly class ImportClosuresMessageHandler
             $this->telemetry->finishSpan();
             $status = $outcome instanceof ImportRunOutcome ? $outcome->status->value : ImportRunStatus::Superseded->value;
             if ($outcome instanceof ImportRunOutcome) {
-                $this->shortNameRefresh->afterRun($import, $summary);
+                $this->unknownShortNames->afterRun($import, $summary, $firstRun);
             }
         } catch (ImportRunSupersededException) {
             $status = ImportRunStatus::Superseded->value;

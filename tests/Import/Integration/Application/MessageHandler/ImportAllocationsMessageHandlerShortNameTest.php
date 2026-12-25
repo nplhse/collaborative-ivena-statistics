@@ -42,9 +42,20 @@ final class ImportAllocationsMessageHandlerShortNameTest extends ImportAllocatio
         self::assertSame(0, $import->getRowsRejected());
         self::assertSame([(int) $sued->getId() => 2], $import->getShortNameReport()?->otherHospitalRows);
         self::assertSame(['Praxis Ost' => 1], $import->getShortNameReport()->unknownNameRows);
-        // The unknown name is stored unassigned; the sightings of the import's hospital come from its stored file.
+        // Only the unknown name is stored, unassigned, with its rows in this import.
         $sightings = $this->sightingsOf((int) $own?->getId());
-        self::assertSame(['KH Test' => [$own?->getId(), 2], 'KKH Süd' => [$sued->getId(), 2], 'Praxis Ost' => [null, 1]], $sightings);
+        self::assertSame(['Praxis Ost' => [null, 1]], $sightings);
+    }
+
+    public function testASecondRunOfTheSameImportDoesNotCountItsNamesAgain(): void
+    {
+        ['id' => $id] = $this->arrangeSingleRowSuccessfulCsvImport();
+        $hospitalId = (int) $this->imports->find($id)?->getHospital()?->getId();
+
+        $this->processInNewRun($id);
+        $this->processInNewRun($id);
+
+        self::assertSame(['KH Test' => [null, 1]], $this->sightingsOf($hospitalId));
     }
 
     public function testAFileWithOnlyOwnRowsLeavesAnEmptyReportAndStoresNoNames(): void
@@ -63,7 +74,7 @@ final class ImportAllocationsMessageHandlerShortNameTest extends ImportAllocatio
     }
 
     /**
-     * Names found in the hospital's stored files, with the hospital each name belongs to and its rows there.
+     * Names found in imports of the hospital, with the hospital each name belongs to and its rows there.
      *
      * @return array<string, array{int|null, int}>
      */
