@@ -1,7 +1,8 @@
 {#
     Read-only details of a record of a review list (#3241), in the layout of the Explore details pages.
     Expects `review_url` (null without the right to decide), `review_label`, `sample_allocations`, `created_at`
-    and `updated_at` (may be null). The block `properties` holds the datagrid items of the record.
+    and `updated_at` (may be null). The block `properties` holds the datagrid items of the record,
+    the optional block `extra` more cards.
 #}
 <div class="row g-3" data-testid="review-details">
     <div class="col-lg-8">
@@ -15,6 +16,8 @@
                 </div>
             </div>
         </div>
+
+        {% block extra %}{% endblock %}
 
         <div class="card mb-3" data-testid="review-details-samples">
             <div class="card-header">
