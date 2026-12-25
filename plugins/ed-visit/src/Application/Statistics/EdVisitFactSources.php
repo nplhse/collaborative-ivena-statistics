@@ -89,12 +89,16 @@ final readonly class EdVisitFactSources implements EncounterFactSourceProviderIn
                         column: 'mts_category',
                         label: new TranslatableMessage('data_catalog.variable.ed_visit.mts_category.label', domain: 'EdVisit'),
                         buckets: self::buckets(array_column(MtsCategory::cases(), 'value'), 'encounter.mts.category.%s.colour'),
+                        glossaryRoute: 'app_help_glossary_mts',
+                        glossarySection: 'categories',
                     ),
                     new FactDimension(
                         key: 'ed_visit.mts_diagram',
                         column: 'mts_diagram',
                         label: new TranslatableMessage('data_catalog.variable.ed_visit.mts_diagram.label', domain: 'EdVisit'),
                         buckets: self::buckets(self::MTS_DIAGRAMS, 'ed_visit.statistics.mts_diagram.%s'),
+                        glossaryRoute: 'app_help_glossary_mts',
+                        glossarySection: 'diagrams',
                     ),
                     new FactDimension(
                         key: 'ed_visit.case_status',
