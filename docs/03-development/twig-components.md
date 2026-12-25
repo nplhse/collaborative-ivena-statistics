@@ -721,6 +721,8 @@ from the columns class, falls back to the default for any other key, sorts empty
 
 `boolean` cells add a visually hidden "Yes" or "No" after the icon. An `actions` column without `actionLabel` shows an eye icon with a visually hidden name: *Show details*, or *Show details of {name}* with the row value at `actionNameProperty` (#3001).
 
+`rowLink` makes the whole row open the record (#3034, used by the lists of allocations and MCI cases). The cell template marks the title link with the class `data-table-title-link`; CSS extends this link over the row, or over the card on phones. Other links, buttons and inputs, and elements with a `title`, stay above it. Text in such a row can hardly be selected with the mouse.
+
 Available vs visible columns: each column has a stable `key` and `visible` (default
 true). Set `columnVisibilityEnabled` on the table and `configurable: true` on the
 columns a user may toggle. `required: true` keeps an essential column visible.
@@ -902,12 +904,12 @@ Limitations: declarative tables only (ignored with the `content` block). Not mea
 | List | Title | Breakpoint |
 |---|---|---|
 | Imports (`/import`) | name | `lg` |
-| Explore allocations | indication + urgency (title box); then hospital, age, times; detail link | `lg` |
+| Explore allocations | indication (link) + urgency (title box); then hospital, age, times | `lg` |
 | Explore hospitals | name (participation icon labelled with `mobileLabel`) | `lg` |
 | Explore indications, raw tab | name | `lg` |
 | Explore indications, normalized tab | name | `md` |
 | Indication review worklist | name (review button via `mobileMenuTemplate`) | `md` |
-| Explore MCI cases | case title; then hospital, times; detail link | `md` |
+| Explore MCI cases | case title (link); then hospital, times | `md` |
 | Explore users | username | `md` |
 | Explore dispatch areas, specialities | name | `md` |
 | Explore departments, assignments, indication groups, infections, secondary transports, occasions, states | name | `sm` |

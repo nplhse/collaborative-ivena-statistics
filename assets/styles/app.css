@@ -34,6 +34,28 @@
     background: color-mix(in srgb, var(--tblr-bg-surface) 75%, transparent);
 }
 
+/* Clickable rows (DataTable rowLink): the title link covers the row. Other controls stay above it, and so do
+   elements with a title, because their tooltip needs the pointer. */
+.data-table-row--link {
+    position: relative;
+}
+
+.data-table-row--link .data-table-title-link::after {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    content: "";
+}
+
+.data-table-row--link :is(a:not(.data-table-title-link), button, input, [title]) {
+    position: relative;
+    z-index: 2;
+}
+
+.data-table-row--link:hover > td {
+    --tblr-table-bg-state: var(--tblr-table-hover-bg);
+}
+
 /* --data-table-row-highlight: DataTable cards only colour the card title with it. */
 .allocation-row-department-closed {
     --data-table-row-highlight: var(--tblr-red-lt);

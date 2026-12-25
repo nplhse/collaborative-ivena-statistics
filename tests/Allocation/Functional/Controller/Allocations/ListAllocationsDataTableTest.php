@@ -19,7 +19,7 @@ final class ListAllocationsDataTableTest extends ListAllocationsControllerTestCa
     {
         $client = $this->createClientAsAdministrator();
         $this->seedDependencies();
-        AllocationFactory::createOne();
+        $allocation = AllocationFactory::createOne();
 
         $crawler = $client->request(Request::METHOD_GET, '/explore/allocation');
 
@@ -27,12 +27,10 @@ final class ListAllocationsDataTableTest extends ListAllocationsControllerTestCa
         self::assertSame(['Timestamps', 'Age', 'Hospital', 'Indication', 'Urgency', 'Properties'], $this->headers($crawler));
         self::assertSelectorExists(sprintf('input[name="tableKey"][value="%s"]', AllocationListColumns::PREFERENCE_KEY));
         self::assertSelectorExists('input[type="checkbox"][name="visibleColumns[]"][value="speciality"]:not([checked])');
-        // The row action is fixed and not part of the picker.
-        self::assertSelectorNotExists('input[type="checkbox"][name="visibleColumns[]"][value="actions"]');
-        self::assertCount(1, $crawler->filter('table.table tbody tr')->first()->filter('td')->last()->filter('.btn-actions a'));
+        self::assertSelectorExists(sprintf('table.table tr.data-table-row--link a.data-table-title-link[href="/explore/allocation/%s"]', $allocation->getPublicId()));
     }
 
-    public function testOptionalColumnsFollowTheDefinitionOrderAndKeepTheRowActionLast(): void
+    public function testOptionalColumnsFollowTheDefinitionOrderAndKeepTheRequiredOnes(): void
     {
         $client = $this->createClientAsAdministrator();
         $this->seedDependencies();
@@ -46,14 +44,14 @@ final class ListAllocationsDataTableTest extends ListAllocationsControllerTestCa
         self::assertResponseIsSuccessful();
         self::assertSame(
             // Without columnOrder the columns follow the definition order.
-            ['Timestamps', 'Gender', 'Transport Type', 'Speciality', 'Department', 'Assignment type', 'Occasion', 'Secondary transport'],
+            ['Timestamps', 'Indication', 'Gender', 'Transport Type', 'Speciality', 'Department', 'Assignment type', 'Occasion', 'Secondary transport'],
             $this->headers($crawler),
         );
-        self::assertCount(1, $crawler->filter('table.table tbody tr')->first()->filter('td')->last()->filter('.btn-actions a'));
     }
 
     /**
-     * 26 allocations and a saved page size of 25 with two columns: the list shows 25 rows in those columns.
+     * 26 allocations and a saved page size of 25 with two columns: the list shows 25 rows in those
+     * columns and the indication, which links to the record and cannot be hidden.
      */
     public function testASavedViewAppliesWithoutALimitInTheUrl(): void
     {
@@ -72,7 +70,7 @@ final class ListAllocationsDataTableTest extends ListAllocationsControllerTestCa
 
         self::assertResponseIsSuccessful();
         self::assertCount(25, $crawler->filter('table.table tbody tr'));
-        self::assertSame(['Timestamps', 'Hospital'], $this->headers($crawler));
+        self::assertSame(['Timestamps', 'Hospital', 'Indication'], $this->headers($crawler));
     }
 
     public function testFilterAndResetKeepTheViewButDropTheCursor(): void

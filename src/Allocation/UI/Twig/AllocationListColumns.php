@@ -35,7 +35,7 @@ final readonly class AllocationListColumns implements DataTablePreferenceDefinit
 
     /**
      * The columns the user can see: the base columns plus the columns of the list extensions available to the
-     * user (#1203), before the row action.
+     * user (#1203).
      *
      * @return list<array<string, mixed>>
      */
@@ -61,17 +61,7 @@ final readonly class AllocationListColumns implements DataTablePreferenceDefinit
      */
     private function withExtensionColumns(array $extensionColumns): array
     {
-        $columns = [];
-        $actions = [];
-        foreach (self::columns() as $column) {
-            if ('actions' === ($column['key'] ?? null)) {
-                $actions[] = $column;
-            } else {
-                $columns[] = $column;
-            }
-        }
-
-        return [...$columns, ...$extensionColumns, ...$actions];
+        return [...self::columns(), ...$extensionColumns];
     }
 
     /**
@@ -89,7 +79,12 @@ final readonly class AllocationListColumns implements DataTablePreferenceDefinit
             ]),
             DataTableColumns::sortable('age', 'label.age', 'custom', ['cellTemplate' => '@Allocation/allocations/_cell_age.html.twig']),
             DataTableColumns::configurable('hospital', 'label.hospital', 'custom', ['cellTemplate' => '@Allocation/allocations/_cell_hospital.html.twig']),
-            DataTableColumns::configurable('indication', 'label.indication', 'custom', ['cellTemplate' => '@Allocation/allocations/_cell_indication.html.twig']),
+            DataTableColumns::configurable('indication', 'label.indication', 'custom', [
+                // The indication links to the record, so it cannot be hidden (#3034).
+                'required' => true,
+                'configurable' => false,
+                'cellTemplate' => '@Allocation/allocations/_cell_indication.html.twig',
+            ]),
             DataTableColumns::configurable('urgency', 'label.urgency', 'badge', ['property' => 'urgency', 'badgePalette' => 'allocation_urgency_code', 'nowrap' => true]),
             DataTableColumns::configurable('properties', 'label.properties', 'custom', ['cellTemplate' => '@Allocation/allocations/_cell_properties.html.twig']),
             DataTableColumns::configurable('gender', 'field.gender', 'custom', ['visible' => false, 'cellTemplate' => '@Allocation/allocations/_cell_gender.html.twig']),
@@ -99,14 +94,6 @@ final readonly class AllocationListColumns implements DataTablePreferenceDefinit
             DataTableColumns::configurable('assignment', 'label.assignment', 'text', ['property' => 'assignment', 'visible' => false]),
             DataTableColumns::configurable('occasion', 'label.occasion', 'text', ['property' => 'occasion', 'visible' => false]),
             DataTableColumns::configurable('secondaryTransport', 'label.secondary_transport', 'text', ['property' => 'secondaryTransport', 'visible' => false]),
-            // Row action stays fixed at the end and is not part of the picker.
-            [
-                'key' => 'actions',
-                'type' => 'actions',
-                'label' => '',
-                'route' => 'app_explore_allocation_show',
-                'routeParams' => ['publicId' => 'publicId'],
-            ],
         ];
     }
 

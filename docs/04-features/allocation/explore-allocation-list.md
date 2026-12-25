@@ -114,7 +114,7 @@ The list counts its rows with `COUNT(*)` over the same Doctrine query as the pag
 
 ## Columns
 
-`AllocationListColumns` defines the columns and the preference schema `explore.allocations` (column picker, column order, page size; default 50 rows). Users can show gender, transport type, speciality, department, assignment, occasion and secondary transport in addition to the default columns. Timestamps are required; the row action stays fixed at the end.
+`AllocationListColumns` defines the columns and the preference schema `explore.allocations` (column picker, column order, page size; default 50 rows). Users can show gender, transport type, speciality, department, assignment, occasion and secondary transport in addition to the default columns. Timestamps and indication are required: the indication is the title of an allocation and links to its detail page (#3034). The whole row opens this page (`rowLink`); the links to the hospital and to the hospital course keep their target.
 
 Sorting stays on `arrivalAt` and `age`, the two keyset keys. Speciality, department, assignment and occasion need a join: `ListAllocationsQuery` reads their names for the ids of the current page only, after the keyset query. Joining them into the keyset query took 113 ms instead of 43 ms per page on the demo database; the page lookup adds about 5 ms. Filters, the filter reset and paging keep the chosen columns.
 

@@ -561,6 +561,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
   reader when all values are hidden. `chart` takes the new shape `bar-horizontal`.
 - `DataTable` (#3001): an `actions` column takes the optional `actionNameProperty`, the row value that names the record
   in the accessible name of the icon link. Icon links and `boolean` cells have a visually hidden text.
+- `DataTable` (#3034, minor): the optional `rowLink` makes the whole row open the record. The cell template marks the
+  title link with the class `data-table-title-link`.
 - Plugin data tables (#2888): `PluginBundleInterface::dataTables()` lists the plugin's tables with hospital or personal
   data as `App\Plugin\Contract\PluginDataTable`, and the application stores the list with the plugin key and uses it
   for removed plugins. A parent of the plugin needs the key column `id`. The person

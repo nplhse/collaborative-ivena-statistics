@@ -866,6 +866,7 @@ App\Shared\UI\Twig\Components\DataTable::$preferenceReturnUrl: public ?string = 
 App\Shared\UI\Twig\Components\DataTable::$preferenceSaveUrl: public ?string = NULL
 App\Shared\UI\Twig\Components\DataTable::$rowClass: public ?string = NULL
 App\Shared\UI\Twig\Components\DataTable::$rowClassProperty: public ?string = NULL
+App\Shared\UI\Twig\Components\DataTable::$rowLink: public bool = false
 App\Shared\UI\Twig\Components\DataTable::$rowTestId: public ?string = NULL
 App\Shared\UI\Twig\Components\DataTable::$rows: public mixed = NULL
 App\Shared\UI\Twig\Components\DataTable::$showPaginationFooter: public bool = true
