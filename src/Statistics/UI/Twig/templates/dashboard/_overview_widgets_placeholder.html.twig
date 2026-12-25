@@ -1,0 +1,18 @@
+{# Skeleton for the lazy-loaded widgets of a plugin. The heading follows with the frame, which can turn out empty. #}
+<div class="row g-3 mt-4" data-testid="stats-overview-widgets-placeholder" aria-busy="true" aria-live="polite">
+    {% for i in 1..2 %}
+        <div class="col-lg-6">
+            <div class="card placeholder-glow">
+                <div class="card-header py-2">
+                    <div class="placeholder placeholder-xs col-6"></div>
+                </div>
+                <div class="card-body d-flex flex-column gap-3">
+                    {% for row in 1..5 %}
+                        <div class="placeholder placeholder-xs col-{{ 12 - row }}"></div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+    <span class="visually-hidden">{{ 'stats.widget.loading'|trans({}, 'statistics') }}</span>
+</div>

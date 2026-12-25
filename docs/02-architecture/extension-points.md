@@ -942,10 +942,10 @@ encounter, like the ED visit plugin, has one record per encounter by constructio
 
 **Tag:** `app.statistics.widget_provider` (`StatisticsWidgetProviderInterface`, `src/Statistics/Contract/Widget/`)
 
-**Consumers:** `StatisticsWidgetPass` (validation in `Kernel::build()`). The statistics overview does not show the widgets
-yet; that follows with #2844.
+**Consumers:** `StatisticsWidgetPass` (validation in `Kernel::build()`); the statistics overview through
+`StatisticsWidgetRegistry`, `OfferedWidgets` and `OverviewWidgetsController`
 
-**Implementations:** none yet
+**Implementations:** in the `test` environment `InpatientStayWidgets` (`tests/Fixtures/Plugin/InpatientStay/`)
 
 A plugin describes cards for the statistics overview (ADR 059, "Privacy"). It has at most one provider, which lists its
 widgets (`StatisticsWidget`) in display order and returns the result of one widget for a scope and a period
@@ -985,6 +985,31 @@ returns null when it has no data.
   administrators: a result of another form, a hospital outside the scope, a negative count, an undeclared bucket, buckets
   that do not add up to the cases per hospital, or missing counts in all assignments with `Shared`.
 - The core cannot check whether the counts themselves are correct. The tests of the plugin have to secure that.
+
+The overview shows the widgets of each plugin in a section of their own, between "Patients and care" and the top lists:
+
+- Every plugin has one lazy frame (`/statistics/overview/widgets/{pluginKey}`). The page itself calculates no widget. The
+  heading, the display name of the plugin, comes with the frame, so a plugin without data leaves no empty section.
+- `OfferedWidgets` decides for the page and for the frame which widgets a viewer gets. `OwnHospitals` needs the scope "My
+  hospitals" or one hospital and the permission for the plugin at every hospital of it. `Shared` needs a scope with
+  hospitals. A request without an allowed widget gets 403, an unknown plugin key 404.
+- The widgets do not know the filter drawer. While it is active, the overview leaves them out. It also leaves them out
+  when the comparison rule withholds the figures of the page, and when the selection has no allocations.
+- The core renders the card, its title and the number of cases ("n = 1,240 from 1 of 3 hospitals"). A KPI card shows only
+  its value and unit. A withheld result, a result without cases and an error have a text of the core. An error is logged
+  with the key of the widget and does not affect the other cards.
+- The template of a widget renders only the body of the card. It receives `widget` (`StatisticsWidget`) and `result`:
+
+| Form | Fields of `result` |
+|---|---|
+| `Distribution` | `rows` (each with `key`, `label`, `rank`, `cases`, `share` in percent, `hidden`), `cases`, `hospitals` |
+| `Statistic` | `median`, `q1`, `q3`, `percentiles`, `observations`, `hospitals` |
+| `GroupedStatistic` | `groups` (each with `key`, `label`, `statistic`, `hidden`), `observations`, `hospitals` |
+| `Figure` | `value`, `cases`, `hospitals` |
+
+- The numbers of a hidden row or group are null, and the template must show it without a number. The core adds the notice
+  about hidden values below the body. The row "Other" has no `key`.
+- Rankings (with a `limit`) stand on the right, the other cards on the left. A grouped statistic takes the full width.
 
 ## Encounter schema bundles
 

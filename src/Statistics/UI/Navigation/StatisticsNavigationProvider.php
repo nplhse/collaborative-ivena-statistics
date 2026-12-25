@@ -87,7 +87,7 @@ final readonly class StatisticsNavigationProvider implements NavigationProviderI
     {
         return [
             // Overview
-            $this->entry('dashboard', 'overview', 'link.stats.dashboard', 'app_stats_dashboard', 'tabler:dashboard', -100, ['app_stats_overview_self_benchmark', 'app_stats_overview_top_reports']),
+            $this->entry('dashboard', 'overview', 'link.stats.dashboard', 'app_stats_dashboard', 'tabler:dashboard', -100, ['app_stats_overview_self_benchmark', 'app_stats_overview_top_reports', 'app_stats_overview_widgets']),
             $this->entry('reports', 'overview', 'link.stats.reports', 'app_stats_reports', 'tabler:report-analytics', 10, ['app_stats_reports_show']),
             $this->entry('top-lists', 'overview', 'link.stats.top_lists', 'app_stats_top_lists', 'tabler:list-numbers', 20, ['app_stats_top_lists_show']),
 

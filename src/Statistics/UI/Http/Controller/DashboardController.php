@@ -23,6 +23,8 @@ use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\Application\StatisticsSourceDataProbe;
 use App\Statistics\Application\TimeSeries\TimeSeriesDataLevels;
+use App\Statistics\Application\Widget\OfferedWidgets;
+use App\Statistics\Application\Widget\StatisticsWidgetRegistry;
 use App\Statistics\Infrastructure\Query\Overview\GetOverviewDashboardMetricsQuery;
 use App\Statistics\Infrastructure\Query\Overview\OverviewQueryCriteria;
 use App\Statistics\UI\Http\Navigation\ComparisonWidenUrlBuilder;
@@ -60,6 +62,8 @@ final class DashboardController extends AbstractController
         private readonly CellSuppressionViewer $cellSuppressionViewer,
         private readonly StatisticsSourceDataProbe $sourceDataProbe,
         private readonly TimeSeriesDataLevels $dataLevels,
+        private readonly StatisticsWidgetRegistry $widgetRegistry,
+        private readonly OfferedWidgets $offeredWidgets,
     ) {
     }
 
@@ -150,6 +154,7 @@ final class DashboardController extends AbstractController
             'overviewTopReportsUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_overview_top_reports', $frameQuery),
             'overviewSelfBenchmarkUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_overview_self_benchmark', $frameQuery),
             'isochroneOriginMapUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_isochrone_origin_map', $frameQuery),
+            'overviewWidgetFrames' => $comparisonWithheld ? [] : $this->widgetFrames($request, $context, $frameQuery),
             'executiveDashboard' => $executiveDashboard,
             'comparisonWithheld' => $comparisonWithheld,
             'caseCountIncomplete' => !$comparisonWithheld && $this->dataLevels->isIncomplete($scopeCriteria, $periodBounds, $cells),
@@ -207,5 +212,29 @@ final class DashboardController extends AbstractController
             ),
             'statsExplorerSections' => $this->statisticsExplorerViewModelFactory->create($request, 'dashboard'),
         ]);
+    }
+
+    /**
+     * One lazy frame per plugin with a widget for this viewer and scope (ADR 059, #2844). The widgets do not know the
+     * filter drawer, so they are left out while it is active.
+     *
+     * @param array<string, string> $frameQuery
+     *
+     * @return array<string, string> plugin key => URL of the frame
+     */
+    private function widgetFrames(Request $request, StatisticsContext $context, array $frameQuery): array
+    {
+        if (true === $context->drawerFilter?->isActive()) {
+            return [];
+        }
+
+        $frames = [];
+        foreach ($this->widgetRegistry->all() as $provider) {
+            if ([] !== $this->offeredWidgets->of($provider, $context)) {
+                $frames[$provider::pluginKey()] = $this->navigationUrlBuilder->build($request, 'app_stats_overview_widgets', [...$frameQuery, 'pluginKey' => $provider::pluginKey()]);
+            }
+        }
+
+        return $frames;
     }
 }
