@@ -18,7 +18,8 @@ final class UserPasswordConstraints
     public const int MIN_STRENGTH_SCORE = PasswordStrength::STRENGTH_WEAK;
 
     /**
-     * Moderate password rules: min length, basic strength, breached-password check.
+     * Moderate password rules: min length, basic strength, breached-password check. The last one asks an online
+     * service; when it cannot be reached, only the other rules apply.
      *
      * @return list<NotBlank|Length|PasswordStrength|NotCompromisedPassword>
      */
@@ -28,7 +29,7 @@ final class UserPasswordConstraints
             new NotBlank(),
             new Length(min: self::MIN_LENGTH, max: self::MAX_LENGTH),
             new PasswordStrength(minScore: self::MIN_STRENGTH_SCORE),
-            new NotCompromisedPassword(),
+            new NotCompromisedPassword(skipOnError: true),
         ];
     }
 

@@ -16,6 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Validator\Constraints\NotCompromisedPasswordValidator;
 use Symfony\Component\Validator\ConstraintValidatorFactory;
 use Symfony\Component\Validator\Validation;
@@ -95,6 +96,26 @@ final class CreateUserCommandTest extends TestCase
         self::assertStringNotContainsString(self::PASSWORD, $this->display($tester));
     }
 
+    /** @return iterable<string, array{MockResponse, bool}> */
+    public static function leakChecks(): iterable
+    {
+        yield 'service reachable' => [new MockResponse(''), false];
+        yield 'service not reachable' => [new MockResponse('', ['error' => 'Could not resolve host.']), true];
+    }
+
+    #[DataProvider('leakChecks')]
+    public function testSaysWhenThePasswordCouldNotBeCheckedForLeaks(MockResponse $response, bool $noted): void
+    {
+        $tester = $this->tester(leakService: new MockHttpClient(static fn (): MockResponse => clone $response));
+        $tester->setInputs(['alice', 'alice@example.test', self::PASSWORD, self::PASSWORD, 'yes']);
+
+        $tester->execute([]);
+
+        $tester->assertCommandIsSuccessful();
+        self::assertCount(1, $this->created);
+        self::assertSame($noted, str_contains($this->display($tester), 'could not be checked against known data leaks'));
+    }
+
     public function testStopsBeforeThePasswordWhenTheIdentityIsTaken(): void
     {
         $tester = $this->tester(identityTaken: true);
@@ -134,7 +155,7 @@ final class CreateUserCommandTest extends TestCase
         return (string) preg_replace('/\s+/', ' ', $tester->getDisplay());
     }
 
-    private function tester(bool $identityTaken = false, ?\RuntimeException $createFails = null): CommandTester
+    private function tester(bool $identityTaken = false, ?\RuntimeException $createFails = null, ?MockHttpClient $leakService = null): CommandTester
     {
         $service = $this->createStub(AdministrativeUserService::class);
         $service->method('isIdentityTaken')->willReturn($identityTaken);
@@ -147,10 +168,10 @@ final class CreateUserCommandTest extends TestCase
             return new User()->setUsername($input->username)->setEmail($input->email);
         });
 
-        // The password constraints include NotCompromisedPassword; switched off as in the test environment.
+        // Without a leak service the check is switched off, as in the test environment.
         $validator = Validation::createValidatorBuilder()
             ->setConstraintValidatorFactory(new ConstraintValidatorFactory([
-                NotCompromisedPasswordValidator::class => new NotCompromisedPasswordValidator(new MockHttpClient(), 'UTF-8', false),
+                NotCompromisedPasswordValidator::class => new NotCompromisedPasswordValidator($leakService ?? new MockHttpClient(), 'UTF-8', $leakService instanceof MockHttpClient),
             ]))
             ->getValidator();
 

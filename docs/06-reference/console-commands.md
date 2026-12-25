@@ -252,7 +252,7 @@ Writing commands preview without `--apply`. `--hospital` is the integer hospital
 
 | Command | Purpose |
 |---|---|
-| `app:user:create` | Interactively create an enabled, email-verified user. Optionally grant `ROLE_ADMIN`. No default credentials. See [../05-operations/deployment.md](../05-operations/deployment.md). |
+| `app:user:create` | Interactively create an enabled, email-verified user. Optionally grant `ROLE_ADMIN`. No default credentials. When the online check for leaked passwords is not reachable, only the rules for length and strength apply, and the command says so. See [../05-operations/deployment.md](../05-operations/deployment.md). |
 | `app:user:promote-admin <user>` | Grant `ROLE_ADMIN` to an existing user identified by its **ID**. Asks for confirmation. |
 | `app:user:demote-admin <user>` | Remove `ROLE_ADMIN` from an existing user identified by its **ID**. Asks for confirmation. Refuses when no other administrator remains who can sign in (enabled, verified, not removed). |
 | `app:user:delete <user>` | Delete an existing user identified by its **ID**, for registrations without history such as spam accounts. Asks for confirmation. Refuses when the user is an administrator and no other administrator remains who can sign in, still owns hospitals, or has history: it lists every table and column that refers to the account (`AccountHistoryQuery`, ADR 052). Accounts with history are removed with *Remove account* in the admin instead. |
