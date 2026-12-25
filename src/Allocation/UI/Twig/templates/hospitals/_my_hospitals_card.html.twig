@@ -165,7 +165,7 @@
         </div>
     {% endif %}
     {% if showStatistics or extraActions is not empty or status.imports %}
-        <div class="card-footer py-2">
+        <div class="card-footer d-print-none py-2">
             <div class="btn-list">
                 {% if showStatistics %}
                     <a class="btn btn-sm" href="{{ path('app_stats_dashboard', {scope: 'hospital:' ~ hospital.id}) }}" data-testid="my-hospitals-card-statistics">

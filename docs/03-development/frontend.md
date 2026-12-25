@@ -197,7 +197,8 @@ Rules from the mobile review (#954) that apply to every page, in addition to the
 `assets/styles/print.css` is the shared print stylesheet of the application (not the admin area). It
 applies automatically when the browser prints and does not change the screen layout.
 
-- Mark page-specific controls with `d-print-none`. Page titles stay visible, even inside a
+- Mark page-specific controls with `d-print-none`. This includes a card or a card footer that holds only buttons,
+  because the buttons themselves are hidden (#3220). Page titles stay visible, even inside a
   `.page-header.d-print-none`.
 - Printed output is always light and A4. DataTables stay tables on paper instead of switching to
   their mobile cards.
