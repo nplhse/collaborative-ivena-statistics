@@ -1,7 +1,1 @@
-{% if row.publicId %}
-    <a href="{{ path('app_tools_indication_review_item', {publicId: row.publicId}) }}" target="_top">
-        {{ row.name }}
-    </a>
-{% else %}
-    {{ row.name }}
-{% endif %}
+<a href="{{ path('app_tools_indication_review_show', {publicId: row.publicId}) }}" target="_top">{{ row.name|trim ?: 'label.indication.without_name'|trans({}, 'allocation') }}</a>

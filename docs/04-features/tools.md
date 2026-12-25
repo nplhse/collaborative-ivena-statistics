@@ -89,6 +89,8 @@ that part is the same in every tool.
   the right in green, rejecting left of it in red, deciding nothing leftmost in grey, with notes on what they do
   underneath, and "Leave open" (match review) or "Skip" (indication review, vehicle review, validation) on the left of the bar
   instead of a "Cancel". The page header carries only context links and "Reopen", in its "More" menu below `xl`.
+- **Details pages (#3241):** the title of a row in the indication worklist opens a read-only details page in the layout of
+  the Explore details pages (`@Allocation/review_details/_detail.html.twig`), the row action "Review" opens the decision page.
 - **Status badges (#1402):** every status in the tools is a `<twig:Badge>` with one colour per status. The review
   status of a raw indication (`@Allocation/indications/_review_status_badge.html.twig`) is yellow for "needs review",
   green for "matched" and grey otherwise, on the review page, in the worklist and in the Explore list; the
