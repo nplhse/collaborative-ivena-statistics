@@ -17,6 +17,8 @@ final readonly class BadgeView
         public bool $animatedDot = false,
         /** Tooltip and text for screen readers when the label is a short form. */
         public string|TranslatableInterface|null $fullLabel = null,
+        /** Step from 1 to 3 of an ordered property. */
+        public ?int $level = null,
     ) {
     }
 

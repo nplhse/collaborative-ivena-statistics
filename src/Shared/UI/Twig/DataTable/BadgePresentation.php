@@ -8,4 +8,6 @@ enum BadgePresentation: string
 {
     case Badge = 'badge';
     case Status = 'status';
+    /** Neutral text with a level indicator or an icon, without a badge. */
+    case Property = 'property';
 }

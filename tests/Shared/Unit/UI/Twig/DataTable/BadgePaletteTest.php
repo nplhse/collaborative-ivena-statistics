@@ -19,8 +19,9 @@ final class BadgePaletteTest extends TestCase
         $view = new BadgePalette()->resolve('hospital_location', HospitalLocationValue::Urban);
 
         self::assertEquals(new TranslatableMessage('hospital.badge.location.Urban', domain: 'allocation'), $view->label);
-        self::assertSame('bg-secondary-lt text-secondary', $view->cssClass);
-        self::assertSame(BadgePresentation::Badge, $view->presentation);
+        self::assertSame(BadgePresentation::Property, $view->presentation);
+        self::assertSame('tabler:building-skyscraper', $view->icon);
+        self::assertNull($view->level);
         self::assertTrue($view->isTranslatable());
     }
 
@@ -117,7 +118,29 @@ final class BadgePaletteTest extends TestCase
         $view = $palette->resolve('hospital_location', new StringableValue('Urban'));
 
         self::assertEquals(new TranslatableMessage('hospital.badge.location.Urban', domain: 'allocation'), $view->label);
-        self::assertSame('bg-secondary-lt text-secondary', $view->cssClass);
+        self::assertSame(BadgePresentation::Property, $view->presentation);
+    }
+
+    #[DataProvider('orderedPropertyProvider')]
+    public function testOrderedHospitalPropertiesHaveARisingLevel(string $palette, string $value, int $expectedLevel): void
+    {
+        $view = new BadgePalette()->resolve($palette, $value);
+
+        self::assertSame(BadgePresentation::Property, $view->presentation);
+        self::assertSame($expectedLevel, $view->level);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, int}>
+     */
+    public static function orderedPropertyProvider(): iterable
+    {
+        yield 'basic care' => ['hospital_tier', 'Basic', 1];
+        yield 'extended care' => ['hospital_tier', 'Extended', 2];
+        yield 'full care' => ['hospital_tier', 'Full', 3];
+        yield 'small' => ['hospital_size', 'Small', 1];
+        yield 'medium' => ['hospital_size', 'Medium', 2];
+        yield 'large' => ['hospital_size', 'Large', 3];
     }
 
     public function testFalseBecomesAnEmptySecondaryBadge(): void

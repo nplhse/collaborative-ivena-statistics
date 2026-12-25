@@ -166,7 +166,7 @@
                                 <div class="fw-semibold">
                                     {{ explore_entity_link(destinationHospital) }}
                                 </div>
-                                <div class="mt-2 d-flex flex-wrap gap-1" data-testid="allocation-destination-profile">
+                                <div class="mt-2 d-flex flex-wrap column-gap-3 row-gap-1" data-testid="allocation-destination-profile">
                                     {% if destinationHospital.location %}
                                         {{ badges.render('hospital_location', destinationHospital.location.value) }}
                                     {% endif %}
@@ -338,9 +338,9 @@
                                 <div class="datagrid-title">{{ 'field.requiresResus'|trans({}, 'messages') }}</div>
                                 <div class="datagrid-content">
                                     {% if allocation.requiresResus %}
-                                        <span class="status status-green">{{ 'field.true'|trans({}, 'messages') }}</span>
+                                        <strong>{{ 'field.true'|trans({}, 'messages') }}</strong>
                                     {% else %}
-                                        <span class="status status-red">{{ 'field.false'|trans({}, 'messages') }}</span>
+                                        <span class="text-secondary">{{ 'field.false'|trans({}, 'messages') }}</span>
                                     {% endif %}
                                 </div>
                             </div>
@@ -348,9 +348,9 @@
                                 <div class="datagrid-title">{{ 'field.requiresCathlab'|trans({}, 'messages') }}</div>
                                 <div class="datagrid-content">
                                     {% if allocation.requiresCathlab %}
-                                        <span class="status status-green">{{ 'field.true'|trans({}, 'messages') }}</span>
+                                        <strong>{{ 'field.true'|trans({}, 'messages') }}</strong>
                                     {% else %}
-                                        <span class="status status-red">{{ 'field.false'|trans({}, 'messages') }}</span>
+                                        <span class="text-secondary">{{ 'field.false'|trans({}, 'messages') }}</span>
                                     {% endif %}
                                 </div>
                             </div>
@@ -358,9 +358,9 @@
                                 <div class="datagrid-title">{{ 'field.isCPR'|trans({}, 'messages') }}</div>
                                 <div class="datagrid-content">
                                     {% if allocation.isCPR %}
-                                        <span class="status status-green">{{ 'field.true'|trans({}, 'messages') }}</span>
+                                        <strong>{{ 'field.true'|trans({}, 'messages') }}</strong>
                                     {% else %}
-                                        <span class="status status-red">{{ 'field.false'|trans({}, 'messages') }}</span>
+                                        <span class="text-secondary">{{ 'field.false'|trans({}, 'messages') }}</span>
                                     {% endif %}
                                 </div>
                             </div>
@@ -368,9 +368,9 @@
                                 <div class="datagrid-title">{{ 'allocations.field.isVentilated'|trans({}, 'allocation') }}</div>
                                 <div class="datagrid-content">
                                     {% if allocation.isVentilated %}
-                                        <span class="status status-green">{{ 'field.true'|trans({}, 'messages') }}</span>
+                                        <strong>{{ 'field.true'|trans({}, 'messages') }}</strong>
                                     {% else %}
-                                        <span class="status status-red">{{ 'field.false'|trans({}, 'messages') }}</span>
+                                        <span class="text-secondary">{{ 'field.false'|trans({}, 'messages') }}</span>
                                     {% endif %}
                                 </div>
                             </div>
@@ -378,9 +378,9 @@
                                 <div class="datagrid-title">{{ 'allocations.field.isShock'|trans({}, 'allocation') }}</div>
                                 <div class="datagrid-content">
                                     {% if allocation.isShock %}
-                                        <span class="status status-green">{{ 'field.true'|trans({}, 'messages') }}</span>
+                                        <strong>{{ 'field.true'|trans({}, 'messages') }}</strong>
                                     {% else %}
-                                        <span class="status status-red">{{ 'field.false'|trans({}, 'messages') }}</span>
+                                        <span class="text-secondary">{{ 'field.false'|trans({}, 'messages') }}</span>
                                     {% endif %}
                                 </div>
                             </div>
@@ -388,9 +388,9 @@
                                 <div class="datagrid-title">{{ 'allocations.field.isPregnant'|trans({}, 'allocation') }}</div>
                                 <div class="datagrid-content">
                                     {% if allocation.isPregnant %}
-                                        <span class="status status-green">{{ 'field.true'|trans({}, 'messages') }}</span>
+                                        <strong>{{ 'field.true'|trans({}, 'messages') }}</strong>
                                     {% else %}
-                                        <span class="status status-red">{{ 'field.false'|trans({}, 'messages') }}</span>
+                                        <span class="text-secondary">{{ 'field.false'|trans({}, 'messages') }}</span>
                                     {% endif %}
                                 </div>
                             </div>
@@ -398,9 +398,9 @@
                                 <div class="datagrid-title">{{ 'allocations.field.isWorkAccident'|trans({}, 'allocation') }}</div>
                                 <div class="datagrid-content">
                                     {% if allocation.isWorkAccident %}
-                                        <span class="status status-green">{{ 'field.true'|trans({}, 'messages') }}</span>
+                                        <strong>{{ 'field.true'|trans({}, 'messages') }}</strong>
                                     {% else %}
-                                        <span class="status status-red">{{ 'field.false'|trans({}, 'messages') }}</span>
+                                        <span class="text-secondary">{{ 'field.false'|trans({}, 'messages') }}</span>
                                     {% endif %}
                                 </div>
                             </div>

@@ -9,6 +9,8 @@
             {% endif %}
             {{ badge.translatable ? badge.label|trans : badge.label }}{% if number is not null %} ({{ number }}){% endif %}
         </span>
+    {% elseif badge.presentation.value == 'property' %}
+        {{ include('@Shared/_includes/property.html.twig', {view: badge, number: number}, with_context: false) }}
     {% else %}
         <span class="badge {{ badge.cssClass }}">{{ badge.translatable ? badge.label|trans : badge.label }} {% if number is not null %}({{ number }}){% endif %}</span>
     {% endif %}

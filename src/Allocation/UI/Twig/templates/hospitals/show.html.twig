@@ -182,7 +182,7 @@
                                 <twig:ux:icon name="tabler:aspect-ratio" width="1.5em" height="1.5em"  />
                                 {{ 'label.hospital_size'|trans({}, 'messages') }}
                                 {% if hospital.size %}
-                                    {{ badges.render('hospital_size', hospital.size.value) }}
+                                    <strong>{{ badges.render('hospital_size', hospital.size.value) }}</strong>
                                 {% else %}
                                     <span class="text-secondary">-</span>
                                 {% endif %}
@@ -195,7 +195,7 @@
                                 <twig:ux:icon name="tabler:map-pin" width="1.5em" height="1.5em"  />
                                 {{ 'label.hospital_location'|trans({}, 'messages') }}
                                 {% if hospital.location %}
-                                    {{ badges.render('hospital_location', hospital.location.value) }}
+                                    <strong>{{ badges.render('hospital_location', hospital.location.value) }}</strong>
                                 {% else %}
                                     <span class="text-secondary">-</span>
                                 {% endif %}
@@ -204,7 +204,7 @@
                                 <twig:ux:icon name="tabler:hierarchy-2" width="1.5em" height="1.5em"  />
                                 {{ 'label.hospital_tier'|trans({}, 'messages') }}
                                 {% if hospital.tier %}
-                                    {{ badges.render('hospital_tier', hospital.tier.value) }}
+                                    <strong>{{ badges.render('hospital_tier', hospital.tier.value) }}</strong>
                                 {% else %}
                                     <span class="text-secondary">-</span>
                                 {% endif %}
