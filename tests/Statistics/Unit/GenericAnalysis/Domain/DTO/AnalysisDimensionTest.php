@@ -6,6 +6,7 @@ namespace App\Tests\Statistics\Unit\GenericAnalysis\Domain\DTO;
 
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisDimension;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisDimensionType;
+use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Translation\TranslatableMessage;
 
@@ -17,6 +18,13 @@ final class AnalysisDimensionTest extends TestCase
 
         self::assertSame(['2', '9', '10'], $dimension->sortBucketKeys(['10', '9', '2']));
         self::assertSame(['0_17', '18_29'], $dimension->sortBucketKeys(['18_29', '0_17']));
+    }
+
+    public function testHospitalCohortsRunFromRuralBasicToUrbanFull(): void
+    {
+        $dimension = new DimensionRegistry()->get('hospital_cohort');
+
+        self::assertSame(['rural_basic', 'rural_full', 'mixed_extended', 'urban_basic'], $dimension->sortBucketKeys(['mixed_extended', 'rural_full', 'urban_basic', 'rural_basic']));
     }
 
     public function testBucketKeysOfAPluginDimensionKeepTheOrderOfThePlugin(): void

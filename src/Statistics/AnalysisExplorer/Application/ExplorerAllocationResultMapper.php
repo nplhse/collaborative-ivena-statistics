@@ -74,32 +74,33 @@ final readonly class ExplorerAllocationResultMapper
             $rows = $this->addEmptyReferenceSeries($rows, $query, $series);
         }
 
-        $rows = $this->inPluginBucketOrder($rows, $primary, $series);
+        $rows = $this->inBucketOrder($rows, $primary, $series);
         $rows = $this->withYearInDayLabels($this->fillTemporalGaps($rows, $query, $primary, $series), $primary);
 
         return ReferenceComparison::DIMENSION_KEY === $series?->key ? $this->withoutShareForEmptySeries($rows) : $rows;
     }
 
     /**
-     * The buckets of a plugin dimension keep the order the plugin gives them (ADR 059), not the order of the keys.
+     * A dimension with a fixed display order (hospital size, a plugin dimension) keeps it instead of the order of the keys.
      *
      * @param list<AnalysisResultRow> $rows
      *
      * @return list<AnalysisResultRow>
      */
-    private function inPluginBucketOrder(array $rows, AnalysisDimension $primary, ?AnalysisDimension $series): array
+    private function inBucketOrder(array $rows, AnalysisDimension $primary, ?AnalysisDimension $series): array
     {
-        $seriesBuckets = $series instanceof AnalysisDimension ? $series->valueLabelTranslatables : [];
-        if ([] === $primary->valueLabelTranslatables && [] === $seriesBuckets) {
+        $primaryOrder = $primary->bucketPositions();
+        $seriesOrder = $series?->bucketPositions() ?? [];
+        if ([] === $primaryOrder && [] === $seriesOrder) {
             return $rows;
         }
 
-        // Without plugin buckets an axis keeps the order in which the query returned its buckets.
-        $primaryOrder = [] !== $primary->valueLabelTranslatables
-            ? array_flip(array_map(strval(...), array_keys($primary->valueLabelTranslatables)))
+        // Without a fixed order an axis keeps the order in which the query returned its buckets.
+        $primaryOrder = [] !== $primaryOrder
+            ? $primaryOrder
             : array_flip(array_values(array_unique(array_map(static fn (AnalysisResultRow $row): string => $row->bucket, $rows))));
-        $seriesOrder = [] !== $seriesBuckets
-            ? array_flip(array_map(strval(...), array_keys($seriesBuckets)))
+        $seriesOrder = [] !== $seriesOrder
+            ? $seriesOrder
             : array_flip(array_values(array_unique(array_map(static fn (AnalysisResultRow $row): string => (string) $row->seriesKey, $rows))));
 
         usort($rows, static fn (AnalysisResultRow $a, AnalysisResultRow $b): int => [$primaryOrder[$a->bucket] ?? 0, $seriesOrder[(string) $a->seriesKey] ?? 0]
