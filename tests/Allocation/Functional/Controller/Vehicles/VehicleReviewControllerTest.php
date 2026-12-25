@@ -300,6 +300,21 @@ final class VehicleReviewControllerTest extends WebTestCase
         self::assertNull($this->connection()->fetchOne("SELECT alias_of_id FROM vehicle WHERE call_sign = '3-83-2'"));
     }
 
+    public function testOwnersCannotUnlinkSpellings(): void
+    {
+        $main = $this->vehicleId('3-83-1');
+        $alias = $this->vehicleId('3-83-2');
+        $this->connection()->executeStatement('UPDATE vehicle SET alias_of_id = :main WHERE id = :alias', ['main' => $main, 'alias' => $alias]);
+        $this->client->loginUser($this->owner);
+
+        $this->client->request(Request::METHOD_POST, '/tools/vehicle-review/'.$alias.'/unlink', [
+            '_token' => $this->csrfToken($this->client, 'vehicle_unlink_'.$alias),
+        ]);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame($main, (int) $this->connection()->fetchOne('SELECT alias_of_id FROM vehicle WHERE id = :id', ['id' => $alias]));
+    }
+
     /**
      * The details page (#3241) has the access rule of the review page.
      */
