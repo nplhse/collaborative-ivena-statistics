@@ -14,12 +14,12 @@
     --app-urgency-2-outline: color-mix(in oklab, var(--app-urgency-2) 86%, black);
 
     /*
-     * Own values without a stereotype. Each reaches 3:1 on the light and the dark card, and the three differ in
-     * brightness. An e-mail repeats them as literal values (MonthlyReminderDistributionSegments).
+     * Each value reaches 3:1 on the light and the dark card, and the three differ in brightness. E-mails repeat them as
+     * literal values (MonthlyReminderDistributionSegments).
      */
-    --app-gender-male: #1fa2b7;
-    --app-gender-female: #6a5ce4;
-    --app-gender-other: #b5713a;
+    --app-gender-male: var(--tblr-blue, #066fd1);
+    --app-gender-female: #d4587f;
+    --app-gender-other: #9e80d1;
 }
 
 /* Bars and legend dots */

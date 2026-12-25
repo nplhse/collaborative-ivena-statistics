@@ -28,9 +28,9 @@ final readonly class MonthlyReminderDistributionSegments
     public function genderSegments(array $genderCounts, int $total, string $locale): array
     {
         $colors = [
-            AllocationGender::MALE->value => '#1fa2b7',
-            AllocationGender::FEMALE->value => '#6a5ce4',
-            AllocationGender::OTHER->value => '#b5713a',
+            AllocationGender::MALE->value => '#066fd1',
+            AllocationGender::FEMALE->value => '#d4587f',
+            AllocationGender::OTHER->value => '#9e80d1',
         ];
 
         $segments = [];

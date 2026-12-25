@@ -46,13 +46,18 @@ belongs to which domain:
 | MTS | Dringend | yellow | same | same | |
 | MTS | Normal | green | same | same | |
 | MTS | Nicht dringend | blue | same | same | |
-| Gender | Männlich, Weiblich, Divers | three own colours without a stereotype, proposal: cyan, indigo and a third clearly different tone | convention of the project, for the same look in all views | charts, bars, legends | e-mails; "Unbekannt" is light grey |
+| Gender | Männlich | blue, the primary blue of the application | established, so that users recognise the group at once | charts, bars, legends | e-mails, see below |
+| Gender | Weiblich | rose | same | same | same |
+| Gender | Divers | light violet | same | same | same |
 
 The care level of a closure (SK1 to SK3) is the same category as the urgency of an allocation and has the same colours.
 
-The colours of gender carry no meaning beyond telling the groups apart. The final tones are chosen in light and dark mode
-during the implementation (#3002) and replace blue, pink and purple. They are not red, yellow or green, and not the blue of
-side A in a comparison. Their brightness differs, see [contrast](#contrast-of-the-values).
+The colours of gender carry no meaning beyond telling the groups apart. "Unbekannt" is not a category with a colour, it is
+light grey. The maintainer chose the established colours on 2026-12-25 (#3002). Tones without a stereotype (cyan, indigo,
+bronze) were tried first. They did not fit the application, and users would have had to learn them. Rose and violet are
+softer than the Tabler pink and purple, so that rose is not close to the red of urgency 1.
+
+Männlich has the same blue as side A in a comparison. This is accepted, because the name of the category is always shown.
 
 **Not domain colours:** hospital size, care level and location, assignment types, closure reasons. They are neutral, or use
 the chart palette.
@@ -72,13 +77,21 @@ for small text.
 | Cyan | `#017d90` | 4.84 | 3.13 | 6.49 / 5.86 | 4.64 |
 | Indigo | `#4263eb` | 4.98 | 3.04 | 7.02 / 5.51 | 4.77 |
 
+Gender has no badges, so only the contrast on the card counts (calculated on 2026-12-25):
+
+| Category | Value | On the card, light | On the card, dark |
+|---|---|---|---|
+| Männlich | `#066fd1` | 5.00 | 3.03 |
+| Weiblich | `#d4587f` | 3.82 | 3.96 |
+| Divers | `#9e80d1` | 3.25 | 4.66 |
+
 Consequences:
 
 - Badges reach the contrast in both modes, with the Tabler text colours.
 - Yellow in light mode does not reach 3:1. A yellow bar, line or segment MUST have its name or value as text, or an outline that reaches 3:1.
 - Text MUST NOT use the plain colour. In dark mode, no colour except yellow reaches 4.5:1.
 - Red and green have the same brightness (1.0:1 to each other). The same holds for cyan and indigo. Without colour vision or in a black and white print they look alike. Order, direct labels or patterns MUST tell them apart, and neighbouring segments SHOULD have a separating line.
-- For gender, brightness is a criterion for the choice of the tones. Cyan and indigo fail it, so at least one of them needs a lighter or darker value.
+- The three colours of gender differ in brightness, but only by about 1.3:1 from one to the next. In a black and white print the labels and the separating lines tell them apart.
 
 ## Technical solution
 
@@ -91,17 +104,21 @@ so that light and dark mode work without extra rules:
     --app-urgency-2: var(--tblr-yellow, #f59f00);
     --app-urgency-3: var(--tblr-green, #008424);
     --app-urgency-2-outline: color-mix(in oklab, var(--app-urgency-2) 86%, black);
+    --app-gender-male: var(--tblr-blue, #066fd1);
+    --app-gender-female: #d4587f;
+    --app-gender-other: #9e80d1;
 }
 ```
 
-The prefix `--app-` exists already (`charts.css`). The key is the value of `AllocationUrgency`. A token
+The prefix `--app-` exists already (`charts.css`). The key is the value of `AllocationUrgency`, or the
+`colorKey()` of `AllocationGender`. A token
 that ends in `-outline` exists only for a colour below 3:1: 3.18:1 on white for yellow. In dark mode the yellow itself has the contrast.
 
 | Place | Use |
 |---|---|
-| CSS, Twig | classes from the same stylesheet: `.bg-urgency-1` for a bar or a legend dot, `.badge-urgency-1` for a solid badge, `.badge-urgency-1-lt` for a light badge |
+| CSS, Twig | classes from the same stylesheet: `.bg-urgency-1` for a bar or a legend dot, `.badge-urgency-1` for a solid badge, `.badge-urgency-1-lt` for a light badge. Gender has only `.bg-gender-male`, `-female` and `-other` |
 | PHP | builds the class from the enum value. `BadgePalette` names the badge classes next to the labels, also for the care level of a closure |
-| JavaScript | the chart data contains the key of the category (`colorKey` per series, `colorKeys` per row, for example `urgency-1`). `categoryColor()` in `chart-colors.js` reads the token from the page. A key without a token is neutral |
+| JavaScript | the chart data contains the key of the category (`colorKey` per series, `colorKeys` per row, for example `urgency-1` or `gender-male`). `categoryColor()` in `chart-colors.js` reads the token from the page. A key without a token is neutral |
 | Charts | full opacity, so that tone and contrast are those of the bars and badges. Yellow bars have the outline, yellow lines a marker with the outline on every point. A heatmap colours the amount, not the category |
 | Export as PNG | uses the values for light mode, because the image has a white background |
 | Theme change | without effect as long as both modes have the same value. If a token gets an own value for dark mode, charts read it again and update |
@@ -126,7 +143,8 @@ administration, on the page background (`#ffffff` light, `#171717` dark):
 
 **Exception:** e-mails do not support custom properties. They keep literal values in one PHP class, which names this page.
 
-**Tests:** each value of `AllocationUrgency` has a token and its classes in the stylesheet (`UrgencyColourStylesheetTest`).
+**Tests:** each value of `AllocationUrgency` has a token and its classes in the stylesheet (`UrgencyColourStylesheetTest`), and so has each value of
+`AllocationGender` (`GenderColourStylesheetTest`).
 `chart-colors.test.js` and `analysis-chart-category-colors.test.js` check the colours and outlines of the charts.
 
 ## Plugins
@@ -134,4 +152,4 @@ administration, on the page background (`#ffffff` light, `#171717` dark):
 - A plugin MUST use the colours of the core for the categories of the core.
 - A plugin MAY define colours for its own categories. The name starts with the name of the plugin, for example `--ed-visit-mts-red`. It MUST NOT redefine a name that starts with `--app-`.
 - The colours of a plugin MUST work in light and dark mode and follow the rules above. The plugin documents them in its own docs. MTS moves there when the plugin leaves this repository.
-- **Public part of the plugin API:** only names that exist and are tested. The names for urgency are public since #2995, the names for gender follow with #3002, because plugins have to use both. A planned name MUST NOT be listed in `plugin-api.md`. The values, other tokens and the JavaScript function are internal until a plugin needs them.
+- **Public part of the plugin API:** only names that exist and are tested. The names for urgency (#2995) and gender (#3002) are public, because plugins have to use both. A planned name MUST NOT be listed in `plugin-api.md`. The values, other tokens and the JavaScript function are internal until a plugin needs them.
