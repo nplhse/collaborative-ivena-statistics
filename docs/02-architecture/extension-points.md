@@ -1000,8 +1000,9 @@ The overview shows the widgets of each plugin in a section of their own, between
   hospitals. A request without an allowed widget gets 403, an unknown plugin key 404.
 - The widgets do not know the filter drawer. While it is active, the overview leaves them out. It also leaves them out
   when the comparison rule withholds the figures of the page, and when the selection has no allocations.
-- The core renders the card, its title and the number of cases ("n = 1,240 from 1 of 3 hospitals"). A KPI card shows only
-  its value and unit. A withheld result, a result without cases and an error have a text of the core. An error is logged
+- The core renders the card, its title and the number of cases ("n = 1,240 from 1 of 3 hospitals"). A ranking and a
+  grouped statistic show no number of cases, like the top lists and box plots of the application, and a KPI card shows
+  only its value and unit. A withheld result, a result without cases and an error have a text of the core. An error is logged
   with the key of the widget and does not affect the other cards.
 - The template of a widget renders only the body of the card. It receives `widget` (`StatisticsWidget`) and `result`:
 

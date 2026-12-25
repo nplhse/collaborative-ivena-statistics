@@ -3717,10 +3717,6 @@
         <source>ed_visit.widget.minutes</source>
         <target>min</target>
       </trans-unit>
-      <trans-unit id="EdVA372303E" resname="ed_visit.widget.box_plot.note">
-        <source>ed_visit.widget.box_plot.note</source>
-        <target>Kasten: mittlere Hälfte der Besuche mit dem Median. Linien: 10. bis 90. Perzentil.</target>
-      </trans-unit>
       <trans-unit id="EdV5D15791F" resname="ed_visit.widget.box_plot.too_few">
         <source>ed_visit.widget.box_plot.too_few</source>
         <target>Zu wenige Besuche für einen Boxplot.</target>

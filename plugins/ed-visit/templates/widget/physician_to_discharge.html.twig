@@ -24,7 +24,6 @@
         }],
         tooltips: boxes|map(box => columns|map((column, index) => column ~ ': ' ~ fmt.value(box[index]))),
     }|json_encode|e('html_attr') }}"></div>
-    <p class="text-secondary small mb-0">{{ 'ed_visit.widget.box_plot.note'|trans({}, 'EdVisit') }}</p>
     <table class="visually-hidden">
         <caption>{{ widget.label|trans }}</caption>
         <thead>

@@ -13,7 +13,8 @@
 {% else %}
     <twig:Card :title="card.widget.label|trans" :headingLevel="3" headerClass="py-2" :class="cardClass|default(null)" data-testid="{{ testId }}">
         <twig:block name="actions">
-            {% if card.result and card.base > 0 %}
+            {# The top lists and box plots of the application name no number of cases either. #}
+            {% if card.result and card.base > 0 and card.widget.form.value not in ['ranking', 'grouped_statistic'] %}
                 <span class="text-secondary small">
                     {%- if card.scopeHospitals is not null and card.scopeHospitals > 1 -%}
                         {{ 'stats.widget.base_in_scope'|trans({cases: card.base, hospitals: card.result.hospitals, scope: card.scopeHospitals}, 'statistics') }}

@@ -98,13 +98,13 @@ of them ([statistics widgets](../../../docs/02-architecture/extension-points.md#
   the same weight, so a hospital with many visits counts more.
 - **Mean and median:** the KPI card shows the mean, like the mean transport time of the overview. The hospital overview
   shows the median of the same interval, so the two numbers differ. The KPI card has no number of visits.
-- **Box plot:** a category with one valid duration has no box, because one value has no spread. The number in the header
-  counts it. The interval exists only on this card, not on the hospital overview. Screen readers get the values as a
-  table.
+- **Box plot:** a category with one valid duration has no box, because one value has no spread. The lines end at
+  P10 and P90; the tooltip names the values. The interval exists only on this card, not on the hospital overview. Screen
+  readers get the values as a table.
 - **Links decided by the bonus:** they do not matter here, because the cards do not compare MTS with the allocation.
   Such visits keep their values, unlike in the [Explorer](#dimensions-in-the-analysis-explorer).
-- **Hospitals without ED data:** the header of the card names the visits and how many hospitals of the scope they come
-  from. Without any visit in the period the card is left out.
+- **Hospitals without ED data:** the MTS categories and the arrival mode name the visits and how many hospitals of the
+  scope they come from. The other cards do not. Without any visit in the period the card is left out.
 - **Indicator names:** they come from the MTS catalog, as in the glossary: in English the English name when the catalog has
   one, else the German name. An indicator added in the back office therefore appears with its name at once. An import adds
   an unknown code as a provisional entry, whose name is the code until somebody edits it. "Not documented" has no rank.
