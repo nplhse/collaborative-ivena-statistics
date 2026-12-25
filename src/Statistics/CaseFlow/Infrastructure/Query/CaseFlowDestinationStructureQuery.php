@@ -115,7 +115,7 @@ FROM allocation_stats_projection asp
 {$join}
 WHERE {$where}
 GROUP BY COALESCE({$column}, 'unknown')
-ORDER BY case_count DESC
+ORDER BY case_count DESC, pool_key
 SQL;
 
         $rows = $this->connection->fetchAllAssociative($sql, $params, $types);

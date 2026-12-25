@@ -39,6 +39,8 @@ final readonly class ProjectionDiagnosisQuery
             ->setParameter('unknown', 'Unknown')
             ->groupBy('indicationId', 'publicId', 'label')
             ->orderBy('cnt', \SortDirection::Descending)
+            ->addOrderBy('inorm.name')
+            ->addOrderBy('indicationId')
             ->setMaxResults($limit);
 
         /** @var list<array{indicationId:int|string|null,publicId:Uuid|string|null,label:string,cnt:numeric-string|int}> $rows */

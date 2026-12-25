@@ -80,6 +80,8 @@ final readonly class ProjectionTopEntityQuery
             ->setParameter('unknown', 'Unknown')
             ->groupBy('entityId', 'publicId', 'label')
             ->orderBy('cnt', \SortDirection::Descending)
+            ->addOrderBy('ent.name')
+            ->addOrderBy('entityId')
             ->setMaxResults($limit);
 
         /** @var list<array{entityId:int|string|null,publicId:Uuid|string|null,label:string,cnt:numeric-string|int}> $rows */
