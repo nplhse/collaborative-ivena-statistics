@@ -89,65 +89,54 @@ Synthetic demonstration data can be used for local development without requiring
 ### Requirements
 
 - PHP 8.5.14 or newer with the extensions `ctype`, `dom`, `filter`, `iconv`, `intl`, `libxml`, `mbstring` and `pdo_pgsql`, and [Composer](https://getcomposer.org/). Some features need more extensions, see [local setup](docs/01-getting-started/local-setup.md#requirements).
-- [Symfony CLI](https://symfony.com/download)
+- [Symfony CLI](https://symfony.com/download) (recommended for development, provides the local web server)
 - Docker with Docker Compose (provides PostgreSQL 18 and Mailpit), or your own PostgreSQL 18 instance
-- Node.js and npm (development only, used for ESLint)
+- Node.js and npm (only to run the JavaScript tests and checks)
 
-### Local installation
+### Installation
 
-Clone the repository if you want to contribute or follow the development:
+There is one way to install the application. `APP_ENV` in `.env.local` decides what it becomes: an empty production instance, a development environment with sample data, or a demo.
+
+| | Production | Development | Demo |
+|---|---|---|---|
+| 1. Get the code | `APP_ENV=prod composer create-project --no-dev --stability=beta nplhse/collaborative-ivena-statistics` | `composer create-project --stability=beta nplhse/collaborative-ivena-statistics` | as for development |
+| 2. `APP_ENV` in `.env.local` | `prod` | `dev` | `demo` |
+| 3. Set up | `composer setup-instance` | `composer setup-dev` | `composer setup-demo` |
+| 4. First user | `php bin/console app:user:create` | users of the sample data | users of the sample data |
+
+`--stability=beta` is needed as long as there is no stable release. `APP_ENV=prod` in front of the first command is required together with `--no-dev`.
+
+**If you want to contribute**, clone the repository instead of step 1. The other steps are the same:
 
 ```bash
 git clone https://github.com/nplhse/collaborative-ivena-statistics.git
 cd collaborative-ivena-statistics
+composer install
 ```
 
-Or create a project from the latest release with Composer:
-
-```bash
-composer create-project --stability=beta nplhse/collaborative-ivena-statistics
-cd collaborative-ivena-statistics
-```
-
-`--stability=beta` is needed as long as there is no stable release. To install a specific version, add it after the package name, for example `nplhse/collaborative-ivena-statistics:0.4.6-beta`.
-
-Then create your local configuration:
+For step 2, create your configuration in the project directory and set at least `APP_ENV`, `APP_SECRET` and `DATABASE_URL`:
 
 ```bash
 cp .env.example .env.local
+php -r "echo bin2hex(random_bytes(16)), PHP_EOL;"   # a value for APP_SECRET
 ```
 
-Set at least `APP_SECRET` and `DATABASE_URL` in `.env.local`. You can generate a secret with:
+The demo uses its own database `app_demo`, and the test database needs its own settings if you change the database user or password: see [local setup](docs/01-getting-started/local-setup.md#2-configure).
 
-```bash
-php -r "echo bin2hex(random_bytes(16)), PHP_EOL;"
-```
+`make start` starts PostgreSQL and Mailpit in Docker. Skip it if you run PostgreSQL yourself.
 
-Start the containers first, then install the application. `make install-dev` creates a fresh development database with demonstration fixtures and a test database:
+`composer setup-instance` never drops data, you can run it again at any time. `composer setup-dev` and `composer setup-demo` replace the content of the database with sample data. They ask first if the database already holds an installation.
 
-```bash
-make start
-make install-dev
-```
-
-Then start the web server and the Messenger workers for asynchronous jobs and scheduled tasks:
+For development, start the web server and the Messenger workers for asynchronous jobs and scheduled tasks:
 
 ```bash
 symfony serve -d
 make consume
 ```
 
-`make start` builds the Docker images without cache, so the first run can take a few minutes. If you run PostgreSQL yourself, skip it.
+A production instance also needs a web server with HTTPS and a permanent worker, see [deployment](docs/05-operations/deployment.md). For the demo, see [demo environment](docs/05-operations/demo-environment.md).
 
-**Important:** `make install-dev` drops and recreates the development database. If the database already holds an installation, it stops unless you add `INSTALL_CONFIRM=yes`. To keep an existing database, use `make upgrade-dev` instead.
-
-| Goal | Command |
-|---|---|
-| Fresh dev setup with fixtures | `make install-dev` |
-| Empty database, prod-like setup | `make install` |
-| Update code and schema, keep data | `make upgrade-dev` or `make upgrade-prod` |
-| Clear runtime files, drop and recreate the database | `make purge` |
-| Same as `purge`, plus demo fixtures | `make reset` |
+To update the code and the schema later and keep the data, use `make upgrade-dev` or `make upgrade-prod`.
 
 For configuration options and development workflows, see the [local setup guide](docs/01-getting-started/local-setup.md), the [configuration reference](docs/06-reference/configuration.md), and the [documentation index](docs/README.md).
 

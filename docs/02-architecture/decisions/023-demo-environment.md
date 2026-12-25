@@ -77,9 +77,9 @@ plain `php bin/console`).
 
 ### Data and visible marker
 
-- `make demo-install` loads the dev fixture presets (`config/packages/demo/fixtures.yaml` imports
+- `composer setup-demo` (until #3225 `make demo-install`) loads the dev fixture presets (`config/packages/demo/fixtures.yaml` imports
   the dev file) with `large` as default (all 20 participating hospitals of the synthetic catalog,
-  24 months, scenarios); `DEMO_PRESET=realistic` gives a quicker install. The data comes from the
+  24 months, scenarios); `FIXTURES_PROFILE=realistic` gives a quicker install. The data comes from the
   code defaults and the synthetic catalog (ADR 020, ADR 022); no private catalog or pattern package
   is needed.
 - The parameter `app.demo_mode` (false by default, true only `when@demo`) feeds the Twig global
@@ -98,7 +98,7 @@ demo or staging installation may show how real exports of a prospective hospital
 - Every such import is marked on its import page ("Imported with the target hospital override. These rows
   are real operational data"), and in the demo the Options section of the upload form warns that the
   import contradicts the banner. Whoever presents decides whether the audience may see that data.
-- `make demo-install` and the wizard still load synthetic data only; the override is an explicit action of
+- `composer setup-demo` and the wizard still load synthetic data only; the override is an explicit action of
   a user who may upload to the hospital.
 
 ### Generation runs (#791 step 3)
@@ -259,6 +259,10 @@ materialized views on the fly (`OverviewMaterializedViewsInstaller`) and
 
 ### Internal staging on a server
 
+*Withdrawn with #3225:* no permanent demo installation runs any more. `bin/ops/demo-reset.sh`, the `staging` host of
+`hosts.yaml.example` and the operations guide are gone. The rest of this section describes the former setup.
+`DEMO_MAIL=off` stays for a demo without Mailpit.
+
 Amendment: the demo environment also serves as an internal staging installation of `develop` on
 an Uberspace account of its own, deployed with the production Deployer recipe. The `staging` host in
 `hosts.yaml` sets `APP_ENV=demo`, installs the dev packages and shares the demo files; `deploy.php`
@@ -276,17 +280,16 @@ does not know the host. Deployer and the demo stay as they are, apart from three
 A separate account keeps staging off the disk quota, database and services of production.
 Alternatives considered: a `staging` environment of its own (more configuration for a single
 installation), a deploy task per staging feature in `deploy.php` (more code than the host options
-need), and staging in the production account (shared quota and database server). Operations guide:
-[demo-environment.md](../../05-operations/demo-environment.md#staging-on-a-server).
+need), and staging in the production account (shared quota and database server).
 
 ## Consequences
 
 - Dev and demo run side by side (ports 8000 and 8001) without sharing data, uploads or caches.
 - A wrong `.env.local`, a machine-wide `DATABASE_URL` or a mail/Sentry setting cannot pull the demo
   onto production data or send anything out.
-- Without debug mode the demo keeps its compiled container after code or configuration changes; `make demo-install` and `make demo-start` delete `var/cache/demo` first.
+- Without debug mode the demo keeps its compiled container after code or configuration changes; `composer setup-demo` and `make demo-start` delete `var/cache/demo` first.
 - `make demo-start` compiles the asset map into `public/assets`, which dev then also serves until
-  the next `asset-map:compile` (as after `make install-dev`).
+  the next `asset-map:compile` (as after `composer setup-dev`).
 - `bin/check-deprecations` (CI lint) also compiles the demo container, so demo configuration
   cannot silently break.
 - Storage monitoring counts the demo files under `var/demo` as Other and the demo media storage `var/demo/media` as

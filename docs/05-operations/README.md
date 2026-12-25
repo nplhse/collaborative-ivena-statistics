@@ -27,7 +27,7 @@ The project recommends [Uberspace](https://uberspace.de/) for hosting, and these
 | [audit-log-maintenance.md](audit-log-maintenance.md) | Guide | Audit log maintenance; why imports do not audit bulk entities |
 | [admin-entity-coverage.md](admin-entity-coverage.md) | Reference | EasyAdmin entity matrix; user disable vs delete |
 | [hospital-geodata.md](hospital-geodata.md) | Guide | Geocode hospital coordinates and fetch destination isochrones |
-| [demo-environment.md](demo-environment.md) | Guide | Local offline demo (`APP_ENV=demo`): install, start, safety; internal staging on a server |
+| [demo-environment.md](demo-environment.md) | Guide | Local offline demo (`APP_ENV=demo`): install, start, safety |
 
 ## Reading order
 

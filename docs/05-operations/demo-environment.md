@@ -1,6 +1,6 @@
 # Demo environment
 
-A local, offline demo of the platform with synthetic data (issue #791, [ADR 023](../02-architecture/decisions/023-demo-environment.md)). It runs next to the development environment and never touches its database. The same environment also serves as an internal staging installation on a server of its own: see [Staging on a server](#staging-on-a-server).
+A local, offline demo of the platform with synthetic data (issue #791, [ADR 023](../02-architecture/decisions/023-demo-environment.md)). It runs next to the development environment and never touches its database.
 
 | | Development | Demo |
 |---|---|---|
@@ -17,19 +17,21 @@ A local, offline demo of the platform with synthetic data (issue #791, [ADR 023]
 
 - A working development checkout with **dev dependencies** (`composer install`, not `--no-dev`): the demo loads its data with the fixture code.
 - The local PostgreSQL server from `compose.yaml` (or another one on this machine). The demo database must be local and its name must end in `_demo`; otherwise every request and command stops with "The demo environment refuses this database".
-- Importmap assets (`php bin/console importmap:install`) while online.
+- Importmap assets: `composer install` downloads them while online.
 
 ## Install the demo data
 
 ```bash
-make demo-install
+APP_ENV=demo composer setup-demo
 ```
 
-This drops and recreates `app_demo`, runs the migrations, empties the demo storage, loads the dev fixtures with the `large` preset (all 20 participating hospitals of the synthetic catalog, 24 months, flu wave, MCI and icy road scenarios), rebuilds the closure volume projection and refreshes the materialized views. Expect about 5 minutes; install before the presentation.
+With `APP_ENV=demo` in `.env.local` (an installation that is only a demo), `composer setup-demo` is enough.
 
-- The load and the rebuilds run with `XDEBUG_MODE=off`, as `make reset` does ([../03-development/fixtures.md](../03-development/fixtures.md)); `XDEBUG_MODE=debug make demo-install` keeps Xdebug on.
-- Quicker install: `make demo-install DEMO_PRESET=realistic` (15 hospitals, 12 months, about 2 minutes). Presets: [../03-development/fixtures.md](../03-development/fixtures.md).
-- When `app_demo` already holds an installation, the target stops; `DEMO_CONFIRM=yes` replaces it.
+This creates `app_demo` if it is missing, runs the migrations, compiles the assets, loads the dev fixtures with the `large` preset (all 20 participating hospitals of the synthetic catalog, 24 months, flu wave, MCI and icy road scenarios), rebuilds the closure volume projection and refreshes the materialized views. Expect 5 to 10 minutes; install before the presentation.
+
+- The load and the rebuilds run with `XDEBUG_MODE=off` ([../03-development/fixtures.md](../03-development/fixtures.md)).
+- Quicker install: `FIXTURES_PROFILE=realistic APP_ENV=demo composer setup-demo` (15 hospitals, 12 months, about 2 minutes). Presets: [../03-development/fixtures.md](../03-development/fixtures.md).
+- When `app_demo` already holds an installation, the command asks before it replaces the data. The files in `var/demo` stay. To start without them, [remove the demo](#remove-the-demo) first.
 - Users and passwords are the ones of the dev fixtures (for example `foo`).
 
 ## Remove the demo
@@ -137,7 +139,7 @@ APP_ENV=demo php bin/console app:demo:hospital:create --hospital=<id> --annual-v
 
 ### Presenter walkthrough
 
-1. Before the presentation, online: `make demo-install`, prepare the location of the prospective hospital
+1. Before the presentation, online: `APP_ENV=demo composer setup-demo`, prepare the location of the prospective hospital
    (`app:geo:prepare-location <slug> …`, see Geography), optionally try the wizard once. With a network
    during the presentation and a key in `.env.demo.local`, the wizard fetches missing geodata itself.
 2. Start the demo: `make demo-start` and `make demo-consume` in two terminals, open http://127.0.0.1:8001.
@@ -205,8 +207,7 @@ Like dev, the demo sends all mail (monthly reminders, notification emails, the r
 the admin area) to Mailpit, the local mail catcher of `compose.override.yaml`. The address
 `smtp://127.0.0.1:1025` is fixed in `config/packages/demo/framework.yaml`, so nothing leaves the
 machine. `DEMO_MAIL` (`.env.demo`) picks between two fixed transports and nothing else:
-`mailpit` (default) and `off`, which discards every mail, for a demo without Mailpit such as
-[staging](#staging-on-a-server).
+`mailpit` (default) and `off`, which discards every mail, for a demo without Mailpit.
 
 1. Start Mailpit (SMTP on port 1025, web UI on port 8025):
 
@@ -267,80 +268,6 @@ APP_ENV=demo php bin/console app:generate:run:show
 Without `--from`/`--to` the dataset ends with the month before last, so the last complete month is left for the CSV upload below. A hospital that already has generated data is refused unless `--existing=fill` or `--existing=replace` is given; real uploads are never touched. Details: [synthetic-data-generator.md](../03-development/synthetic-data-generator.md#datasets-for-several-hospitals-and-months).
 
 See [ADR 023](../02-architecture/decisions/023-demo-environment.md#generation-runs-791-step-3).
-
-## Staging on a server
-
-The demo environment also runs as an internal staging installation of the `develop` branch on an
-Uberspace account of its own, next to and apart from production. It is the demo as described above
-with three differences: no mail (`DEMO_MAIL=off`), the `realistic` preset, and a nightly reset to a
-snapshot. Access protection (HTTP Basic Auth) is set up on the server, not in the repository.
-
-### Deployer host
-
-Deployer deploys staging with the production recipe; the host entry in `hosts.yaml` switches it to
-the demo environment ([hosts.yaml.example](../../hosts.yaml.example)):
-
-- `branch: develop`, `keep_releases: 1` (one `vendor` with dev packages on the disk is enough)
-- `env` with `APP_ENV: demo`: asset compile, cache warmup and migrations run in the demo environment
-- `composer_options` without `--no-dev`: the demo loads its data with the fixture code (ADR 023)
-- `shared_files` and `shared_dirs` of the demo, so `.env.demo.local`, the demo files and the log
-  survive a deploy
-
-A deploy runs the migrations of `develop` against the demo data, as production will later.
-
-To give up a staging installation, remove the cron job of the nightly reset, the snapshot
-(`~/demo-snapshot`), the deploy path and the `_demo` database on the server; the demo files live
-inside the deploy path, so nothing is left behind.
-
-### One-time setup on the server
-
-1. PostgreSQL as for production ([deployment.md](deployment.md#prerequisites)) with a database whose
-   name ends in `_demo`, reached over `127.0.0.1` or `localhost` (`DemoEnvironmentGuard` refuses
-   other hosts). The database user must be allowed to drop and create that database
-   (`make demo-install`).
-2. `<deploy_path>/shared/.env.local` with `APP_ENV=demo` only.
-3. `<deploy_path>/shared/.env.demo.local` with `APP_SECRET`, `DATABASE_URL`, `DEFAULT_URI`,
-   `SYMFONY_TRUSTED_HOSTS` and `DEMO_MAIL=off`. It is loaded after `.env.demo`; values in `.env.local`
-   would be overridden by `.env.demo`.
-4. The Messenger worker as for production ([messenger-workers.md](messenger-workers.md)); the unit
-   reads `APP_ENV=demo` from `.env.local`.
-5. First deploy: `vendor/bin/dep deploy staging`.
-6. Demo data and first snapshot: `<deploy_path>/current/bin/ops/demo-reset.sh`.
-7. Nightly reset as a cron job, for example at 04:10:
-
-   ```
-   10 4 * * * $HOME/www/current/bin/ops/demo-reset.sh >> $HOME/logs/demo-reset.log 2>&1
-   ```
-
-### Access protection
-
-The demo accounts and their passwords are known, so nobody may reach the application without the
-Basic Auth credentials, not even the login page. Create the password file outside the web root
-with a long random password (`openssl rand -base64 24`, `htpasswd -cB ~/staging.htpasswd <name>`)
-and put the `AuthType Basic` block into a `.htaccess` above the document root (`<deploy_path>/`,
-next to the `html` symlink); `public/.htaccess` comes from the repository and is replaced by every
-deploy. Check after the setup and after deploys that the protection holds; each request without
-credentials must give `401`, and `http://` must redirect to `https://`:
-
-```bash
-curl -s -o /dev/null -w '%{http_code}\n' https://<host>/
-curl -s -o /dev/null -w '%{http_code}\n' https://<host>/login
-curl -s -o /dev/null -w '%{http_code}\n' https://<host>/health
-curl -sI http://<host>/ | head -1
-```
-
-### Nightly reset
-
-`bin/ops/demo-reset.sh` stops the worker, puts the demo back to its snapshot with
-`app:backup:restore` (database and the demo's file components `var/demo/imports`, `var/demo/media`,
-`var/demo/geo/hospital-isochrones` and `var/reference`), empties `var/log/demo.log`, clears the cache
-pools and starts the worker again. Messages visitors left in the queues are deleted before the
-restore, which otherwise refuses to run while work is waiting. On its first run after a deploy (another release than the snapshot's)
-it rebuilds the data with `make demo-install` and takes a new snapshot with `app:backup:create` instead, so new migrations
-and fixture changes arrive in the data by the next morning; run it right after the deploy to have
-them at once. `DEMO_REBUILD=yes` forces a rebuild. The snapshot lives in `~/demo-snapshot/backup`
-(`DEMO_SNAPSHOT_DIR`; older snapshots with `database.dump` and `files.tar.gz` can be deleted); the dates of the data stay those of the last rebuild. The script refuses any
-database whose name does not end in `_demo`.
 
 ## Troubleshooting
 
