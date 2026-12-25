@@ -287,7 +287,7 @@ final readonly class CreateDemoHospitalCommand
             $byLabel[$label] = $hospital;
         }
         if ([] === $byLabel) {
-            throw new \DomainException('The demo database has no hospital yet. Install it with make demo-install or create a new hospital.');
+            throw new \DomainException('The demo database has no hospital yet. Install it with "APP_ENV=demo composer setup-demo" or create a new hospital.');
         }
 
         $question = new Question(\sprintf('Hospital (%d in the demo database; type to search)', \count($byLabel)));
@@ -319,7 +319,7 @@ final readonly class CreateDemoHospitalCommand
             $areas[(string) $area->getName()] = $area;
         }
         if ([] === $areas) {
-            throw new \DomainException('The demo database has no dispatch area. Install it with make demo-install first.');
+            throw new \DomainException('The demo database has no dispatch area. Install it with "APP_ENV=demo composer setup-demo" first.');
         }
         if ('' !== $given) {
             $id = trim($given);

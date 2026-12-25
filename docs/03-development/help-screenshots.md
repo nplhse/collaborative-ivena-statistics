@@ -54,9 +54,9 @@ for "Klinikum Musterstadt", a medium-sized, average hospital.
 ### Preparing the demo
 
 The capture list refers to records of one demo installation (import ids, the public id of an allocation). After a new
-`make demo-install` these records have other ids; prepare the demo again and update the list.
+`APP_ENV=demo composer setup-demo` these records have other ids; prepare the demo again and update the list.
 
-1. Install and start the demo (`make demo-install`, `make demo-start`) and keep a worker running for the imports.
+1. Install and start the demo (`APP_ENV=demo composer setup-demo`, `make demo-start`) and keep a worker running for the imports.
 2. Create the hospital with the wizard; it also creates the login `demo`:
 
    ```bash

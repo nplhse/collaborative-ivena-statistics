@@ -1,13 +1,13 @@
 .DEFAULT_GOAL = help
-.PHONY: help install install-dev install-guard setup-dev setup-prod prod upgrade-dev upgrade-prod \
-        upgrade warmup update-security-advisories start build up down logs db-readonly-role compile consume asset \
+.PHONY: help upgrade-dev upgrade-prod \
+        warmup update-security-advisories start build up down logs db-readonly-role consume \
         backup backup-verify backup-restore env-check \
         fixtures trans trans-de trans-all trans-de-all lint analyse check fix ci ci-full cs \
         static-analysis audit audit-composer audit-importmap security check-phpunit-suite-dirs composer-validate check-conflicts \
         lint-yaml lint-container check-deprecations check-config-reference lint-xliff lint-trans lint-trans-de lint-trans-address lint-trans-keys \
         lint-templates swiss-knife swiss-knife-check rector rector-check fix-php lint-php fix-twig \
         lint-twig fix-js lint-js phpstan psalm deptrac deptrac-strict deptrac-baseline test testdox \
-        demo-install demo-install-guard demo-start demo-consume demo-reminder \
+        demo-uninstall demo-start demo-consume demo-reminder \
         coverage test-unit test-database test-warmup check-without-ed-visit purge-runtime purge reset clear
 
 # Executables
@@ -43,45 +43,12 @@ help: ## Outputs this help screen
 	@grep -E '(^[a-zA-Z0-9\./_-]+:.*?##.*$$)|(^##)' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}{printf "\033[32m%-30s\033[0m %s\n", $$1, $$2}' | sed -e 's/\[32m##/[33m/'
 
 ## —— Project setup 🚀 ——————————————————————————————————————————————————————————
-# install and install-dev drop and recreate the database. They stop when it already holds an
-# installation, unless INSTALL_CONFIRM=yes is set. To keep the data, use upgrade-dev / upgrade-prod.
-install: ## Prod-like install: --no-dev, empty DB, no fixtures (drops the DB; INSTALL_CONFIRM=yes if it exists)
-	@$(PROD_ENV) $(COMPOSER) install --prefer-dist --no-dev --no-progress --no-interaction --no-scripts
-	@$(PROD_ENV) $(MAKE) --no-print-directory install-guard
-	rm -rf var/cache/* public/assets/*
-	@$(PROD_ENV) $(CONSOLE) importmap:install
-	@$(PROD_ENV) $(CONSOLE) assets:install public
-	@$(PROD_ENV) $(CONSOLE) asset-map:compile
-	@$(PROD_ENV) $(CONSOLE) cache:clear
-	@$(PROD_ENV) $(CONSOLE) cache:warmup
-	@$(SYMFONY) composer setup-database
-
-install-dev: ## Dev install: fresh DB with demo fixtures, test DB, npm (drops the DB; INSTALL_CONFIRM=yes if it exists)
-	@$(COMPOSER) install --no-interaction
-	@$(MAKE) --no-print-directory install-guard
-	@$(FIXTURES_XDEBUG) $(SYMFONY) composer setup-env
-	@$(SYMFONY) composer setup-test-env
-	@$(CONSOLE) asset-map:compile
-	@$(MAKE) node_modules
-
-# Fails when the database already holds an installation (a Doctrine migrations table) and
-# INSTALL_CONFIRM is not "yes". A missing database or table counts as a first installation.
-install-guard:
-	@if [ "$(INSTALL_CONFIRM)" != "yes" ] && $(CONSOLE) dbal:run-sql "SELECT 1 FROM doctrine_migration_versions LIMIT 1" >/dev/null 2>&1; then \
-		echo "The database already holds an installation; this target would drop it." >&2; \
-		echo "Keep the data: make upgrade-dev / make upgrade-prod. Replace it: add INSTALL_CONFIRM=yes." >&2; \
-		exit 1; \
-	fi
-
-# Renamed targets fail with a hint, so old habits do not run something unexpected.
-setup-dev setup-prod prod:
-	@echo "'make $@' was renamed: use 'make install-dev' (development) or 'make install' (prod-like)." >&2
-	@exit 1
-
+# A new installation is set up with Composer: composer setup-instance, setup-dev or setup-demo
+# (docs/01-getting-started/local-setup.md).
 upgrade-dev: ## Update deps and schema (dev, keeps existing DB data)
 	@$(COMPOSER) install --no-interaction --no-scripts
 	@$(CONSOLE) doctrine:migrations:migrate --no-interaction --allow-no-migration
-	@$(SYMFONY) composer upgrade-test-env
+	@$(SYMFONY) composer setup-test-env
 	@$(CONSOLE) importmap:install
 	@$(CONSOLE) assets:install public
 	@$(CONSOLE) asset-map:compile
@@ -100,18 +67,11 @@ upgrade-prod: ## Update deps and schema (prod-like, keeps existing DB data)
 	@$(PROD_ENV) $(CONSOLE) cache:warmup
 	@$(PROD_ENV) $(CONSOLE) app:plugin:status --strict
 
-upgrade: ## Pick upgrade-dev or upgrade-prod explicitly
-	@echo "Use 'make upgrade-dev' or 'make upgrade-prod'." >&2
-	@exit 1
-
 warmup: ## Warm cache and compiled assets only (does not touch the database)
 	@$(CONSOLE) asset-map:compile
 	@$(CONSOLE) cache:warmup
 
 ## —— Composer 🧙 ——————————————————————————————————————————————————————————————
-vendor: composer.lock ## Install vendors according to the current composer.lock file
-	@$(COMPOSER) install --prefer-dist --no-dev --no-progress --no-interaction
-
 update-security-advisories: ## Refresh roave/security-advisories (ignored by Dependabot)
 	@$(COMPOSER) update roave/security-advisories --no-interaction
 
@@ -139,47 +99,17 @@ db-readonly-role: ## Create the read-only role app_ro for the export connection 
 	@$(CONSOLE) app:research:grant-export-access --apply
 
 ## —— Symfony 🎵 ———————————————————————————————————————————————————————————————
-compile: ## Execute some tasks before deployment
-	rm -rf public/assets/*
-	@$(CONSOLE) asset-map:compile
-	@$(CONSOLE) cache:clear
-	@$(CONSOLE) cache:warmup
-
 consume: ## Consume messages from symfony messenger
 	@$(CONSOLE) messenger:consume async_priority_high async_priority_low async_mail scheduler_default -vv
 
-asset: ## Recompile local assets
-	@$(CONSOLE) asset-map:compile
-
 ## —— Demo environment 🎬 —————————————————————————————————————————————————————
 # APP_ENV=demo with its own database app_demo (.env.demo), storage under var/demo,
-# synthetic data only (ADR 023, docs/05-operations/demo-environment.md).
+# synthetic data only (ADR 023, docs/05-operations/demo-environment.md). Set up with: APP_ENV=demo composer setup-demo
 # Plain php, not the Symfony CLI: the CLI may export DATABASE_URL of a Docker database, which
 # would win over .env.demo (DemoEnvironmentGuard refuses it anyway). Without debug mode the demo
 # container is not rebuilt after code changes, so the targets delete var/cache/demo first.
 DEMO_CONSOLE = APP_ENV=demo php bin/console
-DEMO_PRESET ?= large
-DEMO_PORT   ?= 8001
-
-demo-install: ## Create the demo DB app_demo with synthetic data (DEMO_PRESET=large|realistic|…; drops app_demo, DEMO_CONFIRM=yes if it exists)
-	@rm -rf var/cache/demo
-	@$(MAKE) --no-print-directory demo-install-guard
-	@$(DEMO_CONSOLE) doctrine:database:drop --if-exists --force
-	@$(DEMO_CONSOLE) doctrine:database:create
-	@$(DEMO_CONSOLE) doctrine:migrations:migrate --no-interaction
-	@rm -rf var/demo/imports var/demo/media
-	@mkdir -p var/demo/imports/rejects var/demo/media
-	@$(FIXTURES_XDEBUG) FIXTURES_PROFILE=$(DEMO_PRESET) $(DEMO_CONSOLE) doctrine:fixtures:load --group=dev --no-interaction
-	@$(FIXTURES_XDEBUG) $(DEMO_CONSOLE) app:statistics:rebuild-closure-volume-projection --apply
-	@$(FIXTURES_XDEBUG) $(DEMO_CONSOLE) app:statistics:refresh-mviews --apply
-
-# Fails when app_demo already holds an installation and DEMO_CONFIRM is not "yes".
-demo-install-guard:
-	@if [ "$(DEMO_CONFIRM)" != "yes" ] && $(DEMO_CONSOLE) dbal:run-sql "SELECT 1 FROM doctrine_migration_versions LIMIT 1" >/dev/null 2>&1; then \
-		echo "The demo database already holds an installation; demo-install would replace it." >&2; \
-		echo "Replace it: make demo-install DEMO_CONFIRM=yes" >&2; \
-		exit 1; \
-	fi
+DEMO_PORT ?= 8001
 
 demo-uninstall: ## Remove the demo: drop app_demo and delete var/demo, its cache and log (DEMO_CONFIRM=yes)
 	@if [ "$(DEMO_CONFIRM)" != "yes" ]; then \

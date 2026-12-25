@@ -17,35 +17,81 @@
   Check an installation with `composer check-platform-reqs`.
 - PostgreSQL `>=18`
 - Composer
-- Node.js `>=22.13` and npm (required for JavaScript linting in development)
-- Symfony CLI (recommended)
+- Node.js `>=22.13` and npm (only for the JavaScript tests and checks)
+- Symfony CLI (recommended for development)
 - Optional Docker/Compose
 
-## Install locally
+## Install
+
+`APP_ENV` in `.env.local` decides what the installation becomes. The steps are the same for all three.
+
+| | Production | Development | Demo |
+|---|---|---|---|
+| 1. Get the code | `APP_ENV=prod composer create-project --no-dev --stability=beta nplhse/collaborative-ivena-statistics` | `composer create-project --stability=beta nplhse/collaborative-ivena-statistics` | as for development |
+| 2. `APP_ENV` in `.env.local` | `prod` | `dev` | `demo` |
+| 3. Set up | `composer setup-instance` | `composer setup-dev` | `composer setup-demo` |
+| 4. First user | `php bin/console app:user:create` | users of the sample data | users of the sample data |
+
+### 1. Get the code
+
+- **Production:** `APP_ENV=prod` in front of the command is required. Without it Composer runs the application in `dev`
+  after the installation, and `dev` needs packages that `--no-dev` leaves out (`Class "…DebugBundle" not found`).
+- **Contributing:** clone the repository and run `composer install` in it. A project created with Composer has no Git
+  history and does not contain the tests of the ED visit plugin, so the test suites do not start there.
+
+### 2. Configure
 
 ```bash
-git clone https://github.com/nplhse/collaborative-ivena-statistics.git
-cd collaborative-ivena-statistics
 cp .env.example .env.local
-# configure APP_SECRET and DATABASE_URL
-make install-dev
+php -r "echo bin2hex(random_bytes(16)), PHP_EOL;"   # a value for APP_SECRET
 ```
 
-Instead of cloning, you can create a project from the latest release with
-`composer create-project --stability=beta nplhse/collaborative-ivena-statistics`. The other steps are the same.
+Set at least `APP_ENV`, `APP_SECRET` and `DATABASE_URL` in `.env.local`. Two environments do not take the database from
+`.env.local`:
 
-`make install-dev` installs Composer and npm dependencies, prepares the database, and compiles assets. Bundle assets such as EasyAdmin's CSS and JavaScript are copied to `public/bundles/` by `assets:install`, which runs in the Composer `auto-scripts`; `make upgrade-dev` and `make upgrade-prod` install Composer packages without scripts and run `assets:install public` themselves. It drops and recreates the database; if the database already holds an installation, it stops unless you add `INSTALL_CONFIRM=yes`.
+| Environment | Default database | Set another one in |
+|---|---|---|
+| `demo` | `app_demo` from `.env.demo` | `.env.demo.local`; the name must end in `_demo` |
+| `test` | the server and user of `DATABASE_URL` in `.env`, name with `_test` added | `.env.test.local` |
 
-`make install` is the prod-like counterpart (`--no-dev`, empty database), not an alias for the dev setup. The old names `setup-dev`, `setup-prod` and `prod` stop with a hint to the new ones.
+So with another database user or password than the one in `.env`, a development environment also needs
+`.env.test.local` with the same `DATABASE_URL`.
 
-Local `install-dev` loads demo users via fixtures. An empty database (`make install` or a new server) has no default administrator — create one with `php bin/console app:user:create`. See [../05-operations/deployment.md](../05-operations/deployment.md).
+All variables: [../06-reference/configuration.md](../06-reference/configuration.md)
+
+With Docker, `make start` starts PostgreSQL and Mailpit.
+
+### 3. Set up
+
+| Command | Runs with | Effect |
+|---|---|---|
+| `composer setup-instance` | every environment | Clears the cache, creates the database if it is missing, runs the migrations and compiles the assets. Never drops data |
+| `composer setup-dev` | `dev` | `setup-instance`, then loads the sample data, then recreates the test database |
+| `composer setup-demo` | `demo` | `setup-instance`, then loads the sample data |
+
+`setup-dev` and `setup-demo` replace everything in the database, including the users. They ask first if the database
+already holds an installation, and stop without a change when nobody can answer. The word "demo" stands for the
+[demo environment](../05-operations/demo-environment.md) with its banner and its own database, not for the sample data.
+
+If only the last step of `setup-dev` fails, the application is usable and the test database is missing: set
+`.env.test.local` and run `composer setup-test-env`.
+
+### 4. First user
+
+An empty instance has no user. Create the first administrator with `php bin/console app:user:create`. Check the
+configuration of a production instance with `php bin/console app:check:environment`. The web server, HTTPS and the worker
+are described in [../05-operations/deployment.md](../05-operations/deployment.md).
+
+The sample data brings its own users: [../03-development/fixtures.md](../03-development/fixtures.md).
+
+### Only for contributors
+
+`make node_modules` installs the npm packages for the JavaScript tests and checks.
 
 ### Make targets
 
 | Target | Use when |
 |--------|----------|
-| `install-dev` | New machine: dev dependencies (`vendor` + `node_modules`), fresh DB, fixtures, test DB (drops the DB) |
-| `install` | Prod-like local run: `--no-dev`, empty DB, no fixtures (drops the DB) |
 | `upgrade-dev` | Pull/update: keep existing dev DB, recreate test DB (incl. test cache clear), migrate, refresh assets (importmap, bundle assets in `public/bundles/`, asset map), `make node_modules` |
 | `upgrade-prod` | Same as upgrade-dev with prod env and `--no-dev`; ends with `app:plugin:status --strict` |
 | `purge` | Remove assets, uploads, `var/imports`, logs, cache; drop and recreate the DB; no fixtures |
@@ -55,18 +101,6 @@ Local `install-dev` loads demo users via fixtures. An empty database (`make inst
 | `lint-js` | Check JavaScript formatting (Prettier) and ESLint rules |
 | `fix-js` | Auto-fix JavaScript formatting and fixable ESLint issues |
 
-All variables: [../06-reference/configuration.md](../06-reference/configuration.md)
-
-## Create `.env.local`
-
-```bash
-php -r "echo bin2hex(random_bytes(16)), PHP_EOL;"
-```
-
-Set at least:
-- `APP_SECRET`
-- `DATABASE_URL`
-
 ## Start the application
 
 With Symfony CLI:
@@ -75,19 +109,12 @@ With Symfony CLI:
 symfony serve -d
 ```
 
-With Docker:
-
-```bash
-make start
-```
-
 ## Prepare the database manually (optional)
 
 ```bash
-symfony composer setup-database
-symfony composer load-fixtures      # demo data (--group=dev)
-symfony composer setup-test-env     # clear test cache, fresh test DB (drop/create/migrate)
-symfony composer upgrade-test-env   # same as setup-test-env; used by make upgrade-dev
+composer setup-database     # drops the database without asking and creates it again, empty
+composer load-fixtures      # replaces the content of the database with the sample data, without asking
+composer setup-test-env     # clears the test cache and recreates the test database
 ```
 
 ## Quick smoke test

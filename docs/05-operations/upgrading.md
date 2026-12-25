@@ -226,6 +226,20 @@ removal of a hospital's data and *Settings → Privacy* also cover a plugin that
 removal no longer refuses to start while such a plugin exists. Remove a plugin only after this deploy, so that its list
 is stored. The hospital data removal has a new first step for these tables (routine version 3).
 
+### Installation commands (#3225)
+
+No step for a running installation. Replace these commands in your own scripts:
+
+| Removed | Use instead |
+|---|---|
+| `make install` | `composer setup-instance` (keeps an existing database) |
+| `make install-dev`, `composer setup-env` | `composer setup-dev` |
+| `make demo-install` | `APP_ENV=demo composer setup-demo` |
+| `composer upgrade-test-env` | `composer setup-test-env` |
+| `make vendor` | `composer install --no-dev` |
+| `make compile`, `make asset` | `make warmup` |
+| `bin/ops/demo-reset.sh` | none; a permanent demo installation is no longer supported |
+
 ## v0.4.5-beta → v0.4.6-beta
 
 Security hotfix: `twig/twig` (templates) is updated to a release without the four security advisories published on

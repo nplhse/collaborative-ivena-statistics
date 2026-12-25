@@ -5,8 +5,8 @@
 ### Initialize the environment
 
 ```bash
-make install-dev  # greenfield with fixtures; drops the DB (INSTALL_CONFIRM=yes if it holds an installation)
-make upgrade-dev  # update deps/schema; keeps existing DB (e.g. mirror DB)
+composer setup-dev  # first setup with sample data; asks before it replaces an existing installation
+make upgrade-dev    # update deps/schema; keeps existing DB (e.g. mirror DB)
 ```
 
 First-time setup details: [../01-getting-started/local-setup.md](../01-getting-started/local-setup.md)
@@ -47,7 +47,7 @@ A worktree shares the development database of its source checkout (from the copi
 
 - Database tests in different worktrees run at the same time without resetting each other's databases. Foundry creates a missing test database and runs the migrations on the first run, so there is no setup step.
 - Without `TEST_DATABASE_SUFFIX` (main checkout, a worktree not set up with `bin/worktree-init`, or a branch from before #1168) the test databases are the shared `app_test*`: do not run database tests in two such checkouts at the same time. Re-run `bin/worktree-init` on an older worktree to give it its own.
-- Migrations from a branch change the shared development database; other checkouts then run against that schema. For an isolated development database, set another database name in the worktree's `.env.local`, then run `make install-dev` there.
+- Migrations from a branch change the shared development database; other checkouts then run against that schema. For an isolated development database, set another database name in the worktree's `.env.local`, then run `composer setup-dev` there.
 
 Links built without a request, such as mail sent by the worker or URLs from console commands, use `DEFAULT_URI` (`http://127.0.0.1:8000` from `.env`). If you serve a worktree on another port, set `DEFAULT_URI` in the worktree's `.env.local`, otherwise those links point to the main checkout.
 
@@ -76,7 +76,7 @@ make reset   # like purge, then load demo fixtures (see [fixtures.md](fixtures.m
 
 ### Run the demo environment
 
-A separate `APP_ENV=demo` with its own database `app_demo` and synthetic data for presentations: `make demo-install`, `make demo-start`, `make demo-consume`; `make demo-uninstall` removes it again. See [../05-operations/demo-environment.md](../05-operations/demo-environment.md).
+A separate `APP_ENV=demo` with its own database `app_demo` and synthetic data for presentations: `APP_ENV=demo composer setup-demo`, `make demo-start`, `make demo-consume`; `make demo-uninstall` removes it again. See [../05-operations/demo-environment.md](../05-operations/demo-environment.md).
 
 ### Start the local worker
 

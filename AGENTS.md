@@ -284,7 +284,7 @@ then ask that question instead of opening an issue.
   `bin/worktree-cleanup`, which also drops their test databases.
 - These commands drop data or remove installed files and are never routine setup for an existing
   environment:
-  `make install`, `make install-dev`, `make purge`, `make reset`, `make fixtures`, `make clear`,
-  `make backup-restore`, `make demo-install`, `make demo-uninstall`, `composer setup-database`, `composer setup-env`.
+  `make purge`, `make reset`, `make fixtures`, `make clear`, `make backup-restore`, `make demo-uninstall`,
+  `composer setup-database`, `composer load-fixtures`, `composer setup-dev`, `composer setup-demo`.
   Use `make upgrade-dev` to bring an existing environment up to date, and ask before anything else.
 - Do not commit secrets or `.env.local` files.

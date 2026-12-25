@@ -8,7 +8,7 @@
 
 | Document | Type | Description |
 |----------|------|-------------|
-| [local-setup.md](local-setup.md) | Guide | Clone, `.env.local`, `make install-dev`, first run |
+| [local-setup.md](local-setup.md) | Guide | Install a production instance, a development environment or a demo with Composer |
 
 ## Reading order
 
