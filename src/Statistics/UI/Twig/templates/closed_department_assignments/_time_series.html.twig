@@ -1,8 +1,17 @@
-{% import '@Shared/_macros/chart_download.html.twig' as chartDownload %}
-<div class="card" data-testid="stats-closed-department-time-series"{{ chartDownload.attributes('stats.closed_department.section.when'|trans({}, 'statistics')) }}>
-    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
-        <h2 class="card-title mb-0">{{ 'stats.closed_department.section.when'|trans({}, 'statistics') }}</h2>
-        <div class="d-flex align-items-center gap-2">
+{# #3090: a hidden month has neither a count nor a share, so the counts decide for both views. #}
+{% set timeSeriesHidden = stats_all_values_hidden(chartPayload.timeSeries.counts, chartPayload.timeSeries.suppressedLabels) %}
+{% set heatmapHidden = stats_all_values_hidden(chartPayload.heatmap.matrix, chartPayload.heatmap.suppressedLabels) %}
+<twig:ChartCard
+    title="{{ 'stats.closed_department.section.when'|trans({}, 'statistics') }}"
+    chart="line"
+    :allHidden="timeSeriesHidden"
+    download
+    headerClass="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2"
+    data-testid="stats-closed-department-time-series"
+>
+    <twig:block name="hiddenActions">{{ include('@Statistics/_hidden_chart_actions.html.twig') }}</twig:block>
+    <twig:block name="actions">
+        {% if not timeSeriesHidden %}
             <div class="btn-group btn-group-sm" role="group" aria-label="{{ 'stats.closed_department.series.mode.label'|trans({}, 'statistics') }}">
                 <button type="button"
                         class="btn active"
@@ -19,29 +28,29 @@
                     {{ 'stats.closed_department.series.mode.share'|trans({}, 'statistics') }}
                 </button>
             </div>
-            {{ chartDownload.button() }}
-        </div>
-    </div>
-    <div class="card-body">
-        <div class="chart-lg"
-             data-closed-department-assignments-charts-target="timeSeriesChart"
-             data-missing-label="{{ 'stats.time_series.no_data'|trans({}, 'statistics') }}"
-             data-partial-label="{{ 'stats.time_series.incomplete'|trans({}, 'statistics') }}"></div>
-    </div>
-</div>
-
-<div class="card" data-testid="stats-closed-department-heatmap"{{ chartDownload.attributes('stats.closed_department.section.heatmap'|trans({}, 'statistics')) }}>
-    <div class="card-header py-2">
-        <h2 class="card-title mb-0">{{ 'stats.closed_department.section.heatmap'|trans({}, 'statistics') }}</h2>
-        <div class="card-actions">{{ chartDownload.button() }}</div>
-    </div>
-    <div class="card-body">
-        {% if dashboard.heatmap.maxCount == 0 %}
-            <p class="text-secondary small mb-0">{{ 'stats.closed_department.empty_section'|trans({}, 'statistics') }}</p>
-        {% else %}
-            <div class="chart-lg" data-closed-department-assignments-charts-target="heatmapChart"></div>
-            {{ include('@Statistics/_heatmap_legend.html.twig') }}
-            {{ include('@Statistics/_heatmap_hidden_legend.html.twig', {label: 'stats.heatmap.legend.hidden'|trans({}, 'statistics')}) }}
         {% endif %}
-    </div>
-</div>
+    </twig:block>
+    <div class="chart-lg"
+         data-closed-department-assignments-charts-target="timeSeriesChart"
+         data-missing-label="{{ 'stats.time_series.no_data'|trans({}, 'statistics') }}"
+         data-partial-label="{{ 'stats.time_series.incomplete'|trans({}, 'statistics') }}"></div>
+</twig:ChartCard>
+
+<twig:ChartCard
+    title="{{ 'stats.closed_department.section.heatmap'|trans({}, 'statistics') }}"
+    chart="heatmap"
+    :rows="7"
+    :columns="12"
+    :allHidden="heatmapHidden"
+    download
+    data-testid="stats-closed-department-heatmap"
+>
+    <twig:block name="hiddenActions">{{ include('@Statistics/_hidden_chart_actions.html.twig') }}</twig:block>
+    {% if dashboard.heatmap.maxCount == 0 %}
+        <p class="text-secondary small mb-0">{{ 'stats.closed_department.empty_section'|trans({}, 'statistics') }}</p>
+    {% else %}
+        <div class="chart-lg" data-closed-department-assignments-charts-target="heatmapChart"></div>
+        {{ include('@Statistics/_heatmap_legend.html.twig') }}
+        {{ include('@Statistics/_heatmap_hidden_legend.html.twig', {label: 'stats.heatmap.legend.hidden'|trans({}, 'statistics')}) }}
+    {% endif %}
+</twig:ChartCard>

@@ -151,7 +151,7 @@
       </trans-unit>
       <trans-unit id="impUploadEnIng" resname="label.import.upload.uploading">
         <source>label.import.upload.uploading</source>
-        <target>Uploading … {percent} %</target>
+        <target>Uploading … {percent}</target>
       </trans-unit>
       <trans-unit id="impUploadEnEd" resname="label.import.upload.uploaded">
         <source>label.import.upload.uploaded</source>

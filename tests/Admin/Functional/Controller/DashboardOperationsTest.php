@@ -189,9 +189,9 @@ final class DashboardOperationsTest extends WebTestCase
         self::assertStringContainsString('of 10.00 GB', $text);
         self::assertStringContainsString('Configured budget', $text);
         self::assertStringContainsString('7.00 GB free', $text);
-        self::assertStringContainsString('30 % used', $text);
+        self::assertStringContainsString('30% used', $text);
         self::assertStringNotContainsString('Normal', $text, 'the level is not repeated on the card');
-        self::assertStringContainsString('30 % used · Measured', (string) preg_replace('/\s+/', ' ', $card->filter('.ea-storage-card__status')->text()));
+        self::assertStringContainsString('30% used · Measured', (string) preg_replace('/\s+/', ' ', $card->filter('.ea-storage-card__status')->text()));
         self::assertStringNotContainsString('quota', strtolower($text));
         self::assertCount(2, $card->filter('.ea-storage-bar__segment'));
     }

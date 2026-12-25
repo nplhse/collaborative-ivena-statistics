@@ -106,7 +106,7 @@ final class HospitalCourseCardTest extends WebTestCase
 
         self::assertSelectorExists(self::CARD);
         self::assertSame('automatic', $crawler->filter('[data-testid="encounter-course-origin"]')->attr('data-origin'));
-        self::assertSelectorTextContains('[data-testid="encounter-course-agreement"]', 'Agreement 96 %');
+        self::assertSelectorTextContains('[data-testid="encounter-course-agreement"]', 'Agreement 96%');
         self::assertStringContainsString('bg-green-lt', (string) $crawler->filter('[data-testid="encounter-course-agreement"]')->attr('class'), '0.9697 reaches the auto-accept threshold.');
         self::assertSelectorTextContains('[data-testid="encounter-course-link"]', 'min from expected IVENA arrival');
         self::assertSelectorTextContains('[data-testid="encounter-course-category"]', 'Very urgent');

@@ -41,8 +41,8 @@ final class ProjectionDiagnosisQueryTest extends DatabaseKernelTestCase
 
     public function testTheHospitalAndDispatchAreaScopesNarrowTheCounts(): void
     {
-        // Stroke and Unknown both have 2 cases at hospital 101; their order is not fixed.
-        self::assertEqualsCanonicalizing([['Stroke', 2], ['Unknown', 2], ['STEMI', 1]], $this->labelsAndCounts($this->fetch([101], 10)));
+        // Stroke and Unknown both have 2 cases at hospital 101; the missing indication comes last.
+        self::assertSame([['Stroke', 2], ['Unknown', 2], ['STEMI', 1]], $this->labelsAndCounts($this->fetch([101], 10)));
         self::assertSame([['Stroke', 1]], $this->labelsAndCounts($this->fetch(null, 10, dispatchAreaId: 7)));
     }
 

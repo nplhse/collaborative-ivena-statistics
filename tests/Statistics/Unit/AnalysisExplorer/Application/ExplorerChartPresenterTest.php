@@ -101,7 +101,7 @@ final class ExplorerChartPresenterTest extends TestCase
         foreach (['A', 'B'] as $bucket) {
             $value = isset($hiddenBuckets[$bucket]) ? null : $shown;
             $rows[] = ChartPresentationType::BoxPlot === $type
-                ? new AnalysisResultRow($bucket, $bucket, $seriesKey, $seriesKey, [], null === $value ? null : new BoxPlotStats(12, null, 100.0, 200.0, 300.0, null))
+                ? new AnalysisResultRow($bucket, $bucket, $seriesKey, $seriesKey, [], null === $value ? null : new BoxPlotStats(12, 50.0, 100.0, 200.0, 300.0, 400.0))
                 : new AnalysisResultRow($bucket, $bucket, $seriesKey, $seriesKey, ['allocation_count' => $value]);
         }
         $labels = [];
@@ -294,6 +294,13 @@ final class ExplorerChartPresenterTest extends TestCase
         self::assertSame('boxPlot', $specs['box_plot']['chartType']);
         self::assertSame('Tier A', $specs['box_plot']['series'][0]['data'][0]['x']);
         self::assertSame([10.0, 20.0, 50.0, 80.0, 100.0], $specs['box_plot']['series'][0]['data'][0]['y']);
+        self::assertSame([
+            'stats.analysis_explorer.box_plot.column.distribution_min',
+            'stats.analysis_explorer.box_plot.column.distribution_p25',
+            'stats.analysis_explorer.box_plot.column.distribution_median',
+            'stats.analysis_explorer.box_plot.column.distribution_p75',
+            'stats.analysis_explorer.box_plot.column.distribution_max',
+        ], $specs['box_plot']['boxLabels']);
     }
 
     public function testBuildsBoxPlotSpecWithMinutesFormatForTransportTimeProfile(): void
@@ -407,6 +414,7 @@ final class ExplorerChartPresenterTest extends TestCase
         self::assertCount(2, $specs['box_plot']['series']);
         self::assertSame('Male', $specs['box_plot']['series'][0]['name']);
         self::assertSame('Urgent', $specs['box_plot']['series'][0]['data'][0]['x']);
+        self::assertCount(5, $specs['box_plot']['boxLabels']);
     }
 
     public function testBuildsClinicalResourcesPrevalenceBarSpec(): void

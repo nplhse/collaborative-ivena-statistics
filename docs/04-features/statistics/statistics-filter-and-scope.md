@@ -235,10 +235,15 @@ an administrator, each cell (one count of a list, table or distribution) is chec
 - fewer than 10 cases: the cell shows "< 10" (`MIN_CASES_PER_CELL`, also used by Case Flow);
 - cells that contain only the viewer's own hospitals, and empty cells, are always shown.
 
-Medians and quartiles of values per hospital (allocations per hospital, median transport time per hospital) also need
+Medians, quartiles, minimum and maximum of values per hospital (allocations per hospital, median transport time per hospital) also need
 at least 10 hospitals with allocations in the period behind the cell (`MIN_HOSPITALS_FOR_LOCATION_MEASURES`, #2821):
 with fewer, they point to single hospitals. Below the minimum the cell shows "< 10 hospitals" for these values. Bed
-counts are master data and are not affected.
+counts are master data and are not affected: their minimum and maximum need only the 3 hospitals of the cell.
+
+The Analysis Explorer shows minimum and maximum exactly and to every viewer, also on public pages (#3198). This has an
+accepted risk: the largest hospital of a group can sometimes be guessed from its beds, level of care and location, and
+the maximum is then its value. The result never names the hospital, and guests cannot open the list of hospitals.
+Whoever publishes a view decides with care what it shows.
 
 Shares, deltas and share bars of a hidden cell are hidden too; ranks stay. When the cells of a list add up to its
 total (the list shows every value, also when it fills the limit exactly: lists fetch one row more than the limit and
@@ -266,8 +271,11 @@ Pages that apply it so far:
   indication sidebar of the overview. Chart payloads carry `null` instead of the count and the text in a parallel
   `suppressedLabels` list. The page explains the texts once below its content (`stats_cells_suppressed()`).
   A chart that shows nothing but hidden values and zeros is replaced by a placeholder with the text "All values
-  hidden" (#2996, `stats_all_values_hidden()`). The same applies to the charts of Benchmarking and Insights compare
+  hidden", the reason and buttons to reset active filters or to change the period or scope (#2996, #3090,
+  `stats_all_values_hidden()`). The same applies to the charts of Benchmarking and Insights compare
   when neither side shows a value, and to a heatmap when neither of its two views does. A chart with zeros only is drawn.
+  The monthly report, the transport time profile, the closed-department assignments and the allocations of the hospital
+  population do the same (#3090). A card with several views is replaced only when no view has a value to show.
   The median age and the mean transport time of the Insights dashboard follow the case count: a hidden count hides
   them as well (#2790). The overview shows neither (#2961).
 - Insights highlights compare a subject count with a baseline count (scope minus subject); a highlight is left out
@@ -300,8 +308,13 @@ Pages that apply it so far:
 - The transport time profile: the case counts of the buckets are one partition, and a hidden bucket hides its
   whole column, because its rows would add up to the hidden count; gender, urgency and transport mode are partitions
   per bucket; the rates and the top 5 rankings are single cells (a hidden ranking keeps its entity and hides its
-  share). Charts leave hidden buckets out; insights skip hidden cells and need every bucket for an overall rate. The
-  former "small sample" marking stays for cells that are shown.
+  share). The overall share of a row is hidden when the group has too few cases or hospitals in all buckets together,
+  and when it would give a hidden cell of the row away; in the three partitions a second overall share is then hidden
+  as well. A row without its overall share shows no deviation from it and no heat colour (#3202). Charts leave hidden
+  buckets out. In the gender and urgency charts a hidden share is a gap named in the
+  tooltip, and the other groups of the bucket keep their share, so the bar ends below 100 % (#3186). Insights skip
+  hidden cells and need every bucket for an overall rate. The former "small sample" marking stays for cells that are
+  shown.
 - The closed-department assignments page and its frames: the closed count (a hidden count hides its share and the
   number of departments), the time series and the weekday heatmap (partitions of the closed count), the rankings
   (single cells; the full list of a named card is a partition) and the details closed versus regular (gender and
@@ -313,8 +326,8 @@ Pages that apply it so far:
 - The Analysis Explorer and its CSV export (#1859, `ExplorerCellSuppressor`): the result's cells and the row, column
   and grand totals; a matrix hides complements per row and per column until stable; clinical resources and features
   are single cells. Rates with a numerator < 10 are hidden on their own. The hospitals data source and per-hospital box
-  plots apply only the hospital rule, never show minimum or maximum, and end whiskers at the quartiles; per-hospital
-  allocation profiles need 10 hospitals for median and quartiles (#2821). See
+  plots apply only the hospital rule; per-hospital allocation profiles and minimum and maximum of the allocations need
+  10 hospitals (#2821, #3198), and the total hides its minimum and maximum when a row hides its own. See
   [analysis-explorer.md](analysis-explorer.md#small-cells-1859).
 - Hospital Population, Allocations tab (#2519, `AllocationBasisSummaryCalculator`): the groups by size, tier and
   location (bar charts) and the cells of the cross tables location × tier and size × tier count allocations of whole
@@ -373,9 +386,17 @@ label. A window with a point without value (missing or hidden by the small-cell 
 partial point is marked incomplete in the tooltip. Lines are drawn straight, so a smoothed curve does not suggest
 values between the points.
 
+## Entries with the same count (#3191)
+
+Ranked lists sort by the count. Entries with the same count are in the order of their name, then of their ID, and the
+entry without a value ("Unknown") is last among them. So the same filters always show the same entries, also where a
+limit cuts between entries with the same count. They still get different ranks. The queries sort by name with the
+collation of the database. Pools and transport time buckets of Case Flow have no name in the query and use their key.
+The top 5 rankings of the transport time profile use the ID (`TransportTimeProfileSliceQuery`).
+
 ## Comparison scope
 
-`ComparisonScopeResolver` builds a secondary filter for benchmarking and Top Lists comparison views. It derives a default cohort from the primary scope's dominant location/tier via `AllocationStatsProjectionScopeQuery`.
+`ComparisonScopeResolver` builds a secondary filter for benchmarking and Top Lists comparison views. It derives a default cohort from the primary scope's dominant location/tier via `AllocationStatsProjectionScopeQuery`. When several combinations have the same number of cases, the one with the lowest location code and then the lowest tier code is used (urban, mixed, rural; basic, extended, full; #3191).
 
 Insights Compare does **not** use that default cohort. Side A uses the header/primary filter (`scope`, `period`, …). Side B uses existing `comparison_*` query keys when present and otherwise copies the primary filter. After the compare dialog is applied, `comparison_*` is stored explicitly.
 

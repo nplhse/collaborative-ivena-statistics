@@ -354,6 +354,7 @@ Functions and filters of the application. Those of Symfony, Twig and the Symfony
 
 - `data_table_view_query`
 - `explore_entity_link`
+- `format_share`
 - `help_breadcrumbs`
 - `user_display_name`
 
@@ -497,6 +498,8 @@ Until application 0.5.0 is released, the API is still being built and stays at 1
 
 Changes on `develop` that belong to 1.0.0 until the release.
 
+- Twig filter `format_share` (#3173): a share in percent in the language of the page, with the
+  [rounding limits](../03-development/design-guidelines.md#rounding-limits) (minor).
 - `PluginBundleInterface::pluginKey()`: the permanent key of a plugin, checked when the container is built and recorded
   with its package by `app:plugin:status` (#2899).
 - A plugin bundle extends `Symfony\Component\DependencyInjection\Kernel\AbstractBundle` (#3085). The plugin key of such
@@ -549,6 +552,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
   guidelines, with its percent sign; a whole share has no decimal.
 - `ChartCard` (#2996): the optional `allHidden` replaces a chart whose values are all hidden by a placeholder with a
   visible text.
+- `ChartCard`, `Placeholder` (#3090, minor): the optional block `hiddenActions` of `ChartCard` holds buttons for the
+  reader when all values are hidden. `chart` takes the new shape `bar-horizontal`.
 - `DataTable` (#3001): an `actions` column takes the optional `actionNameProperty`, the row value that names the record
   in the accessible name of the icon link. Icon links and `boolean` cells have a visually hidden text.
 - Plugin data tables (#2888): `PluginBundleInterface::dataTables()` lists the plugin's tables with hospital or personal

@@ -11,6 +11,7 @@ use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
 use App\Statistics\AnalysisExplorer\Domain\DTO\BoxPlotStats;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
+use App\Statistics\AnalysisExplorer\Domain\Enum\BoxPlotTableColumn;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\Statistics\AnalysisExplorer\Domain\PresentationConfig;
 use App\Statistics\Application\CellSuppression\HiddenChartValues;
@@ -412,6 +413,7 @@ final readonly class ExplorerChartPresenter
                 'type' => 'boxPlot',
                 'data' => $points,
             ]],
+            'boxLabels' => $this->boxLabels(),
             'xAxisLabel' => $this->dimensionLabels->axisLabel($result->rowAxis, $result->seasonalYears),
             'yAxisLabel' => $this->metricLabel($result->visualMetricKey, $result->measureKey),
             'valueFormat' => $this->metricFormat($result->visualMetricKey),
@@ -509,12 +511,26 @@ final readonly class ExplorerChartPresenter
         return [
             'chartType' => 'boxPlot',
             'series' => $chartSeries,
+            'boxLabels' => $this->boxLabels(),
             'multiSeries' => true,
             'xAxisLabel' => $this->dimensionLabels->axisLabel($result->rowAxis, $result->seasonalYears),
             'yAxisLabel' => $this->metricLabel($result->visualMetricKey, $result->measureKey),
             'seriesAxisLabel' => $columnAxis instanceof AnalysisAxisRef ? $this->dimensionLabels->axisLabel($columnAxis, $result->seasonalYears) : null,
             'valueFormat' => $this->metricFormat($result->visualMetricKey),
         ];
+    }
+
+    /**
+     * Names the values of a box in the order of BoxPlotStats::apexValues(), with the labels of the results table.
+     *
+     * @return list<string>
+     */
+    private function boxLabels(): array
+    {
+        return array_map(
+            fn (BoxPlotTableColumn $column): string => $this->translator->trans($column->labelTranslationKey(), [], 'statistics'),
+            [BoxPlotTableColumn::Min, BoxPlotTableColumn::P25, BoxPlotTableColumn::Median, BoxPlotTableColumn::P75, BoxPlotTableColumn::Max],
+        );
     }
 
     /**

@@ -45,13 +45,13 @@ final readonly class MessengerCountsDto
     {
         $outcomes = $this->handled + $this->failed;
 
-        return 0 === $outcomes ? null : round($this->handled * 100 / $outcomes, 1);
+        return 0 === $outcomes ? null : (float) $this->handled * 100.0 / (float) $outcomes;
     }
 
     /** Share of attempts that failed and were retried, in percent; null without attempts. */
     public function retryRate(): ?float
     {
-        return 0 === $this->attempts ? null : round($this->retried * 100 / $this->attempts, 1);
+        return 0 === $this->attempts ? null : (float) $this->retried * 100.0 / (float) $this->attempts;
     }
 
     public function averageDurationMs(): ?int

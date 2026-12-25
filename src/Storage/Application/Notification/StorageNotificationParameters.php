@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Storage\Application\Notification;
 
+use App\Shared\Application\Locale\LocaleNumberFormat;
 use App\Storage\Application\ByteFormatter;
 use App\Storage\Application\Measurement\StorageBreakdown;
 use App\Storage\Application\Measurement\StorageTotal;
@@ -17,7 +18,7 @@ use App\Storage\Domain\Enum\StorageLocation;
  * Translation parameters of the storage notifications (ADR 017, "Notifications"), built from the stored
  * measurement only. Values are stored raw (#2742): sizes in bytes, the day of the measurement as a Unix timestamp,
  * percentages as numbers, codes (level, source, category) as select keys. {@see self::forDisplay()} formats the sizes
- * in the reader's locale, because ICU has no format for a byte size with its unit.
+ * and percentages in the reader's locale. ICU has no format for a byte size with its unit.
  *
  * `reference` is budget or filesystem when the remaining capacity is known, `unavailable` when there is a
  * reference but no usage to compare, and `none` without a reference. It is never called a quota.
@@ -73,7 +74,7 @@ final class StorageNotificationParameters
     }
 
     /**
-     * The parameters with every size formatted in the locale, e.g. "256,0 MB" in German.
+     * The parameters with every size and percentage formatted in the locale, e.g. "256,0 MB" and "25,5 %" in German.
      *
      * @param array<string, scalar|null> $parameters
      *
@@ -85,6 +86,11 @@ final class StorageNotificationParameters
         foreach ([...self::SIZE_KEYS, ...$categoryKeys] as $key) {
             if (\is_int($parameters[$key] ?? null)) {
                 $parameters[$key] = ByteFormatter::format($parameters[$key], $locale);
+            }
+        }
+        foreach (['usedPercent', 'remainingPercent'] as $key) {
+            if (is_numeric($parameters[$key] ?? null)) {
+                $parameters[$key] = LocaleNumberFormat::share((float) $parameters[$key], $locale, dropZeroFraction: true);
             }
         }
 

@@ -174,7 +174,7 @@ final class StorageEmailCustomizerTest extends KernelTestCase
         $rows = $this->emailRows(StorageDailyReportNotification::TYPE, $parameters, 'de');
 
         self::assertSame('Täglicher Speicherbericht: 256,0 MB belegt', $title);
-        self::assertStringStartsWith('Die Anwendung belegt 256,0 MB. Vom konfigurierten Budget von 1,00 GB verbleiben 768,0 MB (75 %).', $message);
+        self::assertStringStartsWith("Die Anwendung belegt 256,0 MB. Vom konfigurierten Budget von 1,00 GB verbleiben 768,0 MB (75\u{00A0}%).", $message);
         self::assertContains(['label' => 'Von der Anwendung belegt', 'value' => '256,0 MB'], $rows);
     }
 
@@ -190,8 +190,8 @@ final class StorageEmailCustomizerTest extends KernelTestCase
         self::assertSame([
             ['label' => 'Level', 'value' => 'notice → warning'],
             ['label' => 'Filesystem', 'value' => '4.9 KB'],
-            ['label' => 'In use', 'value' => '4.5 KB (92 %)'],
-            ['label' => 'Remaining', 'value' => '400 B (8 %)'],
+            ['label' => 'In use', 'value' => '4.5 KB (92%)'],
+            ['label' => 'Remaining', 'value' => '400 B (8%)'],
         ], $rows);
     }
 

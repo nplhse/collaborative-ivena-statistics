@@ -947,7 +947,7 @@
       </trans-unit>
       <trans-unit id="EdVA6B06A5A" resname="encounter.course.agreement">
         <source>encounter.course.agreement</source>
-        <target>Agreement {percent} %</target>
+        <target>Agreement {percent}</target>
       </trans-unit>
       <trans-unit id="EdV48A5BE10" resname="encounter.course.anchor.admission">
         <source>encounter.course.anchor.admission</source>
@@ -1327,7 +1327,7 @@
       </trans-unit>
       <trans-unit id="EdV1C36F473" resname="encounter.validation.report_note">
         <source>encounter.validation.report_note</source>
-        <target>Shares are observations on this sample with a 95 % interval (Wilson). They calibrate the score; until then the score stays an agreement, not a hit probability.</target>
+        <target>Shares are observations on this sample with a 95% interval (Wilson). They calibrate the score; until then the score stays an agreement, not a hit probability.</target>
       </trans-unit>
       <trans-unit id="EdVE86657BB" resname="encounter.validation.items_title">
         <source>encounter.validation.items_title</source>
@@ -1355,7 +1355,7 @@
       </trans-unit>
       <trans-unit id="EdV12F08D1F" resname="encounter.validation.report.share">
         <source>encounter.validation.report.share</source>
-        <target>Share (95 %)</target>
+        <target>Share (95%)</target>
       </trans-unit>
       <trans-unit id="EdVBF8C9AC6" resname="encounter.validation.report.judged">
         <source>encounter.validation.report.judged</source>

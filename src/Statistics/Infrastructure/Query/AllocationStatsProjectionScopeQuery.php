@@ -36,6 +36,8 @@ final readonly class AllocationStatsProjectionScopeQuery
             ->andWhere('p.hospitalTierCode IS NOT NULL')
             ->groupBy('location', 'tier')
             ->orderBy('hit_count', \SortDirection::Descending)
+            ->addOrderBy('location')
+            ->addOrderBy('tier')
             ->setMaxResults(1)
             ->setParameter('hospitalIds', $hospitalIds)
             ->getQuery()

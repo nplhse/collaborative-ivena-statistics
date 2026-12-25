@@ -80,9 +80,9 @@ final class ImportCrudControllerTest extends WebTestCase
         // Status: coloured dot per outcome; type: the default light badge without a variant class;
         // rejection rate (#2661): green up to 1 %, red above 5 %, no badge without rows read.
         self::assertSame([
-            'Completed run' => ['badge badge-success badge-variant-dot', 'badge badge-secondary', 'badge badge-success 1.0 %'],
+            'Completed run' => ['badge badge-success badge-variant-dot', 'badge badge-secondary', 'badge badge-success 1.0%'],
             'Failed run' => ['badge badge-danger badge-variant-dot', 'badge badge-secondary', null],
-            'Partial run' => ['badge badge-warning badge-variant-dot', 'badge badge-secondary', 'badge badge-danger 10.0 %'],
+            'Partial run' => ['badge badge-warning badge-variant-dot', 'badge badge-secondary', 'badge badge-danger 10.0%'],
         ], $badges);
     }
 

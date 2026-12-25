@@ -24,7 +24,7 @@ final class CatalogCoverageTest extends TestCase
 
         $share = $coverage->sharePercent();
 
-        self::assertSame(33.33, $share);
+        self::assertEqualsWithDelta(33.333, $share, 0.001);
     }
 
     public function testEmptyFactory(): void

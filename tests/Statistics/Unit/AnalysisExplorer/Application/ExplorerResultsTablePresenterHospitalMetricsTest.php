@@ -67,8 +67,8 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
         );
 
         self::assertTrue($table->showPercentOfTotal);
-        self::assertSame('40 %', $table->rows[0]->formattedMetricPercentValues['hospital_count']);
-        self::assertSame('100 %', $table->formattedTotalsPercentValues['hospital_count']);
+        self::assertSame("40\u{00A0}%", $table->rows[0]->formattedMetricPercentValues['hospital_count']);
+        self::assertSame("100\u{00A0}%", $table->formattedTotalsPercentValues['hospital_count']);
     }
 
     public function testCreateShowsPercentForAllSummableMetricsInFlatTable(): void
@@ -136,13 +136,13 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
         );
 
         self::assertTrue($table->showPercentOfTotal);
-        self::assertSame('38,46 %', $table->rows[0]->formattedMetricPercentValues['hospital_count']);
-        self::assertSame('18,29 %', $table->rows[0]->formattedMetricPercentValues['sum_beds']);
+        self::assertSame("38,46\u{00A0}%", $table->rows[0]->formattedMetricPercentValues['hospital_count']);
+        self::assertSame("18,29\u{00A0}%", $table->rows[0]->formattedMetricPercentValues['sum_beds']);
         self::assertSame(2345, $table->rows[0]->metricValues['sum_beds']);
         self::assertTrue($table->isClientSortable());
         self::assertArrayNotHasKey('avg_beds', $table->rows[0]->formattedMetricPercentValues);
-        self::assertSame('100 %', $table->formattedTotalsPercentValues['hospital_count']);
-        self::assertSame('100 %', $table->formattedTotalsPercentValues['sum_beds']);
+        self::assertSame("100\u{00A0}%", $table->formattedTotalsPercentValues['hospital_count']);
+        self::assertSame("100\u{00A0}%", $table->formattedTotalsPercentValues['sum_beds']);
         self::assertArrayNotHasKey('avg_beds', $table->formattedTotalsPercentValues);
     }
 
@@ -209,8 +209,8 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
         self::assertFalse($table->isClientSortable());
         $sumBedsRow = $table->rows[1];
         self::assertSame('Total beds', $sumBedsRow->metricSubRowLabel);
-        self::assertSame('63,97 %', $sumBedsRow->formattedSeriesPercentValues['Male']);
-        self::assertSame('36,03 %', $sumBedsRow->formattedSeriesPercentValues['Female']);
+        self::assertSame("63,97\u{00A0}%", $sumBedsRow->formattedSeriesPercentValues['Male']);
+        self::assertSame("36,03\u{00A0}%", $sumBedsRow->formattedSeriesPercentValues['Female']);
     }
 
     public function testCreateUsesMetricSpecificFooterLabelsForHospitalMetrics(): void

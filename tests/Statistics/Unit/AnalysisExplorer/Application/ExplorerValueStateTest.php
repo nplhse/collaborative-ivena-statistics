@@ -11,7 +11,6 @@ use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisTotals;
-use App\Statistics\AnalysisExplorer\Domain\DTO\BoxPlotStats;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
@@ -32,7 +31,7 @@ final class ExplorerValueStateTest extends ExplorerResultsTablePresenterTestCase
         self::assertSame(['Male' => '20', 'Female' => '0'], $counts->rows[0]->formattedSeriesValues);
 
         $rates = $this->table(AnalysisMetricKey::ResusRate);
-        self::assertSame(['Male' => '0 %', 'Female' => ExplorerValueState::NotApplicable], $rates->rows[0]->formattedSeriesValues);
+        self::assertSame(['Male' => "0\u{00A0}%", 'Female' => ExplorerValueState::NotApplicable], $rates->rows[0]->formattedSeriesValues);
         self::assertSame(['Male' => ExplorerValueState::Missing, 'Female' => '< 10'], $rates->rows[1]->formattedSeriesValues);
         self::assertNull($rates->rows[0]->seriesValues['Female']);
     }
@@ -89,7 +88,7 @@ final class ExplorerValueStateTest extends ExplorerResultsTablePresenterTestCase
         self::assertSame(ExplorerValueState::NotApplicable, $noCases->rows[0]->formattedMetricPercentValues['allocation_count']);
     }
 
-    public function testMinimumAndMaximumRemovedFromABoxPlotAreHiddenNotMissing(): void
+    public function testABucketWithoutABoxPlotHasMissingValues(): void
     {
         $metric = AnalysisMetricKey::BedsDistribution;
         $table = $this->createExplorerResultsTablePresenter($this->stateTranslator())->create(
@@ -101,16 +100,14 @@ final class ExplorerValueStateTest extends ExplorerResultsTablePresenterTestCase
                 rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department->value),
                 columnAxis: null,
                 rows: [
-                    new AnalysisResultRow('1', 'A', null, null, [], new BoxPlotStats(12, null, 100.0, 200.0, 300.0, null)),
-                    new AnalysisResultRow('2', 'B', null, null, []),
+                    new AnalysisResultRow('1', 'A', null, null, []),
                 ],
                 totals: new AnalysisTotals([]),
             ),
         );
 
-        self::assertSame('hidden', $table->rows[0]->formattedMetricValues['distribution_min']);
-        self::assertSame('hidden', $table->rows[0]->formattedMetricValues['distribution_max']);
-        self::assertSame(ExplorerValueState::Missing, $table->rows[1]->formattedMetricValues['distribution_median']);
+        self::assertSame(ExplorerValueState::Missing, $table->rows[0]->formattedMetricValues['distribution_count']);
+        self::assertSame(ExplorerValueState::Missing, $table->rows[0]->formattedMetricValues['distribution_median']);
     }
 
     private function table(AnalysisMetricKey $visual, TableLayout $layout = TableLayout::Matrix): ExplorerResultsTableViewModel

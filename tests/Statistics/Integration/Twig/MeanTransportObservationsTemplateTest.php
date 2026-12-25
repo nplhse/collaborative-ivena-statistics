@@ -64,6 +64,7 @@ final class MeanTransportObservationsTemplateTest extends KernelTestCase
                 closedMeanSuppressionLabel: '< 10 values',
                 regularMeanObservations: 40,
             )],
+            'chartPayload' => ['transport' => ['closedShares' => [], 'totalShares' => [], 'closedSuppressedLabels' => [], 'totalSuppressedLabels' => []]],
             'statisticsFilter' => new StatisticsFilter(StatisticsFilterScope::Public, null, null, StatisticsFilterPeriod::AllTime),
         ]);
         $card = new Crawler($html)->filter('[data-testid="stats-closed-department-transport"]');

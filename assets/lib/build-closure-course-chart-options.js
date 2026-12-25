@@ -1,5 +1,6 @@
 import { categoryColor } from './chart-colors.js';
 import { lineMarkers, seriesPointCount } from './chart-markers.js';
+import { formatShare } from './format-number.js';
 
 export function formatClosureChartCount(value) {
     const number = Number(value);
@@ -746,7 +747,12 @@ export function buildVolumeRatioChartOptions(volume, otherClosures, chartRoot, t
                 ...ratioYAxisRange(volumeRatioSeries(volume)),
                 decimalsInFloat: 0,
                 ...(volume.ratioAxisLabel ? { title: { text: volume.ratioAxisLabel } } : {}),
-                labels: { formatter: (value) => `${Math.round(Number(value))} %` },
+                labels: {
+                    formatter: (value) =>
+                        formatShare(Math.round(Number(value)), undefined, {
+                            dropZeroFraction: true,
+                        }),
+                },
             },
             annotations: {
                 xaxis: closureAnnotations,

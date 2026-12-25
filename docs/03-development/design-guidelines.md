@@ -441,7 +441,7 @@ value can be incomplete, also an observed zero. Then the value stays visible. Th
 central figure of the page, and SHOULD NOT be repeated at the figures below it. It MUST be shown only to administrators and to
 users whose scope contains only their own hospitals. Time series mark single points, see [Time series](#time-series).
 
-- **Withheld** has two forms today, and new code MUST use them: a placeholder with a notice for a whole result, and the texts "verborgen", "< 10" or "< 3 Krankenhäuser" for a single value. A chart whose values are all withheld MUST show the placeholder, also when the other values are zero: it draws nothing either (`allHidden` of `ChartCard`).
+- **Withheld** has two forms today, and new code MUST use them: a placeholder with a notice for a whole result, and the texts "verborgen", "< 10" or "< 3 Krankenhäuser" for a single value. A chart whose values are all withheld MUST show the placeholder, also when the other values are zero: it draws nothing either (`allHidden` of `ChartCard`). The placeholder SHOULD have the shape of the chart it replaces, and it SHOULD offer the reader a way to a selection with values (block `hiddenActions`). With several such charts on a page, only the first one shows the buttons.
 - A share with the denominator zero MUST NOT be shown as 0 %. It is not applicable.
 - A chart with observed zeros is a result and MUST be drawn. A selection without any case, or without data, SHOULD show an `EmptyState` instead of axes.
 - The state MUST be chosen only from information that may be shown to this user. If the difference between two states would reveal something, use the withheld state for both. For example, "no data from this hospital" can itself be protected.
@@ -495,7 +495,7 @@ Rounding MUST NOT turn a positive share into zero, or an incomplete share into a
 - Rounded shares can add up to 99.9 or 100.1 %. They MUST NOT be corrected.
 - More decimals MAY be used where the domain needs them. One table column SHOULD have the same number of decimals.
 
-How to apply these rules on the statistics pages (#2998):
+How to apply these rules (#2998, #3173):
 
 | Where | Share | Count | Factor |
 |---|---|---|---|
@@ -513,8 +513,12 @@ How to apply these rules on the statistics pages (#2998):
   formatted share (`percentA`) and the number (`valueA`).
 - Chart axis ticks drop a zero decimal too (`formatShare(value, undefined, { dropZeroFraction: true })`); tooltips keep
   it, like tables.
+- A template or a translated text MUST NOT add the percent sign to a number by hand. A relative change uses
+  `format_percent_number` in Twig and `LocaleNumberFormat::percent()` in PHP.
 - A difference of two shares in percentage points uses `formatShareChange()` (`+1,2 %`); the rounding limits do not
   apply to it.
+- The tooltip of a box plot shows its values with at most one decimal, with `formatDecimal()` in the same file. The unit is on
+  the axis.
 - PHP and JavaScript pass the same cases in `tests/Fixtures/NumberFormat/cases.json`.
 
 ### Charts

@@ -111,7 +111,7 @@ final class ExplorerCellSuppressorTest extends TestCase
         self::assertFalse($result->hasSuppressedCells());
     }
 
-    public function testTheHospitalSourceNeedsThreeHospitalsAndNeverShowsMinimumOrMaximum(): void
+    public function testTheHospitalSourceNeedsThreeHospitals(): void
     {
         // Tier "basic": 2 hospitals (hidden), "max": 3 hospitals with 1 each; the complement of 2 hides max as well.
         // "regional" with 4 hospitals stays.
@@ -132,19 +132,20 @@ final class ExplorerCellSuppressorTest extends TestCase
         self::assertSame(self::HOSPITALS, $suppressed->suppressedLabel('basic', null));
         self::assertSame(self::HIDDEN, $suppressed->suppressedLabel('max', null));
         self::assertNull($suppressed->suppressedLabel('regional', null, AnalysisMetricKey::HospitalCount));
-        self::assertSame(self::HOSPITALS, $suppressed->suppressedLabel('regional', null, AnalysisMetricKey::MaxBeds));
-        self::assertNull($suppressed->totalFor(AnalysisMetricKey::MaxBeds));
+        self::assertSame(900, $suppressed->rows[2]->valueFor(AnalysisMetricKey::MaxBeds));
+        self::assertNull($suppressed->totalFor(AnalysisMetricKey::MaxBeds), 'It could be the hidden maximum of "basic".');
+        self::assertSame(self::HIDDEN, $suppressed->grandTotalSuppressedLabel(AnalysisMetricKey::MaxBeds));
         self::assertSame(9, $suppressed->totalFor(AnalysisMetricKey::HospitalCount));
     }
 
     /**
-     * Allocations per hospital: 9 hospitals in a cell hide median and quartiles, 10 show them (#2821).
+     * Allocations and median transport time per hospital: 9 hospitals in a cell hide the box, 10 show it with its minimum
+     * and maximum (#2821, #3198).
      */
     #[DataProvider('locationMeasureCases')]
-    public function testLocationMeasuresOfAllocationsPerHospitalNeedTenHospitals(int $hospitals, bool $shown, bool $admin): void
+    public function testBoxPlotsOfAllocationsPerHospitalNeedTenHospitals(AnalysisMetricKey $metric, int $hospitals, bool $shown, bool $admin): void
     {
         $box = new BoxPlotStats($hospitals, 1.0, 2.0, 3.0, 4.0, 9.0);
-        $metric = AnalysisMetricKey::AllocationsPerHospitalDistribution;
         $result = new AnalysisRunResult('Allocations', [$metric], $metric, AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value), null, [
             new AnalysisResultRow('max', 'max', null, null, [$metric->value => 3.0], $box),
         ], new AnalysisTotals([]));
@@ -159,7 +160,7 @@ final class ExplorerCellSuppressorTest extends TestCase
         $row = $suppressed->rows[0];
         if ($shown) {
             self::assertSame(3.0, $row->metricValues[$metric->value]);
-            self::assertInstanceOf(BoxPlotStats::class, $row->boxPlot);
+            self::assertSame($box, $row->boxPlot);
             self::assertNull($suppressed->suppressedLabel('max', null, $metric));
 
             return;
@@ -170,13 +171,18 @@ final class ExplorerCellSuppressorTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{int, bool, bool}>
+     * @return iterable<string, array{AnalysisMetricKey, int, bool, bool}>
      */
     public static function locationMeasureCases(): iterable
     {
-        yield '9 hospitals' => [9, false, false];
-        yield '10 hospitals' => [10, true, false];
-        yield '9 hospitals, administrator' => [9, true, true];
+        $allocations = AnalysisMetricKey::AllocationsPerHospitalDistribution;
+        $transportTime = AnalysisMetricKey::TransportTimePerHospitalDistribution;
+
+        yield 'allocations, 9 hospitals' => [$allocations, 9, false, false];
+        yield 'allocations, 10 hospitals' => [$allocations, 10, true, false];
+        yield 'allocations, 9 hospitals, administrator' => [$allocations, 9, true, true];
+        yield 'transport time, 9 hospitals' => [$transportTime, 9, false, false];
+        yield 'transport time, 10 hospitals' => [$transportTime, 10, true, false];
     }
 
     public function testATransportTimeBoxPlotOfOneForeignHospitalIsHidden(): void
@@ -194,24 +200,92 @@ final class ExplorerCellSuppressorTest extends TestCase
         self::assertSame(self::HOSPITALS, $suppressed->suppressedLabel('1', null, $metric));
     }
 
-    public function testPerHospitalBoxPlotsEndAtTheQuartiles(): void
+    /**
+     * Beds are master data: the hospital rule is enough for the box with its minimum and maximum (#3198).
+     */
+    #[DataProvider('bedsCases')]
+    public function testABedsBoxPlotNeedsThreeHospitals(int $hospitals, bool $shown): void
     {
-        $box = new BoxPlotStats(4, 100.0, 200.0, 300.0, 400.0, 900.0);
-        $result = new AnalysisRunResult('Beds', [AnalysisMetricKey::BedsDistribution], AnalysisMetricKey::BedsDistribution, AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value), null, [
-            new AnalysisResultRow('max', 'max', null, null, ['beds_distribution' => 300.0], $box),
+        $box = new BoxPlotStats($hospitals, 100.0, 200.0, 300.0, 400.0, 900.0);
+        $metric = AnalysisMetricKey::BedsDistribution;
+        $result = new AnalysisRunResult('Beds', [$metric], $metric, AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value), null, [
+            new AnalysisResultRow('max', 'max', null, null, [$metric->value => 300.0], $box),
         ], new AnalysisTotals([]));
+
+        $suppressed = $this->suppress($result, $this->hospitals(['max' => $hospitals]), source: AnalysisDataSourceKey::Hospitals);
+
+        self::assertSame($shown ? $box : null, $suppressed->rows[0]->boxPlot);
+        self::assertSame($shown ? null : self::HOSPITALS, $suppressed->suppressedLabel('max', null, $metric));
+    }
+
+    /**
+     * @return iterable<string, array{int, bool}>
+     */
+    public static function bedsCases(): iterable
+    {
+        yield '2 hospitals' => [2, false];
+        yield '3 hospitals' => [3, true];
+    }
+
+    public function testMinimumAndMaximumOfAllocationsNeedTenHospitals(): void
+    {
+        // "basic" has 9 hospitals, "max" 10. The total maximum of 700 is the one of "basic", so the total is hidden too.
+        $suppressed = $this->suppress($this->allocationExtremes(['basic' => [5, 700], 'max' => [20, 400]]), $this->hospitals(['basic' => 9, 'max' => 10]), source: AnalysisDataSourceKey::Hospitals);
+
+        self::assertNull($suppressed->rows[0]->valueFor(AnalysisMetricKey::MinAllocations));
+        self::assertNull($suppressed->rows[0]->valueFor(AnalysisMetricKey::MaxAllocations));
+        self::assertSame(self::HOSPITALS, $suppressed->suppressedLabel('basic', null, AnalysisMetricKey::MaxAllocations));
+        self::assertSame(20, $suppressed->rows[1]->valueFor(AnalysisMetricKey::MinAllocations));
+        self::assertSame(400, $suppressed->rows[1]->valueFor(AnalysisMetricKey::MaxAllocations));
+        self::assertNull($suppressed->totalFor(AnalysisMetricKey::MinAllocations));
+        self::assertNull($suppressed->totalFor(AnalysisMetricKey::MaxAllocations));
+        self::assertSame(self::HIDDEN, $suppressed->grandTotalSuppressedLabel(AnalysisMetricKey::MaxAllocations));
+    }
+
+    public function testTotalMinimumAndMaximumAreShownWhenEveryRowShowsThem(): void
+    {
+        $suppressed = $this->suppress($this->allocationExtremes(['basic' => [5, 700], 'max' => [20, 400]]), $this->hospitals(['basic' => 10, 'max' => 10]), source: AnalysisDataSourceKey::Hospitals);
+
+        self::assertSame(5, $suppressed->totalFor(AnalysisMetricKey::MinAllocations));
+        self::assertSame(700, $suppressed->totalFor(AnalysisMetricKey::MaxAllocations));
+        self::assertFalse($suppressed->hasSuppressedCells());
+    }
+
+    /**
+     * @param non-empty-array<string, array{int, int}> $extremes bucket => minimum and maximum
+     */
+    private function allocationExtremes(array $extremes): AnalysisRunResult
+    {
+        $rows = [];
+        foreach ($extremes as $bucket => [$minimum, $maximum]) {
+            $rows[] = new AnalysisResultRow($bucket, $bucket, null, null, ['min_allocations' => $minimum, 'max_allocations' => $maximum]);
+        }
+        $totals = new AnalysisTotals([
+            'min_allocations' => min(array_column($extremes, 0)),
+            'max_allocations' => max(array_column($extremes, 1)),
+        ]);
+
+        return new AnalysisRunResult('Allocations', [AnalysisMetricKey::MinAllocations, AnalysisMetricKey::MaxAllocations], AnalysisMetricKey::MaxAllocations, AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value), null, $rows, $totals);
+    }
+
+    /**
+     * Foreign hospitals per bucket, each in one bucket only.
+     *
+     * @param array<string, int> $counts
+     *
+     * @return list<array{bucket: string, series: ?string, hospitalId: int, cases: int}>
+     */
+    private function hospitals(array $counts): array
+    {
         $cells = [];
-        foreach ([1, 2, 3, 4] as $hospitalId) {
-            $cells[] = ['bucket' => 'max', 'series' => null, 'hospitalId' => $hospitalId, 'cases' => 1];
+        $hospitalId = 100;
+        foreach ($counts as $bucket => $count) {
+            for ($i = 0; $i < $count; ++$i) {
+                $cells[] = ['bucket' => $bucket, 'series' => null, 'hospitalId' => $hospitalId++, 'cases' => 20];
+            }
         }
 
-        $suppressed = $this->suppress($result, $cells, source: AnalysisDataSourceKey::Hospitals);
-
-        $shown = $suppressed->rows[0]->boxPlot;
-        self::assertInstanceOf(BoxPlotStats::class, $shown);
-        self::assertNull($shown->minimum);
-        self::assertNull($shown->maximum);
-        self::assertSame([200.0, 200.0, 300.0, 400.0, 400.0], $shown->apexValues());
+        return $cells;
     }
 
     /**

@@ -32,7 +32,7 @@
                     <div class="h2 mb-0" data-testid="my-hospitals-summary-imports">{{ overview.imports.finished|format_number }}</div>
                     <div class="text-secondary small" data-testid="my-hospitals-summary-success-rate">
                         {% if overview.imports.successRate is not null %}
-                            {{ 'my_hospitals.success_rate'|trans({rate: overview.imports.successRate}, 'allocation') }}
+                            {{ 'my_hospitals.success_rate'|trans({rate: overview.imports.successRate|format_share(dropZeroFraction: true)}, 'allocation') }}
                         {% else %}
                             {{ 'my_hospitals.summary.no_imports'|trans({}, 'allocation') }}
                         {% endif %}

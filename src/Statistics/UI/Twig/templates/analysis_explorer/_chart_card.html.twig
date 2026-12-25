@@ -65,11 +65,12 @@
             </p>
         {% endif %}
         {% if allHidden %}
+            {% set hiddenActions %}{{ include('@Statistics/_hidden_chart_actions.html.twig') }}{% endset %}
             {{ include('@Shared/_includes/all_values_hidden.html.twig', {
                 chart: defaultChartType in ['line', 'heatmap'] ? defaultChartType : 'bar',
-                size: 'lg',
                 rows: 5,
                 columns: 12,
+                actions: hiddenActions,
             }, with_context: false) }}
         {% elseif hasChart %}
             <div class="chart-lg"

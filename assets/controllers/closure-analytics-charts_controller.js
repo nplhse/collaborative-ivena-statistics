@@ -492,7 +492,7 @@ export default class extends Controller {
                         if (value === null || value === undefined) {
                             return '';
                         }
-                        return `<div>${series.name}: ${formatClosureChartCount(value)} %</div>`;
+                        return `<div>${series.name}: ${formatShare(Number(value), undefined, { dropZeroFraction: true })}</div>`;
                     })
                     .filter(Boolean)
                     .join('');

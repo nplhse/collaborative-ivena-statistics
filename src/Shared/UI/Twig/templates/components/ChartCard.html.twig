@@ -1,5 +1,5 @@
 {# A card with one chart (#1876). Withheld: title stays; chart, actions, footer and data attributes are not rendered. #}
-{# All values hidden (#2996): title, actions and footer stay; a placeholder with a text replaces the chart. #}
+{# All values hidden (#2996): title, actions and footer stay; a blank chart with a text and the block `hiddenActions` replaces the chart. #}
 {# Inner blocks see the Card's props, so ChartCard's own props are read through chartCard. #}
 {% set chartCard = this %}
 {% import '@Shared/_macros/chart_download.html.twig' as chartDownload %}
@@ -42,7 +42,8 @@
             <twig:Placeholder shape="chart" :chart="chartCard.chart" :size="chartCard.size" :rows="chartCard.rows" :columns="chartCard.columns" data-testid="chart-card-withheld" />
             <span class="visually-hidden">{{ 'label.chart_card.withheld'|trans({}, 'shared') }}</span>
         {% elseif chartCard.allHidden %}
-            {{ include('@Shared/_includes/all_values_hidden.html.twig', {chart: chartCard.chart, size: chartCard.size, rows: chartCard.rows, columns: chartCard.columns}, with_context: false) }}
+            {% set hiddenActions %}{{ block(outerBlocks.hiddenActions) }}{% endset %}
+            {{ include('@Shared/_includes/all_values_hidden.html.twig', {chart: chartCard.chart, rows: chartCard.rows, columns: chartCard.columns, actions: hiddenActions}, with_context: false) }}
         {% else %}
             {{ block(outerBlocks.content) }}
         {% endif %}

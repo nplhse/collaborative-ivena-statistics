@@ -22,7 +22,7 @@
     {% set link = {url: path('app_stats_dashboard', {scope: 'hospital:' ~ hospital.id}), label: 'my_hospitals.action.statistics'} %}
 {% endif %}
 {% set text = ('my_hospitals.finding.' ~ type)|trans({
-    amount: finding.amount,
+    amount: type == 'volume_change' ? finding.amount|format_share(dropZeroFraction: true) : finding.amount,
     date: finding.periodStart ? finding.periodStart|format_date('medium') : '',
     month: finding.periodStart ? finding.periodStart|format_date(pattern: 'MMMM yyyy') : '',
     end: finding.periodEnd ? finding.periodEnd|format_date(pattern: 'MMMM yyyy') : '',

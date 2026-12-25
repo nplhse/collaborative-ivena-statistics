@@ -1,0 +1,10 @@
+{#
+ # What a reader can change when a chart has only hidden values (#3090), for the block `hiddenActions` of ChartCard:
+ # reset the active filters, or choose another period or scope. `filterResetUrl` is for templates that do not see the
+ # filter variables of the page (a component or a lazy frame).
+ #}
+{% set resetUrl = filterResetUrl|default(statsFilterDrawer.activeCount|default(0) > 0 ? statsFilterDrawerResetUrl|default(null) : null) %}
+{% if resetUrl %}
+    <a href="{{ resetUrl }}" class="btn btn-outline-primary" target="_top">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
+{% endif %}
+<button type="button" class="btn{{ resetUrl ? '' : ' btn-outline-primary' }}" data-controller="click-proxy" data-click-proxy-target-value="#statistics-analysis-context-trigger" data-action="click-proxy#click">{{ 'empty.context.cta'|trans({}, 'shared') }}</button>

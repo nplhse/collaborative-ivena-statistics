@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { isolatedPointMarkers, lineMarkers } from '../lib/chart-markers.js';
+import { formatShare } from '../lib/format-number.js';
 
 const COLORS = ['#206bc4', '#d63939', '#f59f00'];
 import { applyChartNonce, loadApexCharts } from '../lib/load-apexcharts.js';
@@ -112,7 +113,8 @@ export default class extends Controller {
                     max: maxRate === 0 ? 100 : Math.min(100, Math.ceil(maxRate * 1.2)),
                     title: { text: '%' },
                     labels: {
-                        formatter: (value) => `${value.toFixed(1)} %`,
+                        formatter: (value) =>
+                            formatShare(value, undefined, { dropZeroFraction: true }),
                     },
                 },
             ],
@@ -137,7 +139,7 @@ export default class extends Controller {
                         }
 
                         return seriesIndex === 2
-                            ? `${value.toFixed(2)} %`
+                            ? formatShare(value)
                             : Math.round(value).toLocaleString();
                     },
                 },

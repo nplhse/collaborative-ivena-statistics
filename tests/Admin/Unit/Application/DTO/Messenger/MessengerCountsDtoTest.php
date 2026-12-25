@@ -13,7 +13,7 @@ final class MessengerCountsDtoTest extends TestCase
     {
         $counts = new MessengerCountsDto(attempts: 8, handled: 6, handledAfterRetry: 1, retried: 1, failed: 1, durationMsSum: 800, durationMsMax: 300);
 
-        self::assertSame(85.7, $counts->successRate(), '6 handled of 7 logical messages; the retry is not an outcome');
+        self::assertEqualsWithDelta(85.714, $counts->successRate(), 0.001, '6 handled of 7 logical messages; the retry is not an outcome');
         self::assertSame(12.5, $counts->retryRate(), '1 retried of 8 attempts');
         self::assertSame(100, $counts->averageDurationMs());
     }

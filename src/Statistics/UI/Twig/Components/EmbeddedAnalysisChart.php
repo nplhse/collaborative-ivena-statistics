@@ -53,6 +53,9 @@ final class EmbeddedAnalysisChart
      */
     public ?array $rows = null;
 
+    /** Address without the active filters of the embedding page, offered when every value is hidden (#3090). */
+    public ?string $filterResetUrl = null;
+
     /** @var array{hasChart: bool, chartSpecs: array<string, mixed>, defaultChartType: string, explorerUrl: string}|null */
     private ?array $view = null;
 

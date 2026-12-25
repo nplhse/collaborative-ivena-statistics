@@ -29,9 +29,9 @@
                         {% if ops_storage.remainingBytes is not null %}
                             <span class="{{ ops_storage.isExceeded ? 'text-danger fw-semibold' : 'text-secondary' }}">
                                 {% if ops_storage.isExceeded %}
-                                    {{ 'storage.card.exceeded_by'|trans({size: (0 - ops_storage.remainingBytes)|format_bytes, percent: ops_storage.usedPercent}, 'storage') }}
+                                    {{ 'storage.card.exceeded_by'|trans({size: (0 - ops_storage.remainingBytes)|format_bytes, percent: ops_storage.usedPercent|format_share(dropZeroFraction: true)}, 'storage') }}
                                 {% else %}
-                                    {{ 'storage.card.remaining'|trans({size: ops_storage.remainingBytes|format_bytes, percent: ops_storage.usedPercent}, 'storage') }}
+                                    {{ 'storage.card.remaining'|trans({size: ops_storage.remainingBytes|format_bytes, percent: ops_storage.usedPercent|format_share(dropZeroFraction: true)}, 'storage') }}
                                 {% endif %}
                             </span>
                             <span class="text-secondary" aria-hidden="true">·</span>

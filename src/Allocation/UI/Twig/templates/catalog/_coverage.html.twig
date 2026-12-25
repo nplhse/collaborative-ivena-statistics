@@ -38,7 +38,7 @@
                     {% if coverage.sharePercent is not null %}
                         <div class="datagrid-item">
                             <div class="datagrid-title">{{ 'catalog.metric.share'|trans({}, 'allocation') }}</div>
-                            <div class="datagrid-content">{{ coverage.sharePercent|format_number({fraction_digit: 2, rounding_mode: 'halfup'}) }}&nbsp;%</div>
+                            <div class="datagrid-content">{{ coverage.sharePercent|format_share }}</div>
                         </div>
                     {% endif %}
                     {% if not hospitalLayout %}

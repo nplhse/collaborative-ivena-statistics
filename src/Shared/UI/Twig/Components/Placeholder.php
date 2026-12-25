@@ -16,7 +16,7 @@ final class Placeholder
 {
     public const array SHAPES = ['kpi', 'chart', 'table', 'list', 'map'];
 
-    public const array CHARTS = ['bar', 'line', 'heatmap'];
+    public const array CHARTS = ['bar', 'bar-horizontal', 'line', 'heatmap'];
 
     /** Bar heights in percent; fixed so the shape looks like a chart without suggesting a value. */
     private const array BAR_HEIGHTS = [45, 70, 55, 85, 60, 75, 40, 65, 50, 80, 58, 68];

@@ -7,6 +7,7 @@ namespace App\Statistics\ClosedDepartmentAssignments\UI\Http\Controller;
 use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsDrawerFilterFactory;
+use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsCriteriaFactory;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsService;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentComparisonCheck;
@@ -39,11 +40,12 @@ final class ClosedDepartmentAssignmentsDetailsController extends AbstractControl
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
     ): Response {
+        $drawerFilter = $this->drawerFilterFactory->fromRequest($request, ClosedDepartmentAssignmentsCriteriaFactory::HIDDEN_DRAWER_KEYS);
         $criteria = $this->criteriaFactory->create(
             $user,
             $filter,
             $this->isGranted('ROLE_PARTICIPANT'),
-            $this->drawerFilterFactory->fromRequest($request, ClosedDepartmentAssignmentsCriteriaFactory::HIDDEN_DRAWER_KEYS),
+            $drawerFilter,
         );
         if ($this->comparisonCheck->isWithheld($user, $criteria)) {
             // #1857: a withheld result renders an empty frame, also when the frame URL is called directly.
@@ -55,6 +57,11 @@ final class ClosedDepartmentAssignmentsDetailsController extends AbstractControl
             'dashboard' => $result,
             'chartPayload' => $this->chartPayloadFactory->createTransport($result->transport),
             'statisticsFilter' => $filter,
+            'filterResetUrl' => $drawerFilter->isActive() ? $this->navigationUrlBuilder->build(
+                $request,
+                'app_stats_closed_department_assignments',
+                removeKeys: StatisticsQueryKeys::DRAWER_FILTERS,
+            ) : null,
             'isochroneOriginMapUrl' => $this->navigationUrlBuilder->build(
                 $request,
                 'app_stats_isochrone_origin_map',

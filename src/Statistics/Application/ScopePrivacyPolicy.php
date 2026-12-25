@@ -41,9 +41,9 @@ final class ScopePrivacyPolicy
     public const int MIN_HOSPITALS_PER_CELL = self::MIN_HOSPITALS;
 
     /**
-     * Medians and quartiles of values per hospital (allocations per hospital, median transport time per hospital) need at
-     * least this many hospitals with allocations in the group (#2821). With fewer, they point to the values of single
-     * hospitals.
+     * Medians, quartiles, minimum and maximum of values per hospital (allocations per hospital, median transport time per
+     * hospital) need at least this many hospitals with allocations in the group (#2821, #3198). With fewer, they point to
+     * the values of single hospitals.
      */
     public const int MIN_HOSPITALS_FOR_LOCATION_MEASURES = 10;
 }

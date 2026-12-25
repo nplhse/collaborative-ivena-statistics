@@ -489,6 +489,7 @@ App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Tests\\Suppor
 App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\User\\Domain\\Factory\\UserFactory'
 App\Plugin\Contract\PluginApiSurface::const TWIG_FUNCTIONS[] = 'data_table_view_query'
 App\Plugin\Contract\PluginApiSurface::const TWIG_FUNCTIONS[] = 'explore_entity_link'
+App\Plugin\Contract\PluginApiSurface::const TWIG_FUNCTIONS[] = 'format_share'
 App\Plugin\Contract\PluginApiSurface::const TWIG_FUNCTIONS[] = 'help_breadcrumbs'
 App\Plugin\Contract\PluginApiSurface::const TWIG_FUNCTIONS[] = 'user_display_name'
 App\Plugin\Contract\PluginApiSurface::static phpEntries(): array

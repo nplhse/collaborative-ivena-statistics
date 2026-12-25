@@ -1,49 +1,58 @@
-{% import '@Shared/_macros/chart_download.html.twig' as chartDownload %}
-<div class="card" data-testid="stats-closed-department-transport"{{ chartDownload.attributes('stats.closed_department.section.transport'|trans({}, 'statistics')) }}>
-    <div class="card-header py-2">
-        <h2 class="card-title mb-0">{{ 'stats.closed_department.section.transport'|trans({}, 'statistics') }}</h2>
-        <div class="card-actions">{{ chartDownload.button() }}</div>
-    </div>
-    <div class="card-body">
-        <div class="row g-3 mb-3">
-            <div class="col-6">
-                <div class="subheader">{{ 'stats.closed_department.compare.closed'|trans({}, 'statistics') }}</div>
-                <div>
-                    {% if dashboard.transport.closedMeanMinutes is not null %}
-                        {{ dashboard.transport.closedMeanMinutes|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}
-                        {{ 'stats.closed_department.kpi.minutes'|trans({}, 'statistics') }}
-                        {% if dashboard.transport.meanDeltaMinutes is not null and dashboard.transport.meanDeltaMinutes != 0 %}
-                            <span class="small text-secondary ms-1">
-                                {% if dashboard.transport.meanDeltaMinutes > 0 %}+{% endif %}{{ (dashboard.transport.meanDeltaMinutes|round(1) + 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}
-                                {{ 'stats.closed_department.kpi.minutes'|trans({}, 'statistics') }}
-                            </span>
-                        {% endif %}
-                        {{ _self.observations(dashboard.transport.closedMeanObservations ?? null) }}
-                    {% elseif (dashboard.transport.closedMeanSuppressionLabel ?? null) is not null %}
-                        <span data-testid="stats-closed-department-transport-closed-hidden">{{ dashboard.transport.closedMeanSuppressionLabel }}</span>
-                    {% else %}
-                        —
+{# #3090: only the chart is replaced, the means above it follow their own rule and stay. #}
+{% set transportHidden = stats_all_values_hidden(
+    [chartPayload.transport.closedShares, chartPayload.transport.totalShares],
+    [chartPayload.transport.closedSuppressedLabels, chartPayload.transport.totalSuppressedLabels],
+) %}
+{% set hiddenActions %}{{ include('@Statistics/_hidden_chart_actions.html.twig') }}{% endset %}
+<twig:ChartCard
+    title="{{ 'stats.closed_department.section.transport'|trans({}, 'statistics') }}"
+    :download="not transportHidden"
+    data-testid="stats-closed-department-transport"
+>
+    {# A component block does not see an import of the template around it. #}
+    {% import '@Statistics/closed_department_assignments/_transport.html.twig' as means %}
+    <div class="row g-3 mb-3">
+        <div class="col-6">
+            <div class="subheader">{{ 'stats.closed_department.compare.closed'|trans({}, 'statistics') }}</div>
+            <div>
+                {% if dashboard.transport.closedMeanMinutes is not null %}
+                    {{ dashboard.transport.closedMeanMinutes|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}
+                    {{ 'stats.closed_department.kpi.minutes'|trans({}, 'statistics') }}
+                    {% if dashboard.transport.meanDeltaMinutes is not null and dashboard.transport.meanDeltaMinutes != 0 %}
+                        <span class="small text-secondary ms-1">
+                            {% if dashboard.transport.meanDeltaMinutes > 0 %}+{% endif %}{{ (dashboard.transport.meanDeltaMinutes|round(1) + 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}
+                            {{ 'stats.closed_department.kpi.minutes'|trans({}, 'statistics') }}
+                        </span>
                     {% endif %}
-                </div>
-            </div>
-            <div class="col-6">
-                <div class="subheader">{{ 'stats.closed_department.compare.regular'|trans({}, 'statistics') }}</div>
-                <div>
-                    {% if dashboard.transport.regularMeanMinutes is not null %}
-                        {{ dashboard.transport.regularMeanMinutes|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}
-                        {{ 'stats.closed_department.kpi.minutes'|trans({}, 'statistics') }}
-                        {{ _self.observations(dashboard.transport.regularMeanObservations ?? null) }}
-                    {% elseif (dashboard.transport.regularMeanSuppressionLabel ?? null) is not null %}
-                        <span data-testid="stats-closed-department-transport-regular-hidden">{{ dashboard.transport.regularMeanSuppressionLabel }}</span>
-                    {% else %}
-                        —
-                    {% endif %}
-                </div>
+                    {{ means.observations(dashboard.transport.closedMeanObservations ?? null) }}
+                {% elseif (dashboard.transport.closedMeanSuppressionLabel ?? null) is not null %}
+                    <span data-testid="stats-closed-department-transport-closed-hidden">{{ dashboard.transport.closedMeanSuppressionLabel }}</span>
+                {% else %}
+                    —
+                {% endif %}
             </div>
         </div>
-        <div class="chart-sm" data-closed-department-assignments-charts-target="transportChart"></div>
+        <div class="col-6">
+            <div class="subheader">{{ 'stats.closed_department.compare.regular'|trans({}, 'statistics') }}</div>
+            <div>
+                {% if dashboard.transport.regularMeanMinutes is not null %}
+                    {{ dashboard.transport.regularMeanMinutes|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}
+                    {{ 'stats.closed_department.kpi.minutes'|trans({}, 'statistics') }}
+                    {{ means.observations(dashboard.transport.regularMeanObservations ?? null) }}
+                {% elseif (dashboard.transport.regularMeanSuppressionLabel ?? null) is not null %}
+                    <span data-testid="stats-closed-department-transport-regular-hidden">{{ dashboard.transport.regularMeanSuppressionLabel }}</span>
+                {% else %}
+                    —
+                {% endif %}
+            </div>
+        </div>
     </div>
-</div>
+    {% if transportHidden %}
+        {{ include('@Shared/_includes/all_values_hidden.html.twig', {chart: 'bar-horizontal', rows: 7, columns: 1, actions: hiddenActions}, with_context: false) }}
+    {% else %}
+        <div class="chart-sm" data-closed-department-assignments-charts-target="transportChart"></div>
+    {% endif %}
+</twig:ChartCard>
 
 {{ include('@Statistics/isochrone_origin_map/_embed.html.twig') }}
 

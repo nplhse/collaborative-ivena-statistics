@@ -5,7 +5,7 @@
 {% block content_title %}{{ 'onboarding_overview.title'|trans({}, 'admin') }}{% endblock %}
 
 {% macro percent(value) %}
-    {%- if value is null -%}–{%- else -%}{{ value|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }} %{%- endif -%}
+    {%- if value is null -%}–{%- else -%}{{ value|format_share(dropZeroFraction: true) }}{%- endif -%}
 {% endmacro %}
 
 {% macro bar(count, total, testid) %}

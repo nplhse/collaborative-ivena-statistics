@@ -891,7 +891,7 @@ Opt-in layout for narrow tables (#692): when the table is narrower than its brea
 - Accessibility: the table gets explicit `role` attributes, because Safari/VoiceOver drops table semantics when CSS changes the `display` of table elements. `<thead>` is clipped (`.visually-hidden` technique), not removed, so cells keep their column header and `aria-sort`; a header becomes visible while its sort link has keyboard focus. Card labels are `aria-hidden` so screen readers do not announce the column twice.
 - Sorting on phones goes through the sort menu, which card tables always show (also without the column picker).
 - Bulk selection: the row checkbox sits top right in the card, a selected card is outlined, and *Select all rows on this page* stays visible above the cards.
-- No label for the title and for action columns. Columns with an empty header label (an icon column) get no label either, unless they set `mobileLabel` (translation key, same `labelDomain`): it labels the value in cards only, the table header stays empty. Long values wrap; `nowrap`, `align: end` and centred cell content only apply to the table layout.
+- No label for the title and for action columns. Columns with an empty header label (an icon column) get no label either, unless they set `mobileLabel` (translation key, same `labelDomain`): it labels the value in cards only, the table header stays empty. Long values and badges wrap; `nowrap`, `align: end` and centred cell content only apply to the table layout.
 - Card header row: title, then the row checkbox (bulk tables), then a "more" button (`tabler:dots-vertical`) with every row action. When the only row action is a single `actions` column (a detail link), the card shows a full-width link *View details* (or the column's `actionLabel`) at its end instead of the menu. `actions` columns become a *Show details* item (or their `actionLabel`); custom columns join the menu with `mobileAction: true` and render their items with `mobileMenuTemplate` (`dropdown-item` markup; without it the cell content is shown as menu text). In the table layout the inline buttons stay and the menu is hidden.
 - Highlighted rows: a row class that colours its cells in the table (for example `allocation-row-department-closed`) should also set `--data-table-row-highlight`; cards then colour only the title box (title and `mobileTitleColumns`), not the whole card.
 - The empty state is a plain row (`data-table-row--empty`), not a card.
@@ -1039,7 +1039,7 @@ Static grey shapes for content that is **withheld**, not loading: for example a 
 | Property | Default | Notes |
 |----------|---------|--------|
 | `shape` | `chart` | `kpi`, `chart`, `table`, `list` or `map`; unknown values fall back to `chart` |
-| `chart` | `bar` | For `shape="chart"`: `bar`, `line` or `heatmap` |
+| `chart` | `bar` | For `shape="chart"`: `bar`, `bar-horizontal`, `line` or `heatmap` |
 | `rows` | `5` | Rows of a table or list (1–20), bars of a bar chart (3–12), rows of a heatmap |
 | `columns` | `4` | Columns of a table or heatmap (1–12) |
 | `size` | `lg` | `lg` or `sm`, the chart height class (`chart-lg`, `chart-sm`) the page uses for the real chart |
@@ -1063,16 +1063,16 @@ A `Card` with one chart (#1876). Normally it renders its content like a `Card`. 
 | `title` | `null` | Card title; use the `header` block for a linked title |
 | `headingLevel` | `2` | Level of the title, see [Heading level](#heading-level) |
 | `withheld` | `false` | Replace the chart with a placeholder |
-| `allHidden` | `false` | Every value of the chart is hidden: a placeholder with the visible text "All values hidden" replaces the chart and the download; `actions` and `footer` stay |
-| `chart` | `bar` | Placeholder shape: `bar`, `line` or `heatmap` |
-| `size` | `lg` | Placeholder height: `lg` or `sm`, matching the chart size class in the content |
+| `allHidden` | `false` | Every value of the chart is hidden: a blank chart with the visible text "All values hidden", the reason and the block `hiddenActions` replaces the chart and the download; `actions` and `footer` stay |
+| `chart` | `bar` | Placeholder shape: `bar`, `bar-horizontal`, `line` or `heatmap`; choose the kind of the real chart |
+| `size` | `lg` | Height of the withheld placeholder: `lg` or `sm`, matching the chart size class in the content; with `allHidden` it is always `lg` |
 | `rows` / `columns` | `6` / `12` | Bars or heatmap rows, heatmap columns |
 | `headerClass` / `bodyClass` | `py-2` / `null` | Passed to `Card` |
 | `download` | `false` | Download action in the header: the chart as a PNG (#2356); never on a withheld card |
 | `downloadTitle` | `title` | Title in the image; set it when the card uses the `header` block |
 | `downloadContext` | page context | Context line in the image; defaults to the scope and period of the page's analysis context |
 
-Blocks: `header`, `actions`, `content` (default), `footer`. Inside these blocks `this` is the inner `Card`, and the props of `Card` and `ChartCard` (`title`, `size`, `chart`, `rows`, …) shadow outer variables of the same name. Resolve component methods and rename such variables before the tag (`{% set url = this.explorerUrl %}`).
+Blocks: `header`, `actions`, `content` (default), `footer`, `hiddenActions`. With `allHidden`, `hiddenActions` holds the buttons that lead to a selection with values (#3090). Statistics pages include `@Statistics/_hidden_chart_actions.html.twig` there: it resets active filters and opens the choice of period and scope. When several charts of a page are hidden, only the first one shows its buttons (`assets/styles/charts.css`). Inside these blocks `this` is the inner `Card`, and the props of `Card` and `ChartCard` (`title`, `size`, `chart`, `rows`, …) shadow outer variables of the same name. Resolve component methods and rename such variables before the tag (`{% set url = this.explorerUrl %}`).
 
 **Download as PNG** (#2356). With `download`, the card gets the `chart-download` controller and an icon button
 (`data-testid="chart-card-download"`) after its own actions, or after a custom `header`. The button exports the chart the

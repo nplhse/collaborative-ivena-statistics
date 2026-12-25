@@ -25,7 +25,7 @@
                     <tr data-test="encounter-plausibility-replay-row" data-variant="{{ variant }}">
                         <td>{{ ('encounter.plausibility.learning.variant.' ~ variant)|trans({}, d) }}</td>
                         <td class="text-end">{{ outcome.allocations }}</td>
-                        <td class="text-end">{{ outcome.automatic }}{% if outcome.allocations > 0 %} <span class="text-secondary">({{ (100 * outcome.automatic / outcome.allocations)|format_number({fraction_digit: 1}) }} %)</span>{% endif %}</td>
+                        <td class="text-end">{{ outcome.automatic }}{% if outcome.allocations > 0 %} <span class="text-secondary">({{ (100 * outcome.automatic / outcome.allocations)|format_share(short: true) }})</span>{% endif %}</td>
                         <td class="text-end">{{ outcome.proposal }}</td>
                         <td class="text-end">{{ outcome.none }}</td>
                         <td class="text-end">{{ outcome.decisive }}</td>
