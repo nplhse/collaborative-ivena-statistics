@@ -501,6 +501,9 @@ Until application 0.5.0 is released, the API is still being built and stays at 1
 
 Changes on `develop` that belong to 1.0.0 until the release.
 
+- Twig components `CoverageMonthGrid`, `CoverageGaps` and `CoverageLegend` (#3247), with `CoverageState` and `CoverageGap`
+  in `App\Shared\Application\DataCoverage`: the [data coverage of a period](../03-development/design-guidelines.md#data-coverage-of-a-period)
+  in the same form as on the pages of the application (minor).
 - Twig filter `format_share` (#3173): a share in percent in the language of the page, with the
   [rounding limits](../03-development/design-guidelines.md#rounding-limits) (minor).
 - `FactDimension::$glossaryRoute` and `$glossarySection` (#1531), both optional: the glossary page that explains the values
