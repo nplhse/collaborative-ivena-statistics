@@ -36,6 +36,7 @@ final readonly class AllocationBasisSummaryCalculator
     public function __construct(
         private DescriptiveStatisticsCalculator $descriptiveStatisticsCalculator,
         private CellSuppressionLabel $cellSuppressionLabel,
+        private HospitalCategoryLabels $labels,
     ) {
     }
 
@@ -77,11 +78,11 @@ final readonly class AllocationBasisSummaryCalculator
         );
 
         return new AllocationBasisSummary(
-            bySize: $this->groupRows($bySize, 'size', $totalAllocations, $hidden, null !== $ownHospitalIds),
-            byTier: $this->groupRows($byTier, 'tier', $totalAllocations, $hidden, null !== $ownHospitalIds),
-            byLocation: $this->groupRows($byLocation, 'location', $totalAllocations, $hidden, null !== $ownHospitalIds),
-            sizeByTierCrossTable: $this->crossTable($sizeByTier, 'size_tier', $tierKeys, $totalAllocations, $hidden),
-            locationByTierCrossTable: $this->crossTable($locationByTier, 'location_tier', $tierKeys, $totalAllocations, $hidden),
+            bySize: $this->groupRows($bySize, 'size', $this->labels->size(...), $totalAllocations, $hidden, null !== $ownHospitalIds),
+            byTier: $this->groupRows($byTier, 'tier', $this->labels->tier(...), $totalAllocations, $hidden, null !== $ownHospitalIds),
+            byLocation: $this->groupRows($byLocation, 'location', $this->labels->location(...), $totalAllocations, $hidden, null !== $ownHospitalIds),
+            sizeByTierCrossTable: $this->crossTable($sizeByTier, 'size_tier', $this->labels->size(...), $tierKeys, $totalAllocations, $hidden),
+            locationByTierCrossTable: $this->crossTable($locationByTier, 'location_tier', $this->labels->location(...), $tierKeys, $totalAllocations, $hidden),
         );
     }
 
@@ -201,11 +202,12 @@ final readonly class AllocationBasisSummaryCalculator
 
     /**
      * @param array<string, list<HospitalPopulationSnapshot>> $groups
+     * @param callable(string): string                        $labelResolver
      * @param array<string, CellSuppressionReason>            $hidden
      *
      * @return list<AllocationGroupStats>
      */
-    private function groupRows(array $groups, string $dimension, int $totalAllocations, array $hidden, bool $protectMedian): array
+    private function groupRows(array $groups, string $dimension, callable $labelResolver, int $totalAllocations, array $hidden, bool $protectMedian): array
     {
         $rows = [];
         foreach ($groups as $key => $members) {
@@ -213,7 +215,7 @@ final readonly class AllocationBasisSummaryCalculator
             if ($reason instanceof CellSuppressionReason) {
                 $rows[] = new AllocationGroupStats(
                     key: $key,
-                    label: $key,
+                    label: $labelResolver($key),
                     totalAllocations: null,
                     sharePercent: null,
                     hospitalCount: null,
@@ -229,7 +231,7 @@ final readonly class AllocationBasisSummaryCalculator
 
             $rows[] = new AllocationGroupStats(
                 key: $key,
-                label: $key,
+                label: $labelResolver($key),
                 totalAllocations: $groupTotal,
                 sharePercent: $this->sharePercent($groupTotal, $totalAllocations),
                 hospitalCount: $stats->count,
@@ -243,13 +245,14 @@ final readonly class AllocationBasisSummaryCalculator
 
     /**
      * @param array<string, array<string, list<HospitalPopulationSnapshot>>> $crossCells
+     * @param callable(string): string                                       $rowLabelResolver
      * @param list<string>                                                   $columnKeys
      * @param array<string, CellSuppressionReason>                           $hidden
      */
-    private function crossTable(array $crossCells, string $name, array $columnKeys, int $totalAllocations, array $hidden): AllocationCrossTable
+    private function crossTable(array $crossCells, string $name, callable $rowLabelResolver, array $columnKeys, int $totalAllocations, array $hidden): AllocationCrossTable
     {
         $columns = array_map(
-            static fn (string $key): AllocationCrossTableColumn => new AllocationCrossTableColumn(key: $key, label: $key),
+            fn (string $key): AllocationCrossTableColumn => new AllocationCrossTableColumn(key: $key, label: $this->labels->tier($key)),
             $columnKeys,
         );
 
@@ -280,7 +283,7 @@ final readonly class AllocationBasisSummaryCalculator
                 );
             }
 
-            $rows[] = new AllocationCrossTableRow(key: $rowKey, label: $rowKey, cells: $cells);
+            $rows[] = new AllocationCrossTableRow(key: $rowKey, label: $rowLabelResolver($rowKey), cells: $cells);
         }
 
         return new AllocationCrossTable(columns: $columns, rows: $rows);
