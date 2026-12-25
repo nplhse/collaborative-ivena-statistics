@@ -33,13 +33,6 @@ final readonly class ClosedDepartmentAssignmentsAssembler
 
     private const int TWO_HOUR_SLOT_COUNT = 12;
 
-    /** @var array<string, string> */
-    private const array GENDER_BAR_CLASSES = [
-        'M' => 'bg-primary',
-        'F' => 'bg-pink',
-        'X' => 'bg-purple',
-    ];
-
     public function __construct(
         private TranslatorInterface $translator,
         private ClosedDepartmentExploreUrlFactory $exploreUrlFactory,
@@ -247,7 +240,7 @@ final readonly class ClosedDepartmentAssignmentsAssembler
                 $regularCount,
                 $metrics->regularCount,
                 null,
-                self::GENDER_BAR_CLASSES[$gender->value] ?? 'bg-secondary',
+                'bg-'.$gender->colorKey(),
                 null,
                 $closedHidden['closed.'.$keys[$gender->value]] ?? null,
                 $regularHidden['regular.'.$keys[$gender->value]] ?? null,

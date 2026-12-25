@@ -23,13 +23,6 @@ final readonly class GeographicSegmentProfileService
 {
     public const string ENTIRE_AREA_LABEL = 'stats.case_flow.segment.entire_area';
 
-    /** @var array<int, string> */
-    private const array GENDER_BAR_CLASSES = [
-        1 => 'bg-primary',
-        2 => 'bg-pink',
-        3 => 'bg-purple',
-    ];
-
     public function __construct(
         private GeographicSegmentMetricsQuery $metricsQuery,
         private GeographicSegmentDistributionQuery $distributionQuery,
@@ -306,7 +299,7 @@ final readonly class GeographicSegmentProfileService
             $categories['gender.'.$code->value] = [
                 $code->labelTranslationKey(),
                 $counts[$code->value] ?? GeographicSegmentCategoryCount::empty(),
-                self::GENDER_BAR_CLASSES[$code->value] ?? 'bg-secondary',
+                'bg-'.$code->colorKey(),
             ];
         }
 

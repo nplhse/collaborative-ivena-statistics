@@ -25,13 +25,6 @@ final readonly class HospitalSummaryProvider
     /** @var list<string> */
     private const array ANALYTICS_REMOVE_KEYS = ['report', 'limit', 'view', 'chart'];
 
-    /** @var array<string, string> AllocationGender::value => Tabler progress-bar class */
-    private const array GENDER_BAR_CLASSES = [
-        'M' => 'bg-primary',
-        'F' => 'bg-pink',
-        'X' => 'bg-purple',
-    ];
-
     public function __construct(
         private HospitalSummaryQuery $hospitalSummaryQuery,
         private WidgetPayloadNormalizer $widgetPayloadNormalizer,
@@ -66,7 +59,7 @@ final readonly class HospitalSummaryProvider
         $genderSegments = [];
         foreach (AllocationGender::cases() as $case) {
             $genderSegments[] = $this->segment(
-                self::GENDER_BAR_CLASSES[$case->value] ?? 'bg-secondary',
+                'bg-'.$case->colorKey(),
                 $case->label(),
                 $data->genderCounts[$case->value] ?? 0,
                 $user,

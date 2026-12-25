@@ -36,7 +36,7 @@ final class IndicationDashboardAssemblerTest extends TestCase
 
         self::assertCount(3, $segments);
         self::assertSame(60.0, $segments[0]->percent);
-        self::assertSame('bg-primary', $segments[0]->barClass);
+        self::assertSame('bg-gender-male', $segments[0]->barClass);
     }
 
     public function testBuildUrgencySegments(): void

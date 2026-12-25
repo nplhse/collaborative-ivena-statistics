@@ -54,13 +54,6 @@ final readonly class MonthlyReportBuilder
     /** Months in the sparkline of the allocation tile, the report month included (#1239). */
     public const int TREND_MONTHS = 6;
 
-    /** @var array<string, string> */
-    private const array GENDER_BAR_CLASSES = [
-        'M' => 'bg-primary',
-        'F' => 'bg-pink',
-        'X' => 'bg-purple',
-    ];
-
     public function __construct(
         private MonthlyReportPeriodResolver $periodResolver,
         private StatisticsScopeResolver $scopeResolver,
@@ -811,7 +804,7 @@ final readonly class MonthlyReportBuilder
                 $total,
                 $previousGenderCounts[$case->value] ?? 0,
                 $previousTotal,
-                self::GENDER_BAR_CLASSES[$case->value] ?? 'bg-secondary',
+                'bg-'.$case->colorKey(),
                 $hidden['gender.'.$case->value] ?? null,
                 isset($previousHidden['gender.'.$case->value]),
             );

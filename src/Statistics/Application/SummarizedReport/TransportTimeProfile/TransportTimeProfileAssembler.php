@@ -615,7 +615,7 @@ final readonly class TransportTimeProfileAssembler
      * @param array<string, int> $volume
      * @param list<string>       $buckets
      *
-     * @return list<array{name: string, data: list<float|null>}>
+     * @return list<array{name: string, colorKey: string, data: list<float|null>}>
      */
     private function genderSeries(
         TransportTimeProfileSliceData $slice,
@@ -627,6 +627,7 @@ final readonly class TransportTimeProfileAssembler
         foreach (AllocationStatsGenderProjectionCode::cases() as $code) {
             $series[] = [
                 'name' => $this->translator->trans($code->labelTranslationKey(), [], 'messages', $locale),
+                'colorKey' => $code->colorKey(),
                 'data' => $this->percentSeries($this->dimensionCounts($slice->genderByBucket, (string) $code->value), $volume, $buckets),
             ];
         }
@@ -635,6 +636,7 @@ final readonly class TransportTimeProfileAssembler
         if (array_sum($unknown) > 0) {
             $series[] = [
                 'name' => $this->translator->trans('stats.indication.gender.unknown', [], 'statistics', $locale),
+                'colorKey' => 'gender-unknown',
                 'data' => $this->percentSeries($unknown, $volume, $buckets),
             ];
         }
