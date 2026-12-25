@@ -7,6 +7,7 @@ namespace App\Statistics\Application\SummarizedReport\TransportTimeProfile;
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\CellSuppression\CellSuppressionReason;
+use App\Statistics\Application\Mapping\StatisticsTransportTimeBucketSql;
 use App\Statistics\Application\SummarizedReport\TransportTimeProfile\Dto\TransportTimeProfileMatrixRow;
 use App\Statistics\Application\SummarizedReport\TransportTimeProfile\Dto\TransportTimeProfileMatrixSection;
 
@@ -87,6 +88,60 @@ final readonly class TransportTimeProfileCellSuppressor
         }
 
         return [$result, $hiddenBuckets];
+    }
+
+    /**
+     * Applies the hidden cells to the charts. A hidden value is null and carries the text of its cell, so the chart
+     * leaves it out and names it in the tooltip. The other groups of the bucket keep their share: the table shows
+     * them as well, and the partition rule already keeps the hidden ones from being calculated (#3186).
+     *
+     * @param array<string, array<string, mixed>>     $chartSpecs
+     * @param list<TransportTimeProfileMatrixSection> $sections      result of {@see self::apply()}; the rows of gender and
+     *                                                               urgency are in the order of the chart series
+     * @param array<string, string>                   $hiddenBuckets
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function applyToChartSpecs(array $chartSpecs, array $sections, array $hiddenBuckets): array
+    {
+        $buckets = StatisticsTransportTimeBucketSql::DISPLAY_BUCKET_KEYS;
+
+        if (isset($chartSpecs['cases']) && [] !== $hiddenBuckets) {
+            $counts = \is_array($chartSpecs['cases']['counts'] ?? null) ? $chartSpecs['cases']['counts'] : [];
+            $labels = [];
+            foreach ($buckets as $index => $bucket) {
+                $labels[] = $hiddenBuckets[$bucket] ?? null;
+                if (isset($hiddenBuckets[$bucket])) {
+                    $counts[$index] = null;
+                }
+            }
+            $chartSpecs['cases']['counts'] = $counts;
+            $chartSpecs['cases']['suppressedLabels'] = $labels;
+        }
+
+        foreach ($sections as $section) {
+            if (!\in_array($section->key, ['gender', 'urgency'], true) || !isset($chartSpecs[$section->key])) {
+                continue;
+            }
+            /** @var list<array{name: string, colorKey?: string, data: list<float|null>, suppressedLabels?: list<string|null>}> $series */
+            $series = $chartSpecs[$section->key]['series'];
+            foreach ($section->rows as $seriesIndex => $row) {
+                $labels = $series[$seriesIndex]['suppressedLabels'] ?? array_fill(0, \count($buckets), null);
+                foreach ($buckets as $index => $bucket) {
+                    $label = ($row->cells[$bucket] ?? null)?->suppressionLabel;
+                    if (null !== $label) {
+                        $series[$seriesIndex]['data'][$index] = null;
+                        $labels[$index] = $label;
+                    }
+                }
+                if ([] !== array_filter($labels)) {
+                    $series[$seriesIndex]['suppressedLabels'] = $labels;
+                }
+            }
+            $chartSpecs[$section->key]['series'] = $series;
+        }
+
+        return $chartSpecs;
     }
 
     /**

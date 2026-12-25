@@ -127,6 +127,47 @@ final class TransportTimeProfileCellSuppressorTest extends TestCase
         self::assertSame('SK1', $result[0]->rows[0]->shortLabel);
     }
 
+    /**
+     * under_10: SK1 has 4 cases and is hidden, SK2 is hidden as its complement, SK3 keeps its 60 %. The bucket 10_20
+     * is hidden as a whole. 20_30 has no cases and keeps its own text.
+     */
+    public function testAHiddenShareOfAChartIsNamedAndTheOthersKeepTheirValue(): void
+    {
+        $noCases = 'no cases';
+        $sections = [
+            $this->section('volume', ['cases' => ['under_10' => 40, '10_20' => 5, '20_30' => null, 'over_60' => 12]]),
+            $this->section('urgency', [
+                '1' => ['under_10' => 4, '10_20' => 5, '20_30' => null],
+                '2' => ['under_10' => 12, '10_20' => 0, '20_30' => null],
+                '3' => ['under_10' => 24, '10_20' => 0, '20_30' => null],
+            ]),
+        ];
+        $empty = [null, null, $noCases, null, null, null, null];
+        $chartSpecs = ['urgency' => ['series' => [
+            ['name' => 'SK1', 'data' => [10.0, 100.0, null, 0.0, 0.0, 0.0, 0.0], 'suppressedLabels' => $empty],
+            ['name' => 'SK2', 'data' => [30.0, 0.0, null, 0.0, 0.0, 0.0, 0.0], 'suppressedLabels' => $empty],
+            ['name' => 'SK3', 'data' => [60.0, 0.0, null, 0.0, 0.0, 0.0, 0.0], 'suppressedLabels' => $empty],
+        ]]];
+        $suppressor = $this->suppressor();
+        [$matrix] = $suppressor->apply($sections, $this->cells([
+            'volume.under_10' => [2, 3, 4],
+            'volume.10_20' => [2, 3, 4],
+            'volume.over_60' => [2, 3, 4],
+            'urgency.under_10.1' => [2, 3, 4],
+            'urgency.under_10.2' => [2, 3, 4],
+            'urgency.under_10.3' => [2, 3, 4],
+        ]));
+
+        $series = $suppressor->applyToChartSpecs($chartSpecs, $matrix, [])['urgency']['series'];
+
+        self::assertSame([null, null, null, 0.0, 0.0, 0.0, 0.0], $series[0]['data']);
+        self::assertSame([self::CASES, self::CASES, $noCases, null, null, null, null], $series[0]['suppressedLabels']);
+        self::assertSame([null, null, null, 0.0, 0.0, 0.0, 0.0], $series[1]['data']);
+        self::assertSame([self::COMPLEMENTARY, self::CASES, $noCases, null, null, null, null], $series[1]['suppressedLabels']);
+        self::assertSame([60.0, null, null, 0.0, 0.0, 0.0, 0.0], $series[2]['data']);
+        self::assertSame([null, self::CASES, $noCases, null, null, null, null], $series[2]['suppressedLabels']);
+    }
+
     private function suppressor(): TransportTimeProfileCellSuppressor
     {
         return new TransportTimeProfileCellSuppressor(new CellSuppressionLabel(new IdentityTranslator()));
@@ -141,7 +182,7 @@ final class TransportTimeProfileCellSuppressorTest extends TestCase
     }
 
     /**
-     * @param array<string, array<string, int|array{int, int|null}|null>> $rows row key => bucket => count, [count, entity id] or null for an empty cell
+     * @param array<array-key, array<string, int|array{int, int|null}|null>> $rows row key => bucket => count, [count, entity id] or null for an empty cell
      */
     private function section(string $key, array $rows): TransportTimeProfileMatrixSection
     {
@@ -155,7 +196,7 @@ final class TransportTimeProfileCellSuppressorTest extends TestCase
                     default => new TransportTimeProfileCell(50, false, $value, 10.0),
                 };
             }
-            $matrixRows[] = new TransportTimeProfileMatrixRow($rowKey, $rowKey, 'count', $matrixCells);
+            $matrixRows[] = new TransportTimeProfileMatrixRow((string) $rowKey, (string) $rowKey, 'count', $matrixCells);
         }
 
         return new TransportTimeProfileMatrixSection($key, 'title.'.$key, $matrixRows);
