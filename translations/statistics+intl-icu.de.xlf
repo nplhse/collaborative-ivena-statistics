@@ -7853,6 +7853,34 @@
         <source>stats.closure.event.overlapping_allocations_empty.cta</source>
         <target>Alle Schließungen anzeigen</target>
       </trans-unit>
+      <trans-unit id="statsWidgetOtherDe" resname="stats.widget.other">
+        <source>stats.widget.other</source>
+        <target>Weitere</target>
+      </trans-unit>
+      <trans-unit id="statsWidgetBaseDe" resname="stats.widget.base">
+        <source>stats.widget.base</source>
+        <target>n = {cases, number}</target>
+      </trans-unit>
+      <trans-unit id="statsWidgetBaseScopeDe" resname="stats.widget.base_in_scope">
+        <source>stats.widget.base_in_scope</source>
+        <target>n = {cases, number} aus {hospitals, number} von {scope, number} Krankenhäusern</target>
+      </trans-unit>
+      <trans-unit id="statsWidgetWithheldDe" resname="stats.widget.withheld">
+        <source>stats.widget.withheld</source>
+        <target>Für diese Zahl tragen zu wenige Krankenhäuser oder Fälle bei.</target>
+      </trans-unit>
+      <trans-unit id="statsWidgetFailedDe" resname="stats.widget.failed">
+        <source>stats.widget.failed</source>
+        <target>Diese Zahl konnte nicht geladen werden.</target>
+      </trans-unit>
+      <trans-unit id="statsWidgetHiddenDe" resname="stats.widget.hidden_values">
+        <source>stats.widget.hidden_values</source>
+        <target>Einige Werte sind aus Datenschutzgründen verborgen. Die gezeigten Anteile können deshalb zusammen weniger als 100 % ergeben.</target>
+      </trans-unit>
+      <trans-unit id="statsWidgetLoadingDe" resname="stats.widget.loading">
+        <source>stats.widget.loading</source>
+        <target>Weitere Statistiken werden geladen</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

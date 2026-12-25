@@ -12,6 +12,7 @@ use App\Statistics\Application\Contract\HospitalAccessInterface;
 use App\Statistics\Application\Contract\PluginAggregateAccessInterface;
 use App\Statistics\Application\Contract\PluginDisplayNamesInterface;
 use App\Statistics\Application\FactSource\EncounterFactSourceRegistry;
+use App\Statistics\Application\OwnHospitalsScope;
 use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
 use App\Statistics\GenericAnalysis\Registry\MeasureRegistry;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -50,7 +51,7 @@ trait ExplorerDimensionLabelTestSupport
                     return new TranslatableMessage('Plugin '.$pluginKey);
                 }
             },
-            $hospitalAccess ?? $this->createStub(HospitalAccessInterface::class),
+            new OwnHospitalsScope($hospitalAccess ?? $this->createStub(HospitalAccessInterface::class)),
             $aggregateAccess ?? $this->createStub(PluginAggregateAccessInterface::class),
             new MeasureRegistry($factSources),
         );

@@ -78,7 +78,9 @@ privacy rules; the plugin supplies metadata and data.
   |---|---|
   | Single figure | value; cases per hospital |
   | Frequency distribution | per bucket: key, cases, contributing hospital ids; cases per hospital for the whole result; the buckets form one partition |
+  | Ranking (added with #2844) | like a frequency distribution, for values that are known only at runtime, with the name of each value |
   | Statistic | median, Q1, Q3, named percentiles; valid observations per hospital |
+  | Grouped statistic (added with #2844) | one statistic per bucket, for example a box plot by category; the buckets form one partition of the observations |
 
   For a `Shared` result the plugin also returns cases per hospital in all assignments of the same population, for the
   remainder check. The core computes shares and percentages, applies the rules and passes only released values to the
@@ -164,7 +166,7 @@ privacy rules; the plugin supplies metadata and data.
 - Means, medians and percentiles are judged by their valid observations and the hospitals of these observations (#2869
   for the core, #2862 for the Explorer box plot).
 - Display of released statistics: n = 0 "no data", n = 1 the single value, n ≥ 2 the regular statistic where it can be
-  computed; n is always shown.
+  computed; n is always shown, except on a KPI card, which shows only its value (changed with #2844).
 - This is re-examined if the permission model changes fundamentally.
 
 ### 7. Exports and external data release

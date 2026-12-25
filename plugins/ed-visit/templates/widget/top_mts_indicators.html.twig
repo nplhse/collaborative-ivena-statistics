@@ -1,0 +1,28 @@
+{# Body of the ranking, without the rows that have no rank ("Other", "Not documented"), like the top lists. #}
+{% set rows = result.rows|filter(row => row.rank is not null) %}
+{% if rows is empty %}
+    <p class="text-secondary p-3 mb-0">{{ 'ed_visit.widget.no_indicator'|trans({}, 'EdVisit') }}</p>
+{% else %}
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>{{ 'ed_visit.widget.indicator'|trans({}, 'EdVisit') }}</th>
+                    <th class="text-end">{{ 'ed_visit.widget.count'|trans({}, 'EdVisit') }}</th>
+                    <th class="text-end">{{ 'ed_visit.widget.share'|trans({}, 'EdVisit') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                    <tr data-testid="{{ widget.key }}-row">
+                        <td>{{ row.rank }}</td>
+                        <td class="text-break hyphenate">{{ row.label|trans }}</td>
+                        <td class="text-end text-nowrap">{{ row.cases|format_number }}</td>
+                        <td class="text-end text-nowrap">{{ row.share|format_share(short: true) }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}

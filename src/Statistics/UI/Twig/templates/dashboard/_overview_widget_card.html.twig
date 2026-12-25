@@ -1,0 +1,45 @@
+{# One plugin widget (#2844): the KPI card of the core, or a card around the body from the plugin's template. #}
+{% set testId = 'stats-widget-' ~ card.widget.key %}
+{% set isKpi = card.widget.template is null %}
+{# The table of a ranking reaches the edge of the card, like the top lists. #}
+{% set isFlush = card.widget.form.value == 'ranking' and card.base > 0 %}
+{% if isKpi and not card.failed %}
+    <twig:KpiCard
+        :label="card.widget.label|trans"
+        :value="card.isWithheld ? null : card.result.value"
+        :unit="card.widget.unit ? card.widget.unit|trans : null"
+        :withheld="card.isWithheld"
+        :class="cardClass|default(null)"
+        data-testid="{{ testId }}"
+    />
+{% else %}
+    <twig:Card :title="card.widget.label|trans" :headingLevel="3" headerClass="py-2" :class="cardClass|default(null)" :bodyClass="isFlush ? 'p-0' : null" data-testid="{{ testId }}">
+        <twig:block name="actions">
+            {# The top lists and box plots of the application name no number of cases either. #}
+            {% if card.result and card.base > 0 and card.widget.form.value not in ['ranking', 'grouped_statistic'] %}
+                <span class="text-secondary small">
+                    {%- if card.scopeHospitals is not null and card.scopeHospitals > 1 -%}
+                        {{ 'stats.widget.base_in_scope'|trans({cases: card.base, hospitals: card.result.hospitals, scope: card.scopeHospitals}, 'statistics') }}
+                    {%- else -%}
+                        {{ 'stats.widget.base'|trans({cases: card.base}, 'statistics') }}
+                    {%- endif -%}
+                </span>
+            {% endif %}
+        </twig:block>
+        <twig:block name="content">
+            {% if card.failed %}
+                <p class="text-secondary mb-0" data-testid="{{ testId }}-failed">{{ 'stats.widget.failed'|trans({}, 'statistics') }}</p>
+            {% elseif card.isWithheld %}
+                <twig:Placeholder shape="list" :rows="4" />
+                <p class="text-secondary small mt-3 mb-0" data-testid="{{ testId }}-withheld">{{ 'stats.widget.withheld'|trans({}, 'statistics') }}</p>
+            {% elseif card.base == 0 %}
+                <p class="text-secondary mb-0" data-testid="{{ testId }}-empty">{{ 'stats.data_state.empty'|trans({}, 'statistics') }}</p>
+            {% else %}
+                {{ card.body|raw }}
+                {% if card.hasHiddenValues %}
+                    <p class="text-secondary small mb-0 {{ isFlush ? 'px-3 py-2 border-top' : 'mt-3' }}">{{ 'stats.widget.hidden_values'|trans({}, 'statistics') }}</p>
+                {% endif %}
+            {% endif %}
+        </twig:block>
+    </twig:Card>
+{% endif %}

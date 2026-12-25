@@ -1,0 +1,14 @@
+{# Body of a distribution widget with few categories: one segmented bar, then one line per category with visits. #}
+{% set shown = result.rows|filter(row => row.cases > 0) %}
+<div class="progress progress-separated mb-2" aria-hidden="true">
+    {% for row in shown %}
+        <div class="progress-bar {{ colors[row.key] }}" style="width: {{ row.share }}%"></div>
+    {% endfor %}
+</div>
+{% for row in shown %}
+    <div class="d-flex align-items-center gap-2 py-1" data-testid="{{ widget.key }}-row" data-key="{{ row.key }}">
+        <span class="legend {{ colors[row.key] }}"></span>
+        <span class="min-w-0 hyphenate">{{ row.label|trans }}</span>
+        <span class="ms-auto text-secondary text-nowrap">{{ row.cases|format_number }}&nbsp;&nbsp;{{ row.share|format_share(short: true) }}</span>
+    </div>
+{% endfor %}

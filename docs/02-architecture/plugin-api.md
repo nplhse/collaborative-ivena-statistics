@@ -203,7 +203,8 @@ An entry that ends with `\` covers every class in that namespace.
 
 - `App\Plugin\Contract\`
 - `App\Encounter\Contract\`
-- `App\Statistics\Contract\` – encounter fact sources for the Analysis Explorer and the statistics policy (ADR 059)
+- `App\Statistics\Contract\` – encounter fact sources for the Analysis Explorer, widgets for the statistics overview and
+  the statistics policy (ADR 059)
 - `App\Shared\Application\Navigation\Menu\NavigationProviderInterface`
 - `App\Shared\Application\Navigation\Menu\Menu`
 - `App\Shared\Application\Navigation\Menu\NavGroup`
@@ -596,6 +597,11 @@ Changes on `develop` that belong to 1.0.0 until the release.
   `badge-urgency-1-lt` to `-3-lt`, and the custom properties `--app-urgency-1` to `-3` are part of the API (minor).
 - `PluginApiSurface::EXCLUDED_COMPONENTS` lists Shared Twig components that are not part of the API, currently
   `ChoiceSwitch` (#3164) (minor).
+- `App\Statistics\Contract\Widget\` (#2844): the definitions and results of plugin widgets for the statistics overview
+  (`StatisticsWidgetProviderInterface`, `StatisticsWidget`, `WidgetForm`, `WidgetQuery`, `FigureResult`,
+  `DistributionResult`, `RankingResult`, `StatisticResult`, `GroupedStatisticResult`), and the variables `widget` and `result` that the
+  template of a widget receives ([Statistics widgets](extension-points.md#statistics-widgets)) (minor).
+- `FactBucket` (#2844): a bucket key may have 64 characters instead of 63, the length of an MTS code (minor).
 
 ### 1.0.0
 

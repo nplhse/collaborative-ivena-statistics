@@ -936,6 +936,88 @@ records into one row, for example their number or the longest duration. The plug
 test with two records of one encounter checks that the fact source returns one row. A plugin whose records create the
 encounter, like the ED visit plugin, has one record per encounter by construction.
 
+## Statistics widgets
+
+**Scope:** plugin API
+
+**Tag:** `app.statistics.widget_provider` (`StatisticsWidgetProviderInterface`, `src/Statistics/Contract/Widget/`)
+
+**Consumers:** `StatisticsWidgetPass` (validation in `Kernel::build()`); the statistics overview through
+`StatisticsWidgetRegistry`, `OfferedWidgets` and `OverviewWidgetsController`
+
+**Implementations:** `EdVisitWidgets` of the [ED visit plugin](../../plugins/ed-visit/README.md); in the `test`
+environment `InpatientStayWidgets` (`tests/Fixtures/Plugin/InpatientStay/`)
+
+A plugin describes cards for the statistics overview (ADR 059, "Privacy"). It has at most one provider, which lists its
+widgets (`StatisticsWidget`) in display order and returns the result of one widget for a scope and a period
+(`WidgetQuery`). A widget shows exactly one result; a plugin with two statistics declares two widgets. The provider
+returns null when it has no data.
+
+| Form (`WidgetForm`) | Result | The plugin returns |
+|---|---|---|
+| `Figure` | `FigureResult` | the value; cases per hospital |
+| `Distribution` | `DistributionResult` | cases and contributing hospital ids per bucket; cases per hospital |
+| `Ranking` | `RankingResult` | as `Distribution`, with the name of every ranked value |
+| `Statistic` | `StatisticResult` | median, quartiles, further percentiles; valid observations per hospital |
+| `GroupedStatistic` | `GroupedStatisticResult` | one `StatisticResult` per bucket |
+
+- A widget with the policy `Shared` also returns the cases or observations per hospital in all assignments, for the
+  remainder check (ADR 058). A widget from encounter data uses `OwnHospitals`; the container cannot check this.
+- The buckets of a distribution or a grouped statistic form one partition. Missing values are a bucket of their own when
+  the plugin counts them.
+- A ranking is for a list of values that is known only at runtime, for example a catalog in the database. The core sorts
+  the values by cases (equal ones by key), keeps the first ones up to `limit` and adds up the others in the row "Other".
+  The declared buckets of the widget, for example "not documented", have no rank and follow after it.
+- A widget without a template is a KPI card of the core. A widget with a template is a statistics card, whose body the
+  template renders. Every form except `Figure` and `Statistic` needs a template.
+- The container build stops when a definition is invalid: a key other than `<plugin key>.<name>`, a duplicate key, an
+  unregistered plugin key, a second provider of the plugin, missing, invalid or duplicate buckets, a ranking
+  without a limit, a limit on another form, or a template without a namespace.
+
+`WidgetResultGate` (`src/Statistics/Application/Widget/`) checks every result before display and computes the shares:
+
+| Policy | What the viewer sees |
+|---|---|
+| `OwnHospitals` | exact figures, down to a single case. The permission for every hospital of the scope is checked before. |
+| `Shared` | the whole result must pass the comparison rule, the remainder check (ADR 058) and the minimum of 10 cases, otherwise it is withheld. Each bucket must pass the cell rule with secondary suppression, otherwise its numbers are hidden. Administrators see every figure. |
+
+- The denominator of a share is all cases of the result, including hidden buckets and "not documented".
+- The rest of a ranking is judged as one cell, after its values are added up. A hidden row of a ranking keeps its place and
+  its name. A `Shared` ranking therefore must not use names that point to a hospital.
+- A statistic without observations has no values. A statistic with one observation has only its median.
+- A result that breaks the contract is refused with an exception that names the widget and the problem, also for
+  administrators: a result of another form, a hospital outside the scope, a negative count, a bucket that is not
+  declared and has no name in the ranking, buckets
+  that do not add up to the cases per hospital, or missing counts in all assignments with `Shared`.
+- The core cannot check whether the counts themselves are correct. The tests of the plugin have to secure that.
+
+The overview shows the widgets of each plugin in a section of their own, between "Patients and care" and the top lists:
+
+- Every plugin has one lazy frame (`/statistics/overview/widgets/{pluginKey}`). The page itself calculates no widget. The
+  heading, the display name of the plugin, comes with the frame, so a plugin without data leaves no empty section.
+- `OfferedWidgets` decides for the page and for the frame which widgets a viewer gets. `OwnHospitals` needs the scope "My
+  hospitals" or one hospital and the permission for the plugin at every hospital of it. `Shared` needs a scope with
+  hospitals. A request without an allowed widget gets 403, an unknown plugin key 404.
+- The widgets do not know the filter drawer. While it is active, the overview leaves them out. It also leaves them out
+  when the comparison rule withholds the figures of the page, and when the selection has no allocations.
+- The core renders the card, its title and the number of cases ("n = 1,240 from 1 of 3 hospitals"). A ranking and a
+  grouped statistic show no number of cases, like the top lists and box plots of the application, and a KPI card shows
+  only its value and unit. A withheld result, a result without cases and an error have a text of the core. An error is logged
+  with the key of the widget and does not affect the other cards.
+- The template of a widget renders only the body of the card. It receives `widget` (`StatisticsWidget`) and `result`:
+
+| Form | Fields of `result` |
+|---|---|
+| `Distribution`, `Ranking` | `rows` (each with `key`, `label`, `rank`, `cases`, `share` in percent, `hidden`), `cases`, `hospitals` |
+| `Statistic` | `median`, `q1`, `q3`, `percentiles`, `observations`, `hospitals` |
+| `GroupedStatistic` | `groups` (each with `key`, `label`, `statistic`, `hidden`), `observations`, `hospitals` |
+| `Figure` | `value`, `cases`, `hospitals` |
+
+- The numbers of a hidden row or group are null, and the template must show it without a number. The core adds the notice
+  about hidden values below the body. The row "Other" has no `key`. A template may
+  leave out the rows without a rank.
+- Rankings stand on the right, and their body has no padding, so that a table reaches the edge of the card. The other cards on the left. A grouped statistic takes the full width.
+
 ## Encounter schema bundles
 
 **Scope:** plugin API

@@ -189,6 +189,22 @@
         <source>inpatient_stay_test.role</source>
         <target>View inpatient stays (test)</target>
       </trans-unit>
+      <trans-unit id="IstWidgetMeanLengthOfStay" resname="inpatient_stay_test.widget.mean_length_of_stay">
+        <source>inpatient_stay_test.widget.mean_length_of_stay</source>
+        <target>Mean length of stay (test)</target>
+      </trans-unit>
+      <trans-unit id="IstWidgetDays" resname="inpatient_stay_test.widget.days">
+        <source>inpatient_stay_test.widget.days</source>
+        <target>days</target>
+      </trans-unit>
+      <trans-unit id="IstWidgetAge" resname="inpatient_stay_test.widget.age">
+        <source>inpatient_stay_test.widget.age</source>
+        <target>Median age (test)</target>
+      </trans-unit>
+      <trans-unit id="IstWidgetYears" resname="inpatient_stay_test.widget.years">
+        <source>inpatient_stay_test.widget.years</source>
+        <target>years</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

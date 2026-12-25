@@ -74,6 +74,42 @@ them ([encounter fact sources](../../../docs/02-architecture/extension-points.md
   office is missing in the Explorer until a release of the plugin lists it, and a name changed there has no effect here.
 - **Linkage:** the application adds the dimension "linked / not linked" on its own. It counts every allocation.
 
+## Cards on the statistics overview
+
+Implemented in #2844 (ADR 059). `EdVisitWidgets` describes the cards. The application shows them below "Patients and
+care" when the scope holds only hospitals of the user and the user has `ENCOUNTER_VIEW_AGGREGATES` for this plugin at each
+of them ([statistics widgets](../../../docs/02-architecture/extension-points.md#statistics-widgets)). Every count is exact.
+
+| Card | Values | Display |
+|---|---|---|
+| Mean time to physician contact | arithmetic mean of the minutes from `ed_admission_at` to `first_physician_at` | KPI card |
+| MTS categories | `mts_category` of the initial triage | segmented bar |
+| Arrival mode | `arrival_mode`; `other` is a documented value | segmented bar |
+| Top 10 indicators (MTS) | `mts_indicator` of the initial triage; an alias or merged code counts for its target | ranking |
+| First physician contact to discharge | minutes from `first_physician_at` to `ed_discharge_at` by MTS category | box plot with P10, Q1, median, Q3 and P90 |
+
+- **Population:** every stored visit of the hospitals in scope, linked to an allocation or not. The other figures of the
+  overview count allocations, so the numbers differ. The three distributions have the same number of visits.
+- **Period:** the time anchor of the visit (`encounter.anchor_at`), lower bound included, upper bound excluded.
+- **Numerator and denominator:** a share is the visits with the value divided by all visits. "Not documented" is a row of
+  its own and part of the denominator.
+- **Durations:** a duration counts when both timestamps exist and it lies between 0 and 1440 minutes, as on the
+  [hospital overview](#hospital-overview). The other visits are left out of the mean and the box plot. Every visit has
+  the same weight, so a hospital with many visits counts more.
+- **Mean and median:** the KPI card shows the mean, like the mean transport time of the overview. The hospital overview
+  shows the median of the same interval, so the two numbers differ. The KPI card has no number of visits.
+- **Box plot:** a category with one valid duration has no box, because one value has no spread. The lines end at
+  P10 and P90; the tooltip names the values. The interval exists only on this card, not on the hospital overview. Screen
+  readers get the values as a table.
+- **Links decided by the bonus:** they do not matter here, because the cards do not compare MTS with the allocation.
+  Such visits keep their values, unlike in the [Explorer](#dimensions-in-the-analysis-explorer).
+- **Hospitals without ED data:** the MTS categories and the arrival mode name the visits and how many hospitals of the
+  scope they come from. The other cards do not. Without any visit in the period the card is left out.
+- **Indicator names:** they come from the MTS catalog, as in the glossary: in English the English name when the catalog has
+  one, else the German name. An indicator added in the back office therefore appears with its name at once. An import adds
+  an unknown code as a provisional entry, whose name is the code until somebody edits it. The card shows only
+  the ranked indicators, like the top lists: visits with another or no indicator have no row, but stay in the denominator.
+
 ## Hospital overview
 
 Implemented in #1055. Statistics page `/statistics/encounter-analytics` ("Encounter data (beta)" in the

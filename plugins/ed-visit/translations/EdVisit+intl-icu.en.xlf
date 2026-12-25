@@ -3669,6 +3669,82 @@
         <source>encounter.visit_list.empty.period</source>
         <target>Change the period</target>
       </trans-unit>
+      <trans-unit id="EdVC586E35E" resname="ed_visit.widget.arrival_mode.self">
+        <source>ed_visit.widget.arrival_mode.self</source>
+        <target>Self-presentation</target>
+      </trans-unit>
+      <trans-unit id="EdVCA6A4F07" resname="ed_visit.widget.arrival_mode.ambulance">
+        <source>ed_visit.widget.arrival_mode.ambulance</source>
+        <target>Ambulance</target>
+      </trans-unit>
+      <trans-unit id="EdVABF598C0" resname="ed_visit.widget.arrival_mode.patient_transport">
+        <source>ed_visit.widget.arrival_mode.patient_transport</source>
+        <target>Patient transport</target>
+      </trans-unit>
+      <trans-unit id="EdV29F3D825" resname="ed_visit.widget.arrival_mode.physician_vehicle">
+        <source>ed_visit.widget.arrival_mode.physician_vehicle</source>
+        <target>Emergency physician</target>
+      </trans-unit>
+      <trans-unit id="EdVE2BD7927" resname="ed_visit.widget.arrival_mode.other">
+        <source>ed_visit.widget.arrival_mode.other</source>
+        <target>Other</target>
+      </trans-unit>
+      <trans-unit id="EdV3CDFF67A" resname="ed_visit.widget.top_mts_indicators">
+        <source>ed_visit.widget.top_mts_indicators</source>
+        <target>Top {top, number} indicators (MTS)</target>
+      </trans-unit>
+      <trans-unit id="EdV0BDB7CE5" resname="ed_visit.widget.indicator">
+        <source>ed_visit.widget.indicator</source>
+        <target>Indicator</target>
+      </trans-unit>
+      <trans-unit id="EdV19E913AA" resname="ed_visit.widget.no_indicator">
+        <source>ed_visit.widget.no_indicator</source>
+        <target>No visit has a documented indicator.</target>
+      </trans-unit>
+      <trans-unit id="EdVEC114236" resname="ed_visit.widget.count">
+        <source>ed_visit.widget.count</source>
+        <target>Count</target>
+      </trans-unit>
+      <trans-unit id="EdVA27D8B76" resname="ed_visit.widget.share">
+        <source>ed_visit.widget.share</source>
+        <target>Share</target>
+      </trans-unit>
+      <trans-unit id="EdVD24AFC0D" resname="ed_visit.widget.mean_time_to_physician">
+        <source>ed_visit.widget.mean_time_to_physician</source>
+        <target>Mean time to physician contact</target>
+      </trans-unit>
+      <trans-unit id="EdVC55FEBC8" resname="ed_visit.widget.physician_to_discharge">
+        <source>ed_visit.widget.physician_to_discharge</source>
+        <target>First physician contact to discharge from the emergency department</target>
+      </trans-unit>
+      <trans-unit id="EdV51BB4885" resname="ed_visit.widget.minutes">
+        <source>ed_visit.widget.minutes</source>
+        <target>min</target>
+      </trans-unit>
+      <trans-unit id="EdV5D15791F" resname="ed_visit.widget.box_plot.too_few">
+        <source>ed_visit.widget.box_plot.too_few</source>
+        <target>Too few visits for a box plot.</target>
+      </trans-unit>
+      <trans-unit id="EdV76FBE174" resname="ed_visit.widget.box_plot.p10">
+        <source>ed_visit.widget.box_plot.p10</source>
+        <target>10th percentile (min)</target>
+      </trans-unit>
+      <trans-unit id="EdV06A77778" resname="ed_visit.widget.box_plot.q1">
+        <source>ed_visit.widget.box_plot.q1</source>
+        <target>First quartile (min)</target>
+      </trans-unit>
+      <trans-unit id="EdVBC66CE42" resname="ed_visit.widget.box_plot.median">
+        <source>ed_visit.widget.box_plot.median</source>
+        <target>Median (min)</target>
+      </trans-unit>
+      <trans-unit id="EdV6D31515C" resname="ed_visit.widget.box_plot.q3">
+        <source>ed_visit.widget.box_plot.q3</source>
+        <target>Third quartile (min)</target>
+      </trans-unit>
+      <trans-unit id="EdV650EC457" resname="ed_visit.widget.box_plot.p90">
+        <source>ed_visit.widget.box_plot.p90</source>
+        <target>90th percentile (min)</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

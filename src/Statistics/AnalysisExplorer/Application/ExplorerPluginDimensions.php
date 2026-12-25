@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Statistics\AnalysisExplorer\Application;
 
-use App\Statistics\Application\Contract\HospitalAccessInterface;
 use App\Statistics\Application\Contract\PluginAggregateAccessInterface;
 use App\Statistics\Application\Contract\PluginDisplayNamesInterface;
 use App\Statistics\Application\DTO\StatisticsFilter;
-use App\Statistics\Application\DTO\StatisticsFilterScope;
+use App\Statistics\Application\OwnHospitalsScope;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisDimension;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisMeasure;
 use App\Statistics\GenericAnalysis\Domain\DTO\FactSourceJoin;
@@ -27,7 +26,7 @@ final readonly class ExplorerPluginDimensions
     public function __construct(
         private DimensionRegistry $dimensionRegistry,
         private PluginDisplayNamesInterface $displayNames,
-        private HospitalAccessInterface $hospitalAccess,
+        private OwnHospitalsScope $ownHospitalsScope,
         private PluginAggregateAccessInterface $aggregateAccess,
         private MeasureRegistry $measureRegistry,
     ) {
@@ -133,27 +132,11 @@ final readonly class ExplorerPluginDimensions
      */
     private function pluginCheck(User $user, StatisticsFilter $filter): \Closure
     {
-        $hospitalIds = $this->ownHospitalIds($user, $filter);
+        $hospitalIds = $this->ownHospitalsScope->hospitalIds($user, $filter);
         $allowed = [];
 
         return function (string $pluginKey) use ($user, $hospitalIds, &$allowed): bool {
             return $allowed[$pluginKey] ??= $this->aggregateAccess->canViewAggregates($user, $pluginKey, $hospitalIds);
-        };
-    }
-
-    /**
-     * @return list<int>
-     */
-    private function ownHospitalIds(User $user, StatisticsFilter $filter): array
-    {
-        return match ($filter->scope) {
-            StatisticsFilterScope::Hospital => null !== $filter->hospitalId && $this->hospitalAccess->canSelectHospitalScope($user, $filter->hospitalId)
-                ? [$filter->hospitalId]
-                : [],
-            StatisticsFilterScope::MyHospitals => $this->hospitalAccess->canUseMyHospitalsScope($user)
-                ? $this->hospitalAccess->accessibleHospitalIds($user)
-                : [],
-            default => [],
         };
     }
 }

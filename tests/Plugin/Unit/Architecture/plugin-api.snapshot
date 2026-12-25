@@ -711,6 +711,68 @@ App\Statistics\Contract\FactSource\FactMeasure::__construct(string $key, string 
 App\Statistics\Contract\StatisticsPolicy: enum: string
 App\Statistics\Contract\StatisticsPolicy::case OwnHospitals = 'own_hospitals'
 App\Statistics\Contract\StatisticsPolicy::case Shared = 'shared'
+App\Statistics\Contract\Widget\DistributionResult: final readonly class
+App\Statistics\Contract\Widget\DistributionResult: implements App\Statistics\Contract\Widget\WidgetResultInterface
+App\Statistics\Contract\Widget\DistributionResult::$allCasesByHospital: public readonly ?array
+App\Statistics\Contract\Widget\DistributionResult::$buckets: public readonly array
+App\Statistics\Contract\Widget\DistributionResult::$casesByHospital: public readonly array
+App\Statistics\Contract\Widget\DistributionResult::__construct(array $buckets, array $casesByHospital, ?array $allCasesByHospital = NULL)
+App\Statistics\Contract\Widget\FigureResult: final readonly class
+App\Statistics\Contract\Widget\FigureResult: implements App\Statistics\Contract\Widget\WidgetResultInterface
+App\Statistics\Contract\Widget\FigureResult::$allCasesByHospital: public readonly ?array
+App\Statistics\Contract\Widget\FigureResult::$casesByHospital: public readonly array
+App\Statistics\Contract\Widget\FigureResult::$value: public readonly int|float
+App\Statistics\Contract\Widget\FigureResult::__construct(int|float $value, array $casesByHospital, ?array $allCasesByHospital = NULL)
+App\Statistics\Contract\Widget\GroupedStatisticResult: final readonly class
+App\Statistics\Contract\Widget\GroupedStatisticResult: implements App\Statistics\Contract\Widget\WidgetResultInterface
+App\Statistics\Contract\Widget\GroupedStatisticResult::$allObservationsByHospital: public readonly ?array
+App\Statistics\Contract\Widget\GroupedStatisticResult::$statistics: public readonly array
+App\Statistics\Contract\Widget\GroupedStatisticResult::__construct(array $statistics, ?array $allObservationsByHospital = NULL)
+App\Statistics\Contract\Widget\RankingResult: final readonly class
+App\Statistics\Contract\Widget\RankingResult: implements App\Statistics\Contract\Widget\WidgetResultInterface
+App\Statistics\Contract\Widget\RankingResult::$allCasesByHospital: public readonly ?array
+App\Statistics\Contract\Widget\RankingResult::$buckets: public readonly array
+App\Statistics\Contract\Widget\RankingResult::$casesByHospital: public readonly array
+App\Statistics\Contract\Widget\RankingResult::$labels: public readonly array
+App\Statistics\Contract\Widget\RankingResult::__construct(array $buckets, array $labels, array $casesByHospital, ?array $allCasesByHospital = NULL)
+App\Statistics\Contract\Widget\StatisticResult: final readonly class
+App\Statistics\Contract\Widget\StatisticResult: implements App\Statistics\Contract\Widget\WidgetResultInterface
+App\Statistics\Contract\Widget\StatisticResult::$allObservationsByHospital: public readonly ?array
+App\Statistics\Contract\Widget\StatisticResult::$median: public readonly ?float
+App\Statistics\Contract\Widget\StatisticResult::$observationsByHospital: public readonly array
+App\Statistics\Contract\Widget\StatisticResult::$percentiles: public readonly array
+App\Statistics\Contract\Widget\StatisticResult::$q1: public readonly ?float
+App\Statistics\Contract\Widget\StatisticResult::$q3: public readonly ?float
+App\Statistics\Contract\Widget\StatisticResult::__construct(?float $median, ?float $q1, ?float $q3, array $observationsByHospital, array $percentiles = [], ?array $allObservationsByHospital = NULL)
+App\Statistics\Contract\Widget\StatisticsWidget: final readonly class
+App\Statistics\Contract\Widget\StatisticsWidget::$buckets: public readonly array
+App\Statistics\Contract\Widget\StatisticsWidget::$form: public readonly App\Statistics\Contract\Widget\WidgetForm
+App\Statistics\Contract\Widget\StatisticsWidget::$key: public readonly string
+App\Statistics\Contract\Widget\StatisticsWidget::$label: public readonly Symfony\Contracts\Translation\TranslatableInterface
+App\Statistics\Contract\Widget\StatisticsWidget::$limit: public readonly ?int
+App\Statistics\Contract\Widget\StatisticsWidget::$policy: public readonly App\Statistics\Contract\StatisticsPolicy
+App\Statistics\Contract\Widget\StatisticsWidget::$template: public readonly ?string
+App\Statistics\Contract\Widget\StatisticsWidget::$unit: public readonly ?Symfony\Contracts\Translation\TranslatableInterface
+App\Statistics\Contract\Widget\StatisticsWidget::__construct(string $key, Symfony\Contracts\Translation\TranslatableInterface $label, App\Statistics\Contract\Widget\WidgetForm $form, App\Statistics\Contract\StatisticsPolicy $policy, array $buckets = [], ?Symfony\Contracts\Translation\TranslatableInterface $unit = NULL, ?string $template = NULL, ?int $limit = NULL)
+App\Statistics\Contract\Widget\StatisticsWidgetProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('app.statistics.widget_provider')]
+App\Statistics\Contract\Widget\StatisticsWidgetProviderInterface: interface
+App\Statistics\Contract\Widget\StatisticsWidgetProviderInterface::const TAG = 'app.statistics.widget_provider'
+App\Statistics\Contract\Widget\StatisticsWidgetProviderInterface::result(string $widgetKey, App\Statistics\Contract\Widget\WidgetQuery $query): ?App\Statistics\Contract\Widget\WidgetResultInterface
+App\Statistics\Contract\Widget\StatisticsWidgetProviderInterface::static pluginKey(): string
+App\Statistics\Contract\Widget\StatisticsWidgetProviderInterface::static widgets(): array
+App\Statistics\Contract\Widget\WidgetForm: enum: string
+App\Statistics\Contract\Widget\WidgetForm::case Distribution = 'distribution'
+App\Statistics\Contract\Widget\WidgetForm::case Figure = 'figure'
+App\Statistics\Contract\Widget\WidgetForm::case GroupedStatistic = 'grouped_statistic'
+App\Statistics\Contract\Widget\WidgetForm::case Ranking = 'ranking'
+App\Statistics\Contract\Widget\WidgetForm::case Statistic = 'statistic'
+App\Statistics\Contract\Widget\WidgetQuery: final readonly class
+App\Statistics\Contract\Widget\WidgetQuery::$dispatchAreaId: public readonly ?int
+App\Statistics\Contract\Widget\WidgetQuery::$from: public readonly ?DateTimeImmutable
+App\Statistics\Contract\Widget\WidgetQuery::$hospitalIds: public readonly ?array
+App\Statistics\Contract\Widget\WidgetQuery::$toExclusive: public readonly ?DateTimeImmutable
+App\Statistics\Contract\Widget\WidgetQuery::__construct(?array $hospitalIds, ?int $dispatchAreaId, ?DateTimeImmutable $from, ?DateTimeImmutable $toExclusive)
+App\Statistics\Contract\Widget\WidgetResultInterface: interface
 App\Shared\UI\Twig\Components\ActiveFilters: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'ActiveFilters', template: '@Shared/components/ActiveFilters.html.twig')]
 App\Shared\UI\Twig\Components\ActiveFilters::$badges: public array = []
 App\Shared\UI\Twig\Components\AdminObjectId: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'AdminObjectId', template: '@Shared/components/AdminObjectId.html.twig')]
