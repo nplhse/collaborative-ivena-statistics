@@ -65,6 +65,7 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
                 $withHospitals,
             ],
             fn (): BenchmarkAggregationResult => $this->compute($primaryScope, $primaryPeriod, $comparisonScope, $comparisonPeriod, $drawerFilter, $withHospitals),
+            ['indication_normalized'],
         );
     }
 
@@ -150,6 +151,7 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
                 $withHospitals,
             ],
             fn (): BenchmarkAggregationResult => $this->computeForOverview($primaryScope, $primaryPeriod, $comparisonScope, $comparisonPeriod, $drawerFilter, $withHospitals),
+            ['indication_normalized'],
         );
     }
 
