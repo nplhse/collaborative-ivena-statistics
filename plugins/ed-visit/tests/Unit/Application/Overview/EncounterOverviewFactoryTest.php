@@ -15,6 +15,7 @@ use Cois\Plugin\EdVisit\Application\Overview\ProcessTimeDistribution;
 use Cois\Plugin\EdVisit\Application\Overview\ProcessTimeStatistics;
 use Cois\Plugin\EdVisit\Application\Overview\TimeGrain;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
 
 /**
  * Share and ordering rules of the overview (#1055) on stubbed counts.
@@ -114,6 +115,6 @@ final class EncounterOverviewFactoryTest extends TestCase
         $reader->method('visitsByBucket')->willReturn([]);
         $reader->method('processTime')->willReturnCallback(static fn (int $hospital, EncounterPeriod $period, ProcessInterval $interval): ProcessTimeStatistics => new ProcessTimeStatistics($interval, $validDurations, 0, 0, 0, 20.0, 30.0, 40.0));
 
-        return new EncounterOverviewFactory($reader);
+        return new EncounterOverviewFactory($reader, new MockClock('2026-10-15'));
     }
 }

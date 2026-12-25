@@ -110,6 +110,7 @@ final class EncounterAnalyticsControllerTest extends WebTestCase
         self::assertSame('11', $this->text($crawler, '[data-testid="encounter-coverage-period"] [data-testid="encounter-coverage-visits"]'));
         self::assertSame('5', $this->text($crawler, '[data-testid="encounter-coverage-period"] [data-testid="encounter-coverage-days"]'));
         self::assertSame('2', $this->text($crawler, '[data-testid="encounter-coverage-period"] [data-testid="encounter-coverage-imports"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="encounter-coverage-all"] [data-month="2026-10"][title="October 2026: 11 visits"]'));
     }
 
     public function testMonthWithoutVisitsShowsTheEmptyState(): void
