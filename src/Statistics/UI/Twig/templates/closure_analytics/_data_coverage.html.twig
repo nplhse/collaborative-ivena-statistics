@@ -1,11 +1,11 @@
-{# Coverage of the selected hospital by its import export periods; gaps are missing monthly files or failed imports. #}
+{# Coverage of the selected hospital by its import export periods, per month and as a list of gaps (#3247). #}
 <div class="card mt-4" data-testid="stats-closure-data-coverage">
     <div class="card-header">
         <h2 class="card-title">{{ 'stats.closure.coverage.title'|trans({}, 'statistics') }}</h2>
     </div>
     <div class="card-body">
         <p class="text-secondary small">{{ 'stats.closure.coverage.hint'|trans({}, 'statistics') }}</p>
-        <div class="row g-3">
+        <div class="row g-4">
             {% for coverage in dataCoverage %}
                 <div class="col-12 col-lg-6" data-testid="stats-closure-data-coverage-{{ coverage.kind }}">
                     <div class="subheader mb-2">{{ ('stats.closure.coverage.kind.' ~ coverage.kind)|trans({}, 'statistics') }}</div>
@@ -33,29 +33,29 @@
                                 {{ 'stats.closure.coverage.without_period'|trans({count: coverage.withoutPeriod}, 'statistics') }}
                             </div>
                         {% endif %}
-                        {% set gaps = coverage.gaps %}
-                        {% if gaps is empty %}
-                            <p class="text-success mb-0" data-testid="stats-closure-data-coverage-{{ coverage.kind }}-no-gaps">
-                                {{ 'stats.closure.coverage.no_gaps'|trans({}, 'statistics') }}
-                            </p>
-                        {% else %}
-                            <div class="text-muted small mb-1">{{ 'stats.closure.coverage.gaps'|trans({count: gaps|length}, 'statistics') }}</div>
-                            <ul class="list-unstyled mb-0" data-testid="stats-closure-data-coverage-{{ coverage.kind }}-gaps">
-                                {% for gap in gaps %}
-                                    <li>
-                                        {% if gap.startsAt|date('Y-m-d') == gap.lastDay|date('Y-m-d') %}
-                                            {{ gap.startsAt|date('d.m.Y') }}
-                                        {% else %}
-                                            {{ gap.startsAt|date('d.m.Y') }} – {{ gap.lastDay|date('d.m.Y') }}
-                                        {% endif %}
-                                        <span class="text-muted">({{ 'stats.closure.coverage.gap_days'|trans({count: gap.days}, 'statistics') }})</span>
-                                    </li>
-                                {% endfor %}
-                            </ul>
+                        {% set months = coverage.months(now) %}
+                        {% if months is not empty %}
+                            <twig:CoverageMonthGrid
+                                class="mb-3"
+                                label="{{ 'stats.closure.coverage.title'|trans({}, 'statistics') }}: {{ ('stats.closure.coverage.kind.' ~ coverage.kind)|trans({}, 'statistics') }}"
+                                :months="months|map(month => {
+                                    month: month.month,
+                                    state: month.state,
+                                    description: ('stats.closure.coverage.month.' ~ month.state.value)|trans({covered: month.coveredDays, days: month.days}, 'statistics'),
+                                })"
+                            />
+                            <twig:CoverageGaps
+                                :gaps="coverage.gaps"
+                                emptyText="{{ 'stats.closure.coverage.no_gaps'|trans({}, 'statistics') }}"
+                                data-testid="stats-closure-data-coverage-{{ coverage.kind }}-gaps"
+                            />
                         {% endif %}
                     {% endif %}
                 </div>
             {% endfor %}
         </div>
+    </div>
+    <div class="card-footer">
+        <twig:CoverageLegend :states="['covered', 'partial', 'gap', 'not-delivered', 'in-progress']" />
     </div>
 </div>
