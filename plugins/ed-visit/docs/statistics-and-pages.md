@@ -107,8 +107,8 @@ of them ([statistics widgets](../../../docs/02-architecture/extension-points.md#
   scope they come from. The other cards do not. Without any visit in the period the card is left out.
 - **Indicator names:** they come from the MTS catalog, as in the glossary: in English the English name when the catalog has
   one, else the German name. An indicator added in the back office therefore appears with its name at once. An import adds
-  an unknown code as a provisional entry, whose name is the code until somebody edits it. "Not documented" has no rank.
-  The core adds up the ranks after 10 in the row "Other".
+  an unknown code as a provisional entry, whose name is the code until somebody edits it. The card shows only
+  the ranked indicators, like the top lists: visits with another or no indicator have no row, but stay in the denominator.
 
 ## Hospital overview
 

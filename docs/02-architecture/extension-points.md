@@ -1014,8 +1014,9 @@ The overview shows the widgets of each plugin in a section of their own, between
 | `Figure` | `value`, `cases`, `hospitals` |
 
 - The numbers of a hidden row or group are null, and the template must show it without a number. The core adds the notice
-  about hidden values below the body. The row "Other" has no `key`.
-- Rankings stand on the right, the other cards on the left. A grouped statistic takes the full width.
+  about hidden values below the body. The row "Other" has no `key`. A template may
+  leave out the rows without a rank.
+- Rankings stand on the right, and their body has no padding, so that a table reaches the edge of the card. The other cards on the left. A grouped statistic takes the full width.
 
 ## Encounter schema bundles
 

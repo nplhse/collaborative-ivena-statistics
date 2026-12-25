@@ -3697,6 +3697,10 @@
         <source>ed_visit.widget.indicator</source>
         <target>Indicator</target>
       </trans-unit>
+      <trans-unit id="EdV19E913AA" resname="ed_visit.widget.no_indicator">
+        <source>ed_visit.widget.no_indicator</source>
+        <target>No visit has a documented indicator.</target>
+      </trans-unit>
       <trans-unit id="EdVEC114236" resname="ed_visit.widget.count">
         <source>ed_visit.widget.count</source>
         <target>Count</target>
