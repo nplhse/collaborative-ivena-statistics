@@ -12,7 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Dimensions of the ED visit in the Analysis Explorer: MTS category and diagram, case status, disposition, care level,
   time from admission to physician contact and physician contact within the MTS target time. Needs the new migration,
   which adds the view `ed_visit_facts` (#2845).
-- Cards on the statistics overview: MTS categories, arrival mode and the ten most frequent MTS indicators (#2844).
+- Cards on the statistics overview: mean time to physician contact, MTS categories, arrival mode, the ten most frequent
+  MTS indicators and a box plot of the time from the first physician contact to the discharge (#2844).
 - The synthetic ED visits have an MTS indicator (#2844).
 
 ### Changed

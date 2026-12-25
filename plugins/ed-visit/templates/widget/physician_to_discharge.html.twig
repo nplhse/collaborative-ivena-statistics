@@ -1,0 +1,49 @@
+{# Body of the box plot: one box per MTS category with at least two visits; one visit has no spread. #}
+{% macro value(minutes) %}{{ minutes|format_number({max_fraction_digit: 1}) }}{% endmacro %}
+{% import _self as fmt %}
+{% set groups = []|merge(result.groups|filter(group => group.statistic and group.statistic.observations > 1)) %}
+{% if groups is empty %}
+    <p class="text-secondary mb-0">{{ 'ed_visit.widget.box_plot.too_few'|trans({}, 'EdVisit') }}</p>
+{% else %}
+    {% set longest = max(groups|map(group => group.statistic.percentiles[90])) %}
+    {% set columns = [
+        'ed_visit.widget.box_plot.p10'|trans({}, 'EdVisit'),
+        'ed_visit.widget.box_plot.q1'|trans({}, 'EdVisit'),
+        'ed_visit.widget.box_plot.median'|trans({}, 'EdVisit'),
+        'ed_visit.widget.box_plot.q3'|trans({}, 'EdVisit'),
+        'ed_visit.widget.box_plot.p90'|trans({}, 'EdVisit'),
+    ] %}
+    {% set boxes = groups|map(group => [group.statistic.percentiles[10], group.statistic.q1, group.statistic.median, group.statistic.q3, group.statistic.percentiles[90]]) %}
+    <div aria-hidden="true" data-controller="encounter-overview-chart" data-encounter-overview-chart-chart-value="{{ {
+        type: 'boxPlot',
+        unit: widget.unit|trans,
+        max: max(1, (longest / 120)|round(0, 'ceil')) * 120,
+        series: [{
+            name: widget.label|trans,
+            data: groups|map((group, index) => {x: group.label|trans, y: boxes[index]}),
+        }],
+        tooltips: boxes|map(box => columns|map((column, index) => column ~ ': ' ~ fmt.value(box[index]))),
+    }|json_encode|e('html_attr') }}"></div>
+    <p class="text-secondary small mb-0">{{ 'ed_visit.widget.box_plot.note'|trans({}, 'EdVisit') }}</p>
+    <table class="visually-hidden">
+        <caption>{{ widget.label|trans }}</caption>
+        <thead>
+            <tr>
+                <th scope="col">{{ 'stats.encounter.mts.categories'|trans({}, 'EdVisit') }}</th>
+                {% for column in columns %}
+                    <th scope="col">{{ column }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for index, group in groups %}
+                <tr data-testid="{{ widget.key }}-row">
+                    <th scope="row">{{ group.label|trans }}</th>
+                    {% for minutes in boxes[index] %}
+                        <td>{{ fmt.value(minutes) }}</td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endif %}

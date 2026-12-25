@@ -3709,6 +3709,46 @@
         <source>ed_visit.widget.unlisted_indicator</source>
         <target>Nicht in der Indikatorenliste</target>
       </trans-unit>
+      <trans-unit id="EdVD24AFC0D" resname="ed_visit.widget.mean_time_to_physician">
+        <source>ed_visit.widget.mean_time_to_physician</source>
+        <target>Mittlere Zeit bis zum Arztkontakt</target>
+      </trans-unit>
+      <trans-unit id="EdVC55FEBC8" resname="ed_visit.widget.physician_to_discharge">
+        <source>ed_visit.widget.physician_to_discharge</source>
+        <target>Erster Arztkontakt bis Entlassung aus der Notaufnahme</target>
+      </trans-unit>
+      <trans-unit id="EdV51BB4885" resname="ed_visit.widget.minutes">
+        <source>ed_visit.widget.minutes</source>
+        <target>min</target>
+      </trans-unit>
+      <trans-unit id="EdVA372303E" resname="ed_visit.widget.box_plot.note">
+        <source>ed_visit.widget.box_plot.note</source>
+        <target>Kasten: mittlere Hälfte der Besuche mit dem Median. Linien: 10. bis 90. Perzentil.</target>
+      </trans-unit>
+      <trans-unit id="EdV5D15791F" resname="ed_visit.widget.box_plot.too_few">
+        <source>ed_visit.widget.box_plot.too_few</source>
+        <target>Zu wenige Besuche für einen Boxplot.</target>
+      </trans-unit>
+      <trans-unit id="EdV76FBE174" resname="ed_visit.widget.box_plot.p10">
+        <source>ed_visit.widget.box_plot.p10</source>
+        <target>10. Perzentil (min)</target>
+      </trans-unit>
+      <trans-unit id="EdV06A77778" resname="ed_visit.widget.box_plot.q1">
+        <source>ed_visit.widget.box_plot.q1</source>
+        <target>Erstes Quartil (min)</target>
+      </trans-unit>
+      <trans-unit id="EdVBC66CE42" resname="ed_visit.widget.box_plot.median">
+        <source>ed_visit.widget.box_plot.median</source>
+        <target>Median (min)</target>
+      </trans-unit>
+      <trans-unit id="EdV6D31515C" resname="ed_visit.widget.box_plot.q3">
+        <source>ed_visit.widget.box_plot.q3</source>
+        <target>Drittes Quartil (min)</target>
+      </trans-unit>
+      <trans-unit id="EdV650EC457" resname="ed_visit.widget.box_plot.p90">
+        <source>ed_visit.widget.box_plot.p90</source>
+        <target>90. Perzentil (min)</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

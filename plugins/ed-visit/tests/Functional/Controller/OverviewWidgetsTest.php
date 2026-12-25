@@ -25,7 +25,7 @@ final class OverviewWidgetsTest extends WebTestCase
     use MatchingDataFixtures;
     use OverviewDataFixtures;
 
-    public function testTheOwnerSeesTheDistributionsOfTheHospital(): void
+    public function testTheOwnerSeesTheFiguresOfTheHospital(): void
     {
         $client = self::createClient();
         $owner = $this->user();
@@ -47,6 +47,11 @@ final class OverviewWidgetsTest extends WebTestCase
             '2 Erbrechen 1 9.1 %',
             'Not documented 8 72.7 %',
         ], $this->rows($crawler, 'ed_visit.top_mts_indicators'));
+        self::assertSelectorTextSame('[data-testid="stats-widget-ed_visit.mean_time_to_physician"] .h1', '57 min');
+        self::assertSame(['Very urgent 144 150 160 170 176'], $this->rows($crawler, 'ed_visit.physician_to_discharge'), 'V2 and V3; the other categories have only one valid duration.');
+        $chart = json_decode((string) $crawler->filter('[data-controller="encounter-overview-chart"]')->attr('data-encounter-overview-chart-chart-value'), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($chart);
+        self::assertSame([['x' => 'Very urgent', 'y' => [144, 150, 160, 170, 176]]], $chart['series'][0]['data'], 'A list from index 0, also when the first category has no box.');
     }
 
     /**

@@ -66,7 +66,9 @@ export function buildEncounterChartOptions(chart) {
  * Horizontal box plot (#1055): one box per MTS category, y = [P10, Q1, median, Q3, P90] in minutes.
  * Whiskers are P10 and P90, never minimum and maximum (single visits).
  *
- * @param {{series: {name: string, data: {x: string, y: number[]}[]}[], unit?: string}} chart
+ * @param {{series: {name: string, data: {x: string, y: number[]}[]}[], unit?: string, max?: number, tooltips?: string[][]}} chart
+ *     max: end of the time axis, else ApexCharts chooses it; tooltips: translated lines per box, without markup, else
+ *     ApexCharts names the whiskers minimum and maximum
  * @returns {Record<string, unknown>}
  */
 export function buildBoxPlotOptions(chart) {
@@ -93,12 +95,26 @@ export function buildBoxPlotOptions(chart) {
         series: series.map((serie) => ({ name: serie.name, type: 'boxPlot', data: serie.data })),
         dataLabels: { enabled: false },
         legend: { show: false },
-        xaxis: { title: { text: '' }, tickAmount: 4, labels: { formatter: round } },
+        xaxis: {
+            title: { text: '' },
+            tickAmount: 4,
+            labels: { formatter: round },
+            ...(chart.max ? { min: 0, max: chart.max } : {}),
+        },
         yaxis: { title: { text: '' } },
         grid: {
             strokeDashArray: 4,
         },
-        tooltip: { shared: false, y: { formatter: round } },
+        tooltip: {
+            shared: false,
+            y: { formatter: round },
+            ...(chart.tooltips
+                ? {
+                      custom: ({ dataPointIndex }) =>
+                          `<div class="px-2 py-1">${chart.tooltips[dataPointIndex].join('<br>')}</div>`,
+                  }
+                : {}),
+        },
     };
 }
 

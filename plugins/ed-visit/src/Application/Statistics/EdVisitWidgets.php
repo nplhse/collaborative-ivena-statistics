@@ -7,12 +7,16 @@ namespace Cois\Plugin\EdVisit\Application\Statistics;
 use App\Statistics\Contract\FactSource\FactBucket;
 use App\Statistics\Contract\StatisticsPolicy;
 use App\Statistics\Contract\Widget\DistributionResult;
+use App\Statistics\Contract\Widget\FigureResult;
+use App\Statistics\Contract\Widget\GroupedStatisticResult;
+use App\Statistics\Contract\Widget\StatisticResult;
 use App\Statistics\Contract\Widget\StatisticsWidget;
 use App\Statistics\Contract\Widget\StatisticsWidgetProviderInterface;
 use App\Statistics\Contract\Widget\WidgetForm;
 use App\Statistics\Contract\Widget\WidgetQuery;
 use App\Statistics\Contract\Widget\WidgetResultInterface;
 use Cois\Plugin\EdVisit\Application\Contract\VisitDistributionReaderInterface;
+use Cois\Plugin\EdVisit\Application\Contract\VisitDurationReaderInterface;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
 use Cois\Plugin\EdVisit\EdVisitBundle;
@@ -27,11 +31,15 @@ use Symfony\Component\Translation\TranslatableMessage;
  */
 final readonly class EdVisitWidgets implements StatisticsWidgetProviderInterface
 {
+    public const string MEAN_TIME_TO_PHYSICIAN = 'ed_visit.mean_time_to_physician';
+
     public const string MTS_CATEGORIES = 'ed_visit.mts_categories';
 
     public const string ARRIVAL_MODES = 'ed_visit.arrival_modes';
 
     public const string TOP_MTS_INDICATORS = 'ed_visit.top_mts_indicators';
+
+    public const string PHYSICIAN_TO_DISCHARGE = 'ed_visit.physician_to_discharge';
 
     public const string UNLISTED_INDICATOR = 'unlisted';
 
@@ -118,6 +126,7 @@ final readonly class EdVisitWidgets implements StatisticsWidgetProviderInterface
 
     public function __construct(
         private VisitDistributionReaderInterface $visits,
+        private VisitDurationReaderInterface $durations,
     ) {
     }
 
@@ -131,14 +140,23 @@ final readonly class EdVisitWidgets implements StatisticsWidgetProviderInterface
     public static function widgets(): array
     {
         $notDocumented = new FactBucket(VisitDistributionReaderInterface::NOT_DOCUMENTED, new TranslatableMessage('stats.encounter.not_documented', domain: 'EdVisit'));
+        $mtsCategories = [...self::buckets(array_column(MtsCategory::cases(), 'value'), 'encounter.mts.category.%s.name'), $notDocumented];
+        $minutes = new TranslatableMessage('ed_visit.widget.minutes', domain: 'EdVisit');
 
         return [
+            new StatisticsWidget(
+                key: self::MEAN_TIME_TO_PHYSICIAN,
+                label: new TranslatableMessage('ed_visit.widget.mean_time_to_physician', domain: 'EdVisit'),
+                form: WidgetForm::Figure,
+                policy: StatisticsPolicy::OwnHospitals,
+                unit: $minutes,
+            ),
             new StatisticsWidget(
                 key: self::MTS_CATEGORIES,
                 label: new TranslatableMessage('stats.encounter.mts.categories', domain: 'EdVisit'),
                 form: WidgetForm::Distribution,
                 policy: StatisticsPolicy::OwnHospitals,
-                buckets: [...self::buckets(array_column(MtsCategory::cases(), 'value'), 'encounter.mts.category.%s.name'), $notDocumented],
+                buckets: $mtsCategories,
                 template: '@EdVisit/widget/mts_categories.html.twig',
             ),
             new StatisticsWidget(
@@ -164,6 +182,15 @@ final readonly class EdVisitWidgets implements StatisticsWidgetProviderInterface
                 limit: self::TOP_INDICATORS,
                 unranked: [self::UNLISTED_INDICATOR, VisitDistributionReaderInterface::NOT_DOCUMENTED],
             ),
+            new StatisticsWidget(
+                key: self::PHYSICIAN_TO_DISCHARGE,
+                label: new TranslatableMessage('ed_visit.widget.physician_to_discharge', domain: 'EdVisit'),
+                form: WidgetForm::GroupedStatistic,
+                policy: StatisticsPolicy::OwnHospitals,
+                buckets: $mtsCategories,
+                unit: $minutes,
+                template: '@EdVisit/widget/physician_to_discharge.html.twig',
+            ),
         ];
     }
 
@@ -173,14 +200,50 @@ final readonly class EdVisitWidgets implements StatisticsWidgetProviderInterface
         $hospitalIds = $query->hospitalIds ?? throw new \LogicException('The widgets of the ED visit need the hospitals of the scope.');
 
         return match ($widgetKey) {
+            self::MEAN_TIME_TO_PHYSICIAN => self::mean($this->durations->admissionToPhysician($hospitalIds, $query->from, $query->toExclusive)),
             self::MTS_CATEGORIES => self::distribution($this->visits->byMtsCategory($hospitalIds, $query->from, $query->toExclusive)),
             self::ARRIVAL_MODES => self::distribution($this->visits->byArrivalMode($hospitalIds, $query->from, $query->toExclusive)),
             self::TOP_MTS_INDICATORS => self::distribution(array_map(
                 self::groupUnlistedIndicators(...),
                 $this->visits->byMtsIndicator($hospitalIds, $query->from, $query->toExclusive),
             )),
+            self::PHYSICIAN_TO_DISCHARGE => self::boxes($this->durations->physicianToDischargeByMtsCategory($hospitalIds, $query->from, $query->toExclusive)),
             default => null,
         };
+    }
+
+    /**
+     * @param array<int, array{visits: int, minutes: int}> $durations hospital id => valid durations and their sum
+     */
+    private static function mean(array $durations): ?FigureResult
+    {
+        if ([] === $durations) {
+            return null;
+        }
+
+        $visits = array_column($durations, 'visits');
+
+        return new FigureResult(
+            array_sum(array_column($durations, 'minutes')) / array_sum($visits),
+            array_combine(array_keys($durations), $visits),
+        );
+    }
+
+    /**
+     * @param array<string, array{p10: float, q1: float, median: float, q3: float, p90: float, visits: array<int, int>}> $durations
+     */
+    private static function boxes(array $durations): ?GroupedStatisticResult
+    {
+        return [] === $durations ? null : new GroupedStatisticResult(array_map(
+            static fn (array $category): StatisticResult => new StatisticResult(
+                $category['median'],
+                $category['q1'],
+                $category['q3'],
+                $category['visits'],
+                [10 => $category['p10'], 90 => $category['p90']],
+            ),
+            $durations,
+        ));
     }
 
     /**
