@@ -105,9 +105,10 @@ of them ([statistics widgets](../../../docs/02-architecture/extension-points.md#
   Such visits keep their values, unlike in the [Explorer](#dimensions-in-the-analysis-explorer).
 - **Hospitals without ED data:** the header of the card names the visits and how many hospitals of the scope they come
   from. Without any visit in the period the card is left out.
-- **Indicator list:** the 70 indicators are fixed in the code (`EdVisitWidgets::MTS_INDICATORS`) with their German names,
-  which also the English page shows. An indicator that a release does not list counts in the row "Not in the indicator
-  list". This row and "Not documented" have no rank. The core adds up the ranks after 10 in the row "Other".
+- **Indicator names:** they come from the MTS catalog, as in the glossary: in English the English name when the catalog has
+  one, else the German name. An indicator added in the back office therefore appears with its name at once. An import adds
+  an unknown code as a provisional entry, whose name is the code until somebody edits it. "Not documented" has no rank.
+  The core adds up the ranks after 10 in the row "Other".
 
 ## Hospital overview
 

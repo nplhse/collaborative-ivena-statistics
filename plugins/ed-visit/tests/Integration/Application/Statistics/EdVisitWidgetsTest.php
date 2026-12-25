@@ -8,20 +8,25 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Statistics\Contract\Widget\DistributionResult;
 use App\Statistics\Contract\Widget\FigureResult;
 use App\Statistics\Contract\Widget\GroupedStatisticResult;
+use App\Statistics\Contract\Widget\RankingResult;
 use App\Statistics\Contract\Widget\StatisticResult;
 use App\Statistics\Contract\Widget\WidgetQuery;
 use App\Statistics\Contract\Widget\WidgetResultInterface;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
+use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalog;
 use Cois\Plugin\EdVisit\Application\Statistics\EdVisitWidgets;
 use Cois\Plugin\EdVisit\Domain\Entity\MtsAlias;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCatalogKind;
+use Cois\Plugin\EdVisit\Infrastructure\Query\MtsCatalogQuery;
 use Cois\Plugin\EdVisit\Infrastructure\Query\VisitDistributionQuery;
 use Cois\Plugin\EdVisit\Infrastructure\Query\VisitDurationQuery;
 use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Cois\Plugin\EdVisit\Tests\Support\OverviewDataFixtures;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Contracts\Translation\TranslatableInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
@@ -81,20 +86,24 @@ final class EdVisitWidgetsTest extends KernelTestCase
         ], $this->cases($this->distribution(EdVisitWidgets::ARRIVAL_MODES, [$this->hospital])), 'V1–V3; V4; B3; V5 and V6; V7; B2.');
     }
 
-    public function testAnIndicatorCountsWithItsAliasAndAnUnknownOneAsUnlisted(): void
+    public function testAnIndicatorCountsWithItsAliasAndHasTheNameOfTheCatalog(): void
     {
         $em = $this->encounterEntityManager();
         $em->persist(new MtsAlias(MtsCatalogKind::Indicator, 'schockzustand', 'Schockzustand', 'schock'));
         $em->flush();
-        foreach (['V1' => 'schock', 'V2' => 'schock', 'V3' => 'schockzustand', 'V4' => 'erbrechen', 'V5' => 'neu_a', 'V6' => 'neu_b'] as $visit => $indicator) {
+        $em->getConnection()->update('encounter_mts_indicator', ['english_name' => 'Vomiting'], ['code' => 'erbrechen']);
+        foreach (['V1' => 'schock', 'V2' => 'schock', 'V3' => 'schockzustand', 'V4' => 'erbrechen', 'V5' => '4711'] as $visit => $indicator) {
             $em->getConnection()->update('ed_visit', ['mts_indicator' => $indicator], ['encounter_id' => $this->visits[$visit]]);
         }
 
-        self::assertEquals(
-            ['schock' => 3, 'erbrechen' => 1, 'unlisted' => 2, 'not_documented' => 3],
-            $this->cases($this->distribution(EdVisitWidgets::TOP_MTS_INDICATORS, [$this->hospital])),
-            'Not documented: V7, B2 and B3.',
-        );
+        $result = $this->widgetResult(EdVisitWidgets::TOP_MTS_INDICATORS, [$this->hospital]);
+
+        self::assertInstanceOf(RankingResult::class, $result);
+        self::assertEquals(['schock' => 3, 'erbrechen' => 1, '4711' => 1, 'not_documented' => 4], array_map(static fn (array $bucket): int => $bucket['cases'], $result->buckets), 'Not documented: V6, V7, B2 and B3.');
+        $translator = self::getContainer()->get(TranslatorInterface::class);
+        $names = static fn (string $locale): array => array_map(static fn (TranslatableInterface $label): string => $label->trans($translator, $locale), $result->labels);
+        self::assertEquals(['schock' => 'Schock', 'erbrechen' => 'Vomiting', '4711' => '4711'], $names('en'), 'German without an English name; a code without an entry stays a code.');
+        self::assertEquals(['schock' => 'Schock', 'erbrechen' => 'Erbrechen', '4711' => '4711'], $names('de'));
     }
 
     public function testTheMeanTimeToPhysicianUsesThePlausibleDurationsOfAllHospitals(): void
@@ -164,7 +173,7 @@ final class EdVisitWidgetsTest extends KernelTestCase
         $connection = self::getContainer()->get(Connection::class);
         self::assertInstanceOf(Connection::class, $connection);
 
-        return new EdVisitWidgets(new VisitDistributionQuery($connection), new VisitDurationQuery($connection));
+        return new EdVisitWidgets(new VisitDistributionQuery($connection), new VisitDurationQuery($connection), new MtsCatalog(new MtsCatalogQuery($connection)));
     }
 
     private function id(Hospital $hospital): int

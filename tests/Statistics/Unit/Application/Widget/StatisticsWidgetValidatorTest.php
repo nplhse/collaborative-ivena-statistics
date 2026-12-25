@@ -89,22 +89,27 @@ final class StatisticsWidgetValidatorTest extends TestCase
         ], $this->problems($this->widget('stay.times', WidgetForm::GroupedStatistic)));
     }
 
-    public function testALimitBelongsToADistribution(): void
+    public function testARankingNeedsALimitAndATemplateButNoBuckets(): void
     {
-        $template = '@Stay/classes.html.twig';
+        $template = '@Stay/top.html.twig';
 
-        self::assertSame([], $this->problems($this->widget('stay.top', WidgetForm::Distribution, ['short', 'missing'], $template, 10, ['missing'])));
+        self::assertSame([], $this->problems($this->widget('stay.top', WidgetForm::Ranking, template: $template, limit: 1)));
+        self::assertSame([], $this->problems($this->widget('stay.top', WidgetForm::Ranking, ['missing'], $template, 10)));
+        self::assertSame([
+            $this->definition('stay.top').': the form "ranking" needs a template.',
+            $this->definition('stay.top').': a ranking needs a limit of at least 1.',
+        ], $this->problems($this->widget('stay.top', WidgetForm::Ranking)));
         self::assertSame(
-            [$this->definition('stay.top').': the limit must be at least 1.', $this->definition('stay.top').': the unranked bucket "other" is not declared.'],
-            $this->problems($this->widget('stay.top', WidgetForm::Distribution, ['short'], $template, 0, ['other'])),
+            [$this->definition('stay.top').': a ranking needs a limit of at least 1.'],
+            $this->problems($this->widget('stay.top', WidgetForm::Ranking, template: $template, limit: 0)),
         );
+    }
+
+    public function testOnlyARankingHasALimit(): void
+    {
         self::assertSame(
-            [$this->definition('stay.top').': unranked buckets need a limit.'],
-            $this->problems($this->widget('stay.top', WidgetForm::Distribution, ['short'], $template, null, ['short'])),
-        );
-        self::assertSame(
-            [$this->definition('stay.count').': only a distribution has a limit.'],
-            $this->problems($this->widget('stay.count', limit: 10)),
+            [$this->definition('stay.classes').': only a ranking has a limit.'],
+            $this->problems($this->widget('stay.classes', WidgetForm::Distribution, ['short'], '@Stay/classes.html.twig', 10)),
         );
     }
 
@@ -131,9 +136,8 @@ final class StatisticsWidgetValidatorTest extends TestCase
 
     /**
      * @param list<string> $buckets
-     * @param list<string> $unranked
      */
-    private function widget(string $key, WidgetForm $form = WidgetForm::Figure, array $buckets = [], ?string $template = null, ?int $limit = null, array $unranked = []): StatisticsWidget
+    private function widget(string $key, WidgetForm $form = WidgetForm::Figure, array $buckets = [], ?string $template = null, ?int $limit = null): StatisticsWidget
     {
         $label = new TranslatableMessage('label');
 
@@ -145,7 +149,6 @@ final class StatisticsWidgetValidatorTest extends TestCase
             array_map(static fn (string $bucket): FactBucket => new FactBucket($bucket, $label), $buckets),
             template: $template,
             limit: $limit,
-            unranked: $unranked,
         );
     }
 

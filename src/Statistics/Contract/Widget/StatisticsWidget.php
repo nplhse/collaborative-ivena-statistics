@@ -18,14 +18,13 @@ final readonly class StatisticsWidget
     /**
      * @param string                     $key      the statistics key, `<plugin key>.<name>`
      * @param StatisticsPolicy           $policy   a widget from encounter data uses `OwnHospitals`
-     * @param list<FactBucket>           $buckets  the buckets of a distribution or a grouped statistic in display order; empty
-     *                                             for other forms
+     * @param list<FactBucket>           $buckets  the buckets of a distribution or a grouped statistic in display order; of
+     *                                             a ranking only the rows without a rank that follow it, for example "not
+     *                                             documented"; empty for other forms
      * @param TranslatableInterface|null $unit     the unit of a figure or statistic, for example "min"
-     * @param string|null                $template a Twig template of the plugin; required for a form with buckets
-     * @param int|null                   $limit    a distribution as a ranking: the core sorts the buckets by cases, keeps
-     *                                             this many and adds up the others in one row
-     * @param list<string>               $unranked keys of the buckets that stay out of the ranking and follow it, for
-     *                                             example "not documented"; only with a limit
+     * @param string|null                $template a Twig template of the plugin; required except for a figure or statistic
+     * @param int|null                   $limit    only for a ranking, and required there: the core sorts the values by cases,
+     *                                             keeps this many and adds up the others in one row
      */
     public function __construct(
         public string $key,
@@ -36,7 +35,6 @@ final readonly class StatisticsWidget
         public ?TranslatableInterface $unit = null,
         public ?string $template = null,
         public ?int $limit = null,
-        public array $unranked = [],
     ) {
     }
 }

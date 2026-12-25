@@ -11,14 +11,16 @@ namespace App\Statistics\Contract\Widget;
 final readonly class DistributionResult implements WidgetResultInterface
 {
     /**
-     * @param array<string, array{cases: int, hospitalIds: list<int>}> $buckets            bucket key => cases and the
-     *                                                                                     hospitals that contributed; a
-     *                                                                                     bucket without cases may be left out
-     * @param array<int, int>                                          $casesByHospital    hospital id => cases of the whole result
-     * @param array<int, int>|null                                     $allCasesByHospital hospital id => cases of the same
-     *                                                                                     population and period in all
-     *                                                                                     assignments (ADR 058); required
-     *                                                                                     with the policy `Shared`
+     * PHP turns a numeric key into an integer; the core uses it as text.
+     *
+     * @param array<array-key, array{cases: int, hospitalIds: list<int>}> $buckets            bucket key => cases and the
+     *                                                                                        hospitals that contributed; a
+     *                                                                                        bucket without cases may be left out
+     * @param array<int, int>                                             $casesByHospital    hospital id => cases of the whole result
+     * @param array<int, int>|null                                        $allCasesByHospital hospital id => cases of the same
+     *                                                                                        population and period in all
+     *                                                                                        assignments (ADR 058); required
+     *                                                                                        with the policy `Shared`
      */
     public function __construct(
         public array $buckets,

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Statistics\Application\Widget;
 
 use App\Statistics\Application\FactSource\EncounterFactSourceValidator;
-use App\Statistics\Contract\FactSource\FactBucket;
 use App\Statistics\Contract\Widget\StatisticsWidget;
 use App\Statistics\Contract\Widget\StatisticsWidgetProviderInterface;
 use App\Statistics\Contract\Widget\WidgetForm;
@@ -52,7 +51,7 @@ final class StatisticsWidgetValidator
                 if (null !== $widget->template && 1 !== preg_match(self::TEMPLATE, $widget->template)) {
                     $problems[] = \sprintf('%s: the template "%s" is not a namespaced HTML template.', $name, $widget->template);
                 }
-                $problems = [...$problems, ...self::bucketProblems($name, $widget), ...self::rankingProblems($name, $widget)];
+                $problems = [...$problems, ...self::bucketProblems($name, $widget), ...self::limitProblems($name, $widget)];
             }
         }
 
@@ -64,12 +63,12 @@ final class StatisticsWidgetValidator
      */
     private static function bucketProblems(string $name, StatisticsWidget $widget): array
     {
-        if (!\in_array($widget->form, [WidgetForm::Distribution, WidgetForm::GroupedStatistic], true)) {
+        if (\in_array($widget->form, [WidgetForm::Figure, WidgetForm::Statistic], true)) {
             return [] === $widget->buckets ? [] : [\sprintf('%s: the form "%s" has no buckets.', $name, $widget->form->value)];
         }
 
         $problems = [];
-        if ([] === $widget->buckets) {
+        if ([] === $widget->buckets && WidgetForm::Ranking !== $widget->form) {
             $problems[] = \sprintf('%s: the form "%s" needs buckets.', $name, $widget->form->value);
         }
         if (null === $widget->template) {
@@ -93,24 +92,12 @@ final class StatisticsWidgetValidator
     /**
      * @return list<string>
      */
-    private static function rankingProblems(string $name, StatisticsWidget $widget): array
+    private static function limitProblems(string $name, StatisticsWidget $widget): array
     {
-        if (null === $widget->limit) {
-            return [] === $widget->unranked ? [] : [\sprintf('%s: unranked buckets need a limit.', $name)];
+        if (WidgetForm::Ranking !== $widget->form) {
+            return null === $widget->limit ? [] : [\sprintf('%s: only a ranking has a limit.', $name)];
         }
 
-        $problems = [];
-        if (WidgetForm::Distribution !== $widget->form) {
-            $problems[] = \sprintf('%s: only a distribution has a limit.', $name);
-        }
-        if ($widget->limit < 1) {
-            $problems[] = \sprintf('%s: the limit must be at least 1.', $name);
-        }
-        $bucketKeys = array_map(static fn (FactBucket $bucket): string => $bucket->key, $widget->buckets);
-        foreach (array_diff($widget->unranked, $bucketKeys) as $key) {
-            $problems[] = \sprintf('%s: the unranked bucket "%s" is not declared.', $name, $key);
-        }
-
-        return $problems;
+        return null === $widget->limit || $widget->limit < 1 ? [\sprintf('%s: a ranking needs a limit of at least 1.', $name)] : [];
     }
 }
