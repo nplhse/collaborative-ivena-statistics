@@ -101,7 +101,7 @@ final class ExplorerChartPresenterTest extends TestCase
         foreach (['A', 'B'] as $bucket) {
             $value = isset($hiddenBuckets[$bucket]) ? null : $shown;
             $rows[] = ChartPresentationType::BoxPlot === $type
-                ? new AnalysisResultRow($bucket, $bucket, $seriesKey, $seriesKey, [], null === $value ? null : new BoxPlotStats(12, null, 100.0, 200.0, 300.0, null))
+                ? new AnalysisResultRow($bucket, $bucket, $seriesKey, $seriesKey, [], null === $value ? null : new BoxPlotStats(12, 50.0, 100.0, 200.0, 300.0, 400.0))
                 : new AnalysisResultRow($bucket, $bucket, $seriesKey, $seriesKey, ['allocation_count' => $value]);
         }
         $labels = [];
