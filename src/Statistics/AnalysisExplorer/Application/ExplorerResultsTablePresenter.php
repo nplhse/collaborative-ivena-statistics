@@ -233,25 +233,21 @@ final readonly class ExplorerResultsTablePresenter
 
     private function formatBoxPlotColumnValue(BoxPlotTableColumn $column, ?BoxPlotStats $boxPlot, AnalysisMetricKey $visualMetricKey): string|ExplorerValueState
     {
-        if (!$boxPlot instanceof BoxPlotStats) {
-            return ExplorerValueState::Missing;
-        }
-
         $value = match ($column) {
-            BoxPlotTableColumn::Count => $boxPlot->count,
-            BoxPlotTableColumn::Min => $boxPlot->minimum,
-            BoxPlotTableColumn::P25 => $boxPlot->p25,
-            BoxPlotTableColumn::Median => $boxPlot->median,
-            BoxPlotTableColumn::P75 => $boxPlot->p75,
-            BoxPlotTableColumn::Max => $boxPlot->maximum,
+            BoxPlotTableColumn::Count => $boxPlot?->count,
+            BoxPlotTableColumn::Min => $boxPlot?->minimum,
+            BoxPlotTableColumn::P25 => $boxPlot?->p25,
+            BoxPlotTableColumn::Median => $boxPlot?->median,
+            BoxPlotTableColumn::P75 => $boxPlot?->p75,
+            BoxPlotTableColumn::Max => $boxPlot?->maximum,
         };
-
-        if (BoxPlotTableColumn::Count === $column) {
-            return (string) $value;
-        }
 
         if (null === $value) {
             return ExplorerValueState::Missing;
+        }
+
+        if (BoxPlotTableColumn::Count === $column) {
+            return (string) $value;
         }
 
         return $this->metricValueFormatter->format(

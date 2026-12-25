@@ -88,6 +88,28 @@ final class ExplorerValueStateTest extends ExplorerResultsTablePresenterTestCase
         self::assertSame(ExplorerValueState::NotApplicable, $noCases->rows[0]->formattedMetricPercentValues['allocation_count']);
     }
 
+    public function testABucketWithoutABoxPlotHasMissingValues(): void
+    {
+        $metric = AnalysisMetricKey::BedsDistribution;
+        $table = $this->createExplorerResultsTablePresenter($this->stateTranslator())->create(
+            $this->config($metric, TableLayout::Flat, [$metric], false),
+            new AnalysisRunResult(
+                title: 'T',
+                metricKeys: [$metric],
+                visualMetricKey: $metric,
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department->value),
+                columnAxis: null,
+                rows: [
+                    new AnalysisResultRow('1', 'A', null, null, []),
+                ],
+                totals: new AnalysisTotals([]),
+            ),
+        );
+
+        self::assertSame(ExplorerValueState::Missing, $table->rows[0]->formattedMetricValues['distribution_count']);
+        self::assertSame(ExplorerValueState::Missing, $table->rows[0]->formattedMetricValues['distribution_median']);
+    }
+
     private function table(AnalysisMetricKey $visual, TableLayout $layout = TableLayout::Matrix): ExplorerResultsTableViewModel
     {
         return $this->createExplorerResultsTablePresenter($this->stateTranslator())->create(
