@@ -5897,6 +5897,10 @@
         <source>stats.reports.transport_time_profile.matrix.legend</source>
         <target>Badges zeigen Abweichungen gegenüber der Gesamtpopulation. Grün = höher, Rot = niedriger.</target>
       </trans-unit>
+      <trans-unit id="statsTtpPrintUnit" resname="stats.reports.transport_time_profile.matrix.print_unit">
+        <source>stats.reports.transport_time_profile.matrix.print_unit</source>
+        <target>Abweichungen in %-Punkten.</target>
+      </trans-unit>
       <trans-unit id="statsTtp57" resname="stats.reports.transport_time_profile.ranked.legend">
         <source>stats.reports.transport_time_profile.ranked.legend</source>
         <target>Grüne Pfeile: Anstieg, rote Pfeile: Rückgang gegenüber der vorherigen Transportzeit-Gruppe.</target>

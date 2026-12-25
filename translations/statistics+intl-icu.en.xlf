@@ -5897,6 +5897,10 @@
         <source>stats.reports.transport_time_profile.matrix.legend</source>
         <target>Badges highlight deviations from the overall population. Green is higher, red is lower.</target>
       </trans-unit>
+      <trans-unit id="statsTtpPrintUnit" resname="stats.reports.transport_time_profile.matrix.print_unit">
+        <source>stats.reports.transport_time_profile.matrix.print_unit</source>
+        <target>Deviations in percentage points (pp).</target>
+      </trans-unit>
       <trans-unit id="statsTtp57" resname="stats.reports.transport_time_profile.ranked.legend">
         <source>stats.reports.transport_time_profile.ranked.legend</source>
         <target>Green arrows show an increase, red arrows a decrease versus the previous transport-time group.</target>

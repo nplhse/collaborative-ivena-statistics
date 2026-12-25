@@ -278,6 +278,7 @@ final class ReportsControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-ttp-row-volume-cases"]');
         $this->assertSelectorExists('[data-testid="stats-ttp-row-resources-requires_cathlab"]');
         $this->assertSelectorExists('[data-testid="stats-ttp-matrix-legend"]');
+        $this->assertSelectorTextContains('[data-testid="stats-ttp-print-unit"].d-print-inline', 'pp');
         $this->assertSelectorExists('[data-testid="stats-ttp-ranked-legend"]');
         $this->assertSelectorExists('[data-testid="stats-ttp-delta-badge"]');
         // The heat cell carries the colour; the delta badge is neutral (#1230).

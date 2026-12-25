@@ -136,6 +136,7 @@
                 <h2 class="card-title mb-0">{{ 'stats.reports.transport_time_profile.matrix.title'|trans({}, 'statistics') }}</h2>
                 <p class="text-secondary small mb-0" data-testid="stats-ttp-matrix-legend">
                     {{ 'stats.reports.transport_time_profile.matrix.legend'|trans({}, 'statistics') }}
+                    <span class="d-none d-print-inline" data-testid="stats-ttp-print-unit">{{ 'stats.reports.transport_time_profile.matrix.print_unit'|trans({}, 'statistics') }}</span>
                 </p>
             </twig:block>
             {% if withheld %}
