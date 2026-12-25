@@ -193,12 +193,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/statistics/closure-analytics/profiles?'.$scope);
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('[data-testid="data-table-cards"].data-table-cards--lg');
-        $row = $crawler->filter('table.table tbody tr')->first();
-        self::assertSame(
-            $row->filter('[data-testid="closure-recurring-profile-link"]')->attr('href'),
-            $row->filter('.data-table-actions-menu [data-testid="closure-recurring-profile-menu-link"]')->attr('href'),
-            'The card menu opens the same profile as the table button.',
-        );
+        self::assertCount(1, $crawler->filter('table.table tbody tr')->first()->filter('a[data-testid="closure-profile-group-link"]'));
     }
 
     public function testRecurringProfilesRunTheGroupingQueryOnce(): void

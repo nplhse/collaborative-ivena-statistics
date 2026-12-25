@@ -156,7 +156,7 @@ final class IndicationRawReviewWorklistControllerTest extends WebTestCase
         ];
     }
 
-    public function testCardsOfferTheReviewActionInTheMenu(): void
+    public function testTheNameAndTheReviewActionOpenTheReview(): void
     {
         $client = self::createClient();
         $admin = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]);
@@ -169,10 +169,10 @@ final class IndicationRawReviewWorklistControllerTest extends WebTestCase
         self::assertSelectorExists('[data-testid="data-table-cards"].data-table-cards--md');
         $row = $crawler->filter('table.table tbody tr')->first();
         self::assertSame('Card Me', trim($row->filter('td.data-table-cell--primary')->text()));
-        $item = $row->filter('.data-table-actions-menu a.dropdown-item');
-        self::assertSame('Review', trim($item->text()));
-        self::assertStringContainsString($raw->getPublicIdString(), (string) $item->attr('href'));
-        self::assertSame($row->filter('td.data-table-cell--actions .data-table-cell__value a')->attr('href'), $item->attr('href'));
+        $action = $row->filter('[data-testid="data-table-row-action-review"]');
+        self::assertSame('Review: Card Me', $action->attr('aria-label'));
+        self::assertSame('/tools/indication-review/'.$raw->getPublicIdString().'?segment=unreviewed', $action->attr('href'));
+        self::assertSame($action->attr('href'), $row->filter('td.data-table-cell--primary a')->attr('href'));
     }
 
     public function testLegacyTopOpenSegmentRedirectsToOpenView(): void

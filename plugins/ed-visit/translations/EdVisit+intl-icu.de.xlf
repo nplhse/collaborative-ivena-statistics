@@ -1265,10 +1265,6 @@
         <source>encounter.validation.column.verdict</source>
         <target>Urteil</target>
       </trans-unit>
-      <trans-unit id="EdVA881D831" resname="encounter.validation.open_sample">
-        <source>encounter.validation.open_sample</source>
-        <target>Öffnen</target>
-      </trans-unit>
       <trans-unit id="EdVE606C301" resname="encounter.validation.combined_title">
         <source>encounter.validation.combined_title</source>
         <target>Alle Stichproben, Matcher {version}</target>

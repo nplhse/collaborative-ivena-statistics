@@ -42,11 +42,20 @@
             :cellContext="{hospital_id: hospital.id, query: period.query()}"
             emptyTitle="{{ 'encounter.review.empty'|trans({}, 'EdVisit') }}"
             emptyIcon="tabler:checks"
+            :rowActions="[{
+                key: 'proposal',
+                label: 'encounter.review.open_proposal',
+                labelDomain: 'EdVisit',
+                icon: 'tabler:clipboard-check',
+                primary: true,
+                route: 'app_tools_encounter_review_allocation',
+                routeParams: {allocationId: 'proposal_allocation_id'},
+                query: period.query()|merge({id: hospital.id}),
+            }]"
             :columns="[
                 { key: 'anchor', type: 'custom', label: 'encounter.review.column.anchor', labelDomain: 'EdVisit', cellTemplate: cell },
                 { key: 'visit', type: 'custom', label: 'encounter.review.column.visit', labelDomain: 'EdVisit', cellTemplate: cell },
                 { key: 'route', type: 'custom', label: 'encounter.review.column.route', labelDomain: 'EdVisit', cellTemplate: cell },
-                { key: 'action', type: 'custom', label: '', align: 'end', cellTemplate: cell, mobileAction: true, mobileMenuTemplate: '@EdVisit/review/_menu_action.html.twig' },
             ]"
         >
             <twig:block name="empty_actions">

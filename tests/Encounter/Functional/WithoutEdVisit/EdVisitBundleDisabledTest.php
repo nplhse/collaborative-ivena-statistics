@@ -184,7 +184,7 @@ final class EdVisitBundleDisabledTest extends WebTestCase
         self::assertStringContainsString('9:15', $candidates->first()->text());
 
         // On the detail page both can be chosen; without the plugin there is no case page to open (#1402).
-        $crawler = $this->client->click($crawler->filter('[data-test="encounter-assignment-open"]')->link());
+        $crawler = $this->client->click($crawler->filter('[data-test="encounter-assignment-open-link"]')->link());
         self::assertResponseIsSuccessful();
         self::assertCount(2, $crawler->filter('[data-test="encounter-assignment-candidates"] input[name="encounter"]:not([disabled])'));
         self::assertCount(0, $crawler->filter('[data-test="encounter-assignment-panel"] a[target="_blank"]'));

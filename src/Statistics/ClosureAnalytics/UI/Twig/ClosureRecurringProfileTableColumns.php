@@ -56,17 +56,6 @@ final class ClosureRecurringProfileTableColumns implements DataTablePreferenceDe
             ],
             self::facet('careLevels', 'label.urgency', 'messages'),
             self::facet('reasons', 'stats.closure.table.reason', $domain),
-            [
-                'key' => 'actions',
-                'label' => 'stats.closure.profile.recurring.actions',
-                'labelDomain' => $domain,
-                'type' => 'custom',
-                'configurable' => false,
-                'nowrap' => true,
-                'cellTemplate' => '@Statistics/closure_analytics/data_table/_recurring_profile_actions.html.twig',
-                'mobileAction' => true,
-                'mobileMenuTemplate' => '@Statistics/closure_analytics/data_table/_recurring_profile_menu.html.twig',
-            ],
         ];
 
         if ($showHospital) {

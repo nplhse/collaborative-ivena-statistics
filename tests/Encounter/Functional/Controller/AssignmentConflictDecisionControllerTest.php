@@ -393,7 +393,7 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
     /** The detail page of the stay's conflict, opened from its row in the list (#1402). */
     private function conflictPage(): Crawler
     {
-        $crawler = $this->client->click($this->listPage()->filter('[data-testid="encounter-assignment-conflict"] [data-test="encounter-assignment-open"]')->link());
+        $crawler = $this->client->click($this->listPage()->filter('[data-testid="encounter-assignment-conflict"] [data-test="encounter-assignment-open-link"]')->link());
         self::assertResponseIsSuccessful();
 
         return $crawler;

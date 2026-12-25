@@ -50,14 +50,17 @@
             emptyDescription="{{ (query.search is not empty ? 'empty.filtered.description' : 'empty.catalog.description')|trans({}, 'shared') }}"
             emptyIcon="{{ query.search is not empty ? 'tabler:filter-off' : 'tabler:inbox' }}"
             :cellContext="{ query: query }"
+            rowNameProperty="call_sign"
+            :rowActions="[
+                { key: 'review', label: 'btn.vehicle.review', labelDomain: 'allocation', icon: 'tabler:clipboard-check', primary: true, route: 'app_tools_vehicle_review_item', routeParams: { id: 'id' }, query: { search: query.search } },
+            ]"
             :columns="[
                 { key: 'regionCode', type: 'custom', labelDomain: 'allocation', label: 'label.vehicle.region_code', sortable: true, sortKey: 'regionCode', cellTemplate: '@Allocation/vehicles/_cell_region_code.html.twig' },
-                { key: 'callSign', type: 'text', labelDomain: 'allocation', label: 'label.vehicle.call_sign', property: 'call_sign', sortable: true, sortKey: 'callSign' },
+                { key: 'callSign', type: 'custom', cellTemplate: '@Allocation/vehicles/_cell_worklist_title.html.twig', labelDomain: 'allocation', label: 'label.vehicle.call_sign', property: 'call_sign', sortable: true, sortKey: 'callSign' },
                 { key: 'type', type: 'custom', labelDomain: 'allocation', label: 'label.vehicle.type', cellTemplate: '@Allocation/vehicles/_cell_type.html.twig' },
                 { key: 'dispatchArea', type: 'custom', labelDomain: 'allocation', label: 'label.vehicle.dispatch_area', cellTemplate: '@Allocation/vehicles/_cell_dispatch_area.html.twig' },
                 { key: 'status', type: 'custom', labelDomain: 'allocation', label: 'label.vehicle.status', cellTemplate: '@Allocation/vehicles/_cell_status.html.twig' },
                 { key: 'occurrences', type: 'number', labelDomain: 'allocation', label: 'label.vehicle.occurrences', property: 'occurrences', sortable: true, sortKey: 'occurrences' },
-                { key: 'actions', type: 'custom', label: '', align: 'end', cellTemplate: '@Allocation/vehicles/_cell_review_action.html.twig', mobileAction: true, mobileMenuTemplate: '@Allocation/vehicles/_menu_review_action.html.twig' },
             ]"
         >
             <twig:block name="search">
