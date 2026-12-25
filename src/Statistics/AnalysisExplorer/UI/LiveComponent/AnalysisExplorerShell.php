@@ -1303,6 +1303,5 @@ final class AnalysisExplorerShell
         $this->table = null;
         $this->analysisSummary = null;
         $this->dataBasis = null;
-        $this->importsMissing = false;
     }
 }
