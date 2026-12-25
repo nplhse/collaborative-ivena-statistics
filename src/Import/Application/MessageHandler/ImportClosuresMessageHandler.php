@@ -109,7 +109,6 @@ final readonly class ImportClosuresMessageHandler
 
             $this->applyResult($fresh, $summary, $writer, $this->runtimeSince($started), $profile);
             $this->flushWithImportIntent('import.run.finished', $fresh);
-            $this->unknownShortNames->afterRun($fresh, $summary, 1 === $fresh->getRunCount());
 
             return $summary;
         } catch (\Throwable $e) {

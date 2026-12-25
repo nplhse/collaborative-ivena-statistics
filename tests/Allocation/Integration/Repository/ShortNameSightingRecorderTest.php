@@ -46,6 +46,16 @@ final class ShortNameSightingRecorderTest extends KernelTestCase
         self::assertSame(['Praxis Ost (unassigned): 1/10', 'Praxis West (unassigned): 1/3'], $this->stored());
     }
 
+    public function testAKnownNameIsRecordedForTheHospitalWhoseImportHasItForTheFirstTime(): void
+    {
+        $otherHospitalId = (int) HospitalFactory::createOne(['name' => 'Klinikum Ost'])->getId();
+        $this->recorder->record($this->hospitalId, ['Praxis Ost' => 10], true);
+
+        $this->recorder->record($otherHospitalId, ['Praxis Ost' => 4], false);
+
+        self::assertSame(['Praxis Ost (unassigned): 1/10', 'Praxis Ost (unassigned): 1/4'], $this->stored());
+    }
+
     /**
      * @return list<string> name (assignment): imports/rows
      */
@@ -57,7 +67,7 @@ final class ShortNameSightingRecorderTest extends KernelTestCase
 SELECT n.name || CASE WHEN n.hospital_id IS NULL THEN ' (unassigned): ' ELSE ' (assigned): ' END || s.import_count || '/' || s.row_count
 FROM hospital_short_name n
 JOIN hospital_short_name_sighting s ON s.short_name_id = n.id
-ORDER BY n.name
+ORDER BY n.name, s.row_count DESC
 SQL,
         );
 
