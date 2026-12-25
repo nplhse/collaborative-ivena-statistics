@@ -44,6 +44,11 @@
 
     {{ include('@Statistics/dashboard/_overview_temporal_distribution.html.twig') }}
     {{ include('@Statistics/dashboard/_overview_patients_and_care.html.twig') }}
+    {% for pluginKey, url in overviewWidgetFrames %}
+        <twig:LazyFrame id="stats-overview-widgets-{{ pluginKey }}" src="{{ url }}" data-testid="stats-overview-widgets-{{ pluginKey }}-frame">
+            {{ include('@Statistics/dashboard/_overview_widgets_placeholder.html.twig') }}
+        </twig:LazyFrame>
+    {% endfor %}
     {{ include('@Statistics/dashboard/_overview_top_lists.html.twig') }}
 </div>
 

@@ -165,7 +165,7 @@ privacy rules; the plugin supplies metadata and data.
 - Means, medians and percentiles are judged by their valid observations and the hospitals of these observations (#2869
   for the core, #2862 for the Explorer box plot).
 - Display of released statistics: n = 0 "no data", n = 1 the single value, n ≥ 2 the regular statistic where it can be
-  computed; n is always shown.
+  computed; n is always shown, except on a KPI card, which shows only its value (changed with #2844).
 - This is re-examined if the permission model changes fundamentally.
 
 ### 7. Exports and external data release

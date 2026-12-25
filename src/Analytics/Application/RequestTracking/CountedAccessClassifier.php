@@ -44,6 +44,7 @@ final class CountedAccessClassifier
         'app_explore_user_activity',
         'app_stats_overview_self_benchmark',
         'app_stats_overview_top_reports',
+        'app_stats_overview_widgets',
         'app_stats_isochrone_origin_map',
         'app_stats_case_flow_segment_profile',
         'app_stats_closed_department_assignments_card',

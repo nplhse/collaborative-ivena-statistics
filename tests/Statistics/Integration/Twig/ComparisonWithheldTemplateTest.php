@@ -97,6 +97,7 @@ final class ComparisonWithheldTemplateTest extends KernelTestCase
             'overviewSelfBenchmarkUrl' => '/statistics/self-benchmark',
             'overviewTopReportsUrl' => '/statistics/top-reports',
             'statisticsFilter' => new StatisticsFilter(StatisticsFilterScope::Public, null, null, StatisticsFilterPeriod::Last12Months),
+            'overviewWidgetFrames' => [],
             'executiveDashboard' => [
                 'charts' => [
                     'chartPayload' => ['timeSeries' => ['values' => [self::SENTINEL]]],

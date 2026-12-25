@@ -173,7 +173,8 @@ The Analysis Explorer applies the same check for the allocations data source in 
 Pages that apply it:
 
 - Overview (and its self-benchmark and top-reports frames), Insights dashboards, the monthly report and the transport
-  time profile.
+  time profile. The widgets of plugins on the overview are left out when the rule fails, and while the filter drawer is
+  active ([Statistics widgets](../../02-architecture/extension-points.md#statistics-widgets)).
 - Insights compare and Benchmarking: each side is checked with its own scope, period, drawer (#1041) and population;
   if one side fails, the whole comparison is withheld.
 - The data-quality drawer: total allocations and mean per hospital, checked on the drawer's counts per hospital
