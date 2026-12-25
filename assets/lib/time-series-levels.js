@@ -67,3 +67,54 @@ export function levelTooltip(text, level, { missing, partial }) {
 
     return level === 'partial' && text !== '' ? `${text} (${partial})` : text;
 }
+
+/**
+ * Runs of missing points as index ranges, both ends included.
+ *
+ * @param {string[]} levels
+ * @returns {{ from: number, to: number }[]}
+ */
+export function missingRanges(levels) {
+    const ranges = [];
+    levels.forEach((level, index) => {
+        if (level !== 'missing') {
+            return;
+        }
+        const last = ranges.at(-1);
+        if (last?.to === index - 1) {
+            last.to = index;
+        } else {
+            ranges.push({ from: index, to: index });
+        }
+    });
+
+    return ranges;
+}
+
+/**
+ * Grey areas behind the missing points of a line chart (#3199). ApexCharts places the first category on the left edge
+ * and the last one on the right edge. Its own x-axis annotations need two categories for an area, so one missing point
+ * would have none. Call it from the chart events `mounted` and `updated`.
+ */
+export function drawMissingAreas(chart, levels) {
+    const { gridWidth, gridHeight } = chart.w.globals;
+    const inner = chart.el.querySelector('.apexcharts-inner');
+    inner?.querySelectorAll('.chart-missing-area').forEach((area) => area.remove());
+    if (!inner || levels.length < 2) {
+        return;
+    }
+
+    const step = gridWidth / (levels.length - 1);
+    for (const { from, to } of missingRanges(levels)) {
+        const start = Math.max(0, (from - 0.5) * step);
+        const end = Math.min(gridWidth, (to + 0.5) * step);
+        const area = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        area.setAttribute('class', 'chart-missing-area');
+        area.setAttribute('x', String(start));
+        area.setAttribute('width', String(end - start));
+        area.setAttribute('height', String(gridHeight));
+        area.setAttribute('fill', '#808080');
+        area.setAttribute('fill-opacity', '0.12');
+        inner.prepend(area);
+    }
+}

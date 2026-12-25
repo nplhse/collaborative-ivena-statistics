@@ -1,0 +1,19 @@
+{# Skeleton for the lazy-loaded section on forced allocations and closures. The heading follows with the frame, which can turn out empty. #}
+<div class="row g-3 mt-4" data-testid="stats-overview-capacity-placeholder" aria-busy="true" aria-live="polite">
+    {% for i in 1..4 %}
+        <div class="col-6 col-xl-3">
+            <div class="card placeholder-glow">
+                <div class="card-body d-flex flex-column gap-3">
+                    <div class="placeholder placeholder-xs col-8"></div>
+                    <div class="placeholder col-4"></div>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+    {% for i in 1..2 %}
+        <div class="col-lg-6">
+            <twig:Card><twig:Placeholder shape="chart" chart="line" /></twig:Card>
+        </div>
+    {% endfor %}
+    <span class="visually-hidden">{{ 'stats.overview.capacity.loading'|trans({}, 'statistics') }}</span>
+</div>

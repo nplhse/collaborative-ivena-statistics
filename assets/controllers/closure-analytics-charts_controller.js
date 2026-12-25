@@ -3,6 +3,8 @@ import { registerExportableChart } from '../lib/chart-export-registry.js';
 import { wrapAxisLabel } from '../lib/wrap-axis-label.js';
 import { buildHeatmapColorScale } from '../lib/build-analysis-heatmap-options.js';
 import { chartColors } from '../lib/chart-colors.js';
+import { isolatedPointMarkers, lineMarkers } from '../lib/chart-markers.js';
+import { categoryTooltipTitle } from '../lib/chart-tooltip-title.js';
 import { onThemeChange } from '../lib/chart-theme.js';
 import {
     buildHeatmapSeries,
@@ -22,6 +24,7 @@ import {
 import { formatChartMonthLabel } from '../lib/format-chart-month-label.js';
 import { formatShare } from '../lib/format-number.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
+import { drawMissingAreas, levelTooltip, partialPointMarkers } from '../lib/time-series-levels.js';
 
 function formatWholeHours(value, suffix) {
     const hours = Math.round(Number(value));
@@ -106,31 +109,73 @@ export default class extends Controller {
     }
 
     async renderTimeSeries(ApexCharts, payload) {
+        // #3199: the statistics overview sends the data level of each point and shows the chart next to another one.
+        const levels = payload.levels ?? [];
+        const onOverview = levels.length > 0;
+        const labels = payload.labels ?? [];
+        const colors = ['#206bc4'];
+        const series = [
+            {
+                name: payload.seriesLabel ?? 'Closure duration',
+                data: payload.closedHours ?? [],
+            },
+        ];
+        const drawAreas = (chart) => drawMissingAreas(chart, levels);
         const chart = new ApexCharts(this.timeSeriesChartTarget, {
-            chart: { type: 'line', height: 280, toolbar: { show: false }, fontFamily: 'inherit' },
-            series: [
-                {
-                    name: payload.seriesLabel ?? 'Closure duration',
-                    data: payload.closedHours ?? [],
-                },
-            ],
-            colors: ['#206bc4'],
+            chart: {
+                type: 'line',
+                height: onOverview ? 240 : 280,
+                toolbar: { show: false },
+                fontFamily: 'inherit',
+                ...(onOverview
+                    ? {
+                          zoom: { enabled: false },
+                          events: { mounted: drawAreas, updated: drawAreas },
+                      }
+                    : {}),
+            },
+            series,
+            colors,
             xaxis: {
-                categories: payload.labels ?? [],
-                labels: { formatter: (value) => formatChartMonthLabel(value) },
+                categories: labels,
+                ...(onOverview ? { tickAmount: Math.min(6, labels.length) } : {}),
+                labels: {
+                    ...(onOverview ? { rotate: 0, hideOverlappingLabels: true } : {}),
+                    formatter: (value) => formatChartMonthLabel(value),
+                },
             },
             yaxis: {
                 min: 0,
+                ...(onOverview ? { forceNiceScale: true } : {}),
                 labels: {
-                    formatter: (value) => formatWholeHours(value, payload.tooltipSuffix),
+                    formatter: (value) =>
+                        formatWholeHours(value, onOverview ? 'h' : payload.tooltipSuffix),
                 },
             },
             tooltip: {
+                ...(onOverview
+                    ? { x: { formatter: categoryTooltipTitle(labels, formatChartMonthLabel) } }
+                    : {}),
                 y: {
-                    formatter: (value) => formatWholeHours(value, payload.tooltipSuffix),
+                    formatter: (value, { dataPointIndex } = {}) =>
+                        levelTooltip(
+                            formatWholeHours(value, payload.tooltipSuffix),
+                            levels[dataPointIndex],
+                            payload.levelTexts ?? {},
+                        ),
                 },
             },
-            stroke: { width: 3, curve: 'smooth' },
+            stroke: { width: 3, curve: onOverview ? 'straight' : 'smooth' },
+            ...(onOverview
+                ? {
+                      markers: lineMarkers(labels.length, {
+                          discrete: [
+                              ...isolatedPointMarkers(series, colors),
+                              ...partialPointMarkers(levels, 0, colors[0]),
+                          ],
+                      }),
+                  }
+                : {}),
             dataLabels: { enabled: false },
             legend: { show: false },
         });

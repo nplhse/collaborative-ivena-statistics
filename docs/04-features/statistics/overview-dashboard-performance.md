@@ -49,6 +49,20 @@ Since #1071 the comparison is the previous period of the same length (for `last_
 
 Sync query budget: `tests/Statistics/Functional/Controller/OverviewDashboardQueryCountTest.php` (max 38 queries, including the short key lookups of the result cache (#3205) and the header notification badge lookup from ADR 016; asserts no self-benchmark SQL on sync).
 
+## Capacity and closures (#3199, Dec 2026)
+
+Forced allocations and closures load in their own lazy frame (`GET /statistics/overview/capacity`) and use the caches of
+their analysis pages. Measured on a development server with synthetic data (50,224 projection rows, 1,533 closures),
+three requests each, compared with the top-reports frame:
+
+| Scope and period | Capacity, empty cache | Capacity, cached | Top reports, empty cache |
+|---|---|---|---|
+| one hospital, last 12 months | 111–115 ms | 80–86 ms | 94–95 ms |
+| my hospitals, all time | 156–159 ms | 83–89 ms | 122–126 ms |
+| public, all time | 120–123 ms | 76–80 ms | 120–122 ms |
+
+The frame was not measured on production data.
+
 ## Small cells (#1858, Nov 2026)
 
 The small-cell rule needs the hospitals behind each count. Measured locally on the production mirror (about 2.3 million

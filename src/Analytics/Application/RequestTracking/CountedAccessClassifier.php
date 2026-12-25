@@ -42,6 +42,7 @@ final class CountedAccessClassifier
         'app_dashboard_activity',
         'app_activity_timeline_feed',
         'app_explore_user_activity',
+        'app_stats_overview_capacity',
         'app_stats_overview_self_benchmark',
         'app_stats_overview_top_reports',
         'app_stats_overview_widgets',

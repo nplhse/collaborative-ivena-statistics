@@ -487,6 +487,32 @@ The base CTEs do not join `closure_analysis_source` (#2740). Only the interval d
 changed time of an interval's sources, so `ClosureIntervalDetailQuery` reads them for its one interval. On a copy of
 the production data this makes every query over the base about 45 % faster.
 
+## Closures on the statistics overview
+
+The section "Capacity and closures" of the overview (`GET /statistics/overview/capacity`, #3199) shows forced
+allocations and, for the viewer's own hospitals, closures. `ClosureOverviewSummaryFactory` builds the closure part from
+the same criteria and the same cache as this page, so the figures are equal:
+
+| Figure | Definition |
+|---|---|
+| Closures | `closureCount`: closure intervals that overlap the period |
+| Closed time | `closedMinutes`: time with at least one closure per hospital, cut to the period |
+| Closed time over time | `closedMinutes` per month, or per day when the period is one month; without the running month |
+
+- **Scope:** only one hospital or "my hospitals", with the access rules of this page. Closure Analytics falls back to
+  the own hospitals in every other scope. The overview leaves the closures out there, because its other figures belong
+  to the wider scope.
+- **Filter drawer:** a closure has no patient, so the closure part is left out while the filter drawer is active.
+- **Missing data (`ClosureMonthCoverage`):** a month has data as soon as the export period of a completed or partial
+  closure import reaches into it. The export period is derived from the first and the last closure of a file, so a check
+  by day would find a gap in almost every month. A closure that runs into the next month therefore also covers that
+  month. A month without data has no value and a grey area in the chart, and the card says "Data for 8 of 12 months".
+  If no import reaches into the period, the closure part is left out.
+- **Several hospitals:** a month is marked as incomplete when a hospital lacks it between its own first and last month
+  with data.
+- An import without an export period does not count. This includes a file without a single closure, so it cannot show a
+  month as "0 closures".
+
 ## Expected allocation volume
 
 The overview KPI row shows the deviation of observed and expected assignments
@@ -521,7 +547,8 @@ each touched hospital alone, without closure filters and in the default period. 
 the frame does (scope redirect, statistics filter, closure filter), so the warmed keys are the ones the frame
 asks for; users with the same scope share an entry. It stops early while a closure rebuild is pending and
 after 100 distinct criteria, and logs `closure_volume_burden.warmed` with the counts, the duration and the peak
-memory. For the same criteria it also warms the analysis and the duration frame (`ClosureOverviewCache`, #2589).
+memory. For the same criteria it also warms the analysis and the duration frame (`ClosureOverviewCache`, #2589) and the closure
+series of the statistics overview (#3199).
 Other filter combinations stay lazy.
 
 The share divides the summed expectation during closures by the summed expected

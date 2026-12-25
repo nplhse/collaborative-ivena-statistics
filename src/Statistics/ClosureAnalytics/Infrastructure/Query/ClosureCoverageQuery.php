@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosureAnalytics\Infrastructure\Query;
 
+use App\Statistics\ClosureAnalytics\Application\ClosureMonthCoverage;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureImportCoverage;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureCoverage;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 
@@ -41,6 +43,43 @@ final readonly class ClosureCoverageQuery
             ClosureImportCoverage::ALLOCATIONS => $this->importCoverage($hospitalId, 'Allocation', ClosureImportCoverage::ALLOCATIONS),
             ClosureImportCoverage::CLOSURES => $this->importCoverage($hospitalId, 'Closure', ClosureImportCoverage::CLOSURES),
         ];
+    }
+
+    /**
+     * @param list<int> $hospitalIds
+     */
+    public function closureMonths(array $hospitalIds): ClosureMonthCoverage
+    {
+        if ([] === $hospitalIds) {
+            return new ClosureMonthCoverage([]);
+        }
+
+        // The end of an export period is exclusive, so an end at the start of a month does not reach into that month.
+        /** @var list<array{hospital_id: int, month: string}> $rows */
+        $rows = $this->connection->fetchAllAssociative(
+            <<<'SQL'
+SELECT DISTINCT i.hospital_id, TO_CHAR(m, 'YYYY-MM') AS month
+FROM import i
+CROSS JOIN LATERAL generate_series(
+    DATE_TRUNC('month', i.export_starts_at),
+    DATE_TRUNC('month', GREATEST(i.export_starts_at, i.export_ends_at - INTERVAL '1 microsecond')),
+    INTERVAL '1 month'
+) m
+WHERE i.hospital_id IN (:hospitals)
+  AND i.type = 'Closure'
+  AND i.status IN ('Completed', 'Partial')
+  AND i.export_ends_at IS NOT NULL
+ORDER BY 1, 2
+SQL,
+            ['hospitals' => $hospitalIds],
+            ['hospitals' => ArrayParameterType::INTEGER],
+        );
+        $months = [];
+        foreach ($rows as $row) {
+            $months[$row['hospital_id']][] = $row['month'];
+        }
+
+        return new ClosureMonthCoverage($months);
     }
 
     private function importCoverage(int $hospitalId, string $type, string $kind): ClosureImportCoverage

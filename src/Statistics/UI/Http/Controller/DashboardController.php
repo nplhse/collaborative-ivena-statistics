@@ -153,6 +153,7 @@ final class DashboardController extends AbstractController
             'dataQualityDrawerUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_data_quality_drawer', $frameQuery),
             'overviewTopReportsUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_overview_top_reports', $frameQuery),
             'overviewSelfBenchmarkUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_overview_self_benchmark', $frameQuery),
+            'overviewCapacityUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_overview_capacity', $frameQuery),
             'isochroneOriginMapUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_isochrone_origin_map', $frameQuery),
             'overviewWidgetFrames' => $comparisonWithheld ? [] : $this->widgetFrames($request, $context, $frameQuery),
             'executiveDashboard' => $executiveDashboard,
