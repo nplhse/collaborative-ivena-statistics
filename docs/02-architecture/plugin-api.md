@@ -596,6 +596,7 @@ Changes on `develop` that belong to 1.0.0 until the release.
   (`StatisticsWidgetProviderInterface`, `StatisticsWidget`, `WidgetForm`, `WidgetQuery`, `FigureResult`,
   `DistributionResult`, `StatisticResult`, `GroupedStatisticResult`), and the variables `widget` and `result` that the
   template of a widget receives ([Statistics widgets](extension-points.md#statistics-widgets)) (minor).
+- `FactBucket` (#2844): a bucket key may have 64 characters instead of 63, the length of an MTS code (minor).
 
 ### 1.0.0
 

@@ -3669,6 +3669,46 @@
         <source>encounter.visit_list.empty.period</source>
         <target>Zeitraum ändern</target>
       </trans-unit>
+      <trans-unit id="EdVC586E35E" resname="ed_visit.widget.arrival_mode.self">
+        <source>ed_visit.widget.arrival_mode.self</source>
+        <target>Selbstvorstellung</target>
+      </trans-unit>
+      <trans-unit id="EdVCA6A4F07" resname="ed_visit.widget.arrival_mode.ambulance">
+        <source>ed_visit.widget.arrival_mode.ambulance</source>
+        <target>Rettungswagen</target>
+      </trans-unit>
+      <trans-unit id="EdVABF598C0" resname="ed_visit.widget.arrival_mode.patient_transport">
+        <source>ed_visit.widget.arrival_mode.patient_transport</source>
+        <target>Krankentransport</target>
+      </trans-unit>
+      <trans-unit id="EdV29F3D825" resname="ed_visit.widget.arrival_mode.physician_vehicle">
+        <source>ed_visit.widget.arrival_mode.physician_vehicle</source>
+        <target>Notarzt</target>
+      </trans-unit>
+      <trans-unit id="EdVE2BD7927" resname="ed_visit.widget.arrival_mode.other">
+        <source>ed_visit.widget.arrival_mode.other</source>
+        <target>Sonstige</target>
+      </trans-unit>
+      <trans-unit id="EdV3CDFF67A" resname="ed_visit.widget.top_mts_indicators">
+        <source>ed_visit.widget.top_mts_indicators</source>
+        <target>Top {top, number} Indikatoren (MTS)</target>
+      </trans-unit>
+      <trans-unit id="EdV0BDB7CE5" resname="ed_visit.widget.indicator">
+        <source>ed_visit.widget.indicator</source>
+        <target>Indikator</target>
+      </trans-unit>
+      <trans-unit id="EdVEC114236" resname="ed_visit.widget.count">
+        <source>ed_visit.widget.count</source>
+        <target>Anzahl</target>
+      </trans-unit>
+      <trans-unit id="EdVA27D8B76" resname="ed_visit.widget.share">
+        <source>ed_visit.widget.share</source>
+        <target>Anteil</target>
+      </trans-unit>
+      <trans-unit id="EdVB21AD25C" resname="ed_visit.widget.unlisted_indicator">
+        <source>ed_visit.widget.unlisted_indicator</source>
+        <target>Nicht in der Indikatorenliste</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

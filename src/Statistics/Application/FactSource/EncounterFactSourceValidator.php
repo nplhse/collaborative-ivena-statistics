@@ -18,7 +18,7 @@ final class EncounterFactSourceValidator
 
     public const string IDENTIFIER = '/^[a-z_][a-z0-9_]{0,62}$/';
 
-    public const string BUCKET_KEY = '/^[a-z0-9][a-z0-9_]{0,62}$/';
+    public const string BUCKET_KEY = '/^[a-z0-9][a-z0-9_]{0,63}$/';
 
     /** Bucket keys the core uses for rows without a valid value (ADR 059, "Missing data and analysed population"). */
     public const array RESERVED_BUCKET_KEYS = ['missing', 'unavailable'];
