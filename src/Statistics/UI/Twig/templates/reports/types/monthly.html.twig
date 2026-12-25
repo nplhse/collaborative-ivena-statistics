@@ -86,12 +86,14 @@
             <twig:ChartCard
                 title="{{ 'stats.reports.monthly.chart.daily'|trans({}, 'statistics') }}"
                 :withheld="withheld"
+                :allHidden="not withheld and stats_all_values_hidden(report.dailyChart.counts, report.dailyChart.suppressedLabels)"
                 download
                 :rows="12"
                 class="h-100"
                 headerClass=""
                 data-testid="stats-monthly-report-chart"
             >
+                <twig:block name="hiddenActions">{{ include('@Statistics/_hidden_chart_actions.html.twig') }}</twig:block>
                 <div data-controller="analysis-chart"
                      data-analysis-chart-spec-value="{{ report.dailyChart|json_encode|e('html_attr') }}">
                     <div class="chart-lg" data-analysis-chart-target="chart"></div>

@@ -1039,7 +1039,7 @@ Static grey shapes for content that is **withheld**, not loading: for example a 
 | Property | Default | Notes |
 |----------|---------|--------|
 | `shape` | `chart` | `kpi`, `chart`, `table`, `list` or `map`; unknown values fall back to `chart` |
-| `chart` | `bar` | For `shape="chart"`: `bar`, `line` or `heatmap` |
+| `chart` | `bar` | For `shape="chart"`: `bar`, `bar-horizontal`, `line` or `heatmap` |
 | `rows` | `5` | Rows of a table or list (1–20), bars of a bar chart (3–12), rows of a heatmap |
 | `columns` | `4` | Columns of a table or heatmap (1–12) |
 | `size` | `lg` | `lg` or `sm`, the chart height class (`chart-lg`, `chart-sm`) the page uses for the real chart |
@@ -1063,16 +1063,16 @@ A `Card` with one chart (#1876). Normally it renders its content like a `Card`. 
 | `title` | `null` | Card title; use the `header` block for a linked title |
 | `headingLevel` | `2` | Level of the title, see [Heading level](#heading-level) |
 | `withheld` | `false` | Replace the chart with a placeholder |
-| `allHidden` | `false` | Every value of the chart is hidden: a placeholder with the visible text "All values hidden" replaces the chart and the download; `actions` and `footer` stay |
-| `chart` | `bar` | Placeholder shape: `bar`, `line` or `heatmap` |
-| `size` | `lg` | Placeholder height: `lg` or `sm`, matching the chart size class in the content |
+| `allHidden` | `false` | Every value of the chart is hidden: a blank chart with the visible text "All values hidden", the reason and the block `hiddenActions` replaces the chart and the download; `actions` and `footer` stay |
+| `chart` | `bar` | Placeholder shape: `bar`, `bar-horizontal`, `line` or `heatmap`; choose the kind of the real chart |
+| `size` | `lg` | Height of the withheld placeholder: `lg` or `sm`, matching the chart size class in the content; with `allHidden` it is always `lg` |
 | `rows` / `columns` | `6` / `12` | Bars or heatmap rows, heatmap columns |
 | `headerClass` / `bodyClass` | `py-2` / `null` | Passed to `Card` |
 | `download` | `false` | Download action in the header: the chart as a PNG (#2356); never on a withheld card |
 | `downloadTitle` | `title` | Title in the image; set it when the card uses the `header` block |
 | `downloadContext` | page context | Context line in the image; defaults to the scope and period of the page's analysis context |
 
-Blocks: `header`, `actions`, `content` (default), `footer`. Inside these blocks `this` is the inner `Card`, and the props of `Card` and `ChartCard` (`title`, `size`, `chart`, `rows`, …) shadow outer variables of the same name. Resolve component methods and rename such variables before the tag (`{% set url = this.explorerUrl %}`).
+Blocks: `header`, `actions`, `content` (default), `footer`, `hiddenActions`. With `allHidden`, `hiddenActions` holds the buttons that lead to a selection with values (#3090). Statistics pages include `@Statistics/_hidden_chart_actions.html.twig` there: it resets active filters and opens the choice of period and scope. When several charts of a page are hidden, only the first one shows its buttons (`assets/styles/charts.css`). Inside these blocks `this` is the inner `Card`, and the props of `Card` and `ChartCard` (`title`, `size`, `chart`, `rows`, …) shadow outer variables of the same name. Resolve component methods and rename such variables before the tag (`{% set url = this.explorerUrl %}`).
 
 **Download as PNG** (#2356). With `download`, the card gets the `chart-download` controller and an icon button
 (`data-testid="chart-card-download"`) after its own actions, or after a custom `header`. The button exports the chart the

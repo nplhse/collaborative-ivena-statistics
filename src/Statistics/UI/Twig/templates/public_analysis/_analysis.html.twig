@@ -15,7 +15,6 @@
     {% if allHidden %}
         {{ include('@Shared/_includes/all_values_hidden.html.twig', {
             chart: chartType in ['line', 'heatmap'] ? chartType : 'bar',
-            size: 'lg',
             rows: 5,
             columns: 12,
         }, with_context: false) }}

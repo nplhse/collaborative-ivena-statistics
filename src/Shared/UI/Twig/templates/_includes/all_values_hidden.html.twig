@@ -1,5 +1,17 @@
-{# Replaces a chart whose values are all hidden (#2996): the chart placeholder with a visible text. #}
-<div class="position-relative" data-testid="chart-card-all-hidden">
-    <twig:Placeholder shape="chart" :chart="chart" :size="size" :rows="rows" :columns="columns" />
-    <p class="position-absolute top-50 start-50 translate-middle bg-body border rounded px-3 py-2 mb-0 text-nowrap">{{ 'label.chart_card.all_hidden'|trans({}, 'shared') }}</p>
+{# Replaces a chart whose values are all hidden (#2996): a blank chart of the same kind, with the reason and, #}
+{# from the page, what the reader can change (`actions`, HTML, #3090) above it. Both share one grid cell, so a long text #}
+{# makes the area higher. Always the large chart: a small chart class only has its real height once a chart is drawn. #}
+<div class="d-grid" data-testid="chart-card-all-hidden">
+    <twig:Placeholder shape="chart" :chart="chart" size="lg" :rows="rows" :columns="columns" style="grid-area: 1 / 1;" />
+    <div class="d-flex align-items-center justify-content-center p-2" style="grid-area: 1 / 1; z-index: 1;">
+        <div class="bg-body border rounded shadow-sm text-center p-3" style="max-width: 28rem;">
+            <p class="fw-semibold mb-1">{{ 'label.chart_card.all_hidden'|trans({}, 'shared') }}</p>
+            <p class="text-secondary small mb-0">{{ 'label.chart_card.all_hidden_reason'|trans({}, 'shared') }}</p>
+            {% if actions|default('')|trim is not empty %}
+                <div class="hidden-chart-actions mt-2 d-print-none">
+                    <div class="d-flex flex-wrap justify-content-center gap-2">{{ actions }}</div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
 </div>

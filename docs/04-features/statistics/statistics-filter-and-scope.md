@@ -270,8 +270,11 @@ Pages that apply it so far:
   indication sidebar of the overview. Chart payloads carry `null` instead of the count and the text in a parallel
   `suppressedLabels` list. The page explains the texts once below its content (`stats_cells_suppressed()`).
   A chart that shows nothing but hidden values and zeros is replaced by a placeholder with the text "All values
-  hidden" (#2996, `stats_all_values_hidden()`). The same applies to the charts of Benchmarking and Insights compare
+  hidden", the reason and buttons to reset active filters or to change the period or scope (#2996, #3090,
+  `stats_all_values_hidden()`). The same applies to the charts of Benchmarking and Insights compare
   when neither side shows a value, and to a heatmap when neither of its two views does. A chart with zeros only is drawn.
+  The monthly report, the transport time profile, the closed-department assignments and the allocations of the hospital
+  population do the same (#3090). A card with several views is replaced only when no view has a value to show.
   The median age and the mean transport time of the Insights dashboard follow the case count: a hidden count hides
   them as well (#2790). The overview shows neither (#2961).
 - Insights highlights compare a subject count with a baseline count (scope minus subject); a highlight is left out

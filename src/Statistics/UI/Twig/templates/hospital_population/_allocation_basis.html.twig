@@ -1,39 +1,50 @@
 {% import '@Statistics/hospital_population/_cross_table.html.twig' as crossTable %}
 
 {% set basis = result.allocationBasis %}
+{# The page has no filter, period or scope, so a hidden chart (#3090) links to the statistics overview. #}
+{% set overviewLink %}<a href="{{ path('app_stats_dashboard') }}" class="btn btn-outline-primary">{{ 'stats.reports.monthly.empty.cta_dashboard'|trans({}, 'statistics') }}</a>{% endset %}
 
 <div data-testid="stats-hospital-population-allocation-basis">
     <div class="row g-3 mb-3">
         <div class="col-lg-4">
             <twig:ChartCard
                 title="{{ 'stats.hospital_population.allocation.chart_by_tier'|trans({}, 'statistics') }}"
+                :allHidden="stats_all_values_hidden(chartPayload.allocationByTier.series[0].data, chartPayload.allocationByTier.suppressedLabels)"
                 download
                 class="h-100"
                 headerClass="py-2"
                 bodyClass="pt-2"
+                data-testid="stats-hospital-population-chart-tier"
             >
+                <twig:block name="hiddenActions">{{ overviewLink }}</twig:block>
                 <div class="chart-md" data-hospital-population-charts-target="allocationByTierChart"></div>
             </twig:ChartCard>
         </div>
         <div class="col-lg-4">
             <twig:ChartCard
                 title="{{ 'stats.hospital_population.allocation.chart_by_size'|trans({}, 'statistics') }}"
+                :allHidden="stats_all_values_hidden(chartPayload.allocationBySize.series[0].data, chartPayload.allocationBySize.suppressedLabels)"
                 download
                 class="h-100"
                 headerClass="py-2"
                 bodyClass="pt-2"
+                data-testid="stats-hospital-population-chart-size"
             >
+                <twig:block name="hiddenActions">{{ overviewLink }}</twig:block>
                 <div class="chart-md" data-hospital-population-charts-target="allocationBySizeChart"></div>
             </twig:ChartCard>
         </div>
         <div class="col-lg-4">
             <twig:ChartCard
                 title="{{ 'stats.hospital_population.allocation.chart_by_location'|trans({}, 'statistics') }}"
+                :allHidden="stats_all_values_hidden(chartPayload.allocationByLocation.series[0].data, chartPayload.allocationByLocation.suppressedLabels)"
                 download
                 class="h-100"
                 headerClass="py-2"
                 bodyClass="pt-2"
+                data-testid="stats-hospital-population-chart-location"
             >
+                <twig:block name="hiddenActions">{{ overviewLink }}</twig:block>
                 <div class="chart-md" data-hospital-population-charts-target="allocationByLocationChart"></div>
             </twig:ChartCard>
         </div>
