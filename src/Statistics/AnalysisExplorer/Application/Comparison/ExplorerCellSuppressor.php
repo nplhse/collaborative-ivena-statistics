@@ -143,11 +143,18 @@ final readonly class ExplorerCellSuppressor
             $cells[$key] = ['cases' => $sum['cases'], 'hospitalIds' => array_keys($sum['hospitals'])];
         }
 
+        // A row without a known cell is empty. When it still has a value, its hospitals are unknown and it is hidden (#3286).
         foreach ($result->rows as $row) {
-            $cells[AnalysisRunResult::cellKey($row->bucket, $row->seriesKey)] ??= ['cases' => 0, 'hospitalIds' => []];
+            $cells[AnalysisRunResult::cellKey($row->bucket, $row->seriesKey)] ??= ['cases' => $this->hasValue($row) ? 1 : 0, 'hospitalIds' => []];
         }
 
         return $cells;
+    }
+
+    private function hasValue(AnalysisResultRow $row): bool
+    {
+        return $row->boxPlot instanceof BoxPlotStats
+            || array_any($row->metricValues, static fn (int|float|null $value): bool => null !== $value && 0.0 !== (float) $value);
     }
 
     /**

@@ -181,6 +181,53 @@ final class HospitalsDistributionResultMapperTest extends TestCase
         self::assertSame(30.0, $rows[0]->boxPlot?->median);
     }
 
+    /**
+     * #3286: "No" is the bucket "0", the key the small-cell rule uses for the same cell.
+     */
+    public function testMapsYesNoValuesToTheKeysOfTheSmallCellRule(): void
+    {
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnArgument(0);
+        $entityLabelResolver = $this->createStub(GenericAnalysisEntityLabelResolverInterface::class);
+        $entityLabelResolver->method('supports')->willReturn(false);
+
+        $mapper = new HospitalsDistributionResultMapper(
+            new DimensionRegistry(),
+            new AnalysisDimensionLabelResolver($translator, $entityLabelResolver, new HospitalCohortLabelResolver($translator)),
+            new DescriptiveStatisticsCalculator(),
+            new ExplorerMetricProfileRegistry(),
+        );
+
+        $rows = $mapper->map(
+            [
+                ['bucket' => true, 'series' => false, 'value' => 20.0],
+                ['bucket' => false, 'series' => true, 'value' => 40.0],
+                ['bucket' => null, 'series' => true, 'value' => 60.0],
+            ],
+            new GenericAnalysisQuery(
+                primaryDimensionKey: 'resus',
+                scopeCriteria: StatisticsScopeCriteria::public(),
+                periodBounds: new StatisticsPeriodBounds(null),
+                seriesDimensionKey: 'cpr',
+                metricKeys: ['transport_time_distribution'],
+            ),
+            new AnalysisQuery(
+                dataSourceKey: AnalysisDataSourceKey::Allocations,
+                metricKeys: [AnalysisMetricKey::TransportTimeDistribution],
+                visualMetricKey: AnalysisMetricKey::TransportTimeDistribution,
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Resus->value),
+                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Cpr->value),
+                scopeCriteria: StatisticsScopeCriteria::public(),
+                periodBounds: new StatisticsPeriodBounds(null),
+            ),
+        );
+
+        self::assertSame(
+            [['0', '1', 40.0], ['1', '0', 20.0]],
+            array_map(static fn (AnalysisResultRow $row): array => [$row->bucket, $row->seriesKey, $row->boxPlot?->median], $rows),
+        );
+    }
+
     public function testMapsRawValuesIntoBoxPlotRowsPerBucketAndSeries(): void
     {
         $translator = $this->createStub(TranslatorInterface::class);

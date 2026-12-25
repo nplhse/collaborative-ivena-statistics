@@ -168,7 +168,8 @@ final class CellSuppression
      */
     private static function cellReason(array $cell, array $ownHospitalIds, bool $hospitalsOnly): ?CellSuppressionReason
     {
-        return $hospitalsOnly
+        // Without known hospitals, reason() decides whether the cell is empty or too small.
+        return $hospitalsOnly && [] !== $cell['hospitalIds']
             ? self::hospitalReason($cell['hospitalIds'], $ownHospitalIds)
             : self::reason($cell['cases'], $cell['hospitalIds'], $ownHospitalIds);
     }
