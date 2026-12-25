@@ -194,6 +194,10 @@ the review tools (#1402, [tools.md](../tools.md)). Administrators and hospital o
   the tabs Open, Confirmed and Rejected, most occurrences first. Owners see only spellings that occur in the
   allocations of their own hospitals, with those counts; administrators see all. Aliases and spellings without links
   do not appear. The progress counts confirmed and rejected spellings.
+- **Details page (#3241):** the title of a row opens a read-only page (`/tools/vehicle-review/{id}/details`) with code,
+  call sign, type, dispatch centre, the context of the decision page and, for administrators, the aliases. The page of
+  an alias names its main spelling instead of a type and a dispatch centre. Owners see only spellings of their own
+  allocations. The "Review" button is there only for users who may decide, correct or unlink the spelling.
 - **Decision page:** type and dispatch centre on the left, with the context: occurrences, how the spelling was
   written (prefix counts), the dispatch centres of the allocations and up to five sample allocations linking to
   Explore. It never shows free text. The type is preselected from the prefix written most often, otherwise the

@@ -4401,6 +4401,14 @@
         <source>review_details.no_samples</source>
         <target>There are no sample allocations from hospitals you may see.</target>
       </trans-unit>
+      <trans-unit id="TitleVehicleShowEn" resname="title.vehicle.show">
+        <source>title.vehicle.show</source>
+        <target>Vehicle</target>
+      </trans-unit>
+      <trans-unit id="LabelVehicleCanonicalEn" resname="label.vehicle.canonical">
+        <source>label.vehicle.canonical</source>
+        <target>Main spelling</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
