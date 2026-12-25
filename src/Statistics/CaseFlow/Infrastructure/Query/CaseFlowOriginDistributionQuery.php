@@ -89,7 +89,7 @@ FROM allocation_stats_projection asp
 INNER JOIN dispatch_area da ON da.id = asp.dispatch_area_id
 WHERE {$where}
 GROUP BY asp.dispatch_area_id, da.name
-ORDER BY case_count DESC
+ORDER BY case_count DESC, da.name, asp.dispatch_area_id
 SQL;
 
         $rows = $this->connection->fetchAllAssociative($sql, $params, $types);

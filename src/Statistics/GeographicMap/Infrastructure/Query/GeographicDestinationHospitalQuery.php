@@ -76,7 +76,7 @@ FROM allocation_stats_projection asp
 INNER JOIN hospital h ON h.id = asp.hospital_id
 WHERE {$where}
 GROUP BY h.id, h.name, h.latitude, h.longitude, h.dispatch_area_id
-ORDER BY case_count DESC
+ORDER BY case_count DESC, h.name, h.id
 SQL;
 
         $rows = $this->connection->fetchAllAssociative($sql, $params, $types);

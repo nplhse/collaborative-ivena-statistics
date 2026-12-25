@@ -87,7 +87,7 @@ FROM (
     WHERE {$where}
 ) sub
 GROUP BY bucket_key
-ORDER BY case_count DESC
+ORDER BY case_count DESC, bucket_key
 SQL;
 
         $rows = $this->connection->fetchAllAssociative($sql, $params, $types);

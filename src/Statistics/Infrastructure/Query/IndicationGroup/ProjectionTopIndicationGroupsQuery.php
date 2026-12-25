@@ -69,6 +69,8 @@ final readonly class ProjectionTopIndicationGroupsQuery
             ->select('g.id AS groupId', 'g.name AS label', 'COUNT(p.id) AS cnt')
             ->groupBy('groupId', 'label')
             ->orderBy('cnt', \SortDirection::Descending)
+            ->addOrderBy('label')
+            ->addOrderBy('groupId')
             ->setMaxResults($limit);
 
         $this->filterApplier->applyCreatedAtRange($qb, 'p.createdAt', $from, $toExclusive);

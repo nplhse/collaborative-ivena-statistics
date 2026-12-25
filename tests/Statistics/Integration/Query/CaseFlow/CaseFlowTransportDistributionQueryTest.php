@@ -23,9 +23,9 @@ final class CaseFlowTransportDistributionQueryTest extends DatabaseKernelTestCas
     {
         $rows = $this->fetch(new StatisticsScopeCriteria([101]));
 
-        self::assertSame(['10_20', 2], [$rows[0]->bucketKey, $rows[0]->caseCount]);
-        self::assertEqualsCanonicalizing(
-            [['10_20', 2], ['under_10', 1], ['20_30', 1], ['over_60', 1], ['unknown', 1]],
+        // The buckets with one case are in the order of their key.
+        self::assertSame(
+            [['10_20', 2], ['20_30', 1], ['over_60', 1], ['under_10', 1], ['unknown', 1]],
             array_map(static fn (CaseFlowBucketRow $row): array => [$row->bucketKey, $row->caseCount], $rows),
         );
     }

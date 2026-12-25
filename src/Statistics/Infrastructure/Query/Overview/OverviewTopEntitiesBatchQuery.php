@@ -41,7 +41,7 @@ final readonly class OverviewTopEntitiesBatchQuery
     FROM (SELECT {$column} AS id, hospital_id, COUNT(*) AS n FROM base GROUP BY 1, 2) g
     {$join} JOIN {$table} e ON e.id = g.id
     GROUP BY g.id, e.name, 3
-    ORDER BY 4 DESC, g.id
+    ORDER BY 4 DESC, e.name, g.id
     LIMIT {$limitPerDimension}
 )
 SQL;

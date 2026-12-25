@@ -374,9 +374,17 @@ label. A window with a point without value (missing or hidden by the small-cell 
 partial point is marked incomplete in the tooltip. Lines are drawn straight, so a smoothed curve does not suggest
 values between the points.
 
+## Entries with the same count (#3191)
+
+Ranked lists sort by the count. Entries with the same count are in the order of their name, then of their ID, and the
+entry without a value ("Unknown") is last among them. So the same filters always show the same entries, also where a
+limit cuts between entries with the same count. They still get different ranks. The queries sort by name with the
+collation of the database. Pools and transport time buckets of Case Flow have no name in the query and use their key.
+The top 5 rankings of the transport time profile use the ID (`TransportTimeProfileSliceQuery`).
+
 ## Comparison scope
 
-`ComparisonScopeResolver` builds a secondary filter for benchmarking and Top Lists comparison views. It derives a default cohort from the primary scope's dominant location/tier via `AllocationStatsProjectionScopeQuery`.
+`ComparisonScopeResolver` builds a secondary filter for benchmarking and Top Lists comparison views. It derives a default cohort from the primary scope's dominant location/tier via `AllocationStatsProjectionScopeQuery`. When several combinations have the same number of cases, the one with the lowest location code and then the lowest tier code is used (urban, mixed, rural; basic, extended, full; #3191).
 
 Insights Compare does **not** use that default cohort. Side A uses the header/primary filter (`scope`, `period`, …). Side B uses existing `comparison_*` query keys when present and otherwise copies the primary filter. After the compare dialog is applied, `comparison_*` is stored explicitly.
 

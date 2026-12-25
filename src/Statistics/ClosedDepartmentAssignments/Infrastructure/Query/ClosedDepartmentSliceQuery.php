@@ -385,13 +385,13 @@ SQL,
             };
         }
 
-        usort($departments, $this->sortByClosedDesc(...));
-        usort($specialities, $this->sortByClosedDesc(...));
-        usort($indications, $this->sortByClosedDesc(...));
-        usort($occasions, $this->sortByClosedDesc(...));
-        usort($assignments, $this->sortByClosedDesc(...));
-        usort($infections, $this->sortByClosedDesc(...));
-        usort($dispatchAreas, $this->sortByClosedDesc(...));
+        usort($departments, $this->compareByClosedThenName(...));
+        usort($specialities, $this->compareByClosedThenName(...));
+        usort($indications, $this->compareByClosedThenName(...));
+        usort($occasions, $this->compareByClosedThenName(...));
+        usort($assignments, $this->compareByClosedThenName(...));
+        usort($infections, $this->compareByClosedThenName(...));
+        usort($dispatchAreas, $this->compareByClosedThenName(...));
 
         return new ClosedDepartmentSliceData(
             $timeSeriesRows,
@@ -409,12 +409,17 @@ SQL,
     }
 
     /**
+     * Rows with the same count are in the order of their name, the row without an entry last (#3191).
+     *
      * @param array{id: ?int, name: string, closed: int, total: int} $left
      * @param array{id: ?int, name: string, closed: int, total: int} $right
      */
-    private function sortByClosedDesc(array $left, array $right): int
+    private function compareByClosedThenName(array $left, array $right): int
     {
-        return $right['closed'] <=> $left['closed'];
+        return $right['closed'] <=> $left['closed']
+            ?: (null === $left['id']) <=> (null === $right['id'])
+            ?: strcmp($left['name'], $right['name'])
+            ?: $left['id'] <=> $right['id'];
     }
 
     /**

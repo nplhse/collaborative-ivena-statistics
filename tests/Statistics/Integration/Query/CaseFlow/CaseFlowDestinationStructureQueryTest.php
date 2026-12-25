@@ -67,6 +67,16 @@ final class CaseFlowDestinationStructureQueryTest extends DatabaseKernelTestCase
         self::assertSame([['Medium', 1, 1]], $this->pools($rows));
     }
 
+    public function testPoolsWithTheSameCountAreInTheOrderOfTheirKey(): void
+    {
+        $this->insertProjectionRow('2026-03-08 08:00:00', ['hospital_id' => $this->hospitals['B'], 'hospital_tier_code' => 1]);
+        $this->insertProjectionRow('2026-03-09 08:00:00', ['hospital_id' => $this->hospitals['B'], 'hospital_tier_code' => 1]);
+
+        $rows = $this->query()->fetchByTier($this->from, $this->toExclusive, $this->scope());
+
+        self::assertSame([['3', 3, 1], ['1', 2, 1], ['unknown', 2, 1]], $this->pools($rows));
+    }
+
     public function testAnEmptyHospitalScopeHasNoPools(): void
     {
         self::assertSame([], $this->query()->fetchByTier($this->from, $this->toExclusive, new StatisticsScopeCriteria([])));
