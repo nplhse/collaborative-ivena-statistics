@@ -15,6 +15,7 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\BoxPlotTableColumn;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\Statistics\AnalysisExplorer\Domain\PresentationConfig;
 use App\Statistics\Application\CellSuppression\HiddenChartValues;
+use App\Statistics\Application\Mapping\AllocationStatsGenderProjectionCode;
 use App\Statistics\Application\TimeSeries\TimeSeriesDataLevel;
 use App\Statistics\GenericAnalysis\Application\ChartPrimaryBucketLimiter;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
@@ -271,7 +272,7 @@ final readonly class ExplorerChartPresenter
 
     /**
      * Names the category of each series, or of each row of a chart with one series, so that the chart uses the colours of
-     * `domain-colours.css` (#2995). Only the urgency has colours; a heatmap colours the amount, not the category.
+     * `domain-colours.css` (#2995). Only the urgency and the gender have colours; a heatmap colours the amount, not the category.
      *
      * @param array<string, mixed> $spec
      *
@@ -280,13 +281,18 @@ final readonly class ExplorerChartPresenter
     private function withColorKeys(array $spec, AnalysisRunResult $result): array
     {
         $axis = $result->hasSeries() ? $result->columnAxis : $result->rowAxis;
-        if ('heatmap' === $spec['chartType'] || AnalysisDimensionKey::Urgency->value !== $axis?->dimensionKey) {
+        $categoryKey = match ($axis?->dimensionKey) {
+            AnalysisDimensionKey::Urgency->value => static fn (int|string $code): string => 'urgency-'.$code,
+            AnalysisDimensionKey::Gender->value => static fn (int|string $code): string => AllocationStatsGenderProjectionCode::tryFrom((int) $code)?->colorKey() ?? 'gender-unknown',
+            default => null,
+        };
+        if ('heatmap' === $spec['chartType'] || null === $categoryKey) {
             return $spec;
         }
 
         $matrix = AnalysisMatrix::fromRunResult($result);
         $keys = array_flip($result->hasSeries() ? $matrix->columnLabels : $matrix->rowLabels);
-        $colorKey = static fn (string $label): string => 'urgency-'.($keys[$label] ?? '');
+        $colorKey = static fn (string $label): string => $categoryKey($keys[$label] ?? '');
 
         if ($result->hasSeries()) {
             foreach ($spec['series'] as $j => $series) {

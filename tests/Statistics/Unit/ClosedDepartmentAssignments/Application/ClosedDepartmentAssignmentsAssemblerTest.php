@@ -321,10 +321,10 @@ final class ClosedDepartmentAssignmentsAssemblerTest extends TestCase
         );
 
         $gender = $this->assembler()->gender($metrics);
-        self::assertSame('bg-primary', $gender[0]->barClass);
+        self::assertSame('bg-gender-male', $gender[0]->barClass);
         self::assertSame(6, $gender[0]->count);
         self::assertSame(60.0, $gender[0]->percent);
-        self::assertSame('bg-pink', $gender[1]->barClass);
+        self::assertSame('bg-gender-female', $gender[1]->barClass);
         self::assertSame(40.0, $gender[1]->percent);
 
         $urgency = $this->assembler()->urgency($metrics, $this->criteria());

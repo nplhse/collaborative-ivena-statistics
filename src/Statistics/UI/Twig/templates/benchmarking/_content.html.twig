@@ -130,9 +130,9 @@
                     {{ include('@Statistics/benchmarking/_distribution_compare.html.twig', {
                         distribution: report.gender,
                         barClassMap: {
-                            male: 'bg-primary',
-                            female: 'bg-pink',
-                            other: 'bg-purple',
+                            male: 'bg-gender-male',
+                            female: 'bg-gender-female',
+                            other: 'bg-gender-other',
                         },
                     }) }}
             </twig:Card>

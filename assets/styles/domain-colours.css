@@ -1,5 +1,5 @@
 /*
- * Colours of clinical categories (#2995). Reference with reasons and rules: docs/03-development/domain-colours.md.
+ * Colours of clinical categories (#2995, #3002). Reference with reasons and rules: docs/03-development/domain-colours.md.
  *
  * The number is the value of AllocationUrgency. The tokens use the Tabler colours. Administration pages do not load
  * Tabler, so the fallbacks repeat its values; check them when Tabler is updated. `!important` is needed because
@@ -12,6 +12,17 @@
 
     /* Yellow on white is below 3:1, so charts draw this outline around it. Only a colour that needs one has the token. */
     --app-urgency-2-outline: color-mix(in oklab, var(--app-urgency-2) 86%, black);
+
+    /*
+     * Each value reaches 3:1 on the light and the dark card, and the three differ in brightness. E-mails repeat them as
+     * literal values (MonthlyReminderDistributionSegments).
+     */
+    --app-gender-male: var(--tblr-blue, #066fd1);
+    --app-gender-female: #d4587f;
+    --app-gender-other: #9e80d1;
+
+    /* Charts only: cases without a value, not a category */
+    --app-gender-unknown: #8f959d;
 }
 
 /* Bars and legend dots */
@@ -26,6 +37,15 @@
 .bg-urgency-3 {
     --tblr-progress-bar-fg: var(--tblr-green-fg);
     background-color: var(--app-urgency-3) !important;
+}
+.bg-gender-male {
+    background-color: var(--app-gender-male) !important;
+}
+.bg-gender-female {
+    background-color: var(--app-gender-female) !important;
+}
+.bg-gender-other {
+    background-color: var(--app-gender-other) !important;
 }
 
 /* Solid badges, with the text colour Tabler gives its solid badges; badges are for pages with Tabler only */

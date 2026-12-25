@@ -184,7 +184,7 @@ final class TransportTimeProfileAssemblerTest extends TestCase
         self::assertSame($specs['cases']['labels'], $specs['gender']['labels']);
     }
 
-    public function testOnlyTheUrgencySeriesNameTheColourOfTheirCategory(): void
+    public function testUrgencyAndGenderSeriesNameTheColourOfTheirCategory(): void
     {
         $assembler = new TransportTimeProfileAssembler($this->translator());
         $slice = $this->sliceWithUrgency(['under_10' => ['1' => 10]], ['under_10' => 100]);
@@ -192,7 +192,18 @@ final class TransportTimeProfileAssemblerTest extends TestCase
         $specs = $assembler->chartSpecs($slice, $this->bucketLabels(), 'en');
 
         self::assertSame(['urgency-1', 'urgency-2', 'urgency-3'], array_column($specs['urgency']['series'], 'colorKey'));
-        self::assertSame([], array_column($specs['gender']['series'], 'colorKey'));
+        self::assertSame(['gender-male', 'gender-female', 'gender-other'], array_column($specs['gender']['series'], 'colorKey'));
+    }
+
+    public function testUnknownGenderHasItsOwnGreyInsteadOfAPaletteColour(): void
+    {
+        $assembler = new TransportTimeProfileAssembler($this->translator());
+        $slice = new TransportTimeProfileSliceData(0, ['under_10' => 10], ['under_10' => ['1' => 8, 'unknown' => 2]], [], [], [], [], [], [], [], []);
+
+        $series = $assembler->chartSpecs($slice, $this->bucketLabels(), 'en')['gender']['series'];
+
+        self::assertSame('gender-unknown', $series[3]['colorKey']);
+        self::assertSame(20.0, $series[3]['data'][0]);
     }
 
     public function testChartBucketWithoutCasesHasNoShareAndANoCasesLabel(): void

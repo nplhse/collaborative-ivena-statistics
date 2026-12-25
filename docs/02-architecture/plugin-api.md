@@ -418,6 +418,9 @@ this (#3103): of two routes with the same name, Symfony keeps the one loaded las
   `AllocationUrgency` (1 to 3) as number: the classes `bg-urgency-1` (bar, legend dot), `badge-urgency-1` and
   `badge-urgency-1-lt` (solid and light badge), and the custom property `--app-urgency-1`. The names are fixed, the
   colour values are not.
+- The colours of the gender: the classes `bg-gender-male`, `bg-gender-female` and `bg-gender-other` (bar, legend dot) and
+  the custom properties `--app-gender-male`, `--app-gender-female` and `--app-gender-other`. The names are fixed, the
+  colour values are not.
 - The PHP, Symfony and PostgreSQL versions of [ADR 053](decisions/053-platform-support-policy.md).
 
 ## Not part of the API
@@ -597,6 +600,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
   analysis (#2845).
 - Colours of the urgency (#2995): the CSS classes `bg-urgency-1` to `-3`, `badge-urgency-1` to `-3` and
   `badge-urgency-1-lt` to `-3-lt`, and the custom properties `--app-urgency-1` to `-3` are part of the API (minor).
+- Colours of the gender (#3002): the CSS classes `bg-gender-male`, `-female` and `-other`, and the custom properties
+  `--app-gender-male`, `-female` and `-other` are part of the API (minor).
 - `PluginApiSurface::EXCLUDED_COMPONENTS` lists Shared Twig components that are not part of the API, currently
   `ChoiceSwitch` (#3164) (minor).
 - `App\Statistics\Contract\Widget\` (#2844): the definitions and results of plugin widgets for the statistics overview

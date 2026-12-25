@@ -333,7 +333,7 @@ final class ExplorerChartPresenterTest extends TestCase
     /**
      * #2995: the chart gets the key of the urgency, not its position, so a missing level does not move the colours.
      */
-    public function testNamesTheUrgencyOfEachSeriesOrRow(): void
+    public function testNamesTheUrgencyOrGenderOfEachSeriesOrRow(): void
     {
         $presenter = $this->createExplorerChartPresenter();
         $urgency = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value);
@@ -369,8 +369,11 @@ final class ExplorerChartPresenterTest extends TestCase
             self::assertSame(['urgency-3', 'urgency-1'], $spec($byRow, $type)['colorKeys'], $type->value);
         }
 
-        $byGender = $spec($result($gender, null, new AnalysisResultRow('m', 'Male', null, null, ['allocation_count' => 50])), ChartPresentationType::Bar);
-        self::assertArrayNotHasKey('colorKeys', $byGender);
+        $byGender = $spec($result($gender, null,
+            new AnalysisResultRow('2', 'Female', null, null, ['allocation_count' => 30]),
+            new AnalysisResultRow('1', 'Male', null, null, ['allocation_count' => 20]),
+        ), ChartPresentationType::Bar);
+        self::assertSame(['gender-female', 'gender-male'], $byGender['colorKeys']);
 
         // #3069: the long form for the tooltip, by the label of the axis or the series.
         self::assertSame(['SC2' => 'label.urgency.inpatient', 'SC3' => 'label.urgency.outpatient'], $spec($byColumn, ChartPresentationType::Heatmap)['tooltipLabels']);

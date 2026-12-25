@@ -44,13 +44,6 @@ final readonly class IndicationDashboardAssembler
     /** @var list<int> */
     private const array ISO_WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 
-    /** @var array<string, string> */
-    private const array GENDER_BAR_CLASSES = [
-        'M' => 'bg-primary',
-        'F' => 'bg-pink',
-        'X' => 'bg-purple',
-    ];
-
     public function __construct(
         private TranslatorInterface $translator,
         private ClockInterface $clock,
@@ -192,7 +185,7 @@ final readonly class IndicationDashboardAssembler
         foreach (AllocationGender::cases() as $case) {
             $count = $codeCounts[$case->value] ?? 0;
             $segments[] = $this->segment(
-                self::GENDER_BAR_CLASSES[$case->value] ?? 'bg-secondary',
+                'bg-'.$case->colorKey(),
                 $case->label(),
                 $count,
                 $total,

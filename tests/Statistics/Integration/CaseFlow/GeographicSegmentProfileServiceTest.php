@@ -74,9 +74,9 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
             ['label.urgency.outpatient', 0, 0.0, null, null, 'bg-urgency-3'],
         ], $this->rows($profile->groups[0]));
         self::assertSame([
-            ['label.gender.male', 8, 66.7, null, null, 'bg-primary'],
-            ['label.gender.female', 4, 33.3, null, null, 'bg-pink'],
-            ['label.gender.other', 0, 0.0, null, null, 'bg-purple'],
+            ['label.gender.male', 8, 66.7, null, null, 'bg-gender-male'],
+            ['label.gender.female', 4, 33.3, null, null, 'bg-gender-female'],
+            ['label.gender.other', 0, 0.0, null, null, 'bg-gender-other'],
         ], $this->rows($profile->groups[1]));
     }
 
@@ -98,9 +98,9 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
         self::assertSame(100.0, $profile->sharePercent);
         self::assertTrue($profile->showsReferenceComparison());
         self::assertSame([
-            ['label.gender.male', 8, 66.7, 66.7, 0.0, 'bg-primary'],
-            ['label.gender.female', 4, 33.3, 33.3, 0.0, 'bg-pink'],
-            ['label.gender.other', 0, 0.0, 0.0, 0.0, 'bg-purple'],
+            ['label.gender.male', 8, 66.7, 66.7, 0.0, 'bg-gender-male'],
+            ['label.gender.female', 4, 33.3, 33.3, 0.0, 'bg-gender-female'],
+            ['label.gender.other', 0, 0.0, 0.0, 0.0, 'bg-gender-other'],
         ], $this->rows($profile->groups[1]));
     }
 
