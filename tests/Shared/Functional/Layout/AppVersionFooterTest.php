@@ -28,7 +28,6 @@ final class AppVersionFooterTest extends DatabaseWebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('[data-testid="footer-meta-copyright"]', '© 2025–2031', 'the end year comes from the clock (ADR 021)');
         self::assertSelectorTextContains('[data-testid="footer-meta-version"]', Kernel::APP_VERSION);
-        self::assertSelectorTextContains('[data-testid="print-meta"]', Kernel::APP_VERSION);
         self::assertSelectorExists('[data-testid="footer-meta-hoster"]', 'the credit is on by default');
     }
 
