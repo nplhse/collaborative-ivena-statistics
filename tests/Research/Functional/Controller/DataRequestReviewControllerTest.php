@@ -11,6 +11,8 @@ use App\Research\Domain\Entity\DataRequest;
 use App\Research\Domain\Enum\DataRequestStatus;
 use App\Research\Domain\Enum\VoteChoice;
 use App\Research\Infrastructure\Repository\DataRequestRepository;
+use App\Research\UI\Http\Controller\DataRequest\ReviewDataRequestController;
+use App\Tests\Support\Security\CsrfTokens;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -26,16 +28,18 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class DataRequestReviewControllerTest extends WebTestCase
 {
+    use CsrfTokens;
+
     /**
      * Who is refused when opening the round of a submitted request.
      *
-     * @return iterable<string, array{\Closure(User): User, string, bool, int}>
+     * @return iterable<string, array{\Closure(User): User, bool, bool, int}>
      */
     public static function refusedOpenings(): iterable
     {
-        yield 'the applicant, a Board member, on their own request' => [static fn (User $applicant): User => $applicant, 'x', true, 403];
-        yield 'a Board member with an invalid token' => [static fn (): User => UserFactory::new()->asBoardMember()->create(), 'wrong', true, 403];
-        yield 'an unknown request' => [static fn (): User => UserFactory::new()->asBoardMember()->create(), 'x', false, 404];
+        yield 'the applicant, a Board member, on their own request' => [static fn (User $applicant): User => $applicant, true, true, 403];
+        yield 'a Board member with an invalid token' => [static fn (): User => UserFactory::new()->asBoardMember()->create(), false, true, 403];
+        yield 'an unknown request' => [static fn (): User => UserFactory::new()->asBoardMember()->create(), true, false, 404];
     }
 
     /** Opening the round through the form is also part of RequestDataExtractStoryTest. */
@@ -95,13 +99,14 @@ final class DataRequestReviewControllerTest extends WebTestCase
      * @param \Closure(User): User $actor
      */
     #[DataProvider('refusedOpenings')]
-    public function testOpeningTheRoundIsRefused(\Closure $actor, string $token, bool $known, int $status): void
+    public function testOpeningTheRoundIsRefused(\Closure $actor, bool $validToken, bool $known, int $status): void
     {
         $client = self::createClient();
         $this->board();
         $applicant = UserFactory::new()->asBoardMember()->create();
         $request = $this->submittedRequest($applicant);
         $client->loginUser($actor($applicant));
+        $token = $validToken ? $this->csrfToken($client, ReviewDataRequestController::CSRF_PREFIX.'open_'.$request->getPublicIdString()) : 'wrong';
 
         $client->request(Request::METHOD_POST, ($known ? $this->url($request) : '/requests/data/00000000-0000-4000-8000-000000000000').'/review/open', ['_token' => $token]);
 
@@ -222,7 +227,11 @@ final class DataRequestReviewControllerTest extends WebTestCase
         $request = $this->submittedRequest();
         $client->loginUser($member);
 
-        $client->request(Request::METHOD_POST, $this->url($request).'/review/exclude', ['member' => $other->getId(), 'message' => 'x', '_token' => 'x']);
+        $client->request(Request::METHOD_POST, $this->url($request).'/review/exclude', [
+            'member' => $other->getId(),
+            'message' => 'x',
+            '_token' => $this->csrfToken($client, ReviewDataRequestController::CSRF_PREFIX.'exclude_'.$request->getPublicIdString()),
+        ]);
 
         self::assertResponseStatusCodeSame(403);
     }

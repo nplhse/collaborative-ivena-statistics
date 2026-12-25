@@ -15,6 +15,7 @@ use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\Repository\ImportRunRepository;
 use App\Tests\Support\Browser\CookieConsentTestHelper;
+use App\Tests\Support\Security\CsrfTokens;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -28,6 +29,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 final class ReprocessImportControllerTest extends WebTestCase
 {
     use CookieConsentTestHelper;
+    use CsrfTokens;
 
     /** @var list<string> */
     private array $storedFiles = [];
@@ -99,7 +101,7 @@ final class ReprocessImportControllerTest extends WebTestCase
         $intruder = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
 
         $client->loginUser($intruder);
-        $client->request(Request::METHOD_POST, '/import/'.$importId.'/reprocess', ['_token' => 'unused-token']);
+        $client->request(Request::METHOD_POST, '/import/'.$importId.'/reprocess', ['_token' => $this->csrfToken($client, 'import_reprocess_'.$importId)]);
 
         self::assertResponseStatusCodeSame(403);
         self::assertSame([], self::getContainer()->get(ImportRunRepository::class)->findByImportId($importId));

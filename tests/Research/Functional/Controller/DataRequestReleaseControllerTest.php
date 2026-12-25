@@ -15,7 +15,9 @@ use App\Research\Domain\Enum\QueryKind;
 use App\Research\Domain\Enum\ReleaseStatus;
 use App\Research\Domain\Enum\VoteChoice;
 use App\Research\Infrastructure\Repository\DataRequestRepository;
+use App\Research\UI\Http\Controller\DataRequest\ReleaseDataRequestController;
 use App\Tests\Research\Integration\Export\ExportFixtureTrait;
+use App\Tests\Support\Security\CsrfTokens;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -32,6 +34,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class DataRequestReleaseControllerTest extends WebTestCase
 {
+    use CsrfTokens;
     use ExportFixtureTrait;
 
     private const string TOTAL = 'SELECT count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a';
@@ -47,23 +50,24 @@ final class DataRequestReleaseControllerTest extends WebTestCase
     /**
      * Posts refused on an approved request without a release.
      *
-     * @return iterable<string, array{bool, string, string, int}>
+     * @return iterable<string, array{bool, string, bool, int}>
      */
     public static function refusedPosts(): iterable
     {
-        yield 'the applicant releases' => [false, '/releases', 'x', 403];
-        yield 'an administrator with an invalid token' => [true, '/releases', 'wrong', 403];
-        yield 'starting a release that does not exist' => [true, '/releases/1/start', 'x', 404];
+        yield 'the applicant releases' => [false, '/releases', true, 403];
+        yield 'an administrator with an invalid token' => [true, '/releases', false, 403];
+        yield 'starting a release that does not exist' => [true, '/releases/1/start', true, 404];
     }
 
     #[DataProvider('refusedPosts')]
-    public function testAReleasePostIsRefused(bool $asAdmin, string $path, string $token, int $status): void
+    public function testAReleasePostIsRefused(bool $asAdmin, string $path, bool $validToken, int $status): void
     {
         $client = self::createClient();
         $applicant = UserFactory::new()->asParticipant()->create();
         $admin = UserFactory::new()->asAdmin()->create();
         $request = $this->approvedWithQuery($applicant, $admin);
         $client->loginUser($asAdmin ? $admin : $applicant);
+        $token = $validToken ? $this->csrfToken($client, ReleaseDataRequestController::CSRF_PREFIX.$request->getPublicIdString()) : 'wrong';
 
         $client->request(Request::METHOD_POST, $this->url($request).$path, ['_token' => $token]);
 
@@ -151,7 +155,9 @@ final class DataRequestReleaseControllerTest extends WebTestCase
         [$request, $applicant] = $this->exportedFor();
         $client->loginUser($applicant);
 
-        $client->request(Request::METHOD_POST, $this->url($request).'/releases/1/retry', ['_token' => 'x']);
+        $client->request(Request::METHOD_POST, $this->url($request).'/releases/1/retry', [
+            '_token' => $this->csrfToken($client, ReleaseDataRequestController::CSRF_PREFIX.$request->getPublicIdString()),
+        ]);
 
         self::assertResponseStatusCodeSame(403);
     }

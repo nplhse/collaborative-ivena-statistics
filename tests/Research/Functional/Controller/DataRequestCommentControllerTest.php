@@ -10,6 +10,8 @@ use App\Research\Application\DataRequest\DataRequestService;
 use App\Research\Domain\Entity\DataRequest;
 use App\Research\Domain\Enum\Visibility;
 use App\Research\Infrastructure\Repository\DataRequestRepository;
+use App\Research\UI\Http\Controller\DataRequest\CommentDataRequestController;
+use App\Tests\Support\Security\CsrfTokens;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -25,6 +27,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class DataRequestCommentControllerTest extends WebTestCase
 {
+    use CsrfTokens;
+
     public function testABoardMemberPostsACommentThroughTheForm(): void
     {
         $client = self::createClient();
@@ -77,24 +81,25 @@ final class DataRequestCommentControllerTest extends WebTestCase
     }
 
     /**
-     * @return iterable<string, array{\Closure(): User, string, bool, int}>
+     * @return iterable<string, array{\Closure(): User, bool, bool, int}>
      */
     public static function refusedPosts(): iterable
     {
-        yield 'a participant without the right to comment' => [static fn (): User => UserFactory::new()->asParticipant()->create(), 'x', true, 403];
-        yield 'a Board member with an invalid token' => [static fn (): User => UserFactory::new()->asBoardMember()->create(), 'wrong', true, 403];
-        yield 'an unknown request' => [static fn (): User => UserFactory::new()->asBoardMember()->create(), 'x', false, 404];
+        yield 'a participant without the right to comment' => [static fn (): User => UserFactory::new()->asParticipant()->create(), true, true, 403];
+        yield 'a Board member with an invalid token' => [static fn (): User => UserFactory::new()->asBoardMember()->create(), false, true, 403];
+        yield 'an unknown request' => [static fn (): User => UserFactory::new()->asBoardMember()->create(), true, false, 404];
     }
 
     /**
      * @param \Closure(): User $author
      */
     #[DataProvider('refusedPosts')]
-    public function testACommentIsRefused(\Closure $author, string $token, bool $known, int $status): void
+    public function testACommentIsRefused(\Closure $author, bool $validToken, bool $known, int $status): void
     {
         $client = self::createClient();
         $request = $this->submittedRequest(UserFactory::new()->asParticipant()->create());
         $client->loginUser($author());
+        $token = $validToken ? $this->csrfToken($client, CommentDataRequestController::CSRF_PREFIX.$request->getPublicIdString()) : 'wrong';
 
         $client->request(Request::METHOD_POST, ($known ? $this->url($request) : '/requests/data/00000000-0000-4000-8000-000000000000').'/comments', ['body' => 'Hi', 'visibility' => 'public', '_token' => $token]);
 
