@@ -3261,6 +3261,34 @@
         <source>stats.data_quality.dimension.allocation.hint_low</source>
         <target>Many hospitals have few cases</target>
       </trans-unit>
+      <trans-unit id="statsDqTemporal0En" resname="stats.data_quality.dimension.temporal_coverage">
+        <source>stats.data_quality.dimension.temporal_coverage</source>
+        <target>Temporal data coverage</target>
+      </trans-unit>
+      <trans-unit id="statsDqTemporal1En" resname="stats.data_quality.dimension.temporal_coverage.hint_days">
+        <source>stats.data_quality.dimension.temporal_coverage.hint_days</source>
+        <target>Data delivered for {covered, number} of {due, number} days{hospitals, plural, one {} other {, added up over # hospitals}}</target>
+      </trans-unit>
+      <trans-unit id="statsDqTemporal2En" resname="stats.data_quality.dimension.temporal_coverage.hint_ok">
+        <source>stats.data_quality.dimension.temporal_coverage.hint_ok</source>
+        <target>Data was delivered for almost the whole period</target>
+      </trans-unit>
+      <trans-unit id="statsDqTemporal3En" resname="stats.data_quality.dimension.temporal_coverage.hint_gaps">
+        <source>stats.data_quality.dimension.temporal_coverage.hint_gaps</source>
+        <target>Data is missing for a part of the period</target>
+      </trans-unit>
+      <trans-unit id="statsDqTemporal4En" resname="stats.data_quality.dimension.temporal_coverage.hint_not_due">
+        <source>stats.data_quality.dimension.temporal_coverage.hint_not_due</source>
+        <target>No data is due for the period yet</target>
+      </trans-unit>
+      <trans-unit id="statsDqTemporal5En" resname="stats.data_quality.explanation.temporal_coverage">
+        <source>stats.data_quality.explanation.temporal_coverage</source>
+        <target>The statistics are of limited use for interpretation because data is missing for a part of the period.</target>
+      </trans-unit>
+      <trans-unit id="statsDqTemporal6En" resname="stats.data_quality.temporal_coverage_not_included">
+        <source>stats.data_quality.temporal_coverage_not_included</source>
+        <target>This rating does not include the temporal data coverage.</target>
+      </trans-unit>
       <trans-unit id="statsEv28" resname="stats.data_quality.explanation.high">
         <source>stats.data_quality.explanation.high</source>
         <target>Deployment statistics are well interpretable. Participating hospitals adequately cover the selected hospital base.</target>

@@ -3329,6 +3329,34 @@
         <source>stats.data_quality.drawer.weak_subgroups_title</source>
         <target>Schwach abgedeckte Untergruppen</target>
       </trans-unit>
+      <trans-unit id="statsDqTemporal0De" resname="stats.data_quality.dimension.temporal_coverage">
+        <source>stats.data_quality.dimension.temporal_coverage</source>
+        <target>Zeitliche Datenabdeckung</target>
+      </trans-unit>
+      <trans-unit id="statsDqTemporal1De" resname="stats.data_quality.dimension.temporal_coverage.hint_days">
+        <source>stats.data_quality.dimension.temporal_coverage.hint_days</source>
+        <target>Daten für {covered, number} von {due, number} Tagen geliefert{hospitals, plural, one {} other {, über # Krankenhäuser addiert}}</target>
+      </trans-unit>
+      <trans-unit id="statsDqTemporal2De" resname="stats.data_quality.dimension.temporal_coverage.hint_ok">
+        <source>stats.data_quality.dimension.temporal_coverage.hint_ok</source>
+        <target>Für nahezu den gesamten Zeitraum wurden Daten geliefert</target>
+      </trans-unit>
+      <trans-unit id="statsDqTemporal3De" resname="stats.data_quality.dimension.temporal_coverage.hint_gaps">
+        <source>stats.data_quality.dimension.temporal_coverage.hint_gaps</source>
+        <target>Für einen Teil des Zeitraums fehlen Daten</target>
+      </trans-unit>
+      <trans-unit id="statsDqTemporal4De" resname="stats.data_quality.dimension.temporal_coverage.hint_not_due">
+        <source>stats.data_quality.dimension.temporal_coverage.hint_not_due</source>
+        <target>Für den Zeitraum sind noch keine Daten fällig</target>
+      </trans-unit>
+      <trans-unit id="statsDqTemporal5De" resname="stats.data_quality.explanation.temporal_coverage">
+        <source>stats.data_quality.explanation.temporal_coverage</source>
+        <target>Die Statistik ist nur eingeschränkt interpretierbar, weil für einen Teil des Zeitraums Daten fehlen.</target>
+      </trans-unit>
+      <trans-unit id="statsDqTemporal6De" resname="stats.data_quality.temporal_coverage_not_included">
+        <source>stats.data_quality.temporal_coverage_not_included</source>
+        <target>Die zeitliche Datenabdeckung ist in dieser Bewertung nicht enthalten.</target>
+      </trans-unit>
       <trans-unit id="Deaede75cd" resname="stats.data_quality.explanation.high">
         <source>stats.data_quality.explanation.high</source>
         <target>Die Statistik ist gut interpretierbar. Teilnehmende Krankenhäuser decken die gewählte Krankenhausgrundgesamtheit angemessen ab.</target>
