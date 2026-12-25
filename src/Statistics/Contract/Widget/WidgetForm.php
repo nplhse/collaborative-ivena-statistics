@@ -17,4 +17,7 @@ enum WidgetForm: string
 
     /** A median with quartiles, see {@see StatisticResult}. */
     case Statistic = 'statistic';
+
+    /** One statistic per bucket, see {@see GroupedStatisticResult}. */
+    case GroupedStatistic = 'grouped_statistic';
 }

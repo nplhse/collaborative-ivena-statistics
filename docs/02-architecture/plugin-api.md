@@ -594,7 +594,7 @@ Changes on `develop` that belong to 1.0.0 until the release.
   `ChoiceSwitch` (#3164) (minor).
 - `App\Statistics\Contract\Widget\` (#2844): the definitions and results of plugin widgets for the statistics overview
   (`StatisticsWidgetProviderInterface`, `StatisticsWidget`, `WidgetForm`, `WidgetQuery`, `FigureResult`,
-  `DistributionResult`, `StatisticResult`) (minor).
+  `DistributionResult`, `StatisticResult`, `GroupedStatisticResult`) (minor).
 
 ### 1.0.0
 

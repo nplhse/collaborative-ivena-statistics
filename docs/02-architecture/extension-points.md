@@ -957,15 +957,34 @@ returns null when it has no data.
 | `Figure` | `FigureResult` | the value; cases per hospital |
 | `Distribution` | `DistributionResult` | cases and contributing hospital ids per bucket; cases per hospital |
 | `Statistic` | `StatisticResult` | median, quartiles, further percentiles; valid observations per hospital |
+| `GroupedStatistic` | `GroupedStatisticResult` | one `StatisticResult` per bucket |
 
 - A widget with the policy `Shared` also returns the cases or observations per hospital in all assignments, for the
   remainder check (ADR 058). A widget from encounter data uses `OwnHospitals`; the container cannot check this.
-- The buckets of a distribution form one partition. Missing values are a bucket of their own when the plugin counts them.
+- The buckets of a distribution or a grouped statistic form one partition. Missing values are a bucket of their own when
+  the plugin counts them.
+- A distribution with a `limit` is a ranking. The core sorts the buckets by cases, keeps the first ones and adds up the
+  others in the row "Other". The buckets in `unranked`, for example "not documented", follow after it.
 - A widget without a template is a KPI card of the core. A widget with a template is a statistics card, whose body the
-  template renders. A distribution needs a template.
+  template renders. A form with buckets needs a template.
 - The container build stops when a definition is invalid: a key other than `<plugin key>.<name>`, a duplicate key, an
-  unregistered plugin key, a second provider of the plugin, missing, invalid or duplicate buckets, or a template without
-  a namespace.
+  unregistered plugin key, a second provider of the plugin, missing, invalid or duplicate buckets, a limit on another
+  form than a distribution, an undeclared unranked bucket, or a template without a namespace.
+
+`WidgetResultGate` (`src/Statistics/Application/Widget/`) checks every result before display and computes the shares:
+
+| Policy | What the viewer sees |
+|---|---|
+| `OwnHospitals` | exact figures, down to a single case. The permission for every hospital of the scope is checked before. |
+| `Shared` | the whole result must pass the comparison rule, the remainder check (ADR 058) and the minimum of 10 cases, otherwise it is withheld. Each bucket must pass the cell rule with secondary suppression, otherwise its numbers are hidden. Administrators see every figure. |
+
+- The denominator of a share is all cases of the result, including hidden buckets and "not documented".
+- The rest of a ranking is judged as one cell, after its buckets are added up.
+- A statistic without observations has no values. A statistic with one observation has only its median.
+- A result that breaks the contract is refused with an exception that names the widget and the problem, also for
+  administrators: a result of another form, a hospital outside the scope, a negative count, an undeclared bucket, buckets
+  that do not add up to the cases per hospital, or missing counts in all assignments with `Shared`.
+- The core cannot check whether the counts themselves are correct. The tests of the plugin have to secure that.
 
 ## Encounter schema bundles
 

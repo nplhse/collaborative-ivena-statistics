@@ -7829,6 +7829,10 @@
         <source>stats.closure.event.overlapping_allocations_empty.cta</source>
         <target>Alle Schließungen anzeigen</target>
       </trans-unit>
+      <trans-unit id="statsWidgetOtherDe" resname="stats.widget.other">
+        <source>stats.widget.other</source>
+        <target>Weitere</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Application\Widget;
 
 use App\Statistics\Application\FactSource\EncounterFactSourceValidator;
+use App\Statistics\Contract\FactSource\FactBucket;
 use App\Statistics\Contract\Widget\StatisticsWidget;
 use App\Statistics\Contract\Widget\StatisticsWidgetProviderInterface;
 use App\Statistics\Contract\Widget\WidgetForm;
@@ -51,7 +52,7 @@ final class StatisticsWidgetValidator
                 if (null !== $widget->template && 1 !== preg_match(self::TEMPLATE, $widget->template)) {
                     $problems[] = \sprintf('%s: the template "%s" is not a namespaced HTML template.', $name, $widget->template);
                 }
-                $problems = [...$problems, ...self::bucketProblems($name, $widget)];
+                $problems = [...$problems, ...self::bucketProblems($name, $widget), ...self::rankingProblems($name, $widget)];
             }
         }
 
@@ -63,16 +64,16 @@ final class StatisticsWidgetValidator
      */
     private static function bucketProblems(string $name, StatisticsWidget $widget): array
     {
-        if (WidgetForm::Distribution !== $widget->form) {
-            return [] === $widget->buckets ? [] : [\sprintf('%s: only a distribution has buckets.', $name)];
+        if (!\in_array($widget->form, [WidgetForm::Distribution, WidgetForm::GroupedStatistic], true)) {
+            return [] === $widget->buckets ? [] : [\sprintf('%s: the form "%s" has no buckets.', $name, $widget->form->value)];
         }
 
         $problems = [];
         if ([] === $widget->buckets) {
-            $problems[] = \sprintf('%s: the distribution has no buckets.', $name);
+            $problems[] = \sprintf('%s: the form "%s" needs buckets.', $name, $widget->form->value);
         }
         if (null === $widget->template) {
-            $problems[] = \sprintf('%s: a distribution needs a template.', $name);
+            $problems[] = \sprintf('%s: the form "%s" needs a template.', $name, $widget->form->value);
         }
 
         $keys = [];
@@ -84,6 +85,30 @@ final class StatisticsWidgetValidator
                 $problems[] = \sprintf('%s: the bucket "%s" is listed twice.', $name, $bucket->key);
             }
             $keys[$bucket->key] = true;
+        }
+
+        return $problems;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function rankingProblems(string $name, StatisticsWidget $widget): array
+    {
+        if (null === $widget->limit) {
+            return [] === $widget->unranked ? [] : [\sprintf('%s: unranked buckets need a limit.', $name)];
+        }
+
+        $problems = [];
+        if (WidgetForm::Distribution !== $widget->form) {
+            $problems[] = \sprintf('%s: only a distribution has a limit.', $name);
+        }
+        if ($widget->limit < 1) {
+            $problems[] = \sprintf('%s: the limit must be at least 1.', $name);
+        }
+        $bucketKeys = array_map(static fn (FactBucket $bucket): string => $bucket->key, $widget->buckets);
+        foreach (array_diff($widget->unranked, $bucketKeys) as $key) {
+            $problems[] = \sprintf('%s: the unranked bucket "%s" is not declared.', $name, $key);
         }
 
         return $problems;
