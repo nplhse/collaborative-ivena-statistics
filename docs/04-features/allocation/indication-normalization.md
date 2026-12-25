@@ -36,10 +36,21 @@ v0.4-beta they answer 404 (#1160).
 | `not_matchable` | Cannot be matched |
 | `ignored` | Deliberately ignored |
 
+### Details page
+
+The title of a row, in the worklist and in the Explore list of raw indications, opens a read-only details page (#3241):
+status, proposed or assigned indication, occurrences, who proposed and who reviewed the match, comment and sample
+allocations. "Review" in the row opens the decision page. The details page shows its "Review" button only to users who
+may edit matches or review the item. A raw indication without a name has the title "Without name".
+
+The occurrences count the allocations of all hospitals. The samples come only from hospitals the user may see
+(`IndicationRawReviewScope`), on both pages.
+
 ### Review actions
 
 | Action | Route | Path |
 |---|---|---|
+| Look at the details | `app_tools_indication_review_show` | `GET /tools/indication-review/{publicId}/details` |
 | Review and match | `app_tools_indication_review_item` | `GET\|POST /tools/indication-review/{publicId}` |
 | Skip | `app_tools_indication_review_skip` | `GET /tools/indication-review/{publicId}/skip` |
 | Start matching | `app_tools_indication_review_start_matching` | `GET /tools/indication-review/start/matching` |
@@ -62,7 +73,7 @@ Background of the one-time repair of stubs, quote variants, and the mixed-quote 
 
 | Action | Roles |
 |--------|-------|
-| View worklist | `ROLE_PARTICIPANT` |
+| View worklist and details | `ROLE_PARTICIPANT` |
 | Edit match | `ROLE_PARTICIPANT` + `ROLE_REVIEW_INDICATIONS` |
 | Review | Both roles; admin always; not the first matcher |
 

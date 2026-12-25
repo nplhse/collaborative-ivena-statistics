@@ -156,7 +156,7 @@ final class IndicationRawReviewWorklistControllerTest extends WebTestCase
         ];
     }
 
-    public function testTheNameAndTheReviewActionOpenTheReview(): void
+    public function testTheNameOpensTheDetailsAndTheActionTheReview(): void
     {
         $client = self::createClient();
         $admin = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]);
@@ -172,7 +172,20 @@ final class IndicationRawReviewWorklistControllerTest extends WebTestCase
         $action = $row->filter('[data-testid="data-table-row-action-review"]');
         self::assertSame('Review: Card Me', $action->attr('aria-label'));
         self::assertSame('/tools/indication-review/'.$raw->getPublicIdString().'?segment=unreviewed', $action->attr('href'));
-        self::assertSame($action->attr('href'), $row->filter('td.data-table-cell--primary a')->attr('href'));
+        self::assertSame('/tools/indication-review/'.$raw->getPublicIdString().'/details?segment=unreviewed', $row->filter('td.data-table-cell--primary a')->attr('href'));
+    }
+
+    public function testARawIndicationWithoutANameHasATitleLink(): void
+    {
+        $client = self::createClient();
+        $raw = IndicationRawFactory::createOne(['code' => 702, 'name' => '']);
+        $client->loginUser(UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT]]));
+
+        $crawler = $client->request(Request::METHOD_GET, '/tools/indication-review', ['segment' => 'unreviewed']);
+
+        $title = $crawler->filter('table.table tbody td.data-table-cell--primary a');
+        self::assertSame('Without name', $title->text());
+        self::assertStringStartsWith('/tools/indication-review/'.$raw->getPublicIdString().'/details', (string) $title->attr('href'));
     }
 
     public function testLegacyTopOpenSegmentRedirectsToOpenView(): void

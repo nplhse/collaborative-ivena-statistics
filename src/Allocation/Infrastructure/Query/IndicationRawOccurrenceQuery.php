@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Allocation\Infrastructure\Query;
 
+use App\Allocation\Application\Contracts\IndicationRawOccurrenceReaderInterface;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 
-final readonly class IndicationRawOccurrenceQuery
+final readonly class IndicationRawOccurrenceQuery implements IndicationRawOccurrenceReaderInterface
 {
     public function __construct(
         private Connection $connection,
@@ -99,6 +100,7 @@ SQL,
         return $result;
     }
 
+    #[\Override]
     public function fetchOccurrenceCount(int $rawId): int
     {
         $counts = $this->fetchCountsForIds([$rawId]);
@@ -106,13 +108,7 @@ SQL,
         return $counts[$rawId]['occurrence_count'] ?? 0;
     }
 
-    /**
-     * Sample allocations of the given hospitals; null means all hospitals (administrators, #1566).
-     *
-     * @param list<int>|null $hospitalIds
-     *
-     * @return list<array{id: int, public_id: string, created_at: string, hospital_name: string|null}>
-     */
+    #[\Override]
     public function fetchSampleAllocations(int $rawId, ?array $hospitalIds, int $limit = 5): array
     {
         if ([] === $hospitalIds) {
