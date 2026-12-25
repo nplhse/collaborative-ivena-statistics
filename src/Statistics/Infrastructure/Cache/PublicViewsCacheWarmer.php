@@ -13,6 +13,7 @@ use App\Statistics\Application\DTO\StatisticsFilterInput;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\Overview\OverviewExecutiveDashboardAssembler;
+use App\Statistics\Application\Overview\OverviewForcedAllocationComparisonFactory;
 use App\Statistics\Application\Overview\OverviewSelfBenchmarkFrameFactory;
 use App\Statistics\Application\Overview\OverviewTopReportsFactory;
 use App\Statistics\Application\StatisticsContextFactory;
@@ -62,6 +63,7 @@ final readonly class PublicViewsCacheWarmer
         private ClosedDepartmentAssignmentsCriteriaFactory $closedDepartmentCriteria,
         private ClosedDepartmentComparisonCheck $closedDepartmentComparison,
         private ClosedDepartmentAssignmentsService $closedDepartments,
+        private OverviewForcedAllocationComparisonFactory $forcedAllocationComparison,
         private TransportTimeProfileReportType $transportTimeProfile,
         private DataQualityHospitalAllocationCountsQuery $dataQualityCases,
         private TableWriteVersion $tableWriteVersion,
@@ -154,7 +156,10 @@ final readonly class PublicViewsCacheWarmer
             $this->drawerFilterFactory->fromRequest($request, ClosedDepartmentAssignmentsCriteriaFactory::HIDDEN_DRAWER_KEYS),
         );
         $this->closedDepartmentComparison->isWithheld(null, $criteria);
-        $closedCount = $this->closedDepartments->buildSummary($criteria, $cells)->kpis->closedCount;
+        $kpis = $this->closedDepartments->buildSummary($criteria, $cells)->kpis;
+        $closedCount = $kpis->closedCount;
+        // The overview compares these figures with the previous period (#3199).
+        $this->forcedAllocationComparison->create(null, $criteria, $kpis, $cells);
         $this->closedDepartments->buildRankingCards($criteria, $closedCount, $cells);
         $this->closedDepartments->buildNamedCard($criteria, ClosedDepartmentNamedCard::DispatchArea, $closedCount, $cells);
         $this->closedDepartments->buildDetails($criteria, $cells);

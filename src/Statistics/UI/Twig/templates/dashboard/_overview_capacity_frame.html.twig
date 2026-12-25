@@ -2,28 +2,6 @@
 <turbo-frame id="stats-overview-capacity" target="_top" data-testid="stats-overview-capacity">
     {% if forced or closures %}
         <h2 class="h3 mt-4 mb-3">{{ 'stats.overview.section.capacity'|trans({}, 'statistics') }}</h2>
-        {% set forcedCards %}
-            {% if forced %}
-                {% set countHidden = forced.kpis.closedCountSuppressionLabel %}
-                <div class="{{ closures ? 'col-6 col-xl-3' : 'col-6 col-lg-12' }}">
-                    <twig:KpiCard
-                        :label="'stats.closed_department.kpi.closed_count'|trans({}, 'statistics')"
-                        :value="countHidden ?? forced.kpis.closedCount"
-                        class="h-100"
-                        data-testid="stats-overview-capacity-forced-count"
-                    />
-                </div>
-                <div class="{{ closures ? 'col-6 col-xl-3' : 'col-6 col-lg-12' }}">
-                    <twig:KpiCard
-                        :label="'stats.overview.capacity.forced_share'|trans({}, 'statistics')"
-                        :value="forced.kpis.sharePercent"
-                        format="share"
-                        class="h-100"
-                        data-testid="stats-overview-capacity-forced-share"
-                    />
-                </div>
-            {% endif %}
-        {% endset %}
         {% set forcedChart %}
             {% if forced and forced.timeSeries.labels is not empty %}
                 {% set seriesHidden = stats_all_values_hidden(forcedPayload.timeSeries.counts, forcedPayload.timeSeries.suppressedLabels) %}
@@ -47,6 +25,11 @@
                          data-closed-department-assignments-charts-payload-value="{{ forcedPayload|json_encode|e('html_attr') }}">
                         <div class="chart-lg"
                              data-closed-department-assignments-charts-target="timeSeriesChart"
+                             data-series-label="{{ 'stats.closed_department.kpi.closed_count'|trans({}, 'statistics') }}"
+                             {% if not closures %}
+                             data-moving-average-months-label="{{ 'stats.time_series.moving_average_months'|trans({}, 'statistics') }}"
+                             data-moving-average-days-label="{{ 'stats.time_series.moving_average_days'|trans({}, 'statistics') }}"
+                             {% endif %}
                              data-missing-label="{{ 'stats.time_series.no_data'|trans({}, 'statistics') }}"
                              data-partial-label="{{ 'stats.time_series.incomplete'|trans({}, 'statistics') }}"></div>
                     </div>
@@ -56,7 +39,26 @@
 
         {% if closures %}
             <div class="row g-3">
-                {{ forcedCards }}
+                {% if forced %}
+                    {% set countHidden = forced.kpis.closedCountSuppressionLabel %}
+                    <div class="col-6 col-xl-3">
+                        <twig:KpiCard
+                            :label="'stats.closed_department.kpi.closed_count'|trans({}, 'statistics')"
+                            :value="countHidden ?? forced.kpis.closedCount"
+                            class="h-100"
+                            data-testid="stats-overview-capacity-forced-count"
+                        />
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <twig:KpiCard
+                            :label="'stats.overview.capacity.forced_share'|trans({}, 'statistics')"
+                            :value="forced.kpis.sharePercent"
+                            format="share"
+                            class="h-100"
+                            data-testid="stats-overview-capacity-forced-share"
+                        />
+                    </div>
+                {% endif %}
                 <div class="col-6 col-xl-3">
                     <twig:KpiCard
                         :label="'stats.overview.capacity.closures'|trans({}, 'statistics')"
@@ -107,8 +109,22 @@
             </div>
         {% else %}
             <div class="row g-3">
-                <div class="{{ forcedChart|trim is empty ? 'col-12' : 'col-lg-4' }} d-flex">
-                    <div class="row g-3 flex-fill">{{ forcedCards }}</div>
+                <div class="{{ forcedChart|trim is empty ? 'col-12' : 'col-lg-4' }}">
+                    {# The tiles at the top of the overview name the comparison period. #}
+                    {{ include('@Statistics/_kpi_compare_tiles.html.twig', {
+                        metrics: forcedComparison.metrics,
+                        suppressRatios: forcedComparison.suppressRatios,
+                        showComparison: forcedComparison.hasComparison,
+                        sideAShortKey: 'stats.overview.kpi.current_short',
+                        sideBShortKey: 'stats.overview.kpi.base_short',
+                        testIdPrefix: 'stats-overview-capacity',
+                        columnClass: forcedChart|trim is empty ? 'col-12 col-md-6' : 'col-12 col-md-6 col-lg-12',
+                        fillHeight: true,
+                        metricLabelKeys: {
+                            forced_allocations: 'stats.closed_department.kpi.closed_count',
+                            forced_allocation_share: 'stats.overview.capacity.forced_share',
+                        },
+                    }, with_context: false) }}
                 </div>
                 {% if forcedChart|trim is not empty %}
                     <div class="col-lg-8">{{ forcedChart }}</div>

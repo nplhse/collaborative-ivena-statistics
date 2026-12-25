@@ -41,6 +41,8 @@ final class OverviewCapacityControllerTest extends WebTestCase
 
     private const string FORCED = '[data-testid="stats-overview-capacity-forced-count"]';
 
+    private const string FORCED_COMPARED = '[data-testid="stats-overview-capacity-forced_allocations"]';
+
     private const string CLOSURES = '[data-testid="stats-overview-capacity-closure-count"]';
 
     private const string PERIOD = 'period=year&year=2026';
@@ -57,12 +59,7 @@ final class OverviewCapacityControllerTest extends WebTestCase
         $viewer = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT], 'locale' => 'en']);
         $this->hospital = $this->hospital($viewer);
         foreach (['2026-01-10' => false, '2026-02-10' => true, '2026-03-10' => false, '2026-04-10' => false] as $day => $forced) {
-            $this->insertProjectionRow($day.' 10:00:00', [
-                'hospital_id' => (int) $this->hospital->getId(),
-                'dispatch_area_id' => (int) $this->hospital->getDispatchArea()?->getId(),
-                'state_id' => (int) $this->hospital->getState()?->getId(),
-                'department_was_closed' => $forced,
-            ]);
+            $this->insertAllocations($day, 1, $forced);
         }
         $this->client->loginUser($viewer);
     }
@@ -84,12 +81,30 @@ final class OverviewCapacityControllerTest extends WebTestCase
         self::assertSame([null, 2, null, 3, null, null], $payload['timeSeries']['closedHours']);
     }
 
-    public function testWithoutAClosureImportOnlyForcedAllocationsAreShown(): void
+    /**
+     * The year 2026 runs until 15 July, so it is compared with 1 January to 15 July 2025: 40 allocations, 4 of them
+     * forced (10 %). The forced allocation of August 2025 is outside that span. 2026 has 24 allocations, 6 forced (25 %).
+     */
+    public function testWithoutAClosureImportForcedAllocationsAreComparedWithTheSameSpanOfThePreviousYear(): void
     {
+        $this->insertAllocations('2025-03-10', 36, false);
+        $this->insertAllocations('2025-03-11', 4, true);
+        $this->insertAllocations('2025-08-10', 1, true);
+        $this->insertAllocations('2026-03-11', 15, false);
+        $this->insertAllocations('2026-03-12', 5, true);
+
         $this->request('scope=hospital&hospital='.$this->hospital->getId());
 
-        self::assertSelectorTextSame(self::FORCED.' .h1', '1');
         self::assertSelectorNotExists(self::CLOSURES);
+        self::assertSelectorTextContains('[data-testid="stats-overview-capacity-forced_allocations"] .h2', '+2');
+        self::assertSelectorTextContains('[data-testid="stats-overview-capacity-forced_allocation_share"] .h2', '+15.0 pp');
+    }
+
+    public function testAllTimeHasNoPreviousPeriodToCompareWith(): void
+    {
+        $this->client->request(Request::METHOD_GET, '/statistics/overview/capacity?period=all&scope=hospital&hospital='.$this->hospital->getId());
+
+        self::assertSelectorTextSame('[data-testid="stats-overview-capacity-forced_allocations"] .h2', '1');
     }
 
     /**
@@ -101,7 +116,7 @@ final class OverviewCapacityControllerTest extends WebTestCase
 
         $this->request('scope=hospital&hospital='.$this->hospital->getId().'&urgency=1');
 
-        self::assertSelectorExists(self::FORCED);
+        self::assertSelectorExists(self::FORCED_COMPARED);
         self::assertSelectorNotExists(self::CLOSURES);
     }
 
@@ -115,7 +130,7 @@ final class OverviewCapacityControllerTest extends WebTestCase
 
         $this->request('scope=public');
 
-        self::assertSelectorExists(self::FORCED);
+        self::assertSelectorExists(self::FORCED_COMPARED);
         self::assertSelectorNotExists(self::CLOSURES);
     }
 
@@ -125,6 +140,18 @@ final class OverviewCapacityControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         return $crawler;
+    }
+
+    private function insertAllocations(string $day, int $count, bool $forced): void
+    {
+        for ($i = 0; $i < $count; ++$i) {
+            $this->insertProjectionRow($day.' 10:00:00', [
+                'hospital_id' => (int) $this->hospital->getId(),
+                'dispatch_area_id' => (int) $this->hospital->getDispatchArea()?->getId(),
+                'state_id' => (int) $this->hospital->getState()?->getId(),
+                'department_was_closed' => $forced,
+            ]);
+        }
     }
 
     private function hospital(User $owner): Hospital

@@ -57,9 +57,10 @@ three requests each, compared with the top-reports frame:
 
 | Scope and period | Capacity, empty cache | Capacity, cached | Top reports, empty cache |
 |---|---|---|---|
-| one hospital, last 12 months | 111–115 ms | 80–86 ms | 94–95 ms |
-| my hospitals, all time | 156–159 ms | 83–89 ms | 122–126 ms |
-| public, all time | 120–123 ms | 76–80 ms | 120–122 ms |
+| one hospital, last 12 months | 119–149 ms | 89–91 ms | 102–119 ms |
+| my hospitals, all time | 168–176 ms | 91–100 ms | 130–135 ms |
+| public, last 12 months (with comparison) | 134–137 ms | 85–89 ms | 125–128 ms |
+| public, all time | 127–130 ms | 84–85 ms | 128–136 ms |
 
 The frame was not measured on production data.
 

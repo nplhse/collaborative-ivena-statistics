@@ -58,7 +58,19 @@ The first paint loads KPIs (`ClosedDepartmentMetricsQuery::fetchKpis`: counts, d
 The section "Capacity and closures" of the overview (`GET /statistics/overview/capacity`, #3199) shows the number of
 forced allocations, their share of all allocations and the time series. It calls
 `ClosedDepartmentAssignmentsService::buildSummary` like this page, so population, filters, comparison rule, small-cell
-rule and cached results are the same. The closures next to them are described in
+rule and cached results are the same.
+
+When the overview shows no closures, the section has more room for the forced allocations:
+
+- **Comparison:** the count and the share are compared with the previous period
+  (`OverviewForcedAllocationComparisonFactory`), with the
+  [comparison period of the overview](statistics-filter-and-scope.md#overview-comparison-period-1071). The change of the
+  share is in percentage points. The tiles show the change without a rating. A previous period without allocations has
+  no count, so there is no comparison. There is also none for all time, and when the comparison rule withholds the
+  previous period. Then the tiles show only the current value.
+- **Moving average:** three months, or seven days in a day series, as in the time series at the top of the overview.
+
+The closures next to them are described in
 [closure-analytics.md](closure-analytics.md#closures-on-the-statistics-overview).
 
 ## Monthly Report

@@ -506,7 +506,7 @@ the same criteria and the same cache as this page, so the figures are equal:
 - **Missing data (`ClosureMonthCoverage`):** a month has data as soon as the export period of a completed or partial
   closure import reaches into it. The export period is derived from the first and the last closure of a file, so a check
   by day would find a gap in almost every month. A closure that runs into the next month therefore also covers that
-  month. A month without data has no value and a grey area in the chart, and the card says "Data for 8 of 12 months".
+  month. A month without data has no value, so the line has a gap, and the card says "Data for 8 of 12 months".
   If no import reaches into the period, the closure part is left out.
 - **Several hospitals:** a month is marked as incomplete when a hospital lacks it between its own first and last month
   with data.

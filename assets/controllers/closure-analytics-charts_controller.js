@@ -24,7 +24,7 @@ import {
 import { formatChartMonthLabel } from '../lib/format-chart-month-label.js';
 import { formatShare } from '../lib/format-number.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
-import { drawMissingAreas, levelTooltip, partialPointMarkers } from '../lib/time-series-levels.js';
+import { levelTooltip, partialPointMarkers } from '../lib/time-series-levels.js';
 
 function formatWholeHours(value, suffix) {
     const hours = Math.round(Number(value));
@@ -120,19 +120,13 @@ export default class extends Controller {
                 data: payload.closedHours ?? [],
             },
         ];
-        const drawAreas = (chart) => drawMissingAreas(chart, levels);
         const chart = new ApexCharts(this.timeSeriesChartTarget, {
             chart: {
                 type: 'line',
                 height: onOverview ? 240 : 280,
                 toolbar: { show: false },
                 fontFamily: 'inherit',
-                ...(onOverview
-                    ? {
-                          zoom: { enabled: false },
-                          events: { mounted: drawAreas, updated: drawAreas },
-                      }
-                    : {}),
+                ...(onOverview ? { zoom: { enabled: false } } : {}),
             },
             series,
             colors,

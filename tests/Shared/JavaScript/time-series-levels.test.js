@@ -4,7 +4,6 @@ import { describe, it } from 'node:test';
 
 import {
     levelTooltip,
-    missingRanges,
     movingAverage,
     movingAverageWindow,
     partialPointMarkers,
@@ -63,13 +62,5 @@ describe('time series data levels', () => {
         assert.equal(levelTooltip('', 'missing', texts), 'Keine Daten');
         assert.equal(levelTooltip('12', 'partial', texts), '12 (unvollständig)');
         assert.equal(levelTooltip('0', 'complete', texts), '0');
-    });
-
-    it('joins neighbouring missing points and keeps separate ones apart', () => {
-        const levels = ['missing', 'missing', 'complete', 'missing', 'partial'];
-        assert.deepEqual(missingRanges(levels), [
-            { from: 0, to: 1 },
-            { from: 3, to: 3 },
-        ]);
     });
 });

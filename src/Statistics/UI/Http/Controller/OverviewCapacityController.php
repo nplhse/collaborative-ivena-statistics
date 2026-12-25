@@ -8,6 +8,7 @@ use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticWidgetNavigationTarget;
+use App\Statistics\Application\Overview\OverviewForcedAllocationComparisonFactory;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsCriteriaFactory;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsService;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentComparisonCheck;
@@ -32,6 +33,7 @@ final class OverviewCapacityController extends AbstractController
         private readonly ClosedDepartmentComparisonCheck $comparisonCheck,
         private readonly ClosedDepartmentAssignmentsService $forcedAllocations,
         private readonly ClosedDepartmentChartPayloadFactory $forcedPayloadFactory,
+        private readonly OverviewForcedAllocationComparisonFactory $forcedComparisonFactory,
         private readonly ClosureOverviewSummaryFactory $closureSummaryFactory,
         private readonly ClosureAnalyticsChartPayloadFactory $closurePayloadFactory,
         private readonly CellSuppressionViewer $cellSuppressionViewer,
@@ -49,12 +51,18 @@ final class OverviewCapacityController extends AbstractController
             return $this->render('@Statistics/dashboard/_overview_frame_withheld.html.twig', ['frameId' => 'stats-overview-capacity']);
         }
 
-        $forced = $this->forcedAllocations->buildSummary($criteria, $this->cellSuppressionViewer->context($user));
+        $cells = $this->cellSuppressionViewer->context($user);
+        $forced = $this->forcedAllocations->buildSummary($criteria, $cells);
+        $hasForced = $forced->kpis->totalCount > 0;
         // Closures have no patient, so the filter drawer cannot apply to them.
         $closures = $drawerFilter->isActive() ? null : $this->closureSummaryFactory->create($user, $filter);
 
         return $this->render('@Statistics/dashboard/_overview_capacity_frame.html.twig', [
-            'forced' => 0 === $forced->kpis->totalCount ? null : $forced,
+            'forced' => $hasForced ? $forced : null,
+            // Without closures there is room for the change against the previous period.
+            'forcedComparison' => $hasForced && !$closures instanceof ClosureOverviewSummary
+                ? $this->forcedComparisonFactory->create($user, $criteria, $forced->kpis, $cells)
+                : null,
             'forcedPayload' => ['timeSeries' => $this->forcedPayloadFactory->createSummary($forced->timeSeries, $forced->heatmap)['timeSeries']],
             'forcedLink' => new StatisticWidgetNavigationTarget('stats.overview.capacity.link_forced', 'app_stats_closed_department_assignments'),
             'closures' => $closures,
