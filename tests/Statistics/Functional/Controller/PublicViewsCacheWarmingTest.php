@@ -67,6 +67,7 @@ final class PublicViewsCacheWarmingTest extends WebTestCase
         yield 'overview' => ['/statistics/?scope=public&period=last_12_months'];
         yield 'overview top lists' => ['/statistics/overview/top-reports?scope=public&period=last_12_months'];
         yield 'overview self benchmark' => ['/statistics/overview/self-benchmark?scope=public&period=last_12_months'];
+        yield 'overview capacity' => ['/statistics/overview/capacity?scope=public&period=last_12_months'];
         yield 'closed departments' => ['/statistics/closed-department-assignments?scope=public&period=all'];
         yield 'closed department details' => ['/statistics/closed-department-assignments/details?scope=public&period=all'];
         yield 'transport time profile' => ['/statistics/reports/transport_time_profile?scope=public&period=all'];

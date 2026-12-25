@@ -201,6 +201,23 @@ State of 2026-12-20, on a local copy of the production data:
   rest stays a residual risk.
 - **Widen link and Case Flow:** not examined in a targeted way; both stay open.
 
+## Temporal data coverage in the data quality rating (#3004)
+
+Approved by the maintainer on 2026-12-25. The rating gets a level for the share of days of the period for which data was
+delivered. The level says that data is missing. It contains no case numbers, shares or clinical content, so it does not
+touch the protection goal directly.
+
+- **Single foreign hospital:** in a small selection, the level can show that at least one hospital has a gap, for a month
+  also when. It does not name the hospital. Often several hospitals have not delivered yet.
+- **Change after an import:** a level that rises shows that a gap was filled. This adds little to the residual risk
+  "Different data states", because the case numbers change as well.
+- **Small selections:** viewers see the level, and its effect on the overall level, only if the selection passes the
+  comparison rule and the remainder check. Otherwise a note says that temporal coverage is not included. The note is the
+  same with and without gaps.
+
+The percentage and the days are visible only to administrators and to viewers whose scope contains only their own
+hospitals. These rules also hold when the drawer is called directly. The remaining risk is accepted.
+
 ## Consequences
 
 - No published number changes. Some results that are shown today may be withheld; on today's data none are.

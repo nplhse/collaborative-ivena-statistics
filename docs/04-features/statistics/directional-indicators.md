@@ -46,13 +46,13 @@ Do not use this component for:
 
 ## Compare tiles
 
-[`_kpi_compare_tiles.html.twig`](../../../src/Statistics/UI/Twig/templates/_kpi_compare_tiles.html.twig) (overview self-benchmark, benchmarking, insights compare) colours the difference and the ratio badge by the same assessment:
+[`_kpi_compare_tiles.html.twig`](../../../src/Statistics/UI/Twig/templates/_kpi_compare_tiles.html.twig) (overview self-benchmark, forced allocations on the overview, benchmarking, insights compare) colours the difference and the ratio badge by the same assessment:
 
 | Metric | Assessment |
 |------|------|
 | Share with physician (`with_physician`), resuscitation room (`resus`), cath lab (`cathlab`) | more is favourable |
 | Mean transport time (`mean_transport`) | less is favourable |
-| Allocations, cases per day, median age, 80+, night, weekend | neutral (grey) |
+| Allocations, cases per day, median age, 80+, night, weekend, forced allocations and their share (#3199) | neutral (grey) |
 
 The tone follows the difference as shown, rounded to its display precision: `+0,04` pp is shown as `+0,0` and stays grey. A ratio above 1 always comes with a positive difference, so the badge shares the tone. When the comparison value is 0 the ratio is undefined (`BenchmarkMetric::hasRatio()` is false); the badge then shows a grey `n/a` with “Ratio not computable” as title and hidden text instead of `0,0×` (#1231).
 

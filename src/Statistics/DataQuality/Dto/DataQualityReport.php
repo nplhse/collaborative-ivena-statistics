@@ -28,6 +28,8 @@ final readonly class DataQualityReport
         public bool $showsHospitalVolumes = true,
         /** Total and mean per hospital: hidden from non-admins when the result fails the comparison rule (#2795). */
         public bool $showsAllocationTotals = true,
+        /** False when the viewer may not see the temporal coverage; the overall level then leaves it out (#3004, ADR 058). */
+        public bool $includesTemporalCoverage = true,
     ) {
     }
 }

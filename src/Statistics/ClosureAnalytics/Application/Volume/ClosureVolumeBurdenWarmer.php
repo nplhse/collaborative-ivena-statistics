@@ -103,6 +103,7 @@ final readonly class ClosureVolumeBurdenWarmer
             $this->burdenCache->burden($criteria, ClosureVolumeStratum::All);
             $this->overviewCache->metrics($criteria);
             $this->overviewCache->overview($criteria);
+            $this->overviewCache->timeSeries($criteria);
         }
 
         $this->logger->info('closure_volume_burden.warmed', [

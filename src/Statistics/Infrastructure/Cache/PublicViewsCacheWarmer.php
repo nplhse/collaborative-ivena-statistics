@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Infrastructure\Cache;
 
+use App\Allocation\Application\Contracts\HospitalDataSnapshotReaderInterface;
 use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Doctrine\TableWriteVersion;
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
@@ -13,6 +14,7 @@ use App\Statistics\Application\DTO\StatisticsFilterInput;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\Overview\OverviewExecutiveDashboardAssembler;
+use App\Statistics\Application\Overview\OverviewForcedAllocationComparisonFactory;
 use App\Statistics\Application\Overview\OverviewSelfBenchmarkFrameFactory;
 use App\Statistics\Application\Overview\OverviewTopReportsFactory;
 use App\Statistics\Application\StatisticsContextFactory;
@@ -27,10 +29,12 @@ use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssig
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentComparisonCheck;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentNamedCard;
 use App\Statistics\DataQuality\Infrastructure\Query\DataQualityHospitalAllocationCountsQuery;
+use App\Statistics\DataQuality\Infrastructure\Query\DataQualityHospitalLastDataDayQuery;
 use App\Statistics\Infrastructure\Query\Overview\GetOverviewDashboardMetricsQuery;
 use App\Statistics\Infrastructure\Query\Overview\OverviewQueryCriteria;
 use App\Statistics\Infrastructure\Query\ProjectionTimeSeriesQuery;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -62,8 +66,12 @@ final readonly class PublicViewsCacheWarmer
         private ClosedDepartmentAssignmentsCriteriaFactory $closedDepartmentCriteria,
         private ClosedDepartmentComparisonCheck $closedDepartmentComparison,
         private ClosedDepartmentAssignmentsService $closedDepartments,
+        private OverviewForcedAllocationComparisonFactory $forcedAllocationComparison,
         private TransportTimeProfileReportType $transportTimeProfile,
         private DataQualityHospitalAllocationCountsQuery $dataQualityCases,
+        private DataQualityHospitalLastDataDayQuery $dataQualityLastDays,
+        #[Target('projection_cached')]
+        private HospitalDataSnapshotReaderInterface $hospitalSnapshots,
         private TableWriteVersion $tableWriteVersion,
         private DurationClockInterface $durationClock,
         private LoggerInterface $logger,
@@ -154,7 +162,10 @@ final readonly class PublicViewsCacheWarmer
             $this->drawerFilterFactory->fromRequest($request, ClosedDepartmentAssignmentsCriteriaFactory::HIDDEN_DRAWER_KEYS),
         );
         $this->closedDepartmentComparison->isWithheld(null, $criteria);
-        $closedCount = $this->closedDepartments->buildSummary($criteria, $cells)->kpis->closedCount;
+        $kpis = $this->closedDepartments->buildSummary($criteria, $cells)->kpis;
+        $closedCount = $kpis->closedCount;
+        // The overview compares these figures with the previous period (#3199).
+        $this->forcedAllocationComparison->create(null, $criteria, $kpis, $cells);
         $this->closedDepartments->buildRankingCards($criteria, $closedCount, $cells);
         $this->closedDepartments->buildNamedCard($criteria, ClosedDepartmentNamedCard::DispatchArea, $closedCount, $cells);
         $this->closedDepartments->buildDetails($criteria, $cells);
@@ -165,6 +176,10 @@ final readonly class PublicViewsCacheWarmer
         // The report has no filter drawer.
         $context = $this->contextFactory->create(null, $context->filter);
         $this->transportTimeProfile->build($context, $request->getLocale());
-        $this->dataQualityCases->fetch(null, StatisticsPeriodResolver::resolve($context->filter), $this->scopeResolver->resolveCriteria($context));
+        $period = StatisticsPeriodResolver::resolve($context->filter);
+        $scope = $this->scopeResolver->resolveCriteria($context);
+        $this->dataQualityCases->fetch(null, $period, $scope);
+        // The temporal data coverage of the data quality rating (#3004).
+        $this->hospitalSnapshots->read(array_keys($this->dataQualityLastDays->fetch($period, $scope)));
     }
 }
