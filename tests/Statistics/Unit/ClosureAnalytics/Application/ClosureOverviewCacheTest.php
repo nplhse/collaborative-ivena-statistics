@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\ClosureAnalytics\Application;
 
+use App\Shared\Infrastructure\Doctrine\TableWriteVersion;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
@@ -16,6 +17,7 @@ use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureTemporalQuery;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Contracts\Cache\CacheInterface;
 
@@ -35,6 +37,36 @@ final class ClosureOverviewCacheTest extends TestCase
         $this->expectExceptionMessageIsOrContains('Cached closure metrics have an unexpected type.');
 
         $this->cacheWithForeignEntry()->metrics($this->criteria());
+    }
+
+    public function testAnEntryStaysUntilANamedEntryChanges(): void
+    {
+        $clock = new MockClock('2026-12-01 12:00:00');
+        $writes = 1;
+        $calculations = 0;
+        $names = $this->createStub(Connection::class);
+        $names->method('fetchAssociative')->willReturnCallback(static function () use (&$writes): array {
+            return ['committed_writes' => $writes];
+        });
+        $closures = $this->createStub(Connection::class);
+        $closures->method('transactional')->willReturnCallback(static function () use (&$calculations): array {
+            ++$calculations;
+
+            return [];
+        });
+        $query = new ClosureTemporalQuery($closures);
+        $cache = new ClosureOverviewCache(new ClosureAnalyticsService($query, $clock), $query, $clock, new TableWriteVersion($names), new ArrayAdapter(clock: $clock));
+
+        $cache->metrics($this->criteria());
+        $perCalculation = $calculations;
+        $clock->modify('+30 days');
+        $cache->metrics($this->criteria());
+        $afterThirtyDays = $calculations;
+        ++$writes;
+        $cache->metrics($this->criteria());
+
+        self::assertGreaterThan(0, $perCalculation);
+        self::assertSame([$perCalculation, 2 * $perCalculation], [$afterThirtyDays, $calculations]);
     }
 
     /**
@@ -59,7 +91,7 @@ final class ClosureOverviewCacheTest extends TestCase
         $clock = new MockClock('2026-12-17 12:00:00');
         $query = new ClosureTemporalQuery($this->createStub(Connection::class));
 
-        return new ClosureOverviewCache(new ClosureAnalyticsService($query, $clock), $query, $clock, $pool);
+        return new ClosureOverviewCache(new ClosureAnalyticsService($query, $clock), $query, $clock, new TableWriteVersion($this->createStub(Connection::class)), $pool);
     }
 
     private function criteria(): ClosureAnalyticsCriteria

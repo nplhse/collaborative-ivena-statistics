@@ -6,16 +6,20 @@ namespace App\Statistics\DataQuality\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
+use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
 
 final readonly class DataQualityHospitalAllocationCountsQuery
 {
     public function __construct(
         private Connection $connection,
+        private ProjectionResultCache $cache,
     ) {
     }
 
     /**
+     * Cached until the projection changes (#3205).
+     *
      * @return array<int, int> hospitalId => allocation count
      */
     public function fetch(
@@ -27,6 +31,18 @@ final readonly class DataQualityHospitalAllocationCountsQuery
             return [];
         }
 
+        return $this->cache->get(
+            'data_quality_hospital_cases',
+            [$indicationId, $this->cache->periodKey($period->from, $period->toExclusive), $scope],
+            fn (): array => $this->compute($indicationId, $period, $scope),
+        );
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function compute(?int $indicationId, StatisticsPeriodBounds $period, StatisticsScopeCriteria $scope): array
+    {
         [$where, $params, $types] = DataQualitySqlFilter::buildWhere(
             $indicationId,
             $period->from,

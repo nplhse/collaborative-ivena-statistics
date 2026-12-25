@@ -10,16 +10,20 @@ use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
 use App\Statistics\Infrastructure\Query\Overview\Dto\OverviewSliceData;
 use App\Statistics\Infrastructure\Query\Privacy\HospitalIdList;
 use App\Statistics\Infrastructure\Query\Privacy\SliceBranchSql;
+use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
 
 final readonly class OverviewSliceQuery
 {
     public function __construct(
         private Connection $connection,
+        private ProjectionResultCache $cache,
     ) {
     }
 
     /**
+     * Cached until the projection changes (#3205); the period is keyed by its first and last projection row.
+     *
      * @param bool $withHospitals whether to read the hospitals behind each cell (#1858), only for restricted viewers
      */
     public function __invoke(OverviewQueryCriteria $criteria, bool $withHospitals = false): OverviewSliceData
@@ -28,6 +32,22 @@ final readonly class OverviewSliceQuery
             return OverviewSliceData::empty();
         }
 
+        return $this->cache->get(
+            'overview_slice',
+            [
+                $this->cache->periodKey($criteria->from, $criteria->toExclusive),
+                $criteria->hospitalIds,
+                $criteria->dispatchAreaId,
+                $criteria->drawerFilter,
+                $criteria->timeSeriesGrain,
+                $withHospitals,
+            ],
+            fn (): OverviewSliceData => $this->compute($criteria, $withHospitals),
+        );
+    }
+
+    private function compute(OverviewQueryCriteria $criteria, bool $withHospitals): OverviewSliceData
+    {
         [$where, $params] = OverviewProjectionSqlFilter::buildWhereClause($criteria);
         $transportBucketCase = StatisticsTransportTimeBucketSql::CASE_EXPRESSION;
 

@@ -89,6 +89,10 @@ Some aggregates read many projection rows on every request and are cached until 
 | Case Flow public baseline (#581) | `CaseFlowBaselineQuery` | `cache.statistics.projection_results` |
 | Case Flow regional metrics, destination structure, origins, transport times and destination hospitals (#2346) | `CaseFlowRegionalMetricsQuery`, `CaseFlowDestinationStructureQuery`, `CaseFlowOriginDistributionQuery`, `CaseFlowTransportDistributionQuery`, `GeographicDestinationHospitalQuery` | `cache.statistics.projection_results` |
 | Top lists per dimension, case counts, top indication groups and cases per hospital of the privacy gate (Insights overview and every other page that uses them, #2317) | `ProjectionTopEntityQuery`, `ProjectionTimeSeriesQuery::countCreatedInPeriod()`, `ProjectionTopIndicationGroupsQuery`, `CasesPerHospitalQuery` | `cache.statistics.projection_results` |
+| Overview charts, top lists and top diagnoses (#3205) | `OverviewSliceQuery`, `OverviewTopEntitiesBatchQuery`, `ProjectionDiagnosisQuery` | `cache.statistics.projection_results` |
+| Closed department assignments, also in the monthly report (#3205) | `ClosedDepartmentMetricsQuery`, `ClosedDepartmentSliceQuery` | `cache.statistics.projection_results` |
+| Transport time profile and the cases per hospital of the data quality notice (#3205) | `TransportTimeProfileSliceQuery`, `DataQualityHospitalAllocationCountsQuery` | `cache.statistics.projection_results` |
+| Data status of the hospitals behind a time series (#3205) | `ProjectionCachedHospitalDataSnapshotReader` | `cache.statistics.projection_results` |
 | Cases per scope and hospital for the scope choice (`ScopeChoiceEligibility`, #581) | `ScopeCasesPerHospitalQuery` | `cache.statistics.projection_results` |
 
 Rules:
@@ -105,7 +109,9 @@ Rules:
   renaming a hospital or renaming a dispatch area shows at once. The top lists pass the table of the ranked entity
   (for example `speciality`) and the indication groups pass `indication_normalized`, `indication_group` and their join
   table (#2317), so a renamed value or a changed group membership shows at once.
-  Benchmarking and the self benchmark pass `indication_normalized` for the names of the indications (#3205).
+  Benchmarking, the self benchmark and the top diagnoses pass `indication_normalized` for the names of the indications.
+  The overview top lists and the closed department rankings pass the tables of all their names, and the data status of
+  the hospitals passes `import` (#3205).
 - **Periods are keyed by their rows.** Statistic periods end at "now" to the second. `ProjectionResultCache::periodKey()`
   keys a period by the `created_at` of its first and last projection row (two lookups on `idx_asp_created_at`), so a
   request a second later hits the same entry exactly when it selects the same rows.
@@ -123,11 +129,15 @@ Rules:
   through the page's criteria factory and dashboard service; its results do not depend on the viewer. Other scopes
   stay lazy. A write to `hospital` or `dispatch_area` also makes new Case Flow keys and is not warmed; the next
   visitor pays for it once.
+- **Warming the overview, closed department assignments and transport time profile (#3205).** The same two places queue
+  `WarmPublicViewsCache` (`async_priority_low`). `PublicViewsCacheWarmer` builds the public view of the three pages for
+  the last 12 months and for all time through the factories of the pages, as a viewer without own hospitals. Such a
+  viewer also needs the hospitals behind each cell. Other scopes stay lazy.
 - **Warming after a deploy and at the start of a month (#3205).** The pools live in `var/cache`, which every deploy starts empty, so
   a corrected calculation shows at once. After the switch to the new release the deploy queues `RefreshStatisticsCaches`
   with `app:statistics:warm-caches --apply`, and the scheduler sends the same message on the first day of every month at 01:20,
   because the period "last 12 months" then starts one month later. Its handler queues
-  `WarmBenchmarkingCache`, `WarmCaseFlowCache` and `WarmClosureVolumeBurdenCache`. Results that are still valid are only
+  `WarmBenchmarkingCache`, `WarmCaseFlowCache`, `WarmPublicViewsCache` and `WarmClosureVolumeBurdenCache`. Results that are still valid are only
   found. The closure results are cleared and computed again
   ([closure analytics](closure-analytics.md#expected-allocation-volume)). A restart of PostgreSQL also makes the results
   outdated and is not warmed; `app:statistics:warm-caches --apply` does it by hand.

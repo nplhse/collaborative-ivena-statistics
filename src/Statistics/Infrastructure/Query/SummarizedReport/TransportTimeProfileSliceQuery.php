@@ -13,9 +13,13 @@ use App\Statistics\Application\SummarizedReport\TransportTimeProfile\TransportTi
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAnalysisScopeSqlFilter;
 use App\Statistics\Infrastructure\Query\Privacy\HospitalIdList;
 use App\Statistics\Infrastructure\Query\ProjectionDrawerFilterSql;
+use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
+/**
+ * Both results are cached until the projection changes (#3205); the period is keyed by its first and last projection row.
+ */
 #[AsAlias(TransportTimeProfileSliceQueryInterface::class)]
 final readonly class TransportTimeProfileSliceQuery implements TransportTimeProfileSliceQueryInterface
 {
@@ -25,6 +29,7 @@ final readonly class TransportTimeProfileSliceQuery implements TransportTimeProf
         private Connection $connection,
         private GenericAnalysisScopeSqlFilter $scopeSqlFilter,
         private ProjectionDrawerFilterSql $drawerFilterSql,
+        private ProjectionResultCache $cache,
     ) {
     }
 
@@ -38,6 +43,18 @@ final readonly class TransportTimeProfileSliceQuery implements TransportTimeProf
             return TransportTimeProfileSliceData::empty();
         }
 
+        return $this->cache->get(
+            'transport_time_profile',
+            [$this->cache->periodKey($period->from, $period->toExclusive), $scope, $drawerFilter],
+            fn (): TransportTimeProfileSliceData => $this->compute($scope, $period, $drawerFilter),
+        );
+    }
+
+    private function compute(
+        StatisticsScopeCriteria $scope,
+        StatisticsPeriodBounds $period,
+        ?StatisticsDrawerFilter $drawerFilter,
+    ): TransportTimeProfileSliceData {
         [$scopeConditions, $params] = $this->scopeSqlFilter->applyScopeAndPeriod($scope, $period);
         $types = $this->scopeSqlFilter->parameterTypes($params);
 
@@ -162,6 +179,21 @@ SQL;
             return [];
         }
 
+        return $this->cache->get(
+            'transport_time_profile_hospitals',
+            [$this->cache->periodKey($period->from, $period->toExclusive), $scope, $drawerFilter],
+            fn (): array => $this->computeHospitalsByCell($scope, $period, $drawerFilter),
+        );
+    }
+
+    /**
+     * @return array<string, list<int>>
+     */
+    private function computeHospitalsByCell(
+        StatisticsScopeCriteria $scope,
+        StatisticsPeriodBounds $period,
+        ?StatisticsDrawerFilter $drawerFilter,
+    ): array {
         [$scopeConditions, $params] = $this->scopeSqlFilter->applyScopeAndPeriod($scope, $period);
         $types = $this->scopeSqlFilter->parameterTypes($params);
         if ($drawerFilter instanceof StatisticsDrawerFilter && $drawerFilter->isActive()) {

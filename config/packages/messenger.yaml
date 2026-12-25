@@ -62,6 +62,7 @@ messenger:
         App\Statistics\Application\Message\WarmClosureVolumeBurdenCache: async_priority_low
         App\Statistics\Application\Message\WarmBenchmarkingCache: async_priority_low
         App\Statistics\Application\Message\WarmCaseFlowCache: async_priority_low
+        App\Statistics\Application\Message\WarmPublicViewsCache: async_priority_low
         App\Statistics\Application\Message\RefreshOverviewMaterializedViews: async_priority_low
         App\Statistics\Application\Message\CheckOverviewMaterializedViews: async_priority_low
         App\Kpi\Application\Message\GenerateDailyKpisMessage: async_priority_low

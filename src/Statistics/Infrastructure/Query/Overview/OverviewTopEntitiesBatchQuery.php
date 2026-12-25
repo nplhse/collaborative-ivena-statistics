@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Infrastructure\Query\Overview;
 
 use App\Statistics\Infrastructure\Query\Privacy\HospitalIdList;
+use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
 
 final readonly class OverviewTopEntitiesBatchQuery
@@ -18,12 +19,19 @@ final readonly class OverviewTopEntitiesBatchQuery
 
     public const string PRESENCE_TOTAL_LABEL = '__presence_total__';
 
+    /** The catalogues the names come from; a renamed entry makes new cache keys. */
+    private const array NAME_TABLES = ['speciality', 'department', 'assignment', 'occasion', 'infection', 'indication_normalized'];
+
     public function __construct(
         private Connection $connection,
+        private ProjectionResultCache $cache,
     ) {
     }
 
     /**
+     * Cached until the projection or a catalogue changes (#3205); the period is keyed by its first and last
+     * projection row.
+     *
      * @return array<string, list<array{label: string, count: int, hospitalIds: list<int>}>>
      */
     public function __invoke(OverviewQueryCriteria $criteria, int $limitPerDimension): array
@@ -32,6 +40,25 @@ final readonly class OverviewTopEntitiesBatchQuery
             return $this->emptyResult();
         }
 
+        return $this->cache->get(
+            'overview_top_entities',
+            [
+                $this->cache->periodKey($criteria->from, $criteria->toExclusive),
+                $criteria->hospitalIds,
+                $criteria->dispatchAreaId,
+                $criteria->drawerFilter,
+                $limitPerDimension,
+            ],
+            fn (): array => $this->compute($criteria, $limitPerDimension),
+            self::NAME_TABLES,
+        );
+    }
+
+    /**
+     * @return array<string, list<array{label: string, count: int, hospitalIds: list<int>}>>
+     */
+    private function compute(OverviewQueryCriteria $criteria, int $limitPerDimension): array
+    {
         [$where, $params] = OverviewProjectionSqlFilter::buildWhereClause($criteria);
         // #1789: one row per catalogue entry (grouped by ID, like Top Lists and Explorer), not per name; rows without
         // an entry stay one "Unknown" row. Only indications have a code, used to tell equal names apart.
