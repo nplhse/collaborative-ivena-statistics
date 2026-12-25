@@ -211,7 +211,7 @@ app:
         statistics_mv_consistency:
             overdue_after_minutes: 1500
         statistics_cache_refresh:
-            overdue_after_minutes: 1500
+            overdue_after_minutes: 44760
 
     encounter:
         # Days an upload file is kept for error analysis and reprocessing before the daily job deletes it

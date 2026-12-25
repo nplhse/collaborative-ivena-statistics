@@ -11,7 +11,9 @@ use Symfony\Component\Console\Messenger\RunCommandMessage;
 use Symfony\Component\Scheduler\RecurringMessage;
 
 /**
- * Nightly warming of the default statistics views and removal of expired cache entries (#3205).
+ * Warming of the default statistics views and removal of expired cache entries on the first day of a month (#3205).
+ * On that day the period "last 12 months" starts one month later. In between, only an import or a deploy makes the
+ * results outdated, and both warm the views themselves.
  */
 final readonly class StatisticsCacheScheduleContribution implements ScheduleContributionInterface, RecordedJobsInterface
 {
@@ -25,8 +27,8 @@ final readonly class StatisticsCacheScheduleContribution implements ScheduleCont
         return [
             // Filesystem pools delete an expired entry only when it is read again, and nobody reads the entries of an
             // older projection version. Not a recorded job.
-            RecurringMessage::cron('10 1 * * *', new RunCommandMessage('cache:pool:prune'), self::TIMEZONE),
-            RecurringMessage::cron('20 1 * * *', new RefreshStatisticsCaches(), self::TIMEZONE),
+            RecurringMessage::cron('10 1 1 * *', new RunCommandMessage('cache:pool:prune'), self::TIMEZONE),
+            RecurringMessage::cron('20 1 1 * *', new RefreshStatisticsCaches(), self::TIMEZONE),
         ];
     }
 

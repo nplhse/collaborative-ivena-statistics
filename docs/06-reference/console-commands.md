@@ -298,8 +298,8 @@ Some commands mirror scheduled Messenger jobs:
 | Every 6 hours | `GenerateDailyKpisMessage` | `app:kpi:aggregate --days=2 --apply` (similar window) |
 | Daily 08:00 Europe/Berlin | `SendMonthlySubmissionRemindersMessage` | `app:reminder:send --hospital=ID --apply` (per hospital) |
 | Daily 02:15 Europe/Berlin | `AggregateDailyAnalyticsMessage` | `app:analytics:aggregate --apply` (yesterday + cleanup; the job also catches up older days) |
-| Daily 01:10 Europe/Berlin | `RunCommandMessage` | `cache:pool:prune` |
-| Daily 01:20 Europe/Berlin | `RefreshStatisticsCaches` | `app:statistics:warm-caches --apply` |
+| First day of the month 01:10 Europe/Berlin | `RunCommandMessage` | `cache:pool:prune` |
+| First day of the month 01:20 Europe/Berlin | `RefreshStatisticsCaches` | `app:statistics:warm-caches --apply` |
 | Daily 03:30 Europe/Berlin | `MeasureStorageMessage` | `app:storage:analyze --apply` |
 | Daily 05:10 Europe/Berlin | `CheckMediaIntegrityMessage` | `app:media:verify --apply` |
 | Daily 05:40 Europe/Berlin | `CleanUpReactionsMessage` | none ([reactions](../04-features/content/reactions.md#cleanup)) |

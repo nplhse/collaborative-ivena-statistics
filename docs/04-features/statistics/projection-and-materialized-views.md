@@ -123,18 +123,19 @@ Rules:
   through the page's criteria factory and dashboard service; its results do not depend on the viewer. Other scopes
   stay lazy. A write to `hospital` or `dispatch_area` also makes new Case Flow keys and is not warmed; the next
   visitor pays for it once.
-- **Warming after a deploy and every night (#3205).** The pools live in `var/cache`, which every deploy starts empty, so
+- **Warming after a deploy and at the start of a month (#3205).** The pools live in `var/cache`, which every deploy starts empty, so
   a corrected calculation shows at once. After the switch to the new release the deploy queues `RefreshStatisticsCaches`
-  with `app:statistics:warm-caches --apply`, and the scheduler sends the same message daily at 01:20. Its handler queues
+  with `app:statistics:warm-caches --apply`, and the scheduler sends the same message on the first day of every month at 01:20,
+  because the period "last 12 months" then starts one month later. Its handler queues
   `WarmBenchmarkingCache`, `WarmCaseFlowCache` and `WarmClosureVolumeBurdenCache`. Results that are still valid are only
-  found. The night run therefore computes what is missing, for example after a new month or a restart of PostgreSQL. The
-  closure results depend on the current time, so they are cleared and computed again
-  ([closure analytics](closure-analytics.md#expected-allocation-volume)).
+  found. The closure results are cleared and computed again
+  ([closure analytics](closure-analytics.md#expected-allocation-volume)). A restart of PostgreSQL also makes the results
+  outdated and is not warmed; `app:statistics:warm-caches --apply` does it by hand.
 - Entries of `cache.statistics.projection_results` expire after 90 days (#3205). That is longer than the usual time
   between two imports, so a result stays until the projection changes. Entries of `cache.allocation.catalog_coverage`
   expire after 24 hours. Every import makes the entries of all hospitals outdated, because the write version covers the
   whole table. Outdated entries are never read again, and the filesystem pools delete an expired entry only when it is
-  read. `cache:pool:prune` runs daily at 01:10 and deletes the expired entries of all pools.
+  read. `cache:pool:prune` runs on the first day of every month at 01:10 and deletes the expired entries of all pools.
 - Raise the `KEY_VERSION` constant when the shape of a cached result changes. Manual clearing is not needed; it is possible with
   `php bin/console cache:pool:clear cache.statistics.projection_results cache.allocation.catalog_coverage`.
 

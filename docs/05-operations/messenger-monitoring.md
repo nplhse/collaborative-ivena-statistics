@@ -89,7 +89,7 @@ Every scheduler job writes a `job_run` row, with the trigger `scheduler`. Jobs w
 | `reaction_cleanup` | `CleanUpReactionsMessage` | daily 05:40 | 1500 | `reactions_deleted` ([reactions](../04-features/content/reactions.md#cleanup)) |
 | `page_statistics_refresh` | `RefreshPageStatisticsMessage` | Saturdays 05:15 | 10140 | `views`, `results_shown`, `results_hidden`, `failures` ([statistics on pages](../04-features/content/page-translations.md#statistics-on-pages)) |
 | `login_failure_aggregation` | `AggregateLoginFailuresMessage` | daily 02:25 | 1500 | `days_processed`, `failures`, `flagged_days`, `events_deleted`, `daily_rows_deleted` ([failed sign-in counters](../04-features/user/authentication.md#failed-sign-in-counters)) |
-| `statistics_cache_refresh` | `RefreshStatisticsCaches` | daily 01:20 | 1500 | none; the run only queues the warming ([result cache](../04-features/statistics/projection-and-materialized-views.md#result-cache-tied-to-the-projection)) |
+| `statistics_cache_refresh` | `RefreshStatisticsCaches` | first day of the month 01:20 | 44760 | none; the run only queues the warming ([result cache](../04-features/statistics/projection-and-materialized-views.md#result-cache-tied-to-the-projection)) |
 | `statistics_mv_consistency` | `CheckOverviewMaterializedViews` | daily 04:20 | 1500 | `views_drifted` ([daily consistency check](../04-features/statistics/projection-and-materialized-views.md#daily-consistency-check)) |
 
 Times are Europe/Berlin.
