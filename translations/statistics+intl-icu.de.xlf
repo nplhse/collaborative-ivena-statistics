@@ -7577,6 +7577,26 @@
         <source>stats.cell_suppression.observations.hospitals</source>
         <target>&lt; {min_hospitals} Krankenhäuser mit Werten</target>
       </trans-unit>
+      <trans-unit id="statsPrintWide1" resname="stats.cell_suppression.hospitals.short">
+        <source>stats.cell_suppression.hospitals.short</source>
+        <target>&lt; {min_hospitals} KH</target>
+      </trans-unit>
+      <trans-unit id="statsPrintWide2" resname="stats.cell_suppression.complementary.short">
+        <source>stats.cell_suppression.complementary.short</source>
+        <target>verb.</target>
+      </trans-unit>
+      <trans-unit id="statsPrintWide3" resname="stats.cell_suppression.short_note">
+        <source>stats.cell_suppression.short_note</source>
+        <target>Abkürzungen in dieser Tabelle: KH = Krankenhäuser, verb. = verborgen.</target>
+      </trans-unit>
+      <trans-unit id="statsPrintWide4" resname="stats.analysis_explorer.table.print_columns_missing">
+        <source>stats.analysis_explorer.table.print_columns_missing</source>
+        <target>Auf diesem Ausdruck können Spalten fehlen. Die Seite selbst zeigt alle.</target>
+      </trans-unit>
+      <trans-unit id="statsPrintWide5" resname="stats.analysis_explorer.table.print_columns_missing_csv">
+        <source>stats.analysis_explorer.table.print_columns_missing_csv</source>
+        <target>Auf diesem Ausdruck können Spalten fehlen. Die Seite selbst und der CSV-Export enthalten alle.</target>
+      </trans-unit>
       <trans-unit id="statsAexInline1" resname="stats.analysis_explorer.dimension_inline.time">
         <source>stats.analysis_explorer.dimension_inline.time</source>
         <target>Zeit</target>
