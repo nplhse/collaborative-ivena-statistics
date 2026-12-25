@@ -18,7 +18,7 @@
                 <tr data-testid="coverage-gap">
                     <td>{{ gap.firstDay|date('d.m.Y', false) }}</td>
                     <td>{{ gap.lastDay|date('d.m.Y', false) }}</td>
-                    <td class="text-end">{{ 'coverage.gaps.days'|trans({count: gap.days}, 'shared') }}</td>
+                    <td class="text-end text-nowrap">{{ 'coverage.gaps.days'|trans({count: gap.days}, 'shared') }}</td>
                 </tr>
             {% endfor %}
         </tbody>

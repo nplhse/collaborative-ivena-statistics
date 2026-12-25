@@ -228,6 +228,7 @@ final class ClosureAnalyticsController extends AbstractController
 
         return $this->render('@Statistics/closure_analytics/_overview_coverage_frame.html.twig', [
             'dataCoverage' => $dataCoverage,
+            'now' => ClosureVolumeClock::now(),
         ]);
     }
 
