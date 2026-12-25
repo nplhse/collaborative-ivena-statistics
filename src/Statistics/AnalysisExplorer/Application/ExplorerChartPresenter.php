@@ -282,8 +282,8 @@ final readonly class ExplorerChartPresenter
     {
         $axis = $result->hasSeries() ? $result->columnAxis : $result->rowAxis;
         $categoryKey = match ($axis?->dimensionKey) {
-            AnalysisDimensionKey::Urgency->value => static fn (string $code): string => 'urgency-'.$code,
-            AnalysisDimensionKey::Gender->value => static fn (string $code): string => AllocationStatsGenderProjectionCode::tryFrom((int) $code)?->colorKey() ?? 'gender-unknown',
+            AnalysisDimensionKey::Urgency->value => static fn (int|string $code): string => 'urgency-'.$code,
+            AnalysisDimensionKey::Gender->value => static fn (int|string $code): string => AllocationStatsGenderProjectionCode::tryFrom((int) $code)?->colorKey() ?? 'gender-unknown',
             default => null,
         };
         if ('heatmap' === $spec['chartType'] || null === $categoryKey) {
@@ -292,7 +292,7 @@ final readonly class ExplorerChartPresenter
 
         $matrix = AnalysisMatrix::fromRunResult($result);
         $keys = array_flip($result->hasSeries() ? $matrix->columnLabels : $matrix->rowLabels);
-        $colorKey = static fn (string $label): string => $categoryKey((string) ($keys[$label] ?? ''));
+        $colorKey = static fn (string $label): string => $categoryKey($keys[$label] ?? '');
 
         if ($result->hasSeries()) {
             foreach ($spec['series'] as $j => $series) {
