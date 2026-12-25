@@ -7573,6 +7573,26 @@
         <source>stats.cell_suppression.observations.hospitals</source>
         <target>&lt; {min_hospitals} hospitals with values</target>
       </trans-unit>
+      <trans-unit id="statsPrintWide1" resname="stats.cell_suppression.hospitals.short">
+        <source>stats.cell_suppression.hospitals.short</source>
+        <target>&lt; {min_hospitals} hosp.</target>
+      </trans-unit>
+      <trans-unit id="statsPrintWide2" resname="stats.cell_suppression.complementary.short">
+        <source>stats.cell_suppression.complementary.short</source>
+        <target>hidden</target>
+      </trans-unit>
+      <trans-unit id="statsPrintWide3" resname="stats.cell_suppression.short_note">
+        <source>stats.cell_suppression.short_note</source>
+        <target>Short form in this table: hosp. = hospitals.</target>
+      </trans-unit>
+      <trans-unit id="statsPrintWide4" resname="stats.analysis_explorer.table.print_columns_missing">
+        <source>stats.analysis_explorer.table.print_columns_missing</source>
+        <target>Columns can be missing on this printout. The page itself shows all of them.</target>
+      </trans-unit>
+      <trans-unit id="statsPrintWide5" resname="stats.analysis_explorer.table.print_columns_missing_csv">
+        <source>stats.analysis_explorer.table.print_columns_missing_csv</source>
+        <target>Columns can be missing on this printout. The page itself and the CSV export contain all of them.</target>
+      </trans-unit>
       <trans-unit id="statsAexInline1" resname="stats.analysis_explorer.dimension_inline.time">
         <source>stats.analysis_explorer.dimension_inline.time</source>
         <target>time</target>
