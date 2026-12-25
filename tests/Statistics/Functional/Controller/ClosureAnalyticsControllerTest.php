@@ -1368,8 +1368,9 @@ SQL,
         $this->loadLazyFrames($client);
         $this->assertSelectorExists('[data-testid="stats-closure-data-coverage"]');
         $this->assertSelectorTextContains('[data-testid="stats-closure-data-coverage-allocations"]', '01.01.2026 – 30.04.2026');
-        $this->assertSelectorTextContains('[data-testid="stats-closure-data-coverage-allocations-gaps"]', '01.02.2026 – 28.02.2026 (28 days)');
-        $this->assertSelectorTextContains('[data-testid="stats-closure-data-coverage-allocations-gaps"]', '10.04.2026 (1 day)');
+        $this->assertSelectorTextContains('[data-testid="stats-closure-data-coverage-allocations-gaps"]', '01.02.2026 28.02.2026 28 days');
+        $this->assertSelectorTextContains('[data-testid="stats-closure-data-coverage-allocations-gaps"]', '10.04.2026 10.04.2026 1 day');
+        $this->assertSelectorExists('[data-testid="stats-closure-data-coverage-allocations"] .is-gap[data-month="2026-02"]');
         $this->assertSelectorExists('[data-testid="stats-closure-data-coverage-closures-without-period"]');
         $this->assertSelectorNotExists('[data-testid="stats-closure-data-coverage-closures-gaps"]');
 

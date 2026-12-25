@@ -462,6 +462,32 @@ users whose scope contains only their own hospitals. Time series mark single poi
 - The state MUST be chosen only from information that may be shown to this user. If the difference between two states would reveal something, use the withheld state for both. For example, "no data from this hospital" can itself be protected.
 - "k. A." is a value from the source data ("keine Angabe"). It MUST NOT be used as a sign for one of these states.
 
+### Data coverage of a period
+
+"For which part of the period do we have data?" has one display on all pages (#3247). The same state MUST have the same
+name and the same look:
+
+| State (`CoverageState`) | Meaning | Look | Name (DE / EN) |
+|---|---|---|---|
+| `Covered` | data for the whole month or the day | blue, with counts in four shades | Abgedeckt / Covered |
+| `Partial` | data only for some days of the month | blue, hatched | Teilweise abgedeckt / Partly covered |
+| `NoRecords` | data was delivered, without records | white with a dot | "Ohne" and the noun of the page, for example Ohne Zuweisungen / No allocations |
+| `Gap` | no data between periods with data | yellow with a dash | Mögliche Lücke / Possible gap |
+| `NotDelivered` | no data after the last delivery | empty cell | Noch keine Daten / No data yet |
+| `InProgress` | the current month | dashed frame | Laufender Monat / Current month |
+
+| Purpose | Form |
+|---|---|
+| All data of a hospital | one cell per month, one row per year (`CoverageMonthGrid`) |
+| One import | one cell per day, the calendar of the import page |
+| Which gaps exactly | a table with from, to and duration (`CoverageGaps`), next to a graphic or alone |
+
+- A gap MUST be called "possible". The data does not prove that something is missing.
+- A graphic MUST have a legend (`CoverageLegend`) with the states it can show, and a text for screen readers.
+- Pages MAY decide by different rules when a month is covered, because they rest on different data. The documentation of the page MUST name its rule.
+- A display of volumes, for example cases per year, answers another question. It MUST NOT be called data coverage. In the data catalog it is "Datenbestand" / "Available data".
+- Who may see the gaps of a hospital follows the page. The component does not check it.
+
 ### Population and denominator
 
 A reader needs to know what a share refers to. There are four cases:

@@ -827,6 +827,16 @@ App\Shared\UI\Twig\Components\ConfirmModal::$id: public string
 App\Shared\UI\Twig\Components\ConfirmModal::$message: public string
 App\Shared\UI\Twig\Components\ConfirmModal::$size: public string = 'sm'
 App\Shared\UI\Twig\Components\ConfirmModal::$title: public string
+App\Shared\UI\Twig\Components\CoverageGaps: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'CoverageGaps', template: '@Shared/components/CoverageGaps.html.twig')]
+App\Shared\UI\Twig\Components\CoverageGaps::$emptyText: public string = ''
+App\Shared\UI\Twig\Components\CoverageGaps::$gaps: public array = []
+App\Shared\UI\Twig\Components\CoverageLegend: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'CoverageLegend', template: '@Shared/components/CoverageLegend.html.twig')]
+App\Shared\UI\Twig\Components\CoverageLegend::$noRecordsLabel: public ?string = NULL
+App\Shared\UI\Twig\Components\CoverageLegend::$quantity: public ?string = NULL
+App\Shared\UI\Twig\Components\CoverageLegend::$states: public array = []
+App\Shared\UI\Twig\Components\CoverageMonthGrid: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'CoverageMonthGrid', template: '@Shared/components/CoverageMonthGrid.html.twig')]
+App\Shared\UI\Twig\Components\CoverageMonthGrid::$label: public string = ''
+App\Shared\UI\Twig\Components\CoverageMonthGrid::$months: public array = []
 App\Shared\UI\Twig\Components\DataTable: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'DataTable', template: '@Shared/components/DataTable.html.twig')]
 App\Shared\UI\Twig\Components\DataTable::$bulkActions: public array = []
 App\Shared\UI\Twig\Components\DataTable::$bulkCsrfToken: public ?string = NULL

@@ -463,7 +463,7 @@ loads in its own lazy frame (`LazyFrame`, #1012), each with its own route in `Cl
 | `stats-closure-duration` | `app_stats_closure_analytics_overview_duration` | Actual closure duration |
 | `stats-closure-volume-burden` | `app_stats_closure_analytics_volume_burden` | Volume deviation and share (see below) |
 | `stats-closure-analysis` | `app_stats_closure_analytics_overview_analysis` | Development chart, heatmap, breakdowns, closure units, empty state |
-| `stats-closure-data-coverage` | `app_stats_closure_analytics_overview_coverage` | Import gaps; only with one hospital in scope |
+| `stats-closure-data-coverage` | `app_stats_closure_analytics_overview_coverage` | [Data coverage](#data-coverage-of-the-imports); only with one hospital in scope |
 
 Every frame route takes the query of the page and runs the same scope redirect, filter and criteria as the page, so
 it applies the same hospital access. Links inside the frames leave the frame (`target="_top"`) and lead to the page.
@@ -486,6 +486,26 @@ about 1 s, and twice the time for a scope of all hospitals.
 The base CTEs do not join `closure_analysis_source` (#2740). Only the interval detail shows the latest recorded and
 changed time of an interval's sources, so `ClosureIntervalDetailQuery` reads them for its one interval. On a copy of
 the production data this makes every query over the base about 45 % faster.
+
+### Data coverage of the imports
+
+With one hospital in scope, the overview shows for allocations and closures which months the completed imports cover, in
+the [shared display](../../03-development/design-guidelines.md#data-coverage-of-a-period), with a table of the gaps
+(`ClosureImportCoverage`). Only the export periods of the imports count:
+
+- A month is covered when the imports cover every day of it, also when it has no records.
+- A gap of at most three days at a month start is bridged ([closure-architecture.md](closure-architecture.md), #1019).
+- The grid runs from the first covered month to the current month, independent of the period of the page.
+
+The period of a closure file runs from its first to its last closure. In a hospital with few closures, a month can
+therefore be "partly covered" although its file is complete.
+
+Two other displays have their own rule, so the same month can look different there:
+
+- *My hospitals* also needs allocations in the month, and it bridges no gap
+  ([my-hospitals.md](../allocation/my-hospitals.md#monthly-coverage)).
+- The [statistics overview](#closures-on-the-statistics-overview) counts a month as soon as a closure import reaches into
+  it.
 
 ## Closures on the statistics overview
 

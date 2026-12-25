@@ -131,7 +131,7 @@ final class ShowImportControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-testid="import-data-coverage-period"]', '01.09.2026 – 07.09.2026');
         self::assertSelectorTextContains('[data-testid="import-data-coverage-days"]', '4 of 7 days');
-        self::assertCount(2, $client->getCrawler()->filter('[data-testid="import-data-coverage-gap"]'));
+        self::assertCount(2, $client->getCrawler()->filter('[data-testid="coverage-gap"]'));
         self::assertSelectorExists('[data-testid="import-data-coverage-heatmap"]');
         self::assertSelectorExists('.import-coverage-calendar [title="03.09.2026: no records"]');
         self::assertSelectorNotExists('[data-testid="import-data-coverage-fallback"]');

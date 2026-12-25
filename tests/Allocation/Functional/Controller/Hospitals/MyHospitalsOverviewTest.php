@@ -141,19 +141,14 @@ final class MyHospitalsOverviewTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-testid="my-hospitals-coverage-legend"]');
-        self::assertSelectorNotExists('[data-testid="my-hospitals-card"] .import-coverage-cell');
+        self::assertSelectorNotExists('[data-testid="my-hospitals-card"] .coverage-cell');
         $block = $crawler->filter('[data-testid="my-hospitals-coverage-hospital"][data-hospital-id="'.$hospital->getId().'"]');
         self::assertSame(['2025', '2026'], $block->filter('[data-year]')->each(static fn ($row): string => (string) $row->attr('data-year')));
+        // October lies between imports, November was imported without allocations, January is after the last import.
         self::assertSame(
-            ['covered', 'missing', 'no_allocations', 'partial', 'outside', 'outside', 'in_progress'],
-            $block->filter('[data-month]')->each(static fn ($cell): string => (string) $cell->attr('data-state')),
+            ['is-covered is-level-4', 'is-gap', 'is-no-records', 'is-partial is-level-4', 'is-not-delivered', 'is-not-delivered', 'is-in-progress'],
+            $block->filter('[data-month]')->each(static fn ($cell): string => substr((string) $cell->attr('class'), \strlen('coverage-cell '))),
         );
-        self::assertStringContainsString('is-gap', (string) $block->filter('[data-month="2025-10"]')->attr('class'));
-        // Inside an import's period but without allocations, and after the last import: white "no data".
-        self::assertStringContainsString('is-no-data', (string) $block->filter('[data-month="2025-11"]')->attr('class'));
-        // The current month is white with a dashed frame.
-        self::assertSame('import-coverage-cell is-no-data is-in-progress', $block->filter('[data-month="2026-03"]')->attr('class'));
-        self::assertStringContainsString('is-no-data', (string) $block->filter('[data-month="2026-01"]')->attr('class'));
         self::assertStringContainsString(
             'No data delivered yet',
             (string) $block->filter('[data-month="2026-01"]')->attr('title'),

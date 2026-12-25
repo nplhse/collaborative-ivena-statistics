@@ -1,4 +1,5 @@
-{# Data coverage of the hospital: what the figures of the selected period rest on, and all stored data. #}
+{# Data coverage of the hospital: what the figures of the selected period rest on, and all stored data,
+   per month with the possible gaps (#3247). #}
 {% set blocks = [
     {key: 'period', title: 'stats.encounter.coverage.in_period'|trans({}, 'EdVisit'), c: overview.coverage},
     {key: 'all', title: 'stats.encounter.coverage.all_data'|trans({}, 'EdVisit'), c: overview.allTimeCoverage},
@@ -21,8 +22,33 @@
                         <span class="ms-auto text-nowrap" data-testid="encounter-coverage-{{ item.key }}">{{ item.value }}</span>
                     </div>
                 {% endfor %}
+                {% if block.key == 'all' and overview.coverageCalendar.months is not empty %}
+                    <twig:CoverageMonthGrid
+                        class="my-3"
+                        label="{{ 'stats.encounter.coverage.title'|trans({}, 'EdVisit') }}"
+                        :months="overview.coverageCalendar.months|map(month => {
+                            month: month.month,
+                            state: month.state,
+                            count: month.visits,
+                            description: ('stats.encounter.coverage.month.' ~ month.state.value)|trans({visits: month.visits}, 'EdVisit'),
+                        })"
+                    />
+                    <twig:CoverageGaps
+                        :gaps="overview.coverageCalendar.gaps"
+                        emptyText="{{ 'stats.encounter.coverage.no_gaps'|trans({}, 'EdVisit') }}"
+                        data-testid="encounter-coverage-gaps"
+                    />
+                {% endif %}
             </div>
         {% endfor %}
         </div>
     </div>
+    {% if overview.coverageCalendar.months is not empty %}
+        <div class="card-footer">
+            <twig:CoverageLegend
+                quantity="{{ 'stats.encounter.coverage.visits'|trans({}, 'EdVisit') }}"
+                :states="['gap', 'not-delivered', 'in-progress']"
+            />
+        </div>
+    {% endif %}
 </div>

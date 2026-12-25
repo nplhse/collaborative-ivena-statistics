@@ -31,12 +31,14 @@ The *Data coverage* card (`_data_coverage.html.twig`, built by `ImportCoverageVi
 - days with data ("28 of 30 days"), for closures days with an active closure
 - a calendar like GitHub's contribution graph: weeks as columns, Monday to Sunday, four colour steps in the primary colour relative to the busiest day, a tooltip with date and count. It is omitted for periods longer than 400 days.
 
+The cells, the legend and the gap table are the [shared display of the data coverage](../../03-development/design-guidelines.md#data-coverage-of-a-period).
+
 Gap detection depends on the import type:
 
 | Type | Behaviour |
 |------|-----------|
-| Allocation | Days without records inside the period are counted, marked yellow in the calendar and listed as consecutive intervals in a table (from, to, duration). The first 10 gaps are shown, the rest behind *Show all n gaps* (`ImportCoverageView::VISIBLE_GAPS`). |
-| Closure | No gap warnings. Days without an active closure are normal and shown neutral grey. |
+| Allocation | Days without records inside the period are counted, marked as possible gaps in the calendar and listed as consecutive intervals in a table (from, to, duration). The first 10 gaps are shown, the rest behind *Show all n gaps* (`CoverageGaps`). |
+| Closure | No gap warnings. Days without an active closure are normal and shown as "no active closure". |
 
 Fallbacks instead of the card content:
 

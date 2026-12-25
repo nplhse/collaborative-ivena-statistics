@@ -26,6 +26,7 @@ final readonly class EncounterOverview
         public EncounterPeriod $period,
         public EncounterCoverage $coverage,
         public EncounterCoverage $allTimeCoverage,
+        public EncounterCoverageCalendar $coverageCalendar,
         public array $routeLink,
         public array $categories,
         public array $diagrams,

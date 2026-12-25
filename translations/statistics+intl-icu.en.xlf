@@ -7537,8 +7537,11 @@
       <trans-unit id="statsClosureCoverage07" resname="stats.closure.coverage.imports"><source>stats.closure.coverage.imports</source><target>Imports</target></trans-unit>
       <trans-unit id="statsClosureCoverage08" resname="stats.closure.coverage.without_period"><source>stats.closure.coverage.without_period</source><target>{count, plural, one {# import has no export period yet. Gaps may appear larger than they are.} other {# imports have no export period yet. Gaps may appear larger than they are.}}</target></trans-unit>
       <trans-unit id="statsClosureCoverage09" resname="stats.closure.coverage.no_gaps"><source>stats.closure.coverage.no_gaps</source><target>No gaps between imports.</target></trans-unit>
-      <trans-unit id="statsClosureCoverage10" resname="stats.closure.coverage.gaps"><source>stats.closure.coverage.gaps</source><target>{count, plural, one {# gap} other {# gaps}}</target></trans-unit>
-      <trans-unit id="statsClosureCoverage11" resname="stats.closure.coverage.gap_days"><source>stats.closure.coverage.gap_days</source><target>{count, plural, one {# day} other {# days}}</target></trans-unit>
+      <trans-unit id="statsClosureCoverageMonth1" resname="stats.closure.coverage.month.covered"><source>stats.closure.coverage.month.covered</source><target>Fully covered by imports</target></trans-unit>
+      <trans-unit id="statsClosureCoverageMonth2" resname="stats.closure.coverage.month.partial"><source>stats.closure.coverage.month.partial</source><target>{covered} of {days} days covered by imports</target></trans-unit>
+      <trans-unit id="statsClosureCoverageMonth3" resname="stats.closure.coverage.month.gap"><source>stats.closure.coverage.month.gap</source><target>No import covers this month (possible gap)</target></trans-unit>
+      <trans-unit id="statsClosureCoverageMonth4" resname="stats.closure.coverage.month.not-delivered"><source>stats.closure.coverage.month.not-delivered</source><target>No data delivered yet</target></trans-unit>
+      <trans-unit id="statsClosureCoverageMonth5" resname="stats.closure.coverage.month.in-progress"><source>stats.closure.coverage.month.in-progress</source><target>Month in progress</target></trans-unit>
       <trans-unit id="StatsNav01En" resname="stats.nav.group.allocations">
         <source>stats.nav.group.allocations</source>
         <target>Allocations</target>

@@ -59,6 +59,10 @@ softer than the Tabler pink and purple, so that rose is not close to the red of 
 
 Männlich has the same blue as side A in a comparison. This is accepted, because the name of the category is always shown.
 
+**Data coverage** is a status, not a category: blue for data and yellow for a possible gap, defined in
+`assets/styles/app.css` (`.coverage-cell`). Every state also has a mark besides its colour, see
+[Data coverage of a period](design-guidelines.md#data-coverage-of-a-period).
+
 **Not domain colours:** hospital size, care level and location, assignment types, closure reasons. They are neutral, or use
 the chart palette. Hospital size, care level and location are neutral text in tables and on pages: size and care level with
 a level indicator, location with an icon. In the Case Flow bars and on the map they use one
