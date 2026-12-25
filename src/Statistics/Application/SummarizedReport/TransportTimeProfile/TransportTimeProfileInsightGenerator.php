@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\SummarizedReport\TransportTimeProfile;
 
+use App\Shared\Application\Locale\ShareFormatter;
 use App\Statistics\Application\Insights\HospitalInsightTrend;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeBucketSql;
 use App\Statistics\Application\SummarizedReport\TransportTimeProfile\Dto\TransportTimeProfileInsight;
@@ -17,6 +18,7 @@ final readonly class TransportTimeProfileInsightGenerator
     public function __construct(
         private TranslatorInterface $translator,
         private TransportTimeProfileAssembler $assembler,
+        private ShareFormatter $shareFormatter,
     ) {
     }
 
@@ -215,8 +217,8 @@ final readonly class TransportTimeProfileInsightGenerator
                         'statistics',
                         $locale,
                     ),
-                    'from_percent' => $from,
-                    'to_percent' => $to,
+                    'from_percent' => $this->shareFormatter->format($from, $locale, dropZeroFraction: true),
+                    'to_percent' => $this->shareFormatter->format($to, $locale, dropZeroFraction: true),
                     'from_bucket' => $bucketLabels[$short] ?? $short,
                     'to_bucket' => $bucketLabels[$long] ?? $long,
                 ],
@@ -341,8 +343,8 @@ final readonly class TransportTimeProfileInsightGenerator
             $this->translator->trans(
                 'stats.reports.transport_time_profile.insight.air_overrepresented.body',
                 [
-                    'bucket_percent' => $bucketPercent,
-                    'overall_percent' => $overall,
+                    'bucket_percent' => $this->shareFormatter->format($bucketPercent, $locale, dropZeroFraction: true),
+                    'overall_percent' => $this->shareFormatter->format($overall, $locale, dropZeroFraction: true),
                 ],
                 'statistics',
                 $locale,

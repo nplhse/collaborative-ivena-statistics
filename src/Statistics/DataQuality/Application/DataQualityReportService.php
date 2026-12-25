@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Statistics\DataQuality\Application;
 
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
+use App\Shared\Application\Locale\LocaleNumberFormat;
+use App\Shared\Application\Locale\ShareFormatter;
 use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\ComparisonPrivacyRule;
 use App\Statistics\DataQuality\AllocationVolumeDataQualityCalculator;
@@ -21,6 +23,7 @@ use App\Statistics\DataQuality\Infrastructure\Query\DataQualityParticipantHospit
 use App\Statistics\DataQuality\RepresentativenessDataQualityCalculator;
 use App\Statistics\DataQuality\SubgroupSupportDataQualityCalculator;
 use Psr\Clock\ClockInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class DataQualityReportService
 {
@@ -39,6 +42,8 @@ final readonly class DataQualityReportService
         private DataFreshnessCalculator $freshnessCalculator,
         private ClockInterface $clock,
         private CellSuppressionViewer $viewer,
+        private ShareFormatter $shareFormatter,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -128,7 +133,7 @@ final readonly class DataQualityReportService
             new DataQualityDimensionResult(
                 'coverage',
                 $coverage->level,
-                sprintf('%.1f %%', $coverage->coveragePercentage),
+                $this->share($coverage->coveragePercentage),
                 'stats.data_quality.dimension.coverage.hint',
                 [
                     'participating' => $coverage->participatingHospitals,
@@ -138,7 +143,7 @@ final readonly class DataQualityReportService
             new DataQualityDimensionResult(
                 'representativeness',
                 $representativeness->level,
-                sprintf('%.2f', $representativeness->averageDifference),
+                LocaleNumberFormat::decimal($representativeness->averageDifference, 2, $this->translator->getLocale()),
                 DataQualityLevel::High === $representativeness->level
                     ? 'stats.data_quality.dimension.representativeness.hint_similar'
                     : 'stats.data_quality.dimension.representativeness.hint_divergent',
@@ -146,7 +151,7 @@ final readonly class DataQualityReportService
             new DataQualityDimensionResult(
                 'subgroup',
                 $subgroupSupport->level,
-                sprintf('%d %%', (int) round($subgroupSupport->ratedShare * 100.0)),
+                $this->share($subgroupSupport->ratedShare * 100.0),
                 \count($subgroupSupport->weaklySupportedCells) > 0
                     ? 'stats.data_quality.dimension.subgroup.hint_weak'
                     : 'stats.data_quality.dimension.subgroup.hint_ok',
@@ -155,11 +160,16 @@ final readonly class DataQualityReportService
             new DataQualityDimensionResult(
                 'allocation',
                 $allocationVolume->level,
-                $showsHospitalVolumes ? sprintf('%d %%', (int) round($allocationVolume->shareHospitalsWithSufficientAllocations * 100.0)) : '—',
+                $showsHospitalVolumes ? $this->share($allocationVolume->shareHospitalsWithSufficientAllocations * 100.0) : '—',
                 DataQualityLevel::High === $allocationVolume->level
                     ? 'stats.data_quality.dimension.allocation.hint_ok'
                     : 'stats.data_quality.dimension.allocation.hint_low',
             ),
         ];
+    }
+
+    private function share(float $percent): string
+    {
+        return $this->shareFormatter->format($percent, $this->translator->getLocale(), short: true, dropZeroFraction: true);
     }
 }

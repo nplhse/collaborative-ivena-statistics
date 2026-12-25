@@ -66,9 +66,9 @@ final class OnboardingOverviewControllerTest extends WebTestCase
         self::assertSame('1', trim($crawler->filter('[data-kpi-card="onboarding_completed"] [data-kpi-value]')->text()));
         self::assertSame('1', trim($crawler->filter('[data-kpi-card="onboarding_in_progress"] [data-kpi-value]')->text()));
         self::assertSame('0', trim($crawler->filter('[data-kpi-card="onboarding_not_started"] [data-kpi-value]')->text()));
-        self::assertSelectorTextContains('[data-kpi-card="onboarding_completed"] [data-kpi-detail]', 'of 2 participants · 50 %');
-        self::assertSelectorTextContains('[data-onboarding-step="request_clinic_access"] [data-onboarding-step-count]', '2 of 2 · 100 %');
-        self::assertSelectorTextContains('[data-onboarding-step="verify_own_clinic"] [data-onboarding-step-count]', '1 of 2 · 50 %');
+        self::assertSelectorTextContains('[data-kpi-card="onboarding_completed"] [data-kpi-detail]', 'of 2 participants · 50%');
+        self::assertSelectorTextContains('[data-onboarding-step="request_clinic_access"] [data-onboarding-step-count]', '2 of 2 · 100%');
+        self::assertSelectorTextContains('[data-onboarding-step="verify_own_clinic"] [data-onboarding-step-count]', '1 of 2 · 50%');
         self::assertSelectorTextContains(\sprintf('[data-onboarding-participant="%d"] [data-onboarding-progress]', $owner->getId()), '6/6');
         self::assertSelectorExists(\sprintf('[data-onboarding-participant="%d"] a[href$="/admin/users/onboarding/%d"]', $owner->getId(), $owner->getId()));
 

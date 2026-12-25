@@ -171,6 +171,7 @@ final class PluginApiSurface
     public const array TWIG_FUNCTIONS = [
         'data_table_view_query',
         'explore_entity_link',
+        'format_share',
         'help_breadcrumbs',
         'user_display_name',
     ];

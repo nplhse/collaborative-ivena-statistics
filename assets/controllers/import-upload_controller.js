@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { formatShare } from '../lib/format-number.js';
 
 /*
  * Background upload of the import form (#977). Selecting or dropping a file uploads it at once to
@@ -138,10 +139,7 @@ export default class extends Controller {
         request.upload.addEventListener('progress', (progress) => {
             if (generation === this.generation && progress.lengthComputable) {
                 const percent = Math.round((progress.loaded / progress.total) * 100);
-                this.setStatus(
-                    this.messagesValue.uploading.replace('{percent}', String(percent)),
-                    'progress',
-                );
+                this.showProgress(percent);
             }
         });
         request.addEventListener('load', () => {
@@ -165,8 +163,13 @@ export default class extends Controller {
             }
         });
 
-        this.setStatus(this.messagesValue.uploading.replace('{percent}', '0'), 'progress');
+        this.showProgress(0);
         request.send(data);
+    }
+
+    showProgress(percent) {
+        const share = formatShare(percent, undefined, { dropZeroFraction: true });
+        this.setStatus(this.messagesValue.uploading.replace('{percent}', share), 'progress');
     }
 
     uploaded(answer) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\Application\SummarizedReport\TransportTimeProfile;
 
+use App\Shared\Application\Locale\ShareFormatter;
 use App\Statistics\Application\Insights\HospitalInsightTrend;
 use App\Statistics\Application\SummarizedReport\TransportTimeProfile\Dto\TransportTimeProfileCell;
 use App\Statistics\Application\SummarizedReport\TransportTimeProfile\Dto\TransportTimeProfileMatrixRow;
@@ -28,7 +29,7 @@ final class TransportTimeProfileInsightGeneratorTest extends TestCase
         self::assertNotEmpty($insights);
         self::assertSame('urgency_emergency', $insights[0]->id);
         self::assertSame(HospitalInsightTrend::Up, $insights[0]->trend);
-        self::assertStringContainsString('rate_increase', $insights[0]->body);
+        self::assertStringEndsWith('rate_increase 10% 32%', $insights[0]->body);
         self::assertStringNotContainsString('require', strtolower($insights[0]->body));
         self::assertStringNotContainsString('cause', strtolower($insights[0]->body));
     }
@@ -141,12 +142,14 @@ final class TransportTimeProfileInsightGeneratorTest extends TestCase
     {
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')->willReturnCallback(
-            static fn (string $id): string => $id,
+            // The body carries the shares, so a test can read them.
+            static fn (string $id, array $parameters = []): string => implode(' ', [$id, ...array_filter([$parameters['from_percent'] ?? null, $parameters['to_percent'] ?? null])]),
         );
 
         return new TransportTimeProfileInsightGenerator(
             $translator,
             new TransportTimeProfileAssembler($translator),
+            new ShareFormatter($translator),
         );
     }
 

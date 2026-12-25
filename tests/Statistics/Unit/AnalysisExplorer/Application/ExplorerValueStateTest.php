@@ -31,7 +31,7 @@ final class ExplorerValueStateTest extends ExplorerResultsTablePresenterTestCase
         self::assertSame(['Male' => '20', 'Female' => '0'], $counts->rows[0]->formattedSeriesValues);
 
         $rates = $this->table(AnalysisMetricKey::ResusRate);
-        self::assertSame(['Male' => '0 %', 'Female' => ExplorerValueState::NotApplicable], $rates->rows[0]->formattedSeriesValues);
+        self::assertSame(['Male' => "0\u{00A0}%", 'Female' => ExplorerValueState::NotApplicable], $rates->rows[0]->formattedSeriesValues);
         self::assertSame(['Male' => ExplorerValueState::Missing, 'Female' => '< 10'], $rates->rows[1]->formattedSeriesValues);
         self::assertNull($rates->rows[0]->seriesValues['Female']);
     }

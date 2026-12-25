@@ -3331,7 +3331,7 @@
       </trans-unit>
       <trans-unit id="De690d94eb" resname="stats.data_quality.explanation.low_allocation_volume">
         <source>stats.data_quality.explanation.low_allocation_volume</source>
-        <target>Die Statistik ist nur eingeschränkt interpretierbar, weil viele Krankenhäuser zu wenige Fälle haben ({share}% mit ≥ {threshold}).</target>
+        <target>Die Statistik ist nur eingeschränkt interpretierbar, weil viele Krankenhäuser zu wenige Fälle haben ({share} mit ≥ {threshold}).</target>
       </trans-unit>
       <trans-unit id="statsDqLowVolNoShareDE" resname="stats.data_quality.explanation.low_allocation_volume_without_share">
         <source>stats.data_quality.explanation.low_allocation_volume_without_share</source>
@@ -3339,7 +3339,7 @@
       </trans-unit>
       <trans-unit id="De6bcbdf66" resname="stats.data_quality.explanation.low_coverage">
         <source>stats.data_quality.explanation.low_coverage</source>
-        <target>Die Statistik ist kaum verlässlich, weil die Abdeckung niedrig ist ({percentage}%).</target>
+        <target>Die Statistik ist kaum verlässlich, weil die Abdeckung niedrig ist ({percentage}).</target>
       </trans-unit>
       <trans-unit id="Ded75c9489" resname="stats.data_quality.explanation.low_coverage_and_representativeness">
         <source>stats.data_quality.explanation.low_coverage_and_representativeness</source>
@@ -5855,11 +5855,11 @@
       </trans-unit>
       <trans-unit id="statsTtp46" resname="stats.reports.transport_time_profile.insight.rate_increase">
         <source>stats.reports.transport_time_profile.insight.rate_increase</source>
-        <target>{metric} ist in der Gruppe {to_bucket} ({to_percent} %) häufiger als in der Gruppe {from_bucket} ({from_percent} %).</target>
+        <target>{metric} ist in der Gruppe {to_bucket} ({to_percent}) häufiger als in der Gruppe {from_bucket} ({from_percent}).</target>
       </trans-unit>
       <trans-unit id="statsTtp47" resname="stats.reports.transport_time_profile.insight.rate_decrease">
         <source>stats.reports.transport_time_profile.insight.rate_decrease</source>
-        <target>{metric} ist in der Gruppe {to_bucket} ({to_percent} %) seltener als in der Gruppe {from_bucket} ({from_percent} %).</target>
+        <target>{metric} ist in der Gruppe {to_bucket} ({to_percent}) seltener als in der Gruppe {from_bucket} ({from_percent}).</target>
       </trans-unit>
       <trans-unit id="statsTtp48" resname="stats.reports.transport_time_profile.insight.rank.title">
         <source>stats.reports.transport_time_profile.insight.rank.title</source>
@@ -5875,7 +5875,7 @@
       </trans-unit>
       <trans-unit id="statsTtp51" resname="stats.reports.transport_time_profile.insight.air_overrepresented.body">
         <source>stats.reports.transport_time_profile.insight.air_overrepresented.body</source>
-        <target>Luftrettung ist in der längsten Transportzeitgruppe ({bucket_percent} %) häufiger als in der ausgewählten Population insgesamt ({overall_percent} %).</target>
+        <target>Luftrettung ist in der längsten Transportzeitgruppe ({bucket_percent}) häufiger als in der ausgewählten Population insgesamt ({overall_percent}).</target>
       </trans-unit>
       <trans-unit id="statsTtp52" resname="stats.reports.transport_time_profile.ranked.title">
         <source>stats.reports.transport_time_profile.ranked.title</source>
@@ -6219,7 +6219,7 @@
       </trans-unit>
       <trans-unit id="GeoFlowDe26" resname="stats.case_flow.insight.significant_inflow">
         <source>stats.case_flow.insight.significant_inflow</source>
-        <target>{share} % der zugehörigen Zuweisungen stammen aus anderen Leitstellen.</target>
+        <target>{share} der zugehörigen Zuweisungen stammen aus anderen Leitstellen.</target>
       </trans-unit>
       <trans-unit id="GeoFlowDe27" resname="stats.case_flow.map.omitted_outside">
         <source>stats.case_flow.map.omitted_outside</source>

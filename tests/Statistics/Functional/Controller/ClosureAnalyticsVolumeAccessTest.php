@@ -76,7 +76,7 @@ final class ClosureAnalyticsVolumeAccessTest extends WebTestCase
             self::assertCount(1, $card->filter('[data-testid="chart-card-download"]'), $id);
             self::assertMatchesRegularExpression('/ · \d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/', (string) $card->attr('data-chart-download-context-value'), $id);
         }
-        $this->assertSelectorTextContains('[data-testid="stats-closure-volume-ratio-card"] .card-header', '100 % means as many allocations as usual');
+        $this->assertSelectorTextContains('[data-testid="stats-closure-volume-ratio-card"] .card-header', '100% means as many allocations as usual');
         $this->assertSelectorExists('[data-testid="stats-closure-volume-chart-help"]');
         $this->assertSelectorExists('[data-testid="stats-closure-volume-ratio-help"]');
         $this->assertSelectorTextContains('[data-testid="stats-closure-volume-chart-help"]', 'weeks before the start');

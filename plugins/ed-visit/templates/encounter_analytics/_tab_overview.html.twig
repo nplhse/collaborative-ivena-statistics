@@ -20,7 +20,7 @@
         {{ include('@EdVisit/encounter_analytics/_kpi.html.twig', {
             key: 'admitted',
             title: 'stats.encounter.kpi.admitted'|trans({}, 'EdVisit'),
-            value: admitted.share is not null ? admitted.share|format_number({fraction_digit: 1}) ~ ' %' : '–',
+            value: admitted.share is not null ? admitted.share|format_share(dropZeroFraction: true) : '–',
             detail: 'stats.encounter.kpi.admitted_detail'|trans({admitted: admitted.count, visits: coverage.visits}, 'EdVisit'),
         }) }}
     </div>

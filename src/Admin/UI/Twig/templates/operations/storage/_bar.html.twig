@@ -1,7 +1,7 @@
 {# Segmented storage bar: categories in display order, then usage outside the application; the empty rest is free capacity. #}
 <div class="ea-storage-bar{{ large|default(false) ? ' ea-storage-bar--lg' : '' }}"
      role="img"
-     aria-label="{{ 'storage.bar.aria'|trans({percent: summary.barUsedPercent}, 'storage') }}">
+     aria-label="{{ 'storage.bar.aria'|trans({percent: summary.barUsedPercent|format_share(dropZeroFraction: true)}, 'storage') }}">
     {% for segment in summary.segments %}
         {% if segment.widthPercent > 0 %}
             <span class="ea-storage-bar__segment"

@@ -60,7 +60,7 @@
                         {% if volumeDetail.during is null or volumeDetail.during.relativeDeviation is null %}
                             {{ 'stats.closure.volume.relative_unavailable'|trans({}, 'statistics') }}
                         {% else %}
-                            {{ volumeDetail.during.relativeDeviation > 0 ? '+' : '' }}{{ ((volumeDetail.during.relativeDeviation * 100)|round(1) + 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }} %
+                            {{ volumeDetail.during.relativeDeviation > 0 ? '+' : '' }}{{ (volumeDetail.during.relativeDeviation|round(3) + 0)|format_percent_number({fraction_digit: 1}) }}
                         {% endif %}
                     </div>
                 </div></div>

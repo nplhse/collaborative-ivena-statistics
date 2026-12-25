@@ -3,5 +3,5 @@
 {% if rate is null %}
     <span class="text-secondary">–</span>
 {% else %}
-    <twig:ea:Badge color="{{ rate.tone }}">{{ rate.percent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }} %</twig:ea:Badge>
+    <twig:ea:Badge color="{{ rate.tone }}">{{ rate.percent|format_share(short: true) }}</twig:ea:Badge>
 {% endif %}

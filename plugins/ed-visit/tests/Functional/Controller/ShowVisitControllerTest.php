@@ -121,7 +121,7 @@ final class ShowVisitControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-testid="encounter-visit-title"]', 'ED visit of 12.10.2026, 10:07');
         self::assertSame('linked', $crawler->filter('[data-testid="encounter-visit-link-state"]')->attr('data-state'));
         self::assertSame('automatic', $crawler->filter('[data-testid="encounter-visit-link-state"]')->attr('data-origin'));
-        self::assertSelectorTextContains('[data-testid="encounter-visit-link-agreement"]', 'Agreement 96 %');
+        self::assertSelectorTextContains('[data-testid="encounter-visit-link-agreement"]', 'Agreement 96%');
         self::assertSame('/explore/allocation/'.$this->linkedAllocation->getPublicId(), $crawler->filter('[data-testid="encounter-visit-case-file"]')->attr('href'));
         self::assertStringNotContainsString('10:00', $crawler->filter('[data-testid="encounter-visit-link"]')->text(), 'The allocation card shows no timestamps.');
         self::assertSame(

@@ -83,7 +83,7 @@ final class CatalogCoverageQueryTest extends DatabaseKernelTestCase
         self::assertFalse($coverage->suppressed);
         self::assertSame(16, $coverage->allocationCount);
         self::assertSame(37, $coverage->totalAllocationCount);
-        self::assertSame(43.24, $coverage->sharePercent());
+        self::assertEqualsWithDelta(43.24, $coverage->sharePercent(), 0.005);
         self::assertSame([3, 1, 1], [$coverage->hospitalCount, $coverage->dispatchAreaCount, $coverage->stateCount]);
         self::assertSame([['year' => 2023, 'count' => 4, 'hidden' => true], ['year' => 2025, 'count' => 12, 'hidden' => true]], $coverage->years);
         self::assertSame('2023-03-10 08:00', $coverage->firstAt?->format('Y-m-d H:i'));
@@ -255,7 +255,7 @@ final class CatalogCoverageQueryTest extends DatabaseKernelTestCase
         $coverage = $this->query()->forIndicationIds([self::$ids['stemi'], self::$ids['nstemi']]);
 
         self::assertSame(16, $coverage->allocationCount);
-        self::assertSame(43.24, $coverage->sharePercent());
+        self::assertEqualsWithDelta(43.24, $coverage->sharePercent(), 0.005);
         self::assertSame(3, $coverage->hospitalCount);
         self::assertSame([['year' => 2023, 'count' => 4, 'hidden' => true], ['year' => 2025, 'count' => 12, 'hidden' => true]], $coverage->years);
     }
@@ -273,7 +273,7 @@ final class CatalogCoverageQueryTest extends DatabaseKernelTestCase
 
         self::assertTrue($coverage->revealSensitiveMetrics);
         self::assertSame(12, $coverage->allocationCount);
-        self::assertSame(32.43, $coverage->sharePercent());
+        self::assertEqualsWithDelta(32.43, $coverage->sharePercent(), 0.005);
         self::assertSame(1, $coverage->hospitalCount);
         self::assertSame([['year' => 2023, 'count' => 4, 'hidden' => false], ['year' => 2024, 'count' => 4, 'hidden' => false], ['year' => 2025, 'count' => 4, 'hidden' => false]], $coverage->years, 'The hospital page shows its own years.');
     }

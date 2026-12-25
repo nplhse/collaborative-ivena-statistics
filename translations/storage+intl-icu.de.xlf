@@ -27,15 +27,15 @@
       </trans-unit>
       <trans-unit id="Stg77319E52" resname="storage.card.remaining">
         <source>storage.card.remaining</source>
-        <target>{size} frei · {percent, number} % belegt</target>
+        <target>{size} frei · {percent} belegt</target>
       </trans-unit>
       <trans-unit id="Stg5FEADAC1" resname="storage.card.exceeded_by">
         <source>storage.card.exceeded_by</source>
-        <target>Um {size} überschritten · {percent, number} % belegt</target>
+        <target>Um {size} überschritten · {percent} belegt</target>
       </trans-unit>
       <trans-unit id="StgFC4044F8" resname="storage.bar.aria">
         <source>storage.bar.aria</source>
-        <target>Speicherbelegung: {percent, number} % des Balkens</target>
+        <target>Speicherbelegung: {percent} des Balkens</target>
       </trans-unit>
       <trans-unit id="Stg7D3EAA4C" resname="storage.segment.free">
         <source>storage.segment.free</source>
@@ -87,7 +87,7 @@
       </trans-unit>
       <trans-unit id="Stg9CFB699B" resname="storage.kpi.used_percent">
         <source>storage.kpi.used_percent</source>
-        <target>{percent, number} % belegt</target>
+        <target>{percent} belegt</target>
       </trans-unit>
       <trans-unit id="Stg1ABF3D90" resname="storage.kpi.level">
         <source>storage.kpi.level</source>
@@ -439,7 +439,7 @@
       </trans-unit>
       <trans-unit id="Stg5710B703" resname="storage.capacity.thresholds">
         <source>storage.capacity.thresholds</source>
-        <target>Stufen: Hinweis ab {notice} %, Warnung ab {warning} %, kritisch ab {critical} %, überschritten ab 100 %.</target>
+        <target>Stufen: Hinweis ab {notice}, Warnung ab {warning}, kritisch ab {critical}, überschritten ab {full}.</target>
       </trans-unit>
       <trans-unit id="StgF1EA007B" resname="storage.history.capacity">
         <source>storage.history.capacity</source>

@@ -5,7 +5,7 @@
 
 {# Agreement of a link or proposal (score 0–1); the colour follows the matcher's thresholds and score bands. #}
 {% macro agreement_badge(score, testid = null) %}
-    <span class="badge {{ encounter_agreement_badge_class(score) }}"{% if testid %} data-testid="{{ testid }}"{% endif %}>{{ 'encounter.course.agreement'|trans({percent: (score * 100)|round(0, 'floor')}, 'EdVisit') }}</span>
+    <span class="badge {{ encounter_agreement_badge_class(score) }}"{% if testid %} data-testid="{{ testid }}"{% endif %}>{{ 'encounter.course.agreement'|trans({percent: (score * 100)|round(0, 'floor')|format_share(dropZeroFraction: true)}, 'EdVisit') }}</span>
 {% endmacro %}
 
 {% macro triage(encounter, diagram_name, indicator_name) %}
@@ -59,7 +59,7 @@
                 blood_pressure: vitals.bpSystolic is not null or vitals.bpDiastolic is not null ? (vitals.bpSystolic ?? '–') ~ '/' ~ (vitals.bpDiastolic ?? '–') ~ ' mmHg' : null,
                 heart_rate: vitals.heartRate is not null ? vitals.heartRate ~ ' /min' : null,
                 respiratory_rate: vitals.respiratoryRate is not null ? vitals.respiratoryRate ~ ' /min' : null,
-                spo2: vitals.spo2 is not null ? vitals.spo2 ~ ' %' : null,
+                spo2: vitals.spo2 is not null ? vitals.spo2|format_share(dropZeroFraction: true) : null,
                 temperature: vitals.temperature is not null ? vitals.temperature|format_number({fraction_digit: 1}) ~ ' °C' : null,
                 glucose: vitals.glucose is not null ? vitals.glucose ~ ' mg/dl' : null,
                 gcs: vitals.gcs,
