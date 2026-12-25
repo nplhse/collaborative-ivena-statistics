@@ -216,7 +216,8 @@ applies automatically when the browser prints and does not change the screen lay
 - Lazy Turbo Frames that have not loaded yet are left out of a printout from the browser menu. The
   print icon in the statistics header (`_includes/print_button.html.twig`) loads them first and is
   shown only on pages that have such frames.
-- Every printout ends with the application name, version and print time.
+- Every printout starts with the name of the application (`app.title`) on the first sheet (`print-header` in
+  `base.html.twig`, #3161). The date of printing is left to the headers and footers of the browser.
 
 ## Development workflow
 

@@ -369,10 +369,6 @@
         <source>print.action</source>
         <target>Print</target>
       </trans-unit>
-      <trans-unit id="PrintPrintedAtEn" resname="print.printed_at">
-        <source>print.printed_at</source>
-        <target>Printed on {date}</target>
-      </trans-unit>
       <trans-unit id="SitemapTitleEn" resname="sitemap.title">
         <source>sitemap.title</source>
         <target>Sitemap</target>
