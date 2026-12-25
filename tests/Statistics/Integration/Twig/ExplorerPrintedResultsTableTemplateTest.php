@@ -12,7 +12,7 @@ use Symfony\Component\DomCrawler\Crawler;
 use Twig\Environment;
 
 /**
- * A results table with many columns on paper (#3148). The row label and the total are columns as well.
+ * A results table on phones (#3181) and with many columns on paper (#3148). The row label and the total are columns as well.
  */
 final class ExplorerPrintedResultsTableTemplateTest extends KernelTestCase
 {
@@ -21,8 +21,8 @@ final class ExplorerPrintedResultsTableTemplateTest extends KernelTestCase
     {
         $table = $this->render($seriesColumns, null);
 
-        self::assertCount($shortTexts ? $seriesColumns : 0, $table->filter('td .d-print-inline'));
-        self::assertCount($shortTexts ? 1 : 0, $table->filter('[data-testid="stats-analysis-explorer-print-abbreviations"]'));
+        self::assertSame($shortTexts ? "<\u{a0}3 hosp." : '< 3 hospitals', $table->filter('td .d-print-inline')->first()->text());
+        self::assertCount($shortTexts ? 1 : 0, $table->filter('.d-print-block[data-testid="stats-analysis-explorer-abbreviations"]'));
         self::assertCount($columnsMissing ? 1 : 0, $table->filter('[data-testid="stats-analysis-explorer-print-columns-missing"]'));
     }
 
@@ -37,12 +37,14 @@ final class ExplorerPrintedResultsTableTemplateTest extends KernelTestCase
         yield '27 columns can be cut off' => [25, true, true];
     }
 
-    public function testAHiddenValueKeepsItsFullTextOnTheScreen(): void
+    public function testAHiddenValueIsShortenedAndExplainedOnPhonesOnly(): void
     {
-        $cell = $this->render(7, null)->filter('tbody td')->first();
+        $table = $this->render(2, null);
+        $cell = $table->filter('tbody td')->first();
 
-        self::assertSame('< 3 hospitals', $cell->filter('.d-print-none')->text());
-        self::assertSame("<\u{a0}3 hosp.", $cell->filter('.d-print-inline')->text());
+        self::assertSame('< 3 hospitals', $cell->filter('.d-none.d-md-inline')->text());
+        self::assertSame("<\u{a0}3 hosp.", $cell->filter('.d-md-none')->text());
+        self::assertCount(1, $table->filter('.d-md-none[data-testid="stats-analysis-explorer-abbreviations"]'));
     }
 
     public function testTheHintNamesTheCsvExportOnlyWhereThereIsOne(): void

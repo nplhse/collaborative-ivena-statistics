@@ -1,19 +1,5 @@
 {# The table of an analysis (`table`: ExplorerResultsTableViewModel), also used on public pages (#1801). #}
-{% set shortLabels = {} %}
-{% if table and table.isPrintedInLandscape %}
-    {# "< 3 hospitals" is too wide for a column on paper: the short forms are shown in print only (#3148). #}
-    {% for minHospitals in [
-        constant('App\\Statistics\\Application\\ScopePrivacyPolicy::MIN_HOSPITALS_PER_CELL'),
-        constant('App\\Statistics\\Application\\ScopePrivacyPolicy::MIN_HOSPITALS_FOR_LOCATION_MEASURES'),
-    ] %}
-        {% set shortLabels = shortLabels|merge({
-            ('stats.cell_suppression.hospitals'|trans({min_hospitals: minHospitals}, 'statistics')): 'stats.cell_suppression.hospitals.short'|trans({min_hospitals: minHospitals}, 'statistics'),
-        }) %}
-    {% endfor %}
-    {% set shortLabels = shortLabels|merge({
-        ('stats.cell_suppression.complementary'|trans({}, 'statistics')): 'stats.cell_suppression.complementary.short'|trans({}, 'statistics'),
-    }) %}
-{% endif %}
+{% set shortInPrint = table and table.isPrintedInLandscape %}
 <div class="stats-aex-table-scroll"
      data-testid="stats-analysis-explorer-table-scroll"
      {% if table and table.isClientSortable %}data-controller="analysis-explorer-table-sort"{% endif %}>
@@ -102,9 +88,9 @@
                             <td class="text-nowrap">{{ row.metricSubRowLabel }}</td>
                             {% for seriesLabel in table.seriesLabels %}
                                 <td class="text-end text-nowrap">
-                                    <div class="fw-medium">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedSeriesValues[seriesLabel], shortLabels: shortLabels}, with_context: false) }}</div>
+                                    <div class="fw-medium">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedSeriesValues[seriesLabel], shortInPrint: shortInPrint}, with_context: false) }}</div>
                                     {% if table.showPercentOfTotal and row.formattedSeriesPercentValues[seriesLabel] is defined and row.formattedSeriesPercentValues[seriesLabel] %}
-                                        <div class="small text-secondary">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedSeriesPercentValues[seriesLabel], shortLabels: shortLabels}, with_context: false) }}</div>
+                                        <div class="small text-secondary">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedSeriesPercentValues[seriesLabel], shortInPrint: shortInPrint}, with_context: false) }}</div>
                                     {% endif %}
                                 </td>
                             {% endfor %}
@@ -112,26 +98,26 @@
                             {% for seriesLabel in table.seriesLabels %}
                                 <td class="text-end text-nowrap"
                                     {% if table.isClientSortable %}data-sort-value="{{ row.seriesValues[seriesLabel] ?? '' }}"{% endif %}>
-                                    <div class="fw-medium">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedSeriesValues[seriesLabel], shortLabels: shortLabels}, with_context: false) }}</div>
+                                    <div class="fw-medium">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedSeriesValues[seriesLabel], shortInPrint: shortInPrint}, with_context: false) }}</div>
                                     {% if table.showPercentOfTotal and row.formattedSeriesPercentValues[seriesLabel] is defined and row.formattedSeriesPercentValues[seriesLabel] %}
-                                        <div class="small text-secondary">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedSeriesPercentValues[seriesLabel], shortLabels: shortLabels}, with_context: false) }}</div>
+                                        <div class="small text-secondary">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedSeriesPercentValues[seriesLabel], shortInPrint: shortInPrint}, with_context: false) }}</div>
                                     {% endif %}
                                 </td>
                             {% endfor %}
                             <td class="text-end text-nowrap fw-semibold border-start"
                                 {% if table.isClientSortable %}data-sort-value="{{ row.rowTotal }}"{% endif %}>
-                                <div>{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedRowTotal, shortLabels: shortLabels}, with_context: false) }}</div>
+                                <div>{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedRowTotal, shortInPrint: shortInPrint}, with_context: false) }}</div>
                                 {% if table.showPercentOfTotal and row.formattedRowTotalPercent %}
-                                    <div class="small text-secondary fw-normal">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedRowTotalPercent, shortLabels: shortLabels}, with_context: false) }}</div>
+                                    <div class="small text-secondary fw-normal">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedRowTotalPercent, shortInPrint: shortInPrint}, with_context: false) }}</div>
                                 {% endif %}
                             </td>
                         {% else %}
                             {% for column in table.metricColumns %}
                                 <td class="text-end text-nowrap"
                                     {% if table.isClientSortable %}data-sort-value="{{ row.metricValues[column.key] ?? '' }}"{% endif %}>
-                                    <div class="fw-medium">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedMetricValues[column.key], shortLabels: shortLabels}, with_context: false) }}</div>
+                                    <div class="fw-medium">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedMetricValues[column.key], shortInPrint: shortInPrint}, with_context: false) }}</div>
                                     {% if table.showPercentOfTotal and row.formattedMetricPercentValues[column.key] is defined and row.formattedMetricPercentValues[column.key] %}
-                                        <div class="small text-secondary">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedMetricPercentValues[column.key], shortLabels: shortLabels}, with_context: false) }}</div>
+                                        <div class="small text-secondary">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: row.formattedMetricPercentValues[column.key], shortInPrint: shortInPrint}, with_context: false) }}</div>
                                     {% endif %}
                                 </td>
                             {% endfor %}
@@ -164,16 +150,16 @@
                     <th scope="row">{{ 'stats.analysis_explorer.table.footer_total'|trans({}, 'statistics') }}</th>
                     {% for seriesLabel in table.seriesLabels %}
                         <td class="text-end text-nowrap fw-semibold">
-                            <div>{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: table.formattedSeriesTotals[seriesLabel], shortLabels: shortLabels}, with_context: false) }}</div>
+                            <div>{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: table.formattedSeriesTotals[seriesLabel], shortInPrint: shortInPrint}, with_context: false) }}</div>
                             {% if table.showPercentOfTotal and table.formattedSeriesFooterPercentValues[seriesLabel] is defined and table.formattedSeriesFooterPercentValues[seriesLabel] %}
-                                <div class="small text-secondary fw-normal">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: table.formattedSeriesFooterPercentValues[seriesLabel], shortLabels: shortLabels}, with_context: false) }}</div>
+                                <div class="small text-secondary fw-normal">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: table.formattedSeriesFooterPercentValues[seriesLabel], shortInPrint: shortInPrint}, with_context: false) }}</div>
                             {% endif %}
                         </td>
                     {% endfor %}
                     <td class="text-end text-nowrap fw-bold border-start">
-                        <div>{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: table.formattedGrandTotal, shortLabels: shortLabels}, with_context: false) }}</div>
+                        <div>{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: table.formattedGrandTotal, shortInPrint: shortInPrint}, with_context: false) }}</div>
                         {% if table.showPercentOfTotal and table.formattedGrandTotalPercent %}
-                            <div class="small text-secondary fw-normal">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: table.formattedGrandTotalPercent, shortLabels: shortLabels}, with_context: false) }}</div>
+                            <div class="small text-secondary fw-normal">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: table.formattedGrandTotalPercent, shortInPrint: shortInPrint}, with_context: false) }}</div>
                         {% endif %}
                     </td>
                 </tr>
@@ -191,9 +177,9 @@
                             {% if table.metricColumns|length > 1 %}
                                 <span class="text-secondary fw-normal me-1">{{ column.footerLabel }}</span>
                             {% endif %}
-                            <div>{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: table.formattedTotals[column.key], shortLabels: shortLabels}, with_context: false) }}</div>
+                            <div>{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: table.formattedTotals[column.key], shortInPrint: shortInPrint}, with_context: false) }}</div>
                             {% if table.showPercentOfTotal and table.formattedTotalsPercentValues[column.key] is defined and table.formattedTotalsPercentValues[column.key] %}
-                                <div class="small text-secondary fw-normal">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: table.formattedTotalsPercentValues[column.key], shortLabels: shortLabels}, with_context: false) }}</div>
+                                <div class="small text-secondary fw-normal">{{ include('@Statistics/analysis_explorer/_results_table_value.html.twig', {value: table.formattedTotalsPercentValues[column.key], shortInPrint: shortInPrint}, with_context: false) }}</div>
                             {% endif %}
                         </td>
                     {% endfor %}
@@ -202,8 +188,8 @@
         {% endif %}
     </table>
 </div>
-{% if table and table.isPrintedInLandscape and table.hasSuppressedCells %}
-    <p class="d-none d-print-block text-secondary small px-3 py-2 mb-0" data-testid="stats-analysis-explorer-print-abbreviations">{{ 'stats.cell_suppression.short_note'|trans({}, 'statistics') }}</p>
+{% if table and table.hasSuppressedCells %}
+    <p class="d-md-none {{ shortInPrint ? 'd-print-block' : 'd-print-none' }} text-secondary small px-3 py-2 mb-0" data-testid="stats-analysis-explorer-abbreviations">{{ 'stats.cell_suppression.short_note'|trans({}, 'statistics') }}</p>
 {% endif %}
 {% if table and table.mayExceedPaper %}
     <p class="d-none d-print-block text-secondary small px-3 py-2 mb-0" data-testid="stats-analysis-explorer-print-columns-missing">{{ ('stats.analysis_explorer.table.print_columns_missing' ~ (exportCsvUrl|default(null) ? '_csv'))|trans({}, 'statistics') }}</p>

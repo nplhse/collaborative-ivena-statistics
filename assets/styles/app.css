@@ -2546,6 +2546,31 @@ a.catalog-year-heatmap-cell:focus-visible {
     max-width: 11.5rem;
 }
 
+/* On phones the row labels stay in place while the table scrolls (#3181). A4 is as narrow, so print is left out. */
+@media screen and (max-width: 767.98px) {
+    .stats-aex-table-scroll .stats-aex-table > :not(caption) > tr > :first-child:not([colspan]) {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        word-break: normal;
+        overflow-wrap: break-word;
+        /* The row colour is translucent, so the cell needs an opaque ground. */
+        background:
+            linear-gradient(0deg, var(--tblr-table-bg-type, transparent), var(--tblr-table-bg-type, transparent)),
+            var(--tblr-bg-surface, #fff);
+        box-shadow: 1px 0 0 var(--tblr-border-color, #e6e7e9);
+    }
+
+    .stats-aex-table-scroll .stats-aex-table:has(thead th:nth-child(4)) > :not(caption) > tr > :first-child:not([colspan]) {
+        max-width: 8.5rem;
+    }
+
+    .stats-aex-table-scroll .stats-aex-table:has(thead th:nth-child(4)) thead th:first-child .table-sort {
+        width: min-content;
+        overflow-wrap: normal;
+    }
+}
+
 .stats-aex-table-scroll .table-sort.sorted-asc::after {
     content: ' \2191';
     font-size: 0.75em;
@@ -3022,6 +3047,27 @@ body.geo-map-expand-open {
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--tblr-secondary);
+}
+
+/* On phones the columns keep a readable width and the table scrolls (#3181). A4 is as narrow, so print is left out. */
+@media screen and (max-width: 767.98px) {
+    .stats-ttp-table {
+        width: max-content;
+        min-width: 100%;
+    }
+
+    .stats-ttp-table .stats-ttp-metric-col {
+        width: 8rem;
+    }
+
+    .stats-ttp-table .stats-ttp-bucket-col {
+        width: 7.5rem;
+    }
+
+    .stats-ttp-section-title {
+        position: sticky;
+        left: 1.25rem;
+    }
 }
 
 .stats-ttp-ranked-td {
