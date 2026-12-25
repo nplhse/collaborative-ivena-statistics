@@ -463,7 +463,7 @@
       </trans-unit>
       <trans-unit id="NtfF667FE99" resname="storage.capacity_alert.message">
         <source>storage.capacity_alert.message</source>
-        <target>{direction, select, escalated {Die Speicherstufe ist von „{from, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ auf „{to, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ gestiegen.} resolved {Die Speicherstufe ist von „{from, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ wieder auf „normal“ gesunken.} other {Die Speicherstufe ist von „{from, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ auf „{to, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ gesunken.}} {reference, select, budget {{usedPercent, number} % des konfigurierten Budgets sind belegt ({comparedUsed} von {capacity}), {remaining} verbleiben.} filesystem {{usedPercent, number} % des Dateisystems sind belegt ({comparedUsed} von {capacity}), {remaining} sind frei.} other {Die verbleibende Kapazität ist unbekannt.}}{direction, select, escalated {{to, select, critical { Bitte prüfen Sie die Speichernutzung und geben Sie bald Platz frei.} exceeded { Bitte prüfen Sie die Speichernutzung und geben Sie jetzt Platz frei.} other {}}} other {}}</target>
+        <target>{direction, select, escalated {Die Speicherstufe ist von „{from, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ auf „{to, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ gestiegen.} resolved {Die Speicherstufe ist von „{from, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ wieder auf „normal“ gesunken.} other {Die Speicherstufe ist von „{from, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ auf „{to, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ gesunken.}} {reference, select, budget {{usedPercent} des konfigurierten Budgets sind belegt ({comparedUsed} von {capacity}), {remaining} verbleiben.} filesystem {{usedPercent} des Dateisystems sind belegt ({comparedUsed} von {capacity}), {remaining} sind frei.} other {Die verbleibende Kapazität ist unbekannt.}}{direction, select, escalated {{to, select, critical { Bitte prüfen Sie die Speichernutzung und geben Sie bald Platz frei.} exceeded { Bitte prüfen Sie die Speichernutzung und geben Sie jetzt Platz frei.} other {}}} other {}}</target>
       </trans-unit>
       <trans-unit id="Ntf67F67CC9" resname="storage.capacity_alert.label">
         <source>storage.capacity_alert.label</source>
@@ -475,7 +475,7 @@
       </trans-unit>
       <trans-unit id="NtfE808360D" resname="storage.daily_report.message">
         <source>storage.daily_report.message</source>
-        <target>{usage, select, measured {Die Anwendung belegt {used}.} other {Der Speicher konnte nicht vollständig gemessen werden.}} {reference, select, budget {Vom konfigurierten Budget von {capacity} verbleiben {remaining} ({remainingPercent, number} %).} filesystem {Vom Dateisystem mit {capacity} sind {remaining} ({remainingPercent, number} %) frei.} unavailable {Die verbleibende Kapazität ist unbekannt.} other {Es ist keine Kapazitätsreferenz konfiguriert.}} {changeDirection, select, up {Das sind {change} mehr als {daysSincePrevious, plural, one {am Vortag} other {vor # Tagen}}. } down {Das sind {change} weniger als {daysSincePrevious, plural, one {am Vortag} other {vor # Tagen}}. } none {Keine Änderung gegenüber {daysSincePrevious, plural, one {dem Vortag} other {vor # Tagen}}. } other {}}Größte Kategorie: {category1, select, database {Datenbank} imports {Importe} media {Medien} application {Anwendung} temporary {Temporäre Dateien} other {Sonstiges}} ({category1Size}).</target>
+        <target>{usage, select, measured {Die Anwendung belegt {used}.} other {Der Speicher konnte nicht vollständig gemessen werden.}} {reference, select, budget {Vom konfigurierten Budget von {capacity} verbleiben {remaining} ({remainingPercent}).} filesystem {Vom Dateisystem mit {capacity} sind {remaining} ({remainingPercent}) frei.} unavailable {Die verbleibende Kapazität ist unbekannt.} other {Es ist keine Kapazitätsreferenz konfiguriert.}} {changeDirection, select, up {Das sind {change} mehr als {daysSincePrevious, plural, one {am Vortag} other {vor # Tagen}}. } down {Das sind {change} weniger als {daysSincePrevious, plural, one {am Vortag} other {vor # Tagen}}. } none {Keine Änderung gegenüber {daysSincePrevious, plural, one {dem Vortag} other {vor # Tagen}}. } other {}}Größte Kategorie: {category1, select, database {Datenbank} imports {Importe} media {Medien} application {Anwendung} temporary {Temporäre Dateien} other {Sonstiges}} ({category1Size}).</target>
       </trans-unit>
       <trans-unit id="Ntf4464643F" resname="storage.daily_report.label">
         <source>storage.daily_report.label</source>
@@ -519,7 +519,7 @@
       </trans-unit>
       <trans-unit id="NtfFD6E6BD6" resname="storage.email.remaining_value">
         <source>storage.email.remaining_value</source>
-        <target>{remaining} ({remainingPercent, number} %)</target>
+        <target>{remaining} ({remainingPercent})</target>
       </trans-unit>
       <trans-unit id="NtfB3E12CF5" resname="storage.email.no_reference">
         <source>storage.email.no_reference</source>
@@ -555,7 +555,7 @@
       </trans-unit>
       <trans-unit id="NtfB84AF2F0" resname="storage.email.compared_used_value">
         <source>storage.email.compared_used_value</source>
-        <target>{comparedUsed} ({usedPercent, number} %)</target>
+        <target>{comparedUsed} ({usedPercent})</target>
       </trans-unit>
       <trans-unit id="NtfA3C9D2EF" resname="storage.email.category_value">
         <source>storage.email.category_value</source>

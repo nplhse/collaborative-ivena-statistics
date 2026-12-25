@@ -3,7 +3,7 @@
 {% block content_title %}{{ 'import_quality.title'|trans({}, 'admin') }}{% endblock %}
 
 {% macro rate(value) %}
-    {% if value is null %}<span class="text-secondary">–</span>{% else %}{{ value|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }} %{% endif %}
+    {% if value is null %}<span class="text-secondary">–</span>{% else %}{{ value|format_share(short: true) }}{% endif %}
 {% endmacro %}
 
 {% macro value_label(value) %}

@@ -463,7 +463,7 @@
       </trans-unit>
       <trans-unit id="NtfF667FE99" resname="storage.capacity_alert.message">
         <source>storage.capacity_alert.message</source>
-        <target>{direction, select, escalated {The storage level rose from “{from, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}” to “{to, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}”.} resolved {The storage level fell from “{from, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}” back to “normal”.} other {The storage level fell from “{from, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}” to “{to, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}”.}} {reference, select, budget {{usedPercent, number} % of the configured budget is in use ({comparedUsed} of {capacity}), {remaining} remain.} filesystem {{usedPercent, number} % of the filesystem is in use ({comparedUsed} of {capacity}), {remaining} are free.} other {The remaining capacity is unknown.}}{direction, select, escalated {{to, select, critical { Check the disk usage and free up space soon.} exceeded { Check the disk usage and free up space now.} other {}}} other {}}</target>
+        <target>{direction, select, escalated {The storage level rose from “{from, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}” to “{to, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}”.} resolved {The storage level fell from “{from, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}” back to “normal”.} other {The storage level fell from “{from, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}” to “{to, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}”.}} {reference, select, budget {{usedPercent} of the configured budget is in use ({comparedUsed} of {capacity}), {remaining} remain.} filesystem {{usedPercent} of the filesystem is in use ({comparedUsed} of {capacity}), {remaining} are free.} other {The remaining capacity is unknown.}}{direction, select, escalated {{to, select, critical { Check the disk usage and free up space soon.} exceeded { Check the disk usage and free up space now.} other {}}} other {}}</target>
       </trans-unit>
       <trans-unit id="Ntf67F67CC9" resname="storage.capacity_alert.label">
         <source>storage.capacity_alert.label</source>
@@ -475,7 +475,7 @@
       </trans-unit>
       <trans-unit id="NtfE808360D" resname="storage.daily_report.message">
         <source>storage.daily_report.message</source>
-        <target>{usage, select, measured {The application uses {used}.} other {The storage could not be measured completely.}} {reference, select, budget {Of the configured budget of {capacity}, {remaining} ({remainingPercent, number} %) remain.} filesystem {Of the filesystem’s {capacity}, {remaining} ({remainingPercent, number} %) are free.} unavailable {The remaining capacity is unknown.} other {No capacity reference is configured.}} {changeDirection, select, up {That is {change} more than {daysSincePrevious, plural, one {the day before} other {# days before}}. } down {That is {change} less than {daysSincePrevious, plural, one {the day before} other {# days before}}. } none {No change since {daysSincePrevious, plural, one {the day before} other {# days before}}. } other {}}Largest category: {category1, select, database {Database} imports {Imports} media {Media} application {Application} temporary {Temporary files} other {Other}} ({category1Size}).</target>
+        <target>{usage, select, measured {The application uses {used}.} other {The storage could not be measured completely.}} {reference, select, budget {Of the configured budget of {capacity}, {remaining} ({remainingPercent}) remain.} filesystem {Of the filesystem’s {capacity}, {remaining} ({remainingPercent}) are free.} unavailable {The remaining capacity is unknown.} other {No capacity reference is configured.}} {changeDirection, select, up {That is {change} more than {daysSincePrevious, plural, one {the day before} other {# days before}}. } down {That is {change} less than {daysSincePrevious, plural, one {the day before} other {# days before}}. } none {No change since {daysSincePrevious, plural, one {the day before} other {# days before}}. } other {}}Largest category: {category1, select, database {Database} imports {Imports} media {Media} application {Application} temporary {Temporary files} other {Other}} ({category1Size}).</target>
       </trans-unit>
       <trans-unit id="Ntf4464643F" resname="storage.daily_report.label">
         <source>storage.daily_report.label</source>
@@ -519,7 +519,7 @@
       </trans-unit>
       <trans-unit id="NtfFD6E6BD6" resname="storage.email.remaining_value">
         <source>storage.email.remaining_value</source>
-        <target>{remaining} ({remainingPercent, number} %)</target>
+        <target>{remaining} ({remainingPercent})</target>
       </trans-unit>
       <trans-unit id="NtfB3E12CF5" resname="storage.email.no_reference">
         <source>storage.email.no_reference</source>
@@ -555,7 +555,7 @@
       </trans-unit>
       <trans-unit id="NtfB84AF2F0" resname="storage.email.compared_used_value">
         <source>storage.email.compared_used_value</source>
-        <target>{comparedUsed} ({usedPercent, number} %)</target>
+        <target>{comparedUsed} ({usedPercent})</target>
       </trans-unit>
       <trans-unit id="NtfA3C9D2EF" resname="storage.email.category_value">
         <source>storage.email.category_value</source>

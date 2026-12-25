@@ -211,9 +211,18 @@ final class StorageNotificationParametersTest extends TestCase
         self::assertSame(array_fill_keys(array_keys($parameters), $size), $formatted);
     }
 
+    public function testForDisplayFormatsThePercentagesInTheLocale(): void
+    {
+        $parameters = ['usedPercent' => 25.5, 'remainingPercent' => 75.0];
+
+        self::assertSame(['usedPercent' => "25,5\u{00A0}%", 'remainingPercent' => "75\u{00A0}%"], StorageNotificationParameters::forDisplay($parameters, 'de'));
+        self::assertSame(['usedPercent' => '25.5%', 'remainingPercent' => '75%'], StorageNotificationParameters::forDisplay($parameters, 'en'));
+        self::assertSame(['usedPercent' => null], StorageNotificationParameters::forDisplay(['usedPercent' => null], 'de'));
+    }
+
     public function testForDisplayKeepsEverythingElse(): void
     {
-        $parameters = ['measuredOn' => $this->day('2026-10-25'), 'used' => null, 'usedPercent' => 25.5, 'daysSincePrevious' => 2, 'previousReleases' => 3, 'category1' => 'media'];
+        $parameters = ['measuredOn' => $this->day('2026-10-25'), 'used' => null, 'daysSincePrevious' => 2, 'previousReleases' => 3, 'category1' => 'media'];
 
         $formatted = StorageNotificationParameters::forDisplay($parameters, 'de');
 

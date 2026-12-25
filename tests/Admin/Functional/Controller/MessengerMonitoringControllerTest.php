@@ -64,7 +64,7 @@ final class MessengerMonitoringControllerTest extends WebTestCase
         self::assertSame('400 ms', trim($crawler->filter('[data-messenger-kpi="duration"]')->text()), '6000 ms over 15 attempts');
         self::assertSame('1', trim($crawler->filter('[data-messenger-kpi="pending"]')->text()));
         $kpis = $crawler->filter('.ea-messenger-kpis')->text();
-        self::assertStringContainsString('92.9 %', $kpis, '13 handled of 14 final outcomes');
+        self::assertStringContainsString('92.9%', $kpis, '13 handled of 14 final outcomes');
         self::assertStringContainsString('one waiting for a retry', $kpis);
         self::assertStringContainsString('One message in the failure queue', $kpis);
         self::assertStringContainsString('Peak memory: 96.0 MB', $kpis, 'the highest peak of all message types');

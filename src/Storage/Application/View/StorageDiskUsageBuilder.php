@@ -308,6 +308,6 @@ final readonly class StorageDiskUsageBuilder
 
     private function share(int $bytes, int $total): ?float
     {
-        return $total > 0 ? round((float) $bytes / (float) $total * 100.0, 1) : null;
+        return $total > 0 ? (float) $bytes / (float) $total * 100.0 : null;
     }
 }
