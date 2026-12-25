@@ -17,11 +17,14 @@ use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisTotals;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Exception\InvalidExplorerConfigException;
 use App\Statistics\AnalysisExplorer\Domain\Exception\UnsupportedAnalysisException;
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\Contract\HospitalAccessInterface;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\StatisticsSourceDataProbe;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevels;
 use App\User\Domain\Entity\User;
 use Psr\Log\LoggerInterface;
 
@@ -41,6 +44,8 @@ final readonly class AnalysisExecution
         private SentrySpanTracer $spanTracer,
         private ExplorerPrivacyGuard $privacyGuard,
         private ExplorerDataBasisFactory $dataBasisFactory,
+        private TimeSeriesDataLevels $dataLevels,
+        private CellSuppressionViewer $viewer,
         private ?OperationalMetrics $metrics = null,
         private ?DurationClockInterface $durations = null,
     ) {
@@ -130,6 +135,8 @@ final readonly class AnalysisExecution
             }
 
             $dataBasis = $this->dataBasisFactory->create($query, $result, $user);
+            $importsMissing = AnalysisDataSourceKey::Allocations === $query->dataSourceKey
+                && $this->dataLevels->isIncomplete($query->scopeCriteria, $query->periodBounds, $this->viewer->context($user));
         } catch (UnsupportedAnalysisException) {
             return $this->failed($normalized, $rewritten, 'unsupported', 'stats.analysis_explorer.unsupported_config');
         } catch (\Throwable $exception) {
@@ -166,6 +173,7 @@ final readonly class AnalysisExecution
             configRewritten: $rewritten,
             warningKey: $warningKey,
             dataBasis: $dataBasis,
+            importsMissing: $importsMissing,
         );
     }
 

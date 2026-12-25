@@ -378,8 +378,9 @@ least 5 allocations in it (`DataStatusFindingRules::DAY_GAP_MIN_EXPECTED_RECORDS
 **Case count (#2996):** the central case count of the overview, of the Insights dashboard and of both sides in benchmarking
 and Insights compare gets the mark "unvollständig" by the same rule (`TimeSeriesDataLevels::isIncomplete()`): at least
 one hospital of the scope lacks imported days of the period between its first and its last day with data. Days after the
-last delivery do not count, because the last 12 months would then almost always be marked. Only the viewers named under
-"Partial" see the mark; in a comparison each side is judged on its own scope.
+last delivery do not count, because the last 12 months would then almost always be marked. The Analysis Explorer shows the
+mark at its data basis (#3123). When the overview, an Insights dashboard or the Analysis Explorer has no case, the empty
+state names the missing imports in a sentence instead. Only the viewers named under "Partial" see the mark; in a comparison each side is judged on its own scope.
 
 The moving average uses a fixed window: three months for a month series, seven days for a day series, named in the
 label. A window with a point without value (missing or hidden by the small-cell rule) has no average; a window with a

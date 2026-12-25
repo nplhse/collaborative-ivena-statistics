@@ -62,6 +62,9 @@
                     total: dataBasis.total,
                     share: dataBasis.sharePercent|format_share(dropZeroFraction: true),
                 }, 'statistics') }}
+                {% if importsMissing %}
+                    {{ include('@Statistics/_incomplete_badge.html.twig', {testId: 'stats-analysis-explorer-data-basis-incomplete'}, with_context: false) }}
+                {% endif %}
             </p>
         {% endif %}
         {% if allHidden %}
@@ -85,6 +88,7 @@
                 {{ include('@Statistics/analysis_explorer/_empty_state.html.twig', {
                     emptyReason: emptyReason,
                     canImport: canImport|default(false),
+                    importsMissing: importsMissing,
                 }) }}
             </div>
         {% endif %}

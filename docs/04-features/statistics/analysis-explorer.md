@@ -131,6 +131,9 @@ A line above the chart says how many allocations the analysis evaluates, for exa
 - **Shown:** always, also at 100 %. The line is missing only when there is no allocation, for the hospitals data source,
   and when the privacy rules withhold it: `ExplorerDataBasisFactory` checks the total like a result of its own (comparison
   rule and remainder), and the included and the left-out allocations as cells. A hidden grand total hides the line, too.
+- **Missing imports:** the mark "unvollständig" stands at the end of the line by the rule of the central case count
+  ([Case count](statistics-filter-and-scope.md)). It judges the selection, not the reference of a comparison. Without a
+  result, the empty state names the missing imports in a sentence. Analyses of the hospitals data source have no mark.
 - The CSV and PNG exports do not contain the line.
 
 ## Acceptance tests of plugin dimensions

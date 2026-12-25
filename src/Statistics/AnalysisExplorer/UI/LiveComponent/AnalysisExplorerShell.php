@@ -240,6 +240,8 @@ final class AnalysisExplorerShell
 
     public ?ExplorerDataBasis $dataBasis = null;
 
+    public bool $importsMissing = false;
+
     public ?string $emptyReason = null;
 
     public bool $canImport = false;
@@ -1112,6 +1114,7 @@ final class AnalysisExplorerShell
         $this->emptyReason = $execution->emptyReason;
         $this->result = $execution->result;
         $this->dataBasis = $execution->dataBasis;
+        $this->importsMissing = $execution->importsMissing;
         $this->canImport = $this->sourceDataProbe->canImport($this->resolveUser());
 
         $this->chartSpecs = $execution->chartSpecs;
