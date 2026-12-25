@@ -82,15 +82,25 @@ of them ([statistics widgets](../../../docs/02-architecture/extension-points.md#
 
 | Card | Values | Display |
 |---|---|---|
+| Mean time to physician contact | arithmetic mean of the minutes from `ed_admission_at` to `first_physician_at` | KPI card |
 | MTS categories | `mts_category` of the initial triage | segmented bar |
 | Arrival mode | `arrival_mode`; `other` is a documented value | segmented bar |
 | Top 10 indicators (MTS) | `mts_indicator` of the initial triage; an alias or merged code counts for its target | ranking |
+| First physician contact to discharge | minutes from `first_physician_at` to `ed_discharge_at` by MTS category | box plot with P10, Q1, median, Q3 and P90 |
 
 - **Population:** every stored visit of the hospitals in scope, linked to an allocation or not. The other figures of the
-  overview count allocations, so the numbers differ. The three cards have the same number of visits.
+  overview count allocations, so the numbers differ. The three distributions have the same number of visits.
 - **Period:** the time anchor of the visit (`encounter.anchor_at`), lower bound included, upper bound excluded.
 - **Numerator and denominator:** a share is the visits with the value divided by all visits. "Not documented" is a row of
   its own and part of the denominator.
+- **Durations:** a duration counts when both timestamps exist and it lies between 0 and 1440 minutes, as on the
+  [hospital overview](#hospital-overview). The other visits are left out of the mean and the box plot. Every visit has
+  the same weight, so a hospital with many visits counts more.
+- **Mean and median:** the KPI card shows the mean, like the mean transport time of the overview. The hospital overview
+  shows the median of the same interval, so the two numbers differ. The KPI card has no number of visits.
+- **Box plot:** a category with one valid duration has no box, because one value has no spread. The number in the header
+  counts it. The interval exists only on this card, not on the hospital overview. Screen readers get the values as a
+  table.
 - **Links decided by the bonus:** they do not matter here, because the cards do not compare MTS with the allocation.
   Such visits keep their values, unlike in the [Explorer](#dimensions-in-the-analysis-explorer).
 - **Hospitals without ED data:** the header of the card names the visits and how many hospitals of the scope they come

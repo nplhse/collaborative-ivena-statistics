@@ -6,13 +6,18 @@ namespace Cois\Plugin\EdVisit\Tests\Integration\Application\Statistics;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Statistics\Contract\Widget\DistributionResult;
+use App\Statistics\Contract\Widget\FigureResult;
+use App\Statistics\Contract\Widget\GroupedStatisticResult;
+use App\Statistics\Contract\Widget\StatisticResult;
 use App\Statistics\Contract\Widget\WidgetQuery;
+use App\Statistics\Contract\Widget\WidgetResultInterface;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use Cois\Plugin\EdVisit\Application\Statistics\EdVisitWidgets;
 use Cois\Plugin\EdVisit\Domain\Entity\MtsAlias;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCatalogKind;
 use Cois\Plugin\EdVisit\Infrastructure\Query\VisitDistributionQuery;
+use Cois\Plugin\EdVisit\Infrastructure\Query\VisitDurationQuery;
 use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Cois\Plugin\EdVisit\Tests\Support\OverviewDataFixtures;
 use Doctrine\DBAL\Connection;
@@ -20,7 +25,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
- * The distributions of the overview widgets (#2844) on the hand-made data of OverviewDataFixtures. 10–12 October 2026
+ * The results of the overview widgets (#2844) on the hand-made data of OverviewDataFixtures. 10–12 October 2026
  * holds 9 visits of the hospital (V1–V7, B2 at the first minute, B3 at the last) and 6 red EMS visits of the other one.
  */
 #[ResetDatabase]
@@ -92,9 +97,39 @@ final class EdVisitWidgetsTest extends KernelTestCase
         );
     }
 
+    public function testTheMeanTimeToPhysicianUsesThePlausibleDurationsOfAllHospitals(): void
+    {
+        $result = $this->widgetResult(EdVisitWidgets::MEAN_TIME_TO_PHYSICIAN, [$this->hospital]);
+        self::assertInstanceOf(FigureResult::class, $result);
+        self::assertEqualsWithDelta(57.0, $result->value, 0.001, '(20 + 40 + 60 + 120 + 45) / 5 of V1–V4 and V7; V5 is negative, the others have no time.');
+        self::assertSame([$this->hospital => 5], $result->casesByHospital);
+
+        $result = $this->widgetResult(EdVisitWidgets::MEAN_TIME_TO_PHYSICIAN, [$this->hospital, $this->otherHospital]);
+        self::assertInstanceOf(FigureResult::class, $result);
+        self::assertEqualsWithDelta(285 / 11, $result->value, 0.001, 'Every visit has the same weight: 6 more visits with 0 minutes.');
+        self::assertSame([$this->hospital => 5, $this->otherHospital => 6], $result->casesByHospital);
+    }
+
+    public function testPhysicianToDischargePoolsTheHospitalsAndLeavesOutMoreThanADay(): void
+    {
+        $this->encounterEntityManager()->getConnection()->update('ed_visit', ['ed_discharge_at' => '2026-10-12 16:46'], ['encounter_id' => $this->visits['V7']]);
+
+        $result = $this->widgetResult(EdVisitWidgets::PHYSICIAN_TO_DISCHARGE, [$this->hospital, $this->otherHospital]);
+
+        self::assertEqualsWithDelta(new GroupedStatisticResult([
+            'red' => new StatisticResult(0.0, 0.0, 0.0, [$this->hospital => 1, $this->otherHospital => 6], [10 => 0.0, 90 => 40.0]),
+            'orange' => new StatisticResult(160.0, 150.0, 170.0, [$this->hospital => 2], [10 => 144.0, 90 => 176.0]),
+            'yellow' => new StatisticResult(1440.0, 1440.0, 1440.0, [$this->hospital => 1], [10 => 1440.0, 90 => 1440.0]),
+            'green' => new StatisticResult(10.0, 10.0, 10.0, [$this->hospital => 1], [10 => 10.0, 90 => 10.0]),
+        ]), $result, 0.001, 'Red: V1 with 100 and six times 0; orange: V2 with 140 and V3 with 180; yellow: V4 with exactly one day; green: V5; blue: V7 with 1441 minutes is left out.');
+    }
+
     public function testAPeriodWithoutVisitsHasNoResult(): void
     {
-        self::assertNull($this->widgets()->result(EdVisitWidgets::MTS_CATEGORIES, new WidgetQuery([$this->hospital], null, new \DateTimeImmutable('2025-01-01'), new \DateTimeImmutable('2026-01-01'))));
+        $query = new WidgetQuery([$this->hospital], null, new \DateTimeImmutable('2025-01-01'), new \DateTimeImmutable('2026-01-01'));
+        foreach ([EdVisitWidgets::MTS_CATEGORIES, EdVisitWidgets::MEAN_TIME_TO_PHYSICIAN, EdVisitWidgets::PHYSICIAN_TO_DISCHARGE] as $widget) {
+            self::assertNull($this->widgets()->result($widget, $query), $widget);
+        }
     }
 
     /**
@@ -102,10 +137,18 @@ final class EdVisitWidgetsTest extends KernelTestCase
      */
     private function distribution(string $widget, array $hospitalIds): DistributionResult
     {
-        $result = $this->widgets()->result($widget, new WidgetQuery($hospitalIds, null, new \DateTimeImmutable('2026-10-10'), new \DateTimeImmutable('2026-10-13')));
+        $result = $this->widgetResult($widget, $hospitalIds);
         self::assertInstanceOf(DistributionResult::class, $result);
 
         return $result;
+    }
+
+    /**
+     * @param list<int> $hospitalIds
+     */
+    private function widgetResult(string $widget, array $hospitalIds): ?WidgetResultInterface
+    {
+        return $this->widgets()->result($widget, new WidgetQuery($hospitalIds, null, new \DateTimeImmutable('2026-10-10'), new \DateTimeImmutable('2026-10-13')));
     }
 
     /**
@@ -121,7 +164,7 @@ final class EdVisitWidgetsTest extends KernelTestCase
         $connection = self::getContainer()->get(Connection::class);
         self::assertInstanceOf(Connection::class, $connection);
 
-        return new EdVisitWidgets(new VisitDistributionQuery($connection));
+        return new EdVisitWidgets(new VisitDistributionQuery($connection), new VisitDurationQuery($connection));
     }
 
     private function id(Hospital $hospital): int

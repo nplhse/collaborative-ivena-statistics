@@ -3709,6 +3709,46 @@
         <source>ed_visit.widget.unlisted_indicator</source>
         <target>Not in the indicator list</target>
       </trans-unit>
+      <trans-unit id="EdVD24AFC0D" resname="ed_visit.widget.mean_time_to_physician">
+        <source>ed_visit.widget.mean_time_to_physician</source>
+        <target>Mean time to physician contact</target>
+      </trans-unit>
+      <trans-unit id="EdVC55FEBC8" resname="ed_visit.widget.physician_to_discharge">
+        <source>ed_visit.widget.physician_to_discharge</source>
+        <target>First physician contact to discharge from the emergency department</target>
+      </trans-unit>
+      <trans-unit id="EdV51BB4885" resname="ed_visit.widget.minutes">
+        <source>ed_visit.widget.minutes</source>
+        <target>min</target>
+      </trans-unit>
+      <trans-unit id="EdVA372303E" resname="ed_visit.widget.box_plot.note">
+        <source>ed_visit.widget.box_plot.note</source>
+        <target>Box: middle half of the visits with the median. Lines: 10th to 90th percentile.</target>
+      </trans-unit>
+      <trans-unit id="EdV5D15791F" resname="ed_visit.widget.box_plot.too_few">
+        <source>ed_visit.widget.box_plot.too_few</source>
+        <target>Too few visits for a box plot.</target>
+      </trans-unit>
+      <trans-unit id="EdV76FBE174" resname="ed_visit.widget.box_plot.p10">
+        <source>ed_visit.widget.box_plot.p10</source>
+        <target>10th percentile (min)</target>
+      </trans-unit>
+      <trans-unit id="EdV06A77778" resname="ed_visit.widget.box_plot.q1">
+        <source>ed_visit.widget.box_plot.q1</source>
+        <target>First quartile (min)</target>
+      </trans-unit>
+      <trans-unit id="EdVBC66CE42" resname="ed_visit.widget.box_plot.median">
+        <source>ed_visit.widget.box_plot.median</source>
+        <target>Median (min)</target>
+      </trans-unit>
+      <trans-unit id="EdV6D31515C" resname="ed_visit.widget.box_plot.q3">
+        <source>ed_visit.widget.box_plot.q3</source>
+        <target>Third quartile (min)</target>
+      </trans-unit>
+      <trans-unit id="EdV650EC457" resname="ed_visit.widget.box_plot.p90">
+        <source>ed_visit.widget.box_plot.p90</source>
+        <target>90th percentile (min)</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
