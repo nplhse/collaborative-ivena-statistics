@@ -14,9 +14,11 @@ use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
+use App\Tests\Support\Security\CsrfTokens;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -30,6 +32,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class HospitalShortNamesControllerTest extends WebTestCase
 {
+    use CsrfTokens;
+
     private KernelBrowser $client;
 
     private EntityManagerInterface $entityManager;
@@ -84,10 +88,9 @@ final class HospitalShortNamesControllerTest extends WebTestCase
     {
         $name = $this->shortName('KKH Süd', null, sightedIn: [[$this->sued, 45]]);
         $this->client->loginUser($this->uploader);
-        $this->client->request(Request::METHOD_GET, $this->url($this->nord));
 
         $this->client->request(Request::METHOD_POST, $this->url($this->nord).'/'.$name->getId().'/assign', [
-            '_token' => $this->csrfToken('hospital_short_name_'.$name->getId()),
+            '_token' => $this->csrfToken($this->client, 'hospital_short_name_'.$name->getId()),
         ]);
 
         self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
@@ -106,6 +109,44 @@ final class HospitalShortNamesControllerTest extends WebTestCase
         self::assertResponseRedirects($this->url($this->nord));
         $this->entityManager->clear();
         self::assertNull($this->entityManager->find(HospitalShortName::class, $name->getId())?->getHospital());
+    }
+
+    public function testANameOfAnotherHospitalCannotBeReleasedThroughTheOwnHospital(): void
+    {
+        $name = $this->shortName('KKH Süd', $this->sued, sightedIn: []);
+        $this->client->loginUser($this->uploader);
+
+        $this->client->request(Request::METHOD_POST, $this->url($this->nord).'/'.$name->getId().'/release', [
+            '_token' => $this->csrfToken($this->client, 'hospital_short_name_'.$name->getId()),
+        ]);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+        $this->entityManager->clear();
+        self::assertSame($this->sued->getId(), $this->entityManager->find(HospitalShortName::class, $name->getId())?->getHospital()?->getId());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function changes(): iterable
+    {
+        yield 'assign' => ['assign'];
+        yield 'release' => ['release'];
+    }
+
+    #[DataProvider('changes')]
+    public function testViewPermissionIsNotEnoughToChangeTheNames(string $action): void
+    {
+        $name = $this->shortName('KH Nord', $this->nord, sightedIn: []);
+        $viewer = $this->participant();
+        $this->grant($this->nord, $viewer, [HospitalPermission::View]);
+        $this->client->loginUser($viewer);
+
+        $this->client->request(Request::METHOD_POST, $this->url($this->nord).'/'.$name->getId().'/'.$action, [
+            '_token' => $this->csrfToken($this->client, 'hospital_short_name_'.$name->getId()),
+        ]);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
     }
 
     public function testViewPermissionShowsTheNamesOnTheHospitalPageButNotTheSettings(): void
@@ -181,21 +222,5 @@ final class HospitalShortNamesControllerTest extends WebTestCase
         $this->entityManager->flush();
 
         return $shortName;
-    }
-
-    /** A valid token for a form the page does not show, stored in the session of the last request. */
-    private function csrfToken(string $id): string
-    {
-        $requestStack = $this->client->getContainer()->get('request_stack');
-        $request = $this->client->getRequest();
-        $requestStack->push($request);
-        try {
-            $token = $this->client->getContainer()->get('security.csrf.token_manager')->getToken($id);
-            $request->getSession()->save();
-        } finally {
-            $requestStack->pop();
-        }
-
-        return $token->getValue();
     }
 }
