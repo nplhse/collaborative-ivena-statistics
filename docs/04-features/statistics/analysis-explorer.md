@@ -513,8 +513,10 @@ Six original views (`allocations-over-time`, `gender-over-time`, …) plus eight
 
 The enum is the catalog of core dimension keys. Axes, capabilities and saved configurations carry the key as a string (`AnalysisAxisRef::$dimensionKey`, `DataSourceCapabilities::$dimensions`), and the capabilities give the group of each dimension in the choice lists (`DataSourceCapabilities::categoryOf()`), so keys that are not enum cases can be added later (ADR 059, #2845). Only keys that are enum cases are accepted today.
 4. Add i18n key `stats.analysis_explorer.dimension.{key}` (EN + DE).
-5. Optionally add a system demo view in `ExplorerSystemViewSeeder`.
-6. Add unit tests (capabilities, query mapper, label resolver) and integration coverage.
+5. If a glossary page explains the values, add it to `ExplorerDimensionGlossary`. A plugin names the page in its
+   `FactDimension` (`glossaryRoute`, `glossarySection`).
+6. Optionally add a system demo view in `ExplorerSystemViewSeeder`.
+7. Add unit tests (capabilities, query mapper, label resolver) and integration coverage.
 
 No changes to `AllocationsCountQuery` SQL are required when the dimension is in `DimensionRegistry` — the GA bridge handles aggregation and labeling.
 

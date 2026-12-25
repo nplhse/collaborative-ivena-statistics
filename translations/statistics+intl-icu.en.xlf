@@ -4933,6 +4933,10 @@
         <source>stats.analysis_explorer.edit.swap_axes</source>
         <target>Rows / columns</target>
       </trans-unit>
+      <trans-unit id="statsAexGloss1" resname="stats.analysis_explorer.edit.glossary_link">
+        <source>stats.analysis_explorer.edit.glossary_link</source>
+        <target>{dimension} in the glossary (new tab)</target>
+      </trans-unit>
       <trans-unit id="statsAex163" resname="stats.analysis_explorer.edit.section.view_metadata">
         <source>stats.analysis_explorer.edit.section.view_metadata</source>
         <target>Metadata</target>

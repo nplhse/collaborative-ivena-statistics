@@ -55,6 +55,8 @@ final class PluginDimensions
                     factSource: $join,
                     label: $dimension->label,
                     valueLabelTranslatables: $labels,
+                    glossaryRoute: $dimension->glossaryRoute,
+                    glossarySection: $dimension->glossarySection,
                 );
             }
 

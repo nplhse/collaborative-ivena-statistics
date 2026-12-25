@@ -499,6 +499,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
 
 - Twig filter `format_share` (#3173): a share in percent in the language of the page, with the
   [rounding limits](../03-development/design-guidelines.md#rounding-limits) (minor).
+- `FactDimension::$glossaryRoute` and `$glossarySection` (#1531), both optional: the glossary page that explains the values
+  of a plugin dimension. The Analysis Explorer links to it (minor).
 - `PluginBundleInterface::pluginKey()`: the permanent key of a plugin, checked when the container is built and recorded
   with its package by `app:plugin:status` (#2899).
 - A plugin bundle extends `Symfony\Component\DependencyInjection\Kernel\AbstractBundle` (#3085). The plugin key of such

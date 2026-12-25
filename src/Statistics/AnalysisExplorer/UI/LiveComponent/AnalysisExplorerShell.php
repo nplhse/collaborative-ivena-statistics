@@ -17,6 +17,7 @@ use App\Statistics\AnalysisExplorer\Application\ExplorerBoxPlotRowSwitcher;
 use App\Statistics\AnalysisExplorer\Application\ExplorerChartPresenter;
 use App\Statistics\AnalysisExplorer\Application\ExplorerConfigMapper;
 use App\Statistics\AnalysisExplorer\Application\ExplorerDescriptionFactory;
+use App\Statistics\AnalysisExplorer\Application\ExplorerDimensionGlossary;
 use App\Statistics\AnalysisExplorer\Application\ExplorerDimensionLabel;
 use App\Statistics\AnalysisExplorer\Application\ExplorerEditAxisSwapper;
 use App\Statistics\AnalysisExplorer\Application\ExplorerEditFormNormalizer;
@@ -264,6 +265,7 @@ final class AnalysisExplorerShell
         private readonly ExplorerEditAxisSwapper $editAxisSwapper,
         private readonly ExplorerBoxPlotRowSwitcher $boxPlotRowSwitcher,
         private readonly ExplorerDimensionLabel $dimensionLabel,
+        private readonly ExplorerDimensionGlossary $dimensionGlossary,
         private readonly ExplorerAnalysisSummaryFactory $analysisSummaryFactory,
         private readonly ExplorerAnalysisSummaryLabelResolverInterface $summaryLabelResolver,
         private readonly ExplorerFilterBadgePresenter $filterBadgePresenter,
@@ -502,6 +504,22 @@ final class AnalysisExplorerShell
         }
 
         return $this->editFormSummaryFactory->summarize($formData, $this->resolveUser());
+    }
+
+    /**
+     * The glossary page of a dimension, null without a page or for guests, who may not open the glossary.
+     *
+     * @return array{url: string, dimension: string}|null
+     */
+    public function glossaryLink(?string $dimensionKey): ?array
+    {
+        if (null === $dimensionKey || !$this->security->isGranted('ROLE_USER')) {
+            return null;
+        }
+
+        $url = $this->dimensionGlossary->url($dimensionKey);
+
+        return null === $url ? null : ['url' => $url, 'dimension' => $this->dimensionLabel->label($dimensionKey)];
     }
 
     public function canSwapEditAxes(): bool

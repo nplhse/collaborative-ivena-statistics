@@ -700,9 +700,11 @@ App\Statistics\Contract\FactSource\FactBucket::__construct(string $key, Symfony\
 App\Statistics\Contract\FactSource\FactDimension: final readonly class
 App\Statistics\Contract\FactSource\FactDimension::$buckets: public readonly array
 App\Statistics\Contract\FactSource\FactDimension::$column: public readonly string
+App\Statistics\Contract\FactSource\FactDimension::$glossaryRoute: public readonly ?string
+App\Statistics\Contract\FactSource\FactDimension::$glossarySection: public readonly ?string
 App\Statistics\Contract\FactSource\FactDimension::$key: public readonly string
 App\Statistics\Contract\FactSource\FactDimension::$label: public readonly Symfony\Contracts\Translation\TranslatableInterface
-App\Statistics\Contract\FactSource\FactDimension::__construct(string $key, string $column, Symfony\Contracts\Translation\TranslatableInterface $label, array $buckets)
+App\Statistics\Contract\FactSource\FactDimension::__construct(string $key, string $column, Symfony\Contracts\Translation\TranslatableInterface $label, array $buckets, ?string $glossaryRoute = NULL, ?string $glossarySection = NULL)
 App\Statistics\Contract\FactSource\FactMeasure: final readonly class
 App\Statistics\Contract\FactSource\FactMeasure::$column: public readonly string
 App\Statistics\Contract\FactSource\FactMeasure::$key: public readonly string

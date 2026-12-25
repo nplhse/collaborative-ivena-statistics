@@ -39,6 +39,8 @@ final readonly class AnalysisDimension
         public ?FactSourceJoin $factSource = null,
         public ?TranslatableInterface $label = null,
         public array $valueLabelTranslatables = [],
+        public ?string $glossaryRoute = null,
+        public ?string $glossarySection = null,
     ) {
     }
 
