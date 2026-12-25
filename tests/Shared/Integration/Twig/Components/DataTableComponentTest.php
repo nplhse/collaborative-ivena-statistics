@@ -760,7 +760,7 @@ final class DataTableComponentTest extends KernelTestCase
     {
         $action = ['label' => 'Review', 'icon' => 'tabler:clipboard-check', 'route' => 'app_explore_hospital_show', 'routeParams' => ['publicId' => 'publicId'], 'primary' => true];
 
-        $this->expectExceptionMessage('at most one primary action');
+        $this->expectExceptionMessageIsOrContains('at most one primary action');
 
         $this->renderTwigComponent('DataTable', [
             'rows' => [['publicId' => self::ROW_ID, 'name' => 'Kiel']],
