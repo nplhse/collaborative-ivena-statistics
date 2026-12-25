@@ -6,6 +6,10 @@ namespace App\Tests\Statistics\Functional\Controller;
 
 use App\Allocation\Domain\Enum\SubmissionRhythm;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Import\Domain\Enum\ImportStatus;
+use App\Import\Domain\Enum\ImportType;
+use App\Import\Infrastructure\Factory\ImportFactory;
+use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -15,11 +19,14 @@ use Symfony\Component\HttpFoundation\Request;
  * #578: the drawer names the hospitals whose data stop before the end of a finished period.
  * ADR 051: in a period that reaches today, each hospital is checked against the period before last of its rhythm.
  * #1860: the volume figures that describe single hospitals (median, sufficient share, histogram) are for admins only.
+ * #3004: the temporal data coverage limits the overall level; who sees the level and the days follows ADR 058.
  * #2802: the names of stale hospitals are for admins; other viewers see their own by name and the rest as a count.
  */
 final class DataQualityDrawerFreshnessTest extends DashboardControllerTestCase
 {
     use ClockSensitiveTrait;
+
+    private const string DIMENSIONS = '[data-testid="stats-data-quality-dimensions-table"]';
 
     public function testTheDrawerListsHospitalsWithoutDataUpToThePeriodEnd(): void
     {
@@ -182,16 +189,97 @@ final class DataQualityDrawerFreshnessTest extends DashboardControllerTestCase
     }
 
     /**
+     * #3004: the import covers January to June 2024, 182 of 366 days (49.7 %).
+     */
+    public function testAGapLowersTheOverallLevelAndTheOwnerSeesTheDays(): void
+    {
+        self::mockTime('2026-11-29 12:00:00');
+        $client = self::createClient();
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER']]);
+        $this->deliver($owner, '2024-01-01', '2024-07-01');
+
+        $client->loginUser($owner);
+        $client->request(Request::METHOD_GET, '/statistics/data-quality/drawer?scope=public&period=year&year=2024');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-quality-indicator-badge-label="Low"]');
+        self::assertSelectorTextContains('body', 'because data is missing for a part of the period');
+        self::assertSelectorTextContains(self::DIMENSIONS, 'Data delivered for 182 of 366 days');
+        self::assertSelectorTextContains(self::DIMENSIONS, '49.7%');
+    }
+
+    /**
+     * #3004, ADR 058: 182 + 366 + 366 of 1,098 days (83.2 %) are Medium. The selection passes the comparison rule, so a
+     * participant sees the level, but not the percentage and the days.
+     */
+    public function testOtherViewersSeeTheTemporalCoverageOnlyAsALevel(): void
+    {
+        self::mockTime('2026-11-29 12:00:00');
+        $client = $this->createClientAsRoleUser();
+        $this->deliver(UserFactory::createOne(), '2024-01-01', '2024-07-01');
+        $this->deliver(UserFactory::createOne(), '2024-01-01', '2025-01-01');
+        $this->deliver(UserFactory::createOne(), '2024-01-01', '2025-01-01');
+        $url = '/statistics/data-quality/drawer?scope=public&period=year&year=2024';
+
+        $client->request(Request::METHOD_GET, $url);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains(self::DIMENSIONS, 'Temporal data coverage Medium — Note: Data is missing for a part of the period');
+        self::assertStringNotContainsString('83.2', (string) $client->getResponse()->getContent());
+        self::assertStringNotContainsString('914', (string) $client->getResponse()->getContent());
+
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
+        $client->request(Request::METHOD_GET, $url);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains(self::DIMENSIONS, 'Data delivered for 914 of 1,098 days, added up over 3 hospitals');
+    }
+
+    /**
+     * #3004, ADR 058: one foreign hospital fails the comparison rule. Its gap appears neither as a level nor in the
+     * overall level: without it, three High dimensions and a Low volume are Medium, with it the level would be Low.
+     */
+    public function testAWithheldTemporalCoverageIsReplacedByANote(): void
+    {
+        self::mockTime('2026-11-29 12:00:00');
+        $client = $this->createClientAsRoleUser();
+        $this->deliver(UserFactory::createOne(), '2024-01-01', '2024-07-01');
+
+        $client->request(Request::METHOD_GET, '/statistics/data-quality/drawer?scope=public&period=year&year=2024');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('[data-testid="stats-data-quality-temporal-coverage-note"]', 'This rating does not include the temporal data coverage.');
+        self::assertSelectorTextNotContains(self::DIMENSIONS, 'Temporal data coverage');
+        self::assertSelectorExists('[data-quality-indicator-badge-label="Medium"]');
+    }
+
+    /**
+     * A hospital with one import for the given period and two cases on its first two days.
+     */
+    private function deliver(User $owner, string $from, string $toExclusive): void
+    {
+        $hospital = HospitalFactory::createOne(['isParticipating' => true, 'owner' => $owner]);
+        $import = ImportFactory::createOne([
+            'hospital' => $hospital,
+            'createdBy' => $owner,
+            'type' => ImportType::ALLOCATION,
+            'status' => ImportStatus::COMPLETED,
+            'exportStartsAt' => new \DateTimeImmutable($from),
+            'exportEndsAt' => new \DateTimeImmutable($toExclusive),
+        ]);
+        $first = new \DateTimeImmutable($from);
+        $this->cases((int) $hospital->getId(), [$first->format('Y-m-d'), $first->modify('+1 day')->format('Y-m-d')], (int) $import->getId());
+    }
+
+    /**
      * @param list<string> $days
      */
-    private function cases(int $hospitalId, array $days): void
+    private function cases(int $hospitalId, array $days, int $importId = 1): void
     {
         $connection = self::getContainer()->get(Connection::class);
         foreach ($days as $day) {
             $at = new \DateTimeImmutable($day.' 10:00:00');
             $connection->insert('allocation_stats_projection', [
                 'id' => (int) $connection->fetchOne('SELECT COALESCE(MAX(id), 0) + 1 FROM allocation_stats_projection'),
-                'import_id' => 1,
+                'import_id' => $importId,
                 'hospital_id' => $hospitalId,
                 'state_id' => 1,
                 'dispatch_area_id' => 1,

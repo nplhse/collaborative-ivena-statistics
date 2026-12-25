@@ -39,4 +39,16 @@ final class DataQualityScoreCalculator
 
         return $overall;
     }
+
+    /**
+     * The overall level is not better than the temporal coverage, which does not enter the average (#3004).
+     *
+     * @param DataQualityLevel|null $temporalCoverage null when it is not applicable or may not be shown to the viewer
+     */
+    public function limitByTemporalCoverage(DataQualityLevel $overall, ?DataQualityLevel $temporalCoverage): DataQualityLevel
+    {
+        return $temporalCoverage instanceof DataQualityLevel && $temporalCoverage->score() < $overall->score()
+            ? $temporalCoverage
+            : $overall;
+    }
 }

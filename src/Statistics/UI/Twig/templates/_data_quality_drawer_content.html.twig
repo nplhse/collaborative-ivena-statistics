@@ -41,6 +41,9 @@
                     {% endif %}
                 </p>
             {% endif %}
+            {% if not dataQualityReport.includesTemporalCoverage %}
+                <p class="small text-secondary mb-0 mt-2" data-testid="stats-data-quality-temporal-coverage-note">{{ 'stats.data_quality.temporal_coverage_not_included'|trans({}, 'statistics') }}</p>
+            {% endif %}
         </div>
 
         <h3 class="h4 mb-3">{{ 'stats.data_quality.drawer.dimensions_title'|trans({}, 'statistics') }}</h3>
@@ -58,7 +61,12 @@
                         <tr class="data-quality-dimension-row">
                             <td>{{ ('stats.data_quality.dimension.' ~ dimension.key)|trans({}, 'statistics') }}</td>
                             <td>
-                                <span class="badge {{ dimension.level.badgeClass }}">{{ dimension.level.labelKey|trans({}, 'statistics') }}</span>
+                                {% if dimension.level is null %}
+                                    <span aria-hidden="true">{{ 'stats.data_state.not_applicable.short'|trans({}, 'statistics') }}</span>
+                                    <span class="visually-hidden">{{ 'stats.data_state.not_applicable.label'|trans({}, 'statistics') }}</span>
+                                {% else %}
+                                    <span class="badge {{ dimension.level.badgeClass }}">{{ dimension.level.labelKey|trans({}, 'statistics') }}</span>
+                                {% endif %}
                             </td>
                             <td>{{ dimension.metricValue }}</td>
                         </tr>

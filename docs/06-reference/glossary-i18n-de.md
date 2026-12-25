@@ -225,6 +225,7 @@ IVENA records A to D only (airway, breathing, circulation, disability) and no E,
 | Hospital population | Krankenhaus-Population | partly established |
 | Data quality indicator | Datenqualitätsindikator | see [../04-features/statistics/data-quality-indicator.md](../04-features/statistics/data-quality-indicator.md) |
 | Coverage | Abdeckung | DQ dimension |
+| Temporal data coverage | Zeitliche Datenabdeckung | DQ dimension; not "Vollständigkeit", because it does not show that every case was delivered |
 | Representativeness | Repräsentativität | DQ dimension |
 | Subgroup (support) | Untergruppen | DQ dimension |
 | Traffic light LOW/MEDIUM/HIGH | Niedrig / Mittel / Hoch | decision #13 |

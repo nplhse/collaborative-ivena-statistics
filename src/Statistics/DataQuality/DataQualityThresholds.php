@@ -9,6 +9,9 @@ final class DataQualityThresholds
     public const float COVERAGE_LOW_MAX = 0.20;
     public const float COVERAGE_HIGH_MIN = 0.90;
 
+    public const float TEMPORAL_COVERAGE_LOW_MAX = 0.50;
+    public const float TEMPORAL_COVERAGE_HIGH_MIN = 0.90;
+
     public const float REPRESENTATIVENESS_HIGH_MAX = 0.10;
     public const float REPRESENTATIVENESS_MEDIUM_MAX = 0.25;
 

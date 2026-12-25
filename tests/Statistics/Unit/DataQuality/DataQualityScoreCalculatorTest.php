@@ -71,4 +71,12 @@ final class DataQualityScoreCalculatorTest extends TestCase
 
         self::assertSame(DataQualityLevel::High, $overall);
     }
+
+    public function testTheOverallLevelIsNotBetterThanTheTemporalCoverage(): void
+    {
+        self::assertSame(DataQualityLevel::Medium, $this->calculator->limitByTemporalCoverage(DataQualityLevel::High, DataQualityLevel::Medium));
+        self::assertSame(DataQualityLevel::Low, $this->calculator->limitByTemporalCoverage(DataQualityLevel::Medium, DataQualityLevel::Low));
+        self::assertSame(DataQualityLevel::Medium, $this->calculator->limitByTemporalCoverage(DataQualityLevel::Medium, DataQualityLevel::High));
+        self::assertSame(DataQualityLevel::High, $this->calculator->limitByTemporalCoverage(DataQualityLevel::High, null));
+    }
 }
