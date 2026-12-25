@@ -57,6 +57,7 @@
             emptyTitle="{{ (listIsFiltered ? 'empty.filtered.title' : (not hasOwnHospital ? 'empty.allocation.no_hospital.title' : (canImport ? 'empty.allocation.initial.title' : 'empty.allocation.no_permission.title')))|trans({}, listIsFiltered ? 'shared' : 'allocation') }}"
             emptyDescription="{{ (listIsFiltered ? 'empty.filtered.description' : (not hasOwnHospital ? 'empty.allocation.no_hospital.description' : (canImport ? 'empty.allocation.initial.description' : 'empty.allocation.no_permission.description')))|trans({}, listIsFiltered ? 'shared' : 'allocation') }}"
             emptyIcon="{{ listIsFiltered ? 'tabler:filter-off' : (not hasOwnHospital ? 'tabler:building-hospital' : 'tabler:ambulance') }}"
+            rowLink
             rowClassProperty="departmentWasClosed"
             rowClass="allocation-row-department-closed"
             :columns="allocationColumns"

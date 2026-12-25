@@ -51,7 +51,7 @@ final class ListMciCasesControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/explore/mci_case');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame(sprintf('table.table tbody a[href="/explore/mci_case/%s"]', $case->getPublicId()), 'Bridge collapse west');
+        self::assertSelectorTextSame(sprintf('table.table tr.data-table-row--link a.data-table-title-link[href="/explore/mci_case/%s"]', $case->getPublicId()), 'Bridge collapse west');
     }
 
     /**

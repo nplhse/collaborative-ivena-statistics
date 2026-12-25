@@ -117,6 +117,12 @@ final class DataTable
 
     public ?string $rowClass = null;
 
+    /**
+     * Extends the title link of a row to the whole row (#3034). The cell template marks the link with the class
+     * `data-table-title-link`; other links in the row keep their target.
+     */
+    public bool $rowLink = false;
+
     public ?string $rowTestId = null;
 
     /**
@@ -693,13 +699,12 @@ final class DataTable
      */
     public function rowCssClass(object|array $row): string
     {
-        if (null === $this->rowClassProperty || null === $this->rowClass) {
-            return '';
+        $classes = $this->rowLink ? ['data-table-row--link'] : [];
+        if (null !== $this->rowClassProperty && null !== $this->rowClass && $this->valueResolver->read($row, $this->rowClassProperty)) {
+            $classes[] = $this->rowClass;
         }
 
-        $value = $this->valueResolver->read($row, $this->rowClassProperty);
-
-        return $value ? $this->rowClass : '';
+        return implode(' ', $classes);
     }
 
     public function sortUrl(DataTableColumn $column): string

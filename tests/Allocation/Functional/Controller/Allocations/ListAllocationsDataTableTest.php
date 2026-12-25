@@ -27,7 +27,7 @@ final class ListAllocationsDataTableTest extends ListAllocationsControllerTestCa
         self::assertSame(['Timestamps', 'Age', 'Hospital', 'Indication', 'Urgency', 'Properties'], $this->headers($crawler));
         self::assertSelectorExists(sprintf('input[name="tableKey"][value="%s"]', AllocationListColumns::PREFERENCE_KEY));
         self::assertSelectorExists('input[type="checkbox"][name="visibleColumns[]"][value="speciality"]:not([checked])');
-        self::assertSelectorExists(sprintf('table.table tbody a[href="/explore/allocation/%s"]', $allocation->getPublicId()));
+        self::assertSelectorExists(sprintf('table.table tr.data-table-row--link a.data-table-title-link[href="/explore/allocation/%s"]', $allocation->getPublicId()));
     }
 
     public function testOptionalColumnsFollowTheDefinitionOrderAndKeepTheRequiredOnes(): void
