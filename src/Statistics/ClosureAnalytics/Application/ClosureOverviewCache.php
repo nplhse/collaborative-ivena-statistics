@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosureAnalytics\Application;
 
+use App\Shared\Infrastructure\Doctrine\TableWriteVersion;
 use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
 use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
@@ -21,16 +22,22 @@ use Symfony\Contracts\Cache\ItemInterface;
  * times for the analysis frame.
  *
  * The entries share the pool of {@see Volume\ClosureVolumeBurdenCache}, so every closure rebuild and every removal of
- * hospital data clears them too. The current month is part of the key, because the development series runs until it.
+ * hospital data clears them too. The current month is part of the key, because the development series runs until it, and
+ * so are the writes to the tables the names of the breakdowns come from, so a renamed entry shows at once (#3205).
  */
 final readonly class ClosureOverviewCache
 {
-    private const int TTL_SECONDS = 86400;
+    /** 90 days, like {@see Volume\ClosureVolumeBurdenCache} (#3205). */
+    private const int TTL_SECONDS = 90 * 86400;
+
+    /** @var non-empty-list<string> */
+    private const array NAME_TABLES = ['hospital', 'department', 'speciality'];
 
     public function __construct(
         private ClosureAnalyticsService $service,
         private ClosureTemporalQuery $temporalQuery,
         private ClockInterface $clock,
+        private TableWriteVersion $tableWriteVersion,
         #[Autowire(service: 'cache.statistics.closure_volume')]
         private CacheInterface $cache,
         private ?OperationalMetrics $metrics = null,
@@ -63,7 +70,11 @@ final readonly class ClosureOverviewCache
     private function get(string $name, ClosureAnalyticsCriteria $criteria, \Closure $compute): mixed
     {
         // The criteria hold the permitted hospital scope, so a key never serves another scope.
-        $key = $name.'.'.hash('xxh128', serialize([$criteria, $this->clock->now()->format('Y-m')]));
+        $key = $name.'.'.hash('xxh128', serialize([
+            $criteria,
+            $this->clock->now()->format('Y-m'),
+            $this->tableWriteVersion->of(self::NAME_TABLES),
+        ]));
         $miss = false;
         $value = $this->cache->get($key, function (ItemInterface $item) use ($compute, &$miss): object {
             $item->expiresAfter(self::TTL_SECONDS);

@@ -17,10 +17,13 @@ final readonly class ProjectionDiagnosisQuery
         private EntityManagerInterface $entityManager,
         private ProjectionFilterApplier $filterApplier,
         private ProjectionDrawerFilterApplier $drawerFilterApplier,
+        private ProjectionResultCache $cache,
     ) {
     }
 
     /**
+     * Cached until the projection or an indication changes (#3205).
+     *
      * @param list<int>|null $hospitalIds
      *
      * @return list<array{label:string,count:int,indicationId:?int,publicId:?string,hospitalIds:list<int>}>
@@ -32,6 +35,27 @@ final readonly class ProjectionDiagnosisQuery
         int $limit,
         ?StatisticsDrawerFilter $drawerFilter = null,
         ?int $dispatchAreaId = null,
+    ): array {
+        return $this->cache->get(
+            'top_diagnosis_aggregates',
+            [$this->cache->periodKey($from, $toExclusive), $hospitalIds, $limit, $drawerFilter, $dispatchAreaId],
+            fn (): array => $this->computeTopDiagnosisAggregates($from, $toExclusive, $hospitalIds, $limit, $drawerFilter, $dispatchAreaId),
+            ['indication_normalized'],
+        );
+    }
+
+    /**
+     * @param list<int>|null $hospitalIds
+     *
+     * @return list<array{label:string,count:int,indicationId:?int,publicId:?string,hospitalIds:list<int>}>
+     */
+    private function computeTopDiagnosisAggregates(
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $toExclusive,
+        ?array $hospitalIds,
+        int $limit,
+        ?StatisticsDrawerFilter $drawerFilter,
+        ?int $dispatchAreaId,
     ): array {
         $qb = $this->createBaseQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId)
             ->leftJoin(\App\Allocation\Domain\Entity\IndicationNormalized::class, 'inorm', 'ON', 'inorm.id = p.indicationNormalizedId')

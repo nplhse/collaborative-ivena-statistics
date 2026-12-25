@@ -12,8 +12,13 @@ use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
 use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\Dto\ClosedDepartmentSliceData;
 use App\Statistics\Infrastructure\Query\IndicationDashboard\IndicationDashboardSqlFilter;
 use App\Statistics\Infrastructure\Query\Privacy\HospitalIdList;
+use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
 
+/**
+ * Every result is cached until the projection or a catalogue changes (#3205); the period is keyed by its first and last
+ * projection row.
+ */
 final readonly class ClosedDepartmentSliceQuery
 {
     private const int TOP_LIMIT = 10;
@@ -38,8 +43,12 @@ final readonly class ClosedDepartmentSliceQuery
 
     private const string DISPATCH_KIND = 'dispatch_area';
 
+    /** The catalogues the names come from; a renamed entry makes new cache keys. */
+    private const array NAME_TABLES = ['department', 'speciality', 'indication_normalized', 'occasion', 'assignment', 'infection', 'dispatch_area'];
+
     public function __construct(
         private Connection $connection,
+        private ProjectionResultCache $cache,
     ) {
     }
 
@@ -71,6 +80,20 @@ final readonly class ClosedDepartmentSliceQuery
             return ClosedDepartmentSliceData::empty();
         }
 
+        return $this->cache->get(
+            'closed_department_summary',
+            [$this->cache->periodKey($from, $toExclusive), $scope, $drawerFilter, $timeSeriesGrain],
+            fn (): ClosedDepartmentSliceData => $this->computeSummary($from, $toExclusive, $scope, $timeSeriesGrain, $drawerFilter),
+        );
+    }
+
+    private function computeSummary(
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $toExclusive,
+        StatisticsScopeCriteria $scope,
+        TimeSeriesGrain $timeSeriesGrain,
+        ?StatisticsDrawerFilter $drawerFilter,
+    ): ClosedDepartmentSliceData {
         [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, 'p', $drawerFilter);
         $closed = DepartmentWasClosedSql::closed('p');
         $timeSeriesSets = TimeSeriesGrain::Day === $timeSeriesGrain
@@ -154,6 +177,23 @@ SQL;
             return [];
         }
 
+        return $this->cache->get(
+            'closed_department_slice_hospitals',
+            [$this->cache->periodKey($from, $toExclusive), $scope, $drawerFilter, $timeSeriesGrain],
+            fn (): array => $this->computeClosedHospitalsByCell($from, $toExclusive, $scope, $timeSeriesGrain, $drawerFilter),
+        );
+    }
+
+    /**
+     * @return array<string, list<int>>
+     */
+    private function computeClosedHospitalsByCell(
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $toExclusive,
+        StatisticsScopeCriteria $scope,
+        TimeSeriesGrain $timeSeriesGrain,
+        ?StatisticsDrawerFilter $drawerFilter,
+    ): array {
         [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, 'p', $drawerFilter);
         $closed = DepartmentWasClosedSql::closed('p');
         $month = "LPAD(p.created_year::text, 4, '0') || '-' || LPAD(p.created_month::text, 2, '0')";
@@ -208,6 +248,25 @@ GROUP BY k",
             return ClosedDepartmentSliceData::empty();
         }
 
+        return $this->cache->get(
+            'closed_department_slice',
+            [$this->cache->periodKey($from, $toExclusive), $scope, $drawerFilter, $timeSeriesGrain, $kinds],
+            fn (): ClosedDepartmentSliceData => $this->computeParts($from, $toExclusive, $scope, $timeSeriesGrain, $kinds, $drawerFilter),
+            self::NAME_TABLES,
+        );
+    }
+
+    /**
+     * @param list<string> $kinds
+     */
+    private function computeParts(
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $toExclusive,
+        StatisticsScopeCriteria $scope,
+        TimeSeriesGrain $timeSeriesGrain,
+        array $kinds,
+        ?StatisticsDrawerFilter $drawerFilter,
+    ): ClosedDepartmentSliceData {
         [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, 'p', $drawerFilter);
         $closed = DepartmentWasClosedSql::closed('p');
         $regular = DepartmentWasClosedSql::regular('p');

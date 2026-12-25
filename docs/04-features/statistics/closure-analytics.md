@@ -474,9 +474,9 @@ The analysis frame and the duration frame keep their results per criteria in the
 `cache.statistics.closure_volume` (`ClosureOverviewCache`, #2589), next to the volume burden below: the analysis frame
 runs the base CTEs of `ClosureTemporalSql` about ten times, which took several seconds per request. The key also holds
 the current month, because the development chart runs until it. Like the burden, the entries are cleared by every
-closure rebuild and every removal of hospital data, otherwise they live 24 hours, and the warming after a rebuild fills
-them for the same criteria as the burden. A renamed hospital or department can therefore show its old name in the
-breakdowns until the next rebuild.
+closure rebuild and every removal of hospital data, otherwise they live 90 days (#3205), and the warming after a rebuild
+fills them for the same criteria as the burden. The key also holds the write version of `hospital`, `department` and
+`speciality`, so a renamed entry shows at once.
 
 `ClosureTemporalQuery` runs its queries over the base CTEs with `SET LOCAL jit = off` in a short read transaction
 (#2589). The planner overestimated the base by far (the lateral join over `closure_analysis_source`), so PostgreSQL
@@ -501,9 +501,9 @@ rest of the overview does not wait for the calculation. Until they arrive, a
 skeleton of both cards shows that they are still loading. The result is cached
 per criteria and stratum in the pool `cache.statistics.closure_volume`
 (`ClosureVolumeBurdenCache`). Every closure analysis or volume rebuild clears the
-pool, so new imports show at once; otherwise an entry lives 24 hours. For a
-period that runs until today the cards can therefore lag up to 24 hours behind
-the current time. After a manual change to the projection tables, clear it with
+pool, so new imports show at once; otherwise an entry lives 90 days (#3205). A
+closure that is still open when the cards are calculated keeps that state until
+the pool is cleared. After a manual change to the projection tables, clear it with
 `php bin/console cache:pool:clear cache.statistics.closure_volume`.
 On the first day of every month and after every deploy the pool is cleared and warmed again for
 all hospitals with closure data (#3205).

@@ -8,6 +8,7 @@ use App\Statistics\Application\Message\RefreshStatisticsCaches;
 use App\Statistics\Application\Message\WarmBenchmarkingCache;
 use App\Statistics\Application\Message\WarmCaseFlowCache;
 use App\Statistics\Application\Message\WarmClosureVolumeBurdenCache;
+use App\Statistics\Application\Message\WarmPublicViewsCache;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeBurdenCache;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -29,9 +30,9 @@ final readonly class RefreshStatisticsCachesHandler
     {
         $this->messageBus->dispatch(new WarmBenchmarkingCache());
         $this->messageBus->dispatch(new WarmCaseFlowCache());
+        $this->messageBus->dispatch(new WarmPublicViewsCache());
 
-        // Closure results of an open period lag behind "now" and live 24 hours. Without clearing them, the warming
-        // would find entries that expire shortly after it.
+        // Closure results of an open period lag behind "now" until they are cleared.
         $this->closureCache->clear();
         $this->messageBus->dispatch(new WarmClosureVolumeBurdenCache());
     }

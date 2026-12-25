@@ -24,9 +24,10 @@ final class OverviewDashboardQueryCountTest extends WebTestCase
     /**
      * Includes the primary-key lookup of the header notification badge (ADR 016) and, since Symfony 8.1.10
      * collects profiler data after kernel.terminate, the 3 queries of AnalyticsRequestSubscriber::onKernelTerminate()
-     * (START TRANSACTION, INSERT analytics_request, COMMIT; the consent is reused from kernel.response).
+     * (START TRANSACTION, INSERT analytics_request, COMMIT; the consent is reused from kernel.response). Each cached result (#3205) adds up to two short lookups for its
+     * key: the write version of the tables and the first and last row of the period.
      */
-    private const int MAX_SYNC_QUERIES = 34;
+    private const int MAX_SYNC_QUERIES = 38;
 
     public function testOverviewDashboardUsesBoundedQueryCountWithoutSelfBenchmark(): void
     {
