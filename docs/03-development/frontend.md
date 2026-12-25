@@ -206,6 +206,8 @@ applies automatically when the browser prints and does not change the screen lay
   the printout says that columns can be missing (`ExplorerResultsTableViewModel`, #3148).
 - `@media (max-width: 767.98px)` also applies to A4, because the paper is narrower. Use `@media screen and (…)` for
   rules that are meant for phones only (#3181).
+- Table cards of equal height (`.card.h-100` in a `.row`) are printed as high as their content and stay on one page where
+  they fit (#3150). Table cards in columns of a third are printed below each other in full width (#3190).
 - A paginated DataTable prints the current page only and says so in its footer.
 - Browsers leave out background colours. An element whose colour carries a meaning needs `print-color-adjust: exact`,
   for example the cells of the data coverage (#3168).

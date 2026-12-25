@@ -147,6 +147,12 @@
         break-inside: avoid !important;
     }
 
+    /* Cards of equal height keep the height they had before a page break, and the rows below it are cut off (#3150). */
+    .row > * > .card.h-100:has(table) {
+        height: auto !important;
+        break-inside: avoid !important;
+    }
+
     /*
      * A4 is narrower than the md breakpoint, so KPI rows would stack into one column per card.
      * Rows with a wide main column (8/4) stay stacked: the narrow side would be unreadable.
@@ -159,6 +165,11 @@
     .row:not(:has(> :is(.col-md-8, .col-lg-8, .col-xl-8))) > :is(.col-md-4, .col-lg-4, .col-xl-4) {
         flex: 0 0 auto;
         width: 33.3333%;
+    }
+
+    /* A third of A4 is too narrow for the columns of a table (#3190). */
+    .row:not(:has(> :is(.col-md-8, .col-lg-8, .col-xl-8))) > :is(.col-md-4, .col-lg-4, .col-xl-4):has(table) {
+        width: 100%;
     }
 
     .row > :is(.col-md-6, .col-lg-6, .col-xl-6) {
