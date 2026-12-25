@@ -13,10 +13,50 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
+use App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout;
 use App\Statistics\AnalysisExplorer\Domain\PresentationConfig;
 
 final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerResultsTablePresenterTestCase
 {
+    public function testRowsAndGroupsOfHospitalPropertiesSortByMeaningAndNotByLabel(): void
+    {
+        $size = AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalSize->value);
+        $location = AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalLocation->value);
+
+        $table = $this->createExplorerResultsTablePresenter($this->stubExplorerTranslator([
+            ['stats.analysis_explorer.dimension.hospital_size', [], 'statistics', null, 'Size'],
+            ['stats.analysis_explorer.dimension.hospital_location', [], 'statistics', null, 'Location'],
+            ['stats.analysis_explorer.metric.hospital_count', [], 'statistics', null, 'Hospitals'],
+            ['stats.analysis_explorer.table.footer_total', [], 'statistics', null, 'Total'],
+        ]))->create(
+            new AnalysisViewConfig(
+                dataSourceKey: AnalysisDataSourceKey::Hospitals,
+                metricKeys: [AnalysisMetricKey::HospitalCount],
+                visualMetricKey: AnalysisMetricKey::HospitalCount,
+                rowAxis: $size,
+                columnAxis: $location,
+                statisticsFilter: $this->publicStatisticsFilter(),
+                presentation: new PresentationConfig(chartType: ChartPresentationType::GroupedBar, tableLayout: TableLayout::Flat),
+                title: 'Hospitals',
+            ),
+            new AnalysisRunResult(
+                title: 'Hospitals',
+                metricKeys: [AnalysisMetricKey::HospitalCount],
+                visualMetricKey: AnalysisMetricKey::HospitalCount,
+                rowAxis: $size,
+                columnAxis: $location,
+                rows: [
+                    new AnalysisResultRow('Small', 'Klein', 'Urban', 'Städtisch', ['hospital_count' => 3]),
+                    new AnalysisResultRow('Large', 'Groß', 'Rural', 'Ländlich', ['hospital_count' => 2]),
+                ],
+                totals: new AnalysisTotals(grand: ['hospital_count' => 5]),
+            ),
+        );
+
+        self::assertSame(['0', '2'], [$table->rows[0]->sortValue, $table->rows[1]->sortValue]);
+        self::assertSame(['2', '0'], [$table->rows[0]->metricValues['series'], $table->rows[1]->metricValues['series']]);
+    }
+
     public function testCreateShowsHospitalCountPercentInFlatTable(): void
     {
         $translator = $this->stubExplorerTranslator([
@@ -170,7 +210,7 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(
                 chartType: ChartPresentationType::GroupedBar,
-                tableLayout: \App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout::MatrixMetricsAsRows,
+                tableLayout: TableLayout::MatrixMetricsAsRows,
             ),
             title: 'Hospitals by tier and gender',
         );

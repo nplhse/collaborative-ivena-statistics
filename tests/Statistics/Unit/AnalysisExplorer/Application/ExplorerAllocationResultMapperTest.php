@@ -254,6 +254,25 @@ final class ExplorerAllocationResultMapperTest extends TestCase
         self::assertSame([], $mapped);
     }
 
+    public function testHospitalPropertiesAreOrderedByMeaningOnBothAxes(): void
+    {
+        $mapped = $this->mapper()->map(
+            $this->analysisResult('hospital_size', [
+                new GenericAnalysisResultRow('Large', ['count' => 1], 'Mixed'),
+                new GenericAnalysisResultRow('Large', ['count' => 2], 'Rural'),
+                new GenericAnalysisResultRow('Medium', ['count' => 3], 'Urban'),
+                new GenericAnalysisResultRow('Small', ['count' => 4], 'Rural'),
+            ], 'hospital_location'),
+            $this->enriched([['Large', 1, 'Mixed'], ['Large', 2, 'Rural'], ['Medium', 3, 'Urban'], ['Small', 4, 'Rural']]),
+            $this->query(AnalysisAxisRef::breakdown('hospital_size'), new StatisticsPeriodBounds(null), AnalysisAxisRef::breakdown('hospital_location')),
+        );
+
+        self::assertSame(
+            [['Small', 'Rural'], ['Medium', 'Urban'], ['Large', 'Rural'], ['Large', 'Mixed']],
+            array_map(static fn (AnalysisResultRow $row): array => [$row->bucket, $row->seriesKey], $mapped),
+        );
+    }
+
     public function testPluginBucketsKeepThePluginOrderAndTheirLabels(): void
     {
         $mapped = $this->mapper($this->pluginRegistry())->map(

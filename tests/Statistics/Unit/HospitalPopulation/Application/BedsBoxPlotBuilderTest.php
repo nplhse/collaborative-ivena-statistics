@@ -24,9 +24,9 @@ final class BedsBoxPlotBuilderTest extends TestCase
     public function testBuildsSeparateCareLevelAndLocationBreakdowns(): void
     {
         $snapshots = [
-            $this->snapshot(1, HospitalTier::BASIC, HospitalLocation::URBAN, 100, true),
-            $this->snapshot(2, HospitalTier::FULL, HospitalLocation::RURAL, 300, false),
-            $this->snapshot(3, HospitalTier::FULL, HospitalLocation::RURAL, 500, true),
+            $this->snapshot(1, HospitalTier::BASIC, HospitalLocation::RURAL, 100, true),
+            $this->snapshot(2, HospitalTier::FULL, HospitalLocation::URBAN, 300, false),
+            $this->snapshot(3, HospitalTier::FULL, HospitalLocation::URBAN, 500, true),
         ];
 
         $breakdown = $this->builder->build($snapshots);
@@ -45,10 +45,10 @@ final class BedsBoxPlotBuilderTest extends TestCase
         self::assertSame(500, $fullCareLevel->population->maximum);
         self::assertSame(1, $fullCareLevel->participants->count);
 
-        $ruralLocation = $breakdown->byLocation[2];
-        self::assertSame('Rural', $ruralLocation->label);
-        self::assertSame(2, $ruralLocation->population->count);
-        self::assertSame(500, $ruralLocation->participants->minimum);
+        $urbanLocation = $breakdown->byLocation[2];
+        self::assertSame('Urban', $urbanLocation->label);
+        self::assertSame(2, $urbanLocation->population->count);
+        self::assertSame(500, $urbanLocation->participants->minimum);
     }
 
     public function testOmitsUnknownCareLevelWhenSnapshotHasNoTier(): void

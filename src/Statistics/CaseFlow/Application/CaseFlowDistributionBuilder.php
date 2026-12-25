@@ -44,9 +44,9 @@ final class CaseFlowDistributionBuilder
     {
         /** @var array<string, string> $labelKeys */
         $labelKeys = [
-            (string) AllocationStatsHospitalLocationProjectionCode::Urban->value => 'stats.case_flow.location.urban',
-            (string) AllocationStatsHospitalLocationProjectionCode::Mixed->value => 'stats.case_flow.location.mixed',
             (string) AllocationStatsHospitalLocationProjectionCode::Rural->value => 'stats.case_flow.location.rural',
+            (string) AllocationStatsHospitalLocationProjectionCode::Mixed->value => 'stats.case_flow.location.mixed',
+            (string) AllocationStatsHospitalLocationProjectionCode::Urban->value => 'stats.case_flow.location.urban',
         ];
 
         return $labelKeys;

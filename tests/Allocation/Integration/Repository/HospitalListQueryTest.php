@@ -44,9 +44,9 @@ final class HospitalListQueryTest extends KernelTestCase
         'name' => ['Alpha', 'Bravo', 'Charlie'],
         'dispatchArea' => ['Bravo', 'Charlie', 'Alpha'],
         'state' => ['Alpha', 'Charlie', 'Bravo'],
-        'location' => ['Charlie', 'Alpha', 'Bravo'],
+        'location' => ['Alpha', 'Charlie', 'Bravo'],
         'tier' => ['Bravo', 'Alpha', 'Charlie'],
-        'size' => ['Bravo', 'Charlie', 'Alpha'],
+        'size' => ['Alpha', 'Charlie', 'Bravo'],
         'beds' => ['Charlie', 'Alpha', 'Bravo'],
         'postalCode' => ['Bravo', 'Charlie', 'Alpha'],
         'city' => ['Alpha', 'Charlie', 'Bravo'],
@@ -73,6 +73,17 @@ final class HospitalListQueryTest extends KernelTestCase
             self::assertSame($ascending, $this->names(new HospitalQueryParametersDTO(orderBy: 'asc', sortBy: $sortBy)), $sortBy);
         }
         self::assertSame(['Bravo', 'Alpha', 'Charlie'], $this->names(new HospitalQueryParametersDTO(orderBy: 'desc', sortBy: 'participatingSince')));
+    }
+
+    public function testHospitalsOfOneSizeAreOrderedByBeds(): void
+    {
+        $state = StateFactory::createOne(['name' => 'Hessen']);
+        $area = DispatchAreaFactory::createOne(['name' => 'Frankfurt', 'state' => $state]);
+        foreach (['Large 900' => [HospitalSize::LARGE, 900], 'Large 1200' => [HospitalSize::LARGE, 1200], 'Large 700' => [HospitalSize::LARGE, 700], 'Small' => [HospitalSize::SMALL, 200]] as $name => [$size, $beds]) {
+            HospitalFactory::createOne(['name' => $name, 'size' => $size, 'beds' => $beds, 'state' => $state, 'dispatchArea' => $area]);
+        }
+
+        self::assertSame(['Large 1200', 'Large 900', 'Large 700', 'Small'], $this->names(new HospitalQueryParametersDTO(orderBy: 'desc', sortBy: 'size')));
     }
 
     /**

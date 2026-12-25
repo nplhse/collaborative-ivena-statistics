@@ -22,8 +22,8 @@ final class AllocationBasisSummaryCalculatorTest extends TestCase
     {
         $calculator = $this->calculator();
         $snapshots = [
-            new HospitalPopulationSnapshot(1, 'A', 1, 'State A', 1, 'Area A', null, null, 100, HospitalSize::SMALL, HospitalTier::BASIC, HospitalLocation::URBAN, true, true, 10),
-            new HospitalPopulationSnapshot(2, 'B', 1, 'State A', 1, 'Area A', null, null, 200, HospitalSize::LARGE, HospitalTier::FULL, HospitalLocation::RURAL, true, true, 30),
+            new HospitalPopulationSnapshot(1, 'A', 1, 'State A', 1, 'Area A', null, null, 100, HospitalSize::SMALL, HospitalTier::BASIC, HospitalLocation::RURAL, true, true, 10),
+            new HospitalPopulationSnapshot(2, 'B', 1, 'State A', 1, 'Area A', null, null, 200, HospitalSize::LARGE, HospitalTier::FULL, HospitalLocation::URBAN, true, true, 30),
             new HospitalPopulationSnapshot(3, 'C', 2, 'State B', 2, 'Area B', null, null, 150, HospitalSize::MEDIUM, HospitalTier::EXTENDED, HospitalLocation::MIXED, false, false, 0),
         ];
 
@@ -52,8 +52,8 @@ final class AllocationBasisSummaryCalculatorTest extends TestCase
     {
         $calculator = $this->calculator();
         $snapshots = [
-            new HospitalPopulationSnapshot(1, 'A', 1, 'State A', 1, 'Area A', null, null, 100, HospitalSize::SMALL, null, HospitalLocation::URBAN, true, true, 12),
-            new HospitalPopulationSnapshot(2, 'B', 1, 'State A', 1, 'Area A', null, null, 200, HospitalSize::LARGE, HospitalTier::FULL, HospitalLocation::RURAL, true, true, 8),
+            new HospitalPopulationSnapshot(1, 'A', 1, 'State A', 1, 'Area A', null, null, 100, HospitalSize::SMALL, null, HospitalLocation::RURAL, true, true, 12),
+            new HospitalPopulationSnapshot(2, 'B', 1, 'State A', 1, 'Area A', null, null, 200, HospitalSize::LARGE, HospitalTier::FULL, HospitalLocation::URBAN, true, true, 8),
         ];
 
         $summary = $calculator->calculate($snapshots, null);
@@ -62,16 +62,16 @@ final class AllocationBasisSummaryCalculatorTest extends TestCase
         self::assertSame(8, $summary->byTier[2]->totalAllocations);
         self::assertSame(40.0, $summary->byTier[2]->sharePercent);
 
-        $fullRuralCell = $summary->locationByTierCrossTable->rows[2]->cells[2];
-        self::assertSame(8, $fullRuralCell->totalAllocations);
-        self::assertSame(1, $fullRuralCell->hospitalCount);
-        self::assertSame(8.0, $fullRuralCell->meanPerHospital);
-        self::assertSame(40.0, $fullRuralCell->sharePercent);
+        $fullUrbanCell = $summary->locationByTierCrossTable->rows[2]->cells[2];
+        self::assertSame(8, $fullUrbanCell->totalAllocations);
+        self::assertSame(1, $fullUrbanCell->hospitalCount);
+        self::assertSame(8.0, $fullUrbanCell->meanPerHospital);
+        self::assertSame(40.0, $fullUrbanCell->sharePercent);
 
-        $basicUrbanCell = $summary->locationByTierCrossTable->rows[0]->cells[0];
-        self::assertSame(0, $basicUrbanCell->totalAllocations);
-        self::assertSame(0, $basicUrbanCell->hospitalCount);
-        self::assertNull($basicUrbanCell->meanPerHospital);
+        $basicRuralCell = $summary->locationByTierCrossTable->rows[0]->cells[0];
+        self::assertSame(0, $basicRuralCell->totalAllocations);
+        self::assertSame(0, $basicRuralCell->hospitalCount);
+        self::assertNull($basicRuralCell->meanPerHospital);
 
         $largeFullCell = $summary->sizeByTierCrossTable->rows[2]->cells[2];
         self::assertSame(8, $largeFullCell->totalAllocations);
@@ -79,12 +79,12 @@ final class AllocationBasisSummaryCalculatorTest extends TestCase
 
     public function testHidesGroupsAndCellsWithFewerThanThreeHospitalsAndTheirComplements(): void
     {
-        // Own hospital 1. Small/Basic/Urban: hospitals 1, 2, 3 (60 allocations); Medium/Extended/Mixed: 5, 6, 7 (180);
-        // Large/Full/Rural: only the foreign hospital 4 (40). Total 280.
+        // Own hospital 1. Small/Basic/Rural: hospitals 1, 2, 3 (60 allocations); Medium/Extended/Mixed: 5, 6, 7 (180);
+        // Large/Full/Urban: only the foreign hospital 4 (40). Total 280.
         $summary = $this->calculator()->calculate($this->snapshotsWithOneLargeHospital(), [1]);
 
-        // Large, Full and Rural have one hospital. Each dimension adds up to the total, so the smallest shown group
-        // with foreign hospitals (Small, Basic, Urban with 60) is hidden as well.
+        // Large, Full and Urban have one hospital. Each dimension adds up to the total, so the smallest shown group
+        // with foreign hospitals (Small, Basic, Rural with 60) is hidden as well.
         foreach ([$summary->bySize, $summary->byTier, $summary->byLocation] as $groups) {
             $this->assertHiddenGroup($groups[0], 'stats.cell_suppression.complementary');
             self::assertSame(180, $groups[1]->totalAllocations);
@@ -96,7 +96,7 @@ final class AllocationBasisSummaryCalculatorTest extends TestCase
             $this->assertHiddenGroup($groups[2], 'stats.cell_suppression.hospitals');
         }
 
-        // Rows are Small, Medium, Large (Urban, Mixed, Rural); columns Basic, Extended, Full. The row of a hidden
+        // Rows are Small, Medium, Large (Rural, Mixed, Urban); columns Basic, Extended, Full. The row of a hidden
         // group hides its single cell with allocations as well.
         foreach ([$summary->sizeByTierCrossTable, $summary->locationByTierCrossTable] as $crossTable) {
             $this->assertHiddenCell($crossTable->rows[0]->cells[0], 'stats.cell_suppression.complementary');
@@ -112,14 +112,14 @@ final class AllocationBasisSummaryCalculatorTest extends TestCase
     }
 
     /**
-     * Ten foreign Small/Basic/Urban hospitals with 1 to 10 allocations: median (5 + 6) / 2 = 5.5. With nine the median
+     * Ten foreign Small/Basic/Rural hospitals with 1 to 10 allocations: median (5 + 6) / 2 = 5.5. With nine the median
      * per hospital is not shown to a restricted viewer, an administrator still sees it (#2821).
      */
     public function testTheMedianPerHospitalNeedsTenHospitals(): void
     {
         $snapshots = [];
         foreach (range(1, 10) as $id) {
-            $snapshots[] = new HospitalPopulationSnapshot($id, 'H'.$id, 1, 'State A', 1, 'Area A', null, null, 100, HospitalSize::SMALL, HospitalTier::BASIC, HospitalLocation::URBAN, true, true, $id);
+            $snapshots[] = new HospitalPopulationSnapshot($id, 'H'.$id, 1, 'State A', 1, 'Area A', null, null, 100, HospitalSize::SMALL, HospitalTier::BASIC, HospitalLocation::RURAL, true, true, $id);
         }
 
         self::assertSame(5.5, $this->calculator()->calculate($snapshots, [99])->bySize[0]->medianPerHospital);
@@ -141,7 +141,7 @@ final class AllocationBasisSummaryCalculatorTest extends TestCase
 
     public function testShowsGroupsOfTheViewersOwnHospitals(): void
     {
-        // Hospital 4 is the viewer's own: Large/Full/Rural holds only own hospitals and is shown, nothing is hidden.
+        // Hospital 4 is the viewer's own: Large/Full/Urban holds only own hospitals and is shown, nothing is hidden.
         $summary = $this->calculator()->calculate($this->snapshotsWithOneLargeHospital(), [4]);
 
         self::assertSame([60, 180, 40], array_map(static fn (AllocationGroupStats $group): ?int => $group->totalAllocations, $summary->bySize));
@@ -164,10 +164,10 @@ final class AllocationBasisSummaryCalculatorTest extends TestCase
         );
 
         return [
-            $snapshot(1, HospitalSize::SMALL, HospitalTier::BASIC, HospitalLocation::URBAN, 10),
-            $snapshot(2, HospitalSize::SMALL, HospitalTier::BASIC, HospitalLocation::URBAN, 20),
-            $snapshot(3, HospitalSize::SMALL, HospitalTier::BASIC, HospitalLocation::URBAN, 30),
-            $snapshot(4, HospitalSize::LARGE, HospitalTier::FULL, HospitalLocation::RURAL, 40),
+            $snapshot(1, HospitalSize::SMALL, HospitalTier::BASIC, HospitalLocation::RURAL, 10),
+            $snapshot(2, HospitalSize::SMALL, HospitalTier::BASIC, HospitalLocation::RURAL, 20),
+            $snapshot(3, HospitalSize::SMALL, HospitalTier::BASIC, HospitalLocation::RURAL, 30),
+            $snapshot(4, HospitalSize::LARGE, HospitalTier::FULL, HospitalLocation::URBAN, 40),
             $snapshot(5, HospitalSize::MEDIUM, HospitalTier::EXTENDED, HospitalLocation::MIXED, 50),
             $snapshot(6, HospitalSize::MEDIUM, HospitalTier::EXTENDED, HospitalLocation::MIXED, 60),
             $snapshot(7, HospitalSize::MEDIUM, HospitalTier::EXTENDED, HospitalLocation::MIXED, 70),

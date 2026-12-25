@@ -101,9 +101,9 @@ final class CaseFlowStructureDistributionAssembler
     {
         /** @var array<string, array{barClass: string, labelKey: string}> $segments */
         $segments = [
-            (string) AllocationStatsHospitalLocationProjectionCode::Urban->value => ['barClass' => 'bg-primary', 'labelKey' => 'stats.case_flow.location.urban'],
-            (string) AllocationStatsHospitalLocationProjectionCode::Mixed->value => ['barClass' => 'bg-primary bg-opacity-75', 'labelKey' => 'stats.case_flow.location.mixed'],
             (string) AllocationStatsHospitalLocationProjectionCode::Rural->value => ['barClass' => 'bg-primary bg-opacity-50', 'labelKey' => 'stats.case_flow.location.rural'],
+            (string) AllocationStatsHospitalLocationProjectionCode::Mixed->value => ['barClass' => 'bg-primary bg-opacity-75', 'labelKey' => 'stats.case_flow.location.mixed'],
+            (string) AllocationStatsHospitalLocationProjectionCode::Urban->value => ['barClass' => 'bg-primary', 'labelKey' => 'stats.case_flow.location.urban'],
             CaseFlowPrivacyPolicy::SUPPRESSED_POOL_KEY => ['barClass' => 'bg-secondary-lt', 'labelKey' => 'stats.case_flow.pool.suppressed'],
         ];
 

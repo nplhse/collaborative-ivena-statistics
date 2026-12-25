@@ -239,6 +239,7 @@ trait AnalysisExplorerTestSupport
             new ExplorerTablePercentHelper($metricRegistry, $metricValueFormatter),
             $this->createExplorerMetricSummabilityPolicy(),
             $this->createExplorerMetricProfileRegistry(),
+            new DimensionRegistry(),
         );
     }
 
