@@ -137,6 +137,11 @@
         display: none !important;
     }
 
+    /* Findings that are collapsed on the screen would leave an empty strip behind (#3220). */
+    .card-body:has(> .my-hospitals-findings-toggle.collapsed) {
+        display: none !important;
+    }
+
     /* A lazy frame that has not loaded yet would print its empty placeholder. */
     turbo-frame[src]:not([complete]) {
         display: none !important;

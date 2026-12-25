@@ -100,7 +100,7 @@
                             labelKey: featured.labelKey,
                             emptyTestId: 'stats-insights-featured-empty',
                         }) }}
-                        <div class="card-footer d-flex flex-wrap gap-2">
+                        <div class="card-footer d-print-none d-flex flex-wrap gap-2">
                             <a href="{{ featured.url }}" class="btn" data-testid="stats-insights-featured-all">
                                 {{ featured.allLinkKey|trans({}, 'statistics') }}
                             </a>
@@ -120,7 +120,7 @@
                             labelKey: featured.groups.labelKey,
                             emptyTestId: 'stats-insights-featured-groups-empty',
                         }) }}
-                        <div class="card-footer">
+                        <div class="card-footer d-print-none">
                             <a href="{{ featured.groups.url }}" class="btn" data-testid="stats-insights-featured-groups-all">
                                 {{ featured.groups.allLinkKey|trans({}, 'statistics') }}
                             </a>

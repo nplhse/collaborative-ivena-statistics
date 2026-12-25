@@ -82,7 +82,7 @@
         <div class="col-lg-4">
             <div class="row row-cards">
                 {% if actions is defined and actions is not empty %}
-                    <div class="col-12">
+                    <div class="col-12 d-print-none">
                         <twig:Card data-testid="catalog-actions">
                                 <div class="card-title">{{ 'catalog.section.actions'|trans({}, 'allocation') }}</div>
                                 <div class="btn-list flex-column">
