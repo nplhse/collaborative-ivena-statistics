@@ -96,6 +96,18 @@ final class ComparisonPrivacyGateTest extends TestCase
         self::assertTrue($gate->isWithheld(null, new StatisticsScopeCriteria([1, 2, 3]), $this->period()));
     }
 
+    public function testResetMakesTheGateReadTheCasesAgain(): void
+    {
+        $reader = self::createStub(CasesPerHospitalReaderInterface::class);
+        $reader->method('fetch')->willReturnOnConsecutiveCalls(self::SCOPE, [1 => 10]);
+        $gate = new ComparisonPrivacyGate($reader, $this->access([], false), new BufferingLogger());
+        self::assertFalse($gate->isWithheld(null, StatisticsScopeCriteria::public(), $this->period()));
+
+        $gate->reset();
+
+        self::assertTrue($gate->isWithheld(null, StatisticsScopeCriteria::public(), $this->period()));
+    }
+
     /**
      * @param array<int, int> $scope
      * @param array<int, int> $remainder

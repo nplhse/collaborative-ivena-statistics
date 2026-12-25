@@ -6,8 +6,9 @@ namespace App\Statistics\Application\Cohort;
 
 use App\Statistics\Application\ScopePrivacyPolicy;
 use App\Statistics\Infrastructure\Query\Overview\CountDistinctHospitalsByCohortQuery;
+use Symfony\Contracts\Service\ResetInterface;
 
-final class HospitalCohortEligibilityChecker
+final class HospitalCohortEligibilityChecker implements ResetInterface
 {
     /** @var array<string, bool> */
     private array $memo = [];
@@ -15,6 +16,12 @@ final class HospitalCohortEligibilityChecker
     public function __construct(
         private readonly CountDistinctHospitalsByCohortQuery $countDistinctHospitalsByCohortQuery,
     ) {
+    }
+
+    #[\Override]
+    public function reset(): void
+    {
+        $this->memo = [];
     }
 
     public function hasMinimumParticipants(HospitalCohort $cohort, int $minimumParticipants = ScopePrivacyPolicy::MIN_HOSPITALS): bool

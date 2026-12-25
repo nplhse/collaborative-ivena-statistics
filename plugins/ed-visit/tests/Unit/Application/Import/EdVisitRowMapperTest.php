@@ -7,6 +7,7 @@ namespace Cois\Plugin\EdVisit\Tests\Unit\Application\Import;
 use App\Allocation\Domain\Entity\Department;
 use App\Encounter\Application\Contract\DepartmentCatalogInterface;
 use App\Encounter\Contract\Import\RowError;
+use App\Encounter\Contract\Import\RowMappingResult;
 use App\Encounter\Domain\Enum\Gender;
 use Cois\Plugin\EdVisit\Application\Dimension\EdVisitDimension;
 use Cois\Plugin\EdVisit\Application\Import\EdVisitRow;
@@ -148,6 +149,27 @@ final class EdVisitRowMapperTest extends TestCase
         self::assertSame(['*: column_count'], array_map(static fn (RowError $error): string => $error->describe(), $result->errors));
     }
 
+    public function testDepartmentAddedToTheCatalogIsFoundAfterReset(): void
+    {
+        $catalog = self::createStub(DepartmentCatalogInterface::class);
+        $catalog->method('findByName')->willReturnOnConsecutiveCalls(null, new Department());
+        $mapper = new EdVisitRowMapper($catalog);
+        $overrides = ['admitting_department' => 'Geriatrie'];
+        self::assertSame(['admitting_department: invalid_code'], $this->describe($this->map($overrides, $mapper)));
+
+        $mapper->reset();
+
+        self::assertSame([], $this->describe($this->map($overrides, $mapper)));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function describe(RowMappingResult $result): array
+    {
+        return array_map(static fn (RowError $error): string => $error->describe(), $result->errors);
+    }
+
     /**
      * @param array<string, string> $overrides
      */
@@ -163,7 +185,7 @@ final class EdVisitRowMapperTest extends TestCase
     /**
      * @param array<string, string> $overrides
      */
-    private function map(array $overrides): \App\Encounter\Contract\Import\RowMappingResult
+    private function map(array $overrides, ?EdVisitRowMapper $mapper = null): RowMappingResult
     {
         $cells = [
             'visit_fingerprint' => EdVisitFileBuilder::fingerprint('a'),
@@ -176,7 +198,7 @@ final class EdVisitRowMapperTest extends TestCase
         ];
         $cells = array_merge($cells, $overrides);
 
-        return $this->mapper()->map(12, new EdVisitDimension()->fields(1), array_map(
+        return ($mapper ?? $this->mapper())->map(12, new EdVisitDimension()->fields(1), array_map(
             static fn (string $name): string => $cells[$name] ?? '',
             EdVisitFileBuilder::headerV1(),
         ));

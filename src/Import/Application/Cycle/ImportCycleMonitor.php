@@ -7,12 +7,13 @@ namespace App\Import\Application\Cycle;
 use App\Import\Application\Contracts\ImportCycleReaderInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Upload cycles of all participating hospitals with a chosen rhythm or enough history (#770, #2101), for the daily
  * check, the admin list and the admin dashboard.
  */
-final class ImportCycleMonitor
+final class ImportCycleMonitor implements ResetInterface
 {
     /** @var array<int, ImportCycleAssessment>|null */
     private ?array $assessments = null;
@@ -26,8 +27,14 @@ final class ImportCycleMonitor
     ) {
     }
 
+    #[\Override]
+    public function reset(): void
+    {
+        $this->assessments = null;
+    }
+
     /**
-     * Loaded once per instance; the admin list asks for every row of a page.
+     * Loaded once per request or message; the admin list asks for every row of a page.
      *
      * @return array<int, ImportCycleAssessment> hospital id => assessment
      */
