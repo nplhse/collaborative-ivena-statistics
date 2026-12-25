@@ -12,19 +12,19 @@ use Symfony\Component\DomCrawler\Crawler;
 use Twig\Environment;
 
 /**
- * Hidden cells of the transport time profile on phones (#3181).
+ * Hidden cells of the transport time profile on phones (#3181) and on paper (#3189).
  */
 final class TransportTimeProfileTableTemplateTest extends KernelTestCase
 {
     private const string NOTE = '[data-testid="stats-ttp-abbreviations"]';
 
-    public function testAHiddenCellIsShortenedAndExplainedOnPhones(): void
+    public function testAHiddenCellIsShortenedAndExplainedOnPhonesAndPaper(): void
     {
         $table = $this->render('< 3 hospitals');
 
-        self::assertSame('< 3 hospitals', $table->filter('td .d-none.d-md-inline')->text());
-        self::assertSame("<\u{a0}3 hosp.", $table->filter('td .d-md-none')->text());
-        self::assertCount(1, $table->filter(self::NOTE));
+        self::assertSame('< 3 hospitals', $table->filter('td .d-none.d-md-inline.d-print-none')->text());
+        self::assertSame("<\u{a0}3 hosp.", $table->filter('td .d-md-none.d-print-inline')->text());
+        self::assertCount(1, $table->filter('.d-md-none.d-print-block'.self::NOTE));
     }
 
     public function testATextWithoutShortFormNeedsNoExplanation(): void

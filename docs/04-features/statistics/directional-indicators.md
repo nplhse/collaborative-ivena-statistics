@@ -16,6 +16,7 @@ Colour shows how a change is **assessed**, not its sign (#1230). Green means fav
 | `whenZero` | `hide` (default) or `neutral`. Neutral is grey, without a leading `+`. |
 | `colorizeTrend` | `false` (default): every change is grey. `true`: an increase is green, a decrease red. Same meaning and default as on `KpiCard`. |
 | `invertTrend` | `true` swaps green and red for figures where more is worse. It only applies together with `colorizeTrend`; without it the change stays grey. |
+| `unitInPrint` | `false` leaves the unit "pp" out in print, for narrow columns. The page then names the unit once, as the transport time profile does (#3189). |
 | `ariaKey` | Statistics translation. The `{delta}` placeholder is the formatted value. |
 | `title`, `extraClass` | Optional tooltip and extra CSS class. `data-testid` is a normal HTML attribute. |
 

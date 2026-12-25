@@ -1,3 +1,3 @@
 {% if this.visible %}
-    <span{% if this.titleText %} title="{{ this.titleText }}"{% endif %} aria-label="{{ this.ariaLabel }}"{{ attributes.defaults({class: this.cssClass}) }}>{{ this.label }}</span>
+    <span{% if this.titleText %} title="{{ this.titleText }}"{% endif %} aria-label="{{ this.ariaLabel }}"{{ attributes.defaults({class: this.cssClass}) }}>{% if this.printLabel is null %}{{ this.label }}{% else %}<span class="d-print-none">{{ this.label }}</span><span class="d-none d-print-inline">{{ this.printLabel }}</span>{% endif %}</span>
 {% endif %}

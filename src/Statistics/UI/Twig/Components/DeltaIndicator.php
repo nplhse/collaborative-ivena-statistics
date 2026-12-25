@@ -38,6 +38,9 @@ final class DeltaIndicator
     /** Swaps green and red for figures where more is worse. Has no effect without colorizeTrend. */
     public bool $invertTrend = false;
 
+    /** False leaves the unit of percentage points out in print, for narrow columns (#3189). The page has to name it. */
+    public bool $unitInPrint = true;
+
     public function __construct(
         private readonly TranslatorInterface $translator,
     ) {
@@ -57,6 +60,14 @@ final class DeltaIndicator
         return $this->format(
             'pp' === $this->unit ? $this->translator->trans('stats.unit.percentage_points.short', [], 'statistics') : null,
         );
+    }
+
+    /**
+     * The number without its unit, or null when print shows the same label as the screen.
+     */
+    public function getPrintLabel(): ?string
+    {
+        return !$this->unitInPrint && 'pp' === $this->unit ? $this->format(null) : null;
     }
 
     /**
@@ -107,7 +118,7 @@ final class DeltaIndicator
             'count' => LocaleNumberFormat::decimal($value, 0, $locale),
             'decimal' => LocaleNumberFormat::decimal($value, 1, $locale),
             'minutes' => LocaleNumberFormat::decimal($value, 1, $locale).' '.$this->translator->trans('stats.reports.monthly.kpi.minutes', [], 'statistics'),
-            'pp' => LocaleNumberFormat::decimal($value, 1, $locale).' '.$percentagePointUnit,
+            'pp' => LocaleNumberFormat::decimal($value, 1, $locale).(null === $percentagePointUnit ? '' : ' '.$percentagePointUnit),
             default => LocaleNumberFormat::percent($value, 1, $locale),
         };
 

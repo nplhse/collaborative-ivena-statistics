@@ -194,6 +194,19 @@ final class DeltaBadgeTest extends KernelTestCase
         self::assertStringNotContainsString('%', $html);
     }
 
+    public function testTheUnitCanBeLeftOutInPrint(): void
+    {
+        $html = $this->render([
+            'value' => 13.4,
+            'unit' => 'pp',
+            'unitInPrint' => false,
+            'ariaKey' => 'stats.top_lists.comparison.delta.aria',
+        ]);
+
+        self::assertStringContainsString('<span class="d-print-none">+13.4 pp</span>', $html);
+        self::assertStringContainsString('<span class="d-none d-print-inline">+13.4</span>', $html);
+    }
+
     public function testPercentagePointsKeepExplicitTitleAndUseGermanUnit(): void
     {
         self::bootKernel();
