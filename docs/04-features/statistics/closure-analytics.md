@@ -497,8 +497,15 @@ the [shared display](../../03-development/design-guidelines.md#data-coverage-of-
 - A gap of at most three days at a month start is bridged ([closure-architecture.md](closure-architecture.md), #1019).
 - The grid runs from the first covered month to the current month, independent of the period of the page.
 
-*My hospitals* has another rule: it also needs allocations in the month, and it bridges no gap
-([my-hospitals.md](../allocation/my-hospitals.md#monthly-coverage)). The same month can look different there.
+The period of a closure file runs from its first to its last closure. In a hospital with few closures, a month can
+therefore be "partly covered" although its file is complete.
+
+Two other displays have their own rule, so the same month can look different there:
+
+- *My hospitals* also needs allocations in the month, and it bridges no gap
+  ([my-hospitals.md](../allocation/my-hospitals.md#monthly-coverage)).
+- The [statistics overview](#closures-on-the-statistics-overview) counts a month as soon as a closure import reaches into
+  it.
 
 ## Closures on the statistics overview
 
