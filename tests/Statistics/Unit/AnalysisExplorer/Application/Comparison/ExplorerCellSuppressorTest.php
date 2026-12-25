@@ -201,6 +201,43 @@ final class ExplorerCellSuppressorTest extends TestCase
     }
 
     /**
+     * #3286: the row has a value, but the reader knows no cell with its key, so its hospitals are unknown.
+     */
+    #[DataProvider('unknownCellCases')]
+    public function testARowWithAValueButWithoutAKnownCellIsHidden(AnalysisMetricKey $metric, AnalysisDataSourceKey $source, ?BoxPlotStats $box): void
+    {
+        $result = new AnalysisRunResult('Unknown', [$metric], $metric, AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value), null, [
+            new AnalysisResultRow('max', 'max', null, null, [$metric->value => 12.0], $box),
+        ], new AnalysisTotals([]));
+
+        $suppressed = $this->suppress($result, [], source: $source);
+
+        self::assertNull($suppressed->rows[0]->metricValues[$metric->value]);
+        self::assertNull($suppressed->rows[0]->boxPlot);
+        self::assertSame(self::HOSPITALS, $suppressed->suppressedLabel('max', null, $metric));
+    }
+
+    /**
+     * @return iterable<string, array{AnalysisMetricKey, AnalysisDataSourceKey, ?BoxPlotStats}>
+     */
+    public static function unknownCellCases(): iterable
+    {
+        $box = new BoxPlotStats(12, 5.0, 10.0, 12.0, 20.0, 30.0);
+
+        yield 'case count' => [AnalysisMetricKey::AllocationCount, AnalysisDataSourceKey::Allocations, null];
+        yield 'transport time box' => [AnalysisMetricKey::TransportTimeDistribution, AnalysisDataSourceKey::Allocations, $box];
+        yield 'beds box' => [AnalysisMetricKey::BedsDistribution, AnalysisDataSourceKey::Hospitals, $box];
+    }
+
+    public function testAnEmptyRowWithoutAKnownCellIsShown(): void
+    {
+        $result = $this->suppress($this->flat(['a' => 20, 'b' => 0]), $this->cellsOf(['a' => 20]));
+
+        self::assertFalse($result->hasSuppressedCells());
+        self::assertSame(0, $result->rows[1]->valueFor(AnalysisMetricKey::AllocationCount));
+    }
+
+    /**
      * Beds are master data: the hospital rule is enough for the box with its minimum and maximum (#3198).
      */
     #[DataProvider('bedsCases')]

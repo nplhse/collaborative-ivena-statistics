@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Integration\AnalysisExplorer;
 
+use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Statistics\AnalysisExplorer\Application\AnalysisExecution;
 use App\Statistics\AnalysisExplorer\Application\DefaultAnalysisViewFactory;
 use App\Statistics\AnalysisExplorer\Application\ExplorerAnalysisQueryFactory;
+use App\Statistics\AnalysisExplorer\Application\ExplorerConfigMapper;
+use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
@@ -14,6 +17,7 @@ use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\UI\Twig\Components\EmbeddedAnalysisChart;
+use App\Tests\Statistics\Support\InsertsProjectionRowsTrait;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -21,6 +25,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class AnalysisExecutionTest extends KernelTestCase
 {
+    use InsertsProjectionRowsTrait;
+
     public function testForbiddenHospitalScopeDoesNotRunThatHospitalsData(): void
     {
         self::bootKernel();
@@ -57,6 +63,53 @@ final class AnalysisExecutionTest extends KernelTestCase
         $query = self::getContainer()->get(ExplorerAnalysisQueryFactory::class)->create($config, $user);
 
         self::assertSame([], $query->scopeCriteria->hospitalIds);
+    }
+
+    /**
+     * #3286: resuscitation bay × CPR. Hospitals A, B and C have 40 cases each with both; hospital D has one case with
+     * neither, whose box would show its transport time of 73 minutes.
+     */
+    public function testABoxPlotOfYesNoCharacteristicsHidesTheCellOfOneCase(): void
+    {
+        self::bootKernel();
+        foreach (['A', 'B', 'C'] as $letter) {
+            $hospital = (int) HospitalFactory::createOne(['name' => 'Hospital '.$letter])->getId();
+            for ($i = 0; $i < 40; ++$i) {
+                $this->insertProjectionRow('2024-03-10 08:00:00', ['hospital_id' => $hospital, 'requires_resus' => true, 'is_cpr' => true]);
+            }
+        }
+        $this->insertProjectionRow('2024-03-10 08:00:00', [
+            'hospital_id' => (int) HospitalFactory::createOne(['name' => 'Hospital D'])->getId(),
+            'requires_resus' => false,
+            'is_cpr' => false,
+            'transport_time_minutes' => 73,
+        ]);
+        $config = self::getContainer()->get(ExplorerConfigMapper::class)->viewConfigFromState([
+            'schemaVersion' => 5,
+            'dataSource' => 'allocations',
+            'query' => [
+                'scope' => ['group' => 'public', 'detail' => null],
+                'period' => ['type' => 'year', 'year' => 2024, 'quarter' => null, 'month' => null],
+                'metrics' => ['transport_time_distribution'],
+                'visualMetric' => 'transport_time_distribution',
+                'rows' => ['dimension' => 'resus', 'grain' => 'total'],
+                'columns' => ['dimension' => 'cpr', 'grain' => 'total'],
+                'filters' => [],
+            ],
+            'presentation' => ['chartType' => 'box_plot', 'tableLayout' => 'flat'],
+            'title' => '',
+        ], null);
+
+        $execution = self::getContainer()->get(AnalysisExecution::class)->execute($config, null);
+
+        self::assertNull($execution->emptyReason);
+        self::assertSame(
+            [['0', '0', null], ['1', '1', null]],
+            array_map(static fn (AnalysisResultRow $row): array => [$row->bucket, $row->seriesKey, $row->boxPlot], $execution->result->rows),
+            'The cell of the 120 cases is hidden as well: it would give the single case away.',
+        );
+        self::assertSame('< 3 hospitals', $execution->result->suppressedLabel('0', '0'));
+        self::assertNotSame('', $execution->result->rows[0]->bucketLabel, 'The bucket has its label "No".');
     }
 
     public function testEmbeddedAgeGroupChartUsesAllocationCount(): void
