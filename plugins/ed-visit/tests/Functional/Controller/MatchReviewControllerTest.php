@@ -12,11 +12,11 @@ use App\Import\Domain\Enum\ImportType;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
-use App\Tests\Support\Security\CsrfTokens;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Infrastructure\Matching\MatchDecider;
+use Cois\Plugin\EdVisit\Tests\Support\CsrfTokens;
 use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -634,6 +634,7 @@ final class MatchReviewControllerTest extends WebTestCase
     {
         $allocation = $this->allocationAt($this->hospital, $this->ivena, '10:00');
         $this->client->loginUser($this->caseViewer());
+        $this->client->request(Request::METHOD_GET, '/tools/encounter-review');
 
         $this->client->request(Request::METHOD_POST, $this->allocationUrl($allocation).'/swap', [
             '_token' => $this->csrfToken($this->client, 'encounter_review_swap'),

@@ -28,6 +28,7 @@ use Cois\Plugin\EdVisit\Domain\Enum\Disposition;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
 use Cois\Plugin\EdVisit\Domain\Enum\VitalsReference;
+use Cois\Plugin\EdVisit\Tests\Support\CsrfTokens;
 use Cois\Plugin\EdVisit\Tests\Support\EdVisitDataFixtures;
 use Cois\Plugin\EdVisit\Tests\Support\EffectiveAssignments;
 use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
@@ -48,6 +49,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 final class HospitalCourseCardTest extends WebTestCase
 {
     use AssertsNoMissingTranslations;
+    use CsrfTokens;
     use EdVisitDataFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
@@ -157,7 +159,7 @@ final class HospitalCourseCardTest extends WebTestCase
         self::assertSelectorNotExists('[data-testid="encounter-course-unassign"]');
 
         $this->client->request(Request::METHOD_POST, '/explore/allocation/'.$this->linked->getPublicId().'/encounter/unassign', [
-            '_token' => $this->csrfToken(UnassignEncounterController::tokenId($allocationId)),
+            '_token' => $this->csrfToken($this->client, UnassignEncounterController::tokenId($allocationId)),
         ]);
 
         self::assertResponseRedirects('/explore/allocation/'.$this->linked->getPublicId());
@@ -231,21 +233,6 @@ final class HospitalCourseCardTest extends WebTestCase
         $this->hospitalGrant($this->hospital, $viewer);
 
         return $viewer;
-    }
-
-    private function csrfToken(string $tokenId): string
-    {
-        $requestStack = $this->client->getContainer()->get('request_stack');
-        $request = $this->client->getRequest();
-        $requestStack->push($request);
-        try {
-            $token = $this->client->getContainer()->get('security.csrf.token_manager')->getToken($tokenId)->getValue();
-            $request->getSession()->save();
-
-            return $token;
-        } finally {
-            $requestStack->pop();
-        }
     }
 
     private function caseFile(Allocation $allocation): Crawler
