@@ -60,7 +60,8 @@ softer than the Tabler pink and purple, so that rose is not close to the red of 
 Männlich has the same blue as side A in a comparison. This is accepted, because the name of the category is always shown.
 
 **Not domain colours:** hospital size, care level and location, assignment types, closure reasons. They are neutral, or use
-the chart palette.
+the chart palette. Hospital size, care level and location are neutral in badges. In the Case Flow bars and on the map they use one
+blue hue from light to dark.
 
 ## Contrast of the values
 

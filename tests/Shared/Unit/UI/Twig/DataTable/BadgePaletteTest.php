@@ -19,7 +19,7 @@ final class BadgePaletteTest extends TestCase
         $view = new BadgePalette()->resolve('hospital_location', HospitalLocationValue::Urban);
 
         self::assertEquals(new TranslatableMessage('hospital.badge.location.Urban', domain: 'allocation'), $view->label);
-        self::assertSame('bg-indigo text-indigo-fg', $view->cssClass);
+        self::assertSame('bg-secondary-lt text-secondary', $view->cssClass);
         self::assertSame(BadgePresentation::Badge, $view->presentation);
         self::assertTrue($view->isTranslatable());
     }
@@ -117,7 +117,7 @@ final class BadgePaletteTest extends TestCase
         $view = $palette->resolve('hospital_location', new StringableValue('Urban'));
 
         self::assertEquals(new TranslatableMessage('hospital.badge.location.Urban', domain: 'allocation'), $view->label);
-        self::assertSame('bg-indigo text-indigo-fg', $view->cssClass);
+        self::assertSame('bg-secondary-lt text-secondary', $view->cssClass);
     }
 
     public function testFalseBecomesAnEmptySecondaryBadge(): void

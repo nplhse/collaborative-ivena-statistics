@@ -14,9 +14,9 @@ final class CaseFlowStructureDistributionAssembler
 {
     /** @var array<string, array{barClass: string, labelKey: string}> */
     private const array SIZE_SEGMENTS = [
-        'Small' => ['barClass' => 'bg-cyan', 'labelKey' => 'stats.case_flow.size.small'],
-        'Medium' => ['barClass' => 'bg-blue', 'labelKey' => 'stats.case_flow.size.medium'],
-        'Large' => ['barClass' => 'bg-indigo', 'labelKey' => 'stats.case_flow.size.large'],
+        'Small' => ['barClass' => 'bg-primary bg-opacity-50', 'labelKey' => 'stats.case_flow.size.small'],
+        'Medium' => ['barClass' => 'bg-primary bg-opacity-75', 'labelKey' => 'stats.case_flow.size.medium'],
+        'Large' => ['barClass' => 'bg-primary', 'labelKey' => 'stats.case_flow.size.large'],
         CaseFlowPrivacyPolicy::SUPPRESSED_POOL_KEY => ['barClass' => 'bg-secondary-lt', 'labelKey' => 'stats.case_flow.pool.suppressed'],
         'unknown' => ['barClass' => 'bg-secondary', 'labelKey' => 'stats.case_flow.pool.unknown'],
     ];
@@ -85,9 +85,9 @@ final class CaseFlowStructureDistributionAssembler
     {
         /** @var array<string, array{barClass: string, labelKey: string}> $segments */
         $segments = [
-            (string) AllocationStatsHospitalTierProjectionCode::Basic->value => ['barClass' => 'bg-secondary', 'labelKey' => 'stats.case_flow.tier.basic'],
-            (string) AllocationStatsHospitalTierProjectionCode::Extended->value => ['barClass' => 'bg-primary', 'labelKey' => 'stats.case_flow.tier.extended'],
-            (string) AllocationStatsHospitalTierProjectionCode::Full->value => ['barClass' => 'bg-indigo', 'labelKey' => 'stats.case_flow.tier.full'],
+            (string) AllocationStatsHospitalTierProjectionCode::Basic->value => ['barClass' => 'bg-primary bg-opacity-50', 'labelKey' => 'stats.case_flow.tier.basic'],
+            (string) AllocationStatsHospitalTierProjectionCode::Extended->value => ['barClass' => 'bg-primary bg-opacity-75', 'labelKey' => 'stats.case_flow.tier.extended'],
+            (string) AllocationStatsHospitalTierProjectionCode::Full->value => ['barClass' => 'bg-primary', 'labelKey' => 'stats.case_flow.tier.full'],
             CaseFlowPrivacyPolicy::SUPPRESSED_POOL_KEY => ['barClass' => 'bg-secondary-lt', 'labelKey' => 'stats.case_flow.pool.suppressed'],
         ];
 
@@ -101,9 +101,9 @@ final class CaseFlowStructureDistributionAssembler
     {
         /** @var array<string, array{barClass: string, labelKey: string}> $segments */
         $segments = [
-            (string) AllocationStatsHospitalLocationProjectionCode::Urban->value => ['barClass' => 'bg-azure', 'labelKey' => 'stats.case_flow.location.urban'],
-            (string) AllocationStatsHospitalLocationProjectionCode::Mixed->value => ['barClass' => 'bg-teal', 'labelKey' => 'stats.case_flow.location.mixed'],
-            (string) AllocationStatsHospitalLocationProjectionCode::Rural->value => ['barClass' => 'bg-lime', 'labelKey' => 'stats.case_flow.location.rural'],
+            (string) AllocationStatsHospitalLocationProjectionCode::Urban->value => ['barClass' => 'bg-primary', 'labelKey' => 'stats.case_flow.location.urban'],
+            (string) AllocationStatsHospitalLocationProjectionCode::Mixed->value => ['barClass' => 'bg-primary bg-opacity-75', 'labelKey' => 'stats.case_flow.location.mixed'],
+            (string) AllocationStatsHospitalLocationProjectionCode::Rural->value => ['barClass' => 'bg-primary bg-opacity-50', 'labelKey' => 'stats.case_flow.location.rural'],
             CaseFlowPrivacyPolicy::SUPPRESSED_POOL_KEY => ['barClass' => 'bg-secondary-lt', 'labelKey' => 'stats.case_flow.pool.suppressed'],
         ];
 

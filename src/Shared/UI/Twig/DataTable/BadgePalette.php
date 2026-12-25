@@ -15,19 +15,19 @@ final class BadgePalette
      */
     private const array PALETTES = [
         'hospital_location' => [
-            'Urban' => ['class' => 'bg-indigo text-indigo-fg', 'label' => 'hospital.badge.location.Urban', 'domain' => 'allocation'],
-            'Mixed' => ['class' => 'bg-azure text-azure-fg', 'label' => 'hospital.badge.location.Mixed', 'domain' => 'allocation'],
-            'Rural' => ['class' => 'bg-blue text-blue-fg', 'label' => 'hospital.badge.location.Rural', 'domain' => 'allocation'],
+            'Urban' => ['class' => 'bg-secondary-lt text-secondary', 'label' => 'hospital.badge.location.Urban', 'domain' => 'allocation'],
+            'Mixed' => ['class' => 'bg-secondary-lt text-secondary', 'label' => 'hospital.badge.location.Mixed', 'domain' => 'allocation'],
+            'Rural' => ['class' => 'bg-secondary-lt text-secondary', 'label' => 'hospital.badge.location.Rural', 'domain' => 'allocation'],
         ],
         'hospital_tier' => [
-            'Basic' => ['class' => 'bg-purple text-purple-fg', 'label' => 'hospital.badge.tier.Basic', 'domain' => 'allocation'],
-            'Extended' => ['class' => 'bg-pink text-pink-fg', 'label' => 'hospital.badge.tier.Extended', 'domain' => 'allocation'],
-            'Full' => ['class' => 'bg-red text-red-fg', 'label' => 'hospital.badge.tier.Full', 'domain' => 'allocation'],
+            'Basic' => ['class' => 'bg-secondary-lt text-secondary', 'label' => 'hospital.badge.tier.Basic', 'domain' => 'allocation'],
+            'Extended' => ['class' => 'bg-secondary-lt text-secondary', 'label' => 'hospital.badge.tier.Extended', 'domain' => 'allocation'],
+            'Full' => ['class' => 'bg-secondary-lt text-secondary', 'label' => 'hospital.badge.tier.Full', 'domain' => 'allocation'],
         ],
         'hospital_size' => [
-            'Small' => ['class' => 'bg-lime text-lime-fg', 'label' => 'hospital.badge.size.Small', 'domain' => 'allocation'],
-            'Medium' => ['class' => 'bg-green text-green-fg', 'label' => 'hospital.badge.size.Medium', 'domain' => 'allocation'],
-            'Large' => ['class' => 'bg-teal text-teal-fg', 'label' => 'hospital.badge.size.Large', 'domain' => 'allocation'],
+            'Small' => ['class' => 'bg-secondary-lt text-secondary', 'label' => 'hospital.badge.size.Small', 'domain' => 'allocation'],
+            'Medium' => ['class' => 'bg-secondary-lt text-secondary', 'label' => 'hospital.badge.size.Medium', 'domain' => 'allocation'],
+            'Large' => ['class' => 'bg-secondary-lt text-secondary', 'label' => 'hospital.badge.size.Large', 'domain' => 'allocation'],
         ],
         'allocation_urgency' => [
             '1' => ['class' => 'badge-urgency-1', 'label' => 'allocation.urgency.1', 'domain' => 'allocation'],

@@ -64,7 +64,7 @@
 {% endif %}
 
 {% if statsTopListCompareEnableUrl is defined and topListCompareEnabled %}
-    <a class="btn btn-outline-danger"
+    <a class="btn"
        href="{{ statsTopListCompareDisableUrl }}"
        data-testid="stats-top-lists-compare-disable">
         <twig:ux:icon name="tabler:x" class="icon icon-sm" />
@@ -84,7 +84,7 @@
 {% endif %}
 
 {% if statsInsightsCompareDisableUrl|default(null) %}
-    <a class="btn btn-outline-danger"
+    <a class="btn"
        href="{{ statsInsightsCompareDisableUrl }}"
        data-testid="stats-insights-compare-disable">
         <twig:ux:icon name="tabler:x" class="icon icon-sm" />

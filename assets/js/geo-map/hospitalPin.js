@@ -13,7 +13,7 @@ export function hospitalPinIcon({ color = '#343a40', className = 'geo-map-pin', 
 }
 
 export function outflowPinColor() {
-    return '#e8590c';
+    return '#495057';
 }
 
 export function destinationPinColor(tierCode) {

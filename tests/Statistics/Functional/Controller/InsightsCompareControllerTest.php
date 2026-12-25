@@ -102,7 +102,7 @@ final class InsightsCompareControllerTest extends WebTestCase
         self::assertSelectorExists('[data-testid="stats-insights-compare-reference-a"] .stats-compare-side-a .avatar');
         self::assertSelectorTextContains('[data-testid="stats-insights-compare-reference-a"] h3', 'Compare Indication A');
         self::assertSelectorNotExists('[data-testid="stats-insights-compare-reference-a"] .text-uppercase');
-        self::assertSelectorExists('[data-testid="stats-insights-compare-disable"].btn-outline-danger');
+        self::assertSelectorExists('[data-testid="stats-insights-compare-disable"].btn:not(.btn-outline-danger)');
         self::assertSelectorExists('[data-testid="stats-insights-compare-swap"]');
         self::assertSelectorExists('[data-testid="stats-insights-compare-search"]');
         $crawler = $client->getCrawler();
