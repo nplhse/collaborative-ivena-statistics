@@ -434,7 +434,7 @@ final class TopListsControllerTest extends WebTestCase
         $this->assertSelectorExists('#stats-top-lists-comparison-modal-a-label');
         $this->assertSelectorExists('[data-testid="stats-top-lists-comparison-modal-b"].modal.modal-blur .modal-dialog.modal-lg.modal-dialog-centered.modal-dialog-scrollable');
         $this->assertSelectorExists('#stats-top-lists-comparison-modal-b-label');
-        $this->assertSelectorExists('[data-testid="stats-top-lists-compare-disable"].btn-outline-danger');
+        $this->assertSelectorExists('[data-testid="stats-top-lists-compare-disable"].btn:not(.btn-outline-danger)');
         $this->assertSelectorExists('[data-testid="stats-top-lists-comparison-workspace"] [data-testid="stats-top-lists-export-csv"]');
         $this->assertSelectorNotExists('[data-testid="stats-top-lists-header-actions"] [data-testid="stats-top-lists-export-csv"]');
         $compareExportHref = $crawler->filter('[data-testid="stats-top-lists-export-csv"]')->attr('href');

@@ -769,7 +769,7 @@ ordering so rows with equal values do not jump between pages.
 `emptyValue`, datetime `timezone`, number `format`, and `nowrap` are optional
 presentation metadata. Domain-specific formatting remains a `custom` cell.
 
-Badge palettes live in `BadgePalette` (hospital location/tier/size, allocation urgency, import type/status). The `badges.render` and `import_status` macros use the same source.
+Badge palettes live in `BadgePalette` (hospital location/tier/size, allocation urgency, import type/status). An entry with `'presentation' => 'property'` is plain text with a level indicator (`level`, 1 to 3) or an icon, without a badge. The `badges.render` and `import_status` macros use the same source.
 
 ```twig
 <twig:DataTable

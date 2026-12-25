@@ -107,6 +107,15 @@
     vertical-align: -0.15em;
 }
 
+/* Level of an ordered property, for example the care level (#3002). The text next to it names the value. */
+.level-indicator rect {
+    fill: var(--tblr-border-color);
+}
+
+.level-indicator .is-filled {
+    fill: var(--tblr-primary);
+}
+
 /*
  * Light badges (#1287): Tabler's bg-{colour}-lt writes the full colour as text on a 10 % tint, which
  * reaches only about 2:1 to 4.3:1. The text is mixed towards black (light) or white (dark mode), the

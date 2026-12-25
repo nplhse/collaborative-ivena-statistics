@@ -34,7 +34,7 @@ filter (#2516, `CaseFlowComparisonCheck`, see [Comparison rule](#comparison-rule
 hospital that received cases from the Leitstelle, but the catchment only holds the hospitals located in it; when one
 population fails, the page shows the withheld notice instead of its figures.
 
-Flow: *inflow from outside* + *originated here* → *all related assignments* → *destination in district* / *outflow (destination outside)*. Orange map outline marks the selected Leitstelle; orange pins are outflow hospitals.
+Flow: *inflow from outside* + *originated here* → *all related assignments* → *destination in district* / *outflow (destination outside)*. Orange map outline marks the selected Leitstelle; grey pins are outflow hospitals, pins in blue tones are hospitals in the Leitstelle (the darker, the higher the care level).
 
 ### Comparison rule
 

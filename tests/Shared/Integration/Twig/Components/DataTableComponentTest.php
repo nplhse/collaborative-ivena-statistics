@@ -317,7 +317,6 @@ final class DataTableComponentTest extends KernelTestCase
         ]);
 
         self::assertStringContainsString('Kiel', $html);
-        self::assertStringContainsString('bg-indigo', $html);
         self::assertStringContainsString('Urban', $html);
         self::assertStringContainsString('id="result-count"', $html);
         self::assertStringContainsString('card-footer', $html);

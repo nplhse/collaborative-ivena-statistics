@@ -196,7 +196,7 @@
                                             </div>
                                         {% endif %}
                                         {% if hospital.location or hospital.tier or hospital.size %}
-                                            <div class="mt-1 d-flex flex-wrap gap-1">
+                                            <div class="mt-1 d-flex flex-wrap column-gap-3 row-gap-1">
                                                 {% if hospital.location %}
                                                     {{ badges.render('hospital_location', hospital.location) }}
                                                 {% endif %}

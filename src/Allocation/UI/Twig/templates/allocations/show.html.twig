@@ -166,7 +166,7 @@
                                 <div class="fw-semibold">
                                     {{ explore_entity_link(destinationHospital) }}
                                 </div>
-                                <div class="mt-2 d-flex flex-wrap gap-1" data-testid="allocation-destination-profile">
+                                <div class="mt-2 d-flex flex-wrap column-gap-3 row-gap-1" data-testid="allocation-destination-profile">
                                     {% if destinationHospital.location %}
                                         {{ badges.render('hospital_location', destinationHospital.location.value) }}
                                     {% endif %}
@@ -333,78 +333,15 @@
                     <twig:Card
                         title="{{ 'label.properties'|trans({}, 'messages') }}"
                     >
-                        <div class="datagrid">
-                            <div class="datagrid-item">
-                                <div class="datagrid-title">{{ 'field.requiresResus'|trans({}, 'messages') }}</div>
-                                <div class="datagrid-content">
-                                    {% if allocation.requiresResus %}
-                                        <span class="status status-green">{{ 'field.true'|trans({}, 'messages') }}</span>
-                                    {% else %}
-                                        <span class="status status-red">{{ 'field.false'|trans({}, 'messages') }}</span>
-                                    {% endif %}
-                                </div>
-                            </div>
-                            <div class="datagrid-item">
-                                <div class="datagrid-title">{{ 'field.requiresCathlab'|trans({}, 'messages') }}</div>
-                                <div class="datagrid-content">
-                                    {% if allocation.requiresCathlab %}
-                                        <span class="status status-green">{{ 'field.true'|trans({}, 'messages') }}</span>
-                                    {% else %}
-                                        <span class="status status-red">{{ 'field.false'|trans({}, 'messages') }}</span>
-                                    {% endif %}
-                                </div>
-                            </div>
-                            <div class="datagrid-item">
-                                <div class="datagrid-title">{{ 'field.isCPR'|trans({}, 'messages') }}</div>
-                                <div class="datagrid-content">
-                                    {% if allocation.isCPR %}
-                                        <span class="status status-green">{{ 'field.true'|trans({}, 'messages') }}</span>
-                                    {% else %}
-                                        <span class="status status-red">{{ 'field.false'|trans({}, 'messages') }}</span>
-                                    {% endif %}
-                                </div>
-                            </div>
-                            <div class="datagrid-item">
-                                <div class="datagrid-title">{{ 'allocations.field.isVentilated'|trans({}, 'allocation') }}</div>
-                                <div class="datagrid-content">
-                                    {% if allocation.isVentilated %}
-                                        <span class="status status-green">{{ 'field.true'|trans({}, 'messages') }}</span>
-                                    {% else %}
-                                        <span class="status status-red">{{ 'field.false'|trans({}, 'messages') }}</span>
-                                    {% endif %}
-                                </div>
-                            </div>
-                            <div class="datagrid-item">
-                                <div class="datagrid-title">{{ 'allocations.field.isShock'|trans({}, 'allocation') }}</div>
-                                <div class="datagrid-content">
-                                    {% if allocation.isShock %}
-                                        <span class="status status-green">{{ 'field.true'|trans({}, 'messages') }}</span>
-                                    {% else %}
-                                        <span class="status status-red">{{ 'field.false'|trans({}, 'messages') }}</span>
-                                    {% endif %}
-                                </div>
-                            </div>
-                            <div class="datagrid-item">
-                                <div class="datagrid-title">{{ 'allocations.field.isPregnant'|trans({}, 'allocation') }}</div>
-                                <div class="datagrid-content">
-                                    {% if allocation.isPregnant %}
-                                        <span class="status status-green">{{ 'field.true'|trans({}, 'messages') }}</span>
-                                    {% else %}
-                                        <span class="status status-red">{{ 'field.false'|trans({}, 'messages') }}</span>
-                                    {% endif %}
-                                </div>
-                            </div>
-                            <div class="datagrid-item">
-                                <div class="datagrid-title">{{ 'allocations.field.isWorkAccident'|trans({}, 'allocation') }}</div>
-                                <div class="datagrid-content">
-                                    {% if allocation.isWorkAccident %}
-                                        <span class="status status-green">{{ 'field.true'|trans({}, 'messages') }}</span>
-                                    {% else %}
-                                        <span class="status status-red">{{ 'field.false'|trans({}, 'messages') }}</span>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </div>
+                        {{ include('@Shared/_includes/yes_no_list.html.twig', {items: [
+                            {label: 'field.requiresResus'|trans({}, 'messages'), value: allocation.requiresResus},
+                            {label: 'field.requiresCathlab'|trans({}, 'messages'), value: allocation.requiresCathlab},
+                            {label: 'field.isCPR'|trans({}, 'messages'), value: allocation.isCPR},
+                            {label: 'allocations.field.isVentilated'|trans({}, 'allocation'), value: allocation.isVentilated},
+                            {label: 'allocations.field.isShock'|trans({}, 'allocation'), value: allocation.isShock},
+                            {label: 'allocations.field.isPregnant'|trans({}, 'allocation'), value: allocation.isPregnant},
+                            {label: 'allocations.field.isWorkAccident'|trans({}, 'allocation'), value: allocation.isWorkAccident},
+                        ]}, with_context: false) }}
                     </twig:Card>
                 </div>
                 {% if allocation.assessment %}

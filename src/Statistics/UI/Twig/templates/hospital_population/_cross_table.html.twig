@@ -5,8 +5,7 @@
 {% endmacro %}
 
 {% macro share_badge(sharePercent) %}
-    {% set badgeClass = sharePercent < 5 ? 'bg-red-lt text-red' : (sharePercent < 15 ? 'bg-yellow-lt text-yellow' : 'bg-green-lt text-green') %}
-    <span class="badge {{ badgeClass }}">{{ sharePercent|format_share(short: true) }}</span>
+    <span class="badge bg-secondary-lt text-secondary">{{ sharePercent|format_share(short: true) }}</span>
 {% endmacro %}
 
 {% macro coverage_cell(cell) %}

@@ -1,6 +1,6 @@
 {% set iconTrue = column.options.iconTrue|default('tabler:square-rounded-check-filled') %}
 {% set iconFalse = column.options.iconFalse|default('tabler:square-rounded-x') %}
-{% set trueClass = column.options.trueClass|default('text-success') %}
+{% set trueClass = column.options.trueClass|default('text-body') %}
 {% set falseClass = column.options.falseClass|default('text-secondary') %}
 {% if value %}
     <div class="text-center {{ trueClass }}">

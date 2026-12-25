@@ -15,19 +15,19 @@ final class BadgePalette
      */
     private const array PALETTES = [
         'hospital_location' => [
-            'Urban' => ['class' => 'bg-indigo text-indigo-fg', 'label' => 'hospital.badge.location.Urban', 'domain' => 'allocation'],
-            'Mixed' => ['class' => 'bg-azure text-azure-fg', 'label' => 'hospital.badge.location.Mixed', 'domain' => 'allocation'],
-            'Rural' => ['class' => 'bg-blue text-blue-fg', 'label' => 'hospital.badge.location.Rural', 'domain' => 'allocation'],
+            'Urban' => ['presentation' => 'property', 'icon' => 'tabler:building-skyscraper', 'label' => 'hospital.badge.location.Urban', 'domain' => 'allocation'],
+            'Mixed' => ['presentation' => 'property', 'icon' => 'tabler:building-community', 'label' => 'hospital.badge.location.Mixed', 'domain' => 'allocation'],
+            'Rural' => ['presentation' => 'property', 'icon' => 'tabler:tractor', 'label' => 'hospital.badge.location.Rural', 'domain' => 'allocation'],
         ],
         'hospital_tier' => [
-            'Basic' => ['class' => 'bg-purple text-purple-fg', 'label' => 'hospital.badge.tier.Basic', 'domain' => 'allocation'],
-            'Extended' => ['class' => 'bg-pink text-pink-fg', 'label' => 'hospital.badge.tier.Extended', 'domain' => 'allocation'],
-            'Full' => ['class' => 'bg-red text-red-fg', 'label' => 'hospital.badge.tier.Full', 'domain' => 'allocation'],
+            'Basic' => ['presentation' => 'property', 'level' => 1, 'label' => 'hospital.badge.tier.Basic', 'domain' => 'allocation'],
+            'Extended' => ['presentation' => 'property', 'level' => 2, 'label' => 'hospital.badge.tier.Extended', 'domain' => 'allocation'],
+            'Full' => ['presentation' => 'property', 'level' => 3, 'label' => 'hospital.badge.tier.Full', 'domain' => 'allocation'],
         ],
         'hospital_size' => [
-            'Small' => ['class' => 'bg-lime text-lime-fg', 'label' => 'hospital.badge.size.Small', 'domain' => 'allocation'],
-            'Medium' => ['class' => 'bg-green text-green-fg', 'label' => 'hospital.badge.size.Medium', 'domain' => 'allocation'],
-            'Large' => ['class' => 'bg-teal text-teal-fg', 'label' => 'hospital.badge.size.Large', 'domain' => 'allocation'],
+            'Small' => ['presentation' => 'property', 'level' => 1, 'label' => 'hospital.badge.size.Small', 'domain' => 'allocation'],
+            'Medium' => ['presentation' => 'property', 'level' => 2, 'label' => 'hospital.badge.size.Medium', 'domain' => 'allocation'],
+            'Large' => ['presentation' => 'property', 'level' => 3, 'label' => 'hospital.badge.size.Large', 'domain' => 'allocation'],
         ],
         'allocation_urgency' => [
             '1' => ['class' => 'badge-urgency-1', 'label' => 'allocation.urgency.1', 'domain' => 'allocation'],
@@ -136,6 +136,18 @@ final class BadgePalette
                 statusColor: $statusColor,
                 icon: $this->stringFrom($entry, 'icon'),
                 animatedDot: true === ($entry['animatedDot'] ?? false),
+            );
+        }
+
+        if (BadgePresentation::Property === $presentation) {
+            $level = $entry['level'] ?? null;
+
+            return new BadgeView(
+                label: $label,
+                cssClass: '',
+                presentation: BadgePresentation::Property,
+                icon: $this->stringFrom($entry, 'icon'),
+                level: \is_int($level) ? $level : null,
             );
         }
 

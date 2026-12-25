@@ -286,7 +286,7 @@ There are four kinds of colour. Decide first which kind you need:
 | Attention | yellow or orange | incomplete data | a neutral category |
 | Error, danger | red | failed import, delete | a neutral "no", ending a comparison |
 | Information | azure | notes, new features | a category |
-| Neutral property | `secondary` | hospital size, location, care level | |
+| Neutral property | text with a level indicator or a grey icon | hospital size, location, care level | |
 
 ### Domain and category
 
@@ -305,6 +305,8 @@ There are four kinds of colour. Decide first which kind you need:
 
 - Colour MUST NOT be the only carrier of a meaning. A text, an icon or a pattern carries it too.
 - A yes or no property SHOULD be neutral text ("Yes", "No") or a neutral icon. An icon MUST have an accessible name.
+- In a list of yes or no properties of one record, what applies SHOULD stand out and what does not apply SHOULD step back: a check mark for "Yes", grey text for "No" (`@Shared/_includes/yes_no_list.html.twig`). Use one sign per line, not an icon, bold text and a word together. A value that was not recorded MUST NOT look like "No".
+- A property without a rating SHOULD be plain text, not a badge. A property with an order (care level, hospital size) SHOULD have the level indicator, a property without an order (location) MAY have a grey icon. Several grey badges next to each other look the same. Badges are for a status and for clinical categories.
 - Badges SHOULD use the light variant (`Badge`, `bg-*-lt`). Solid badges SHOULD be kept for urgency and MTS.
 - Text contrast MUST reach 4.5:1, large text and meaningful graphics 3:1, in light and dark mode. A graphic with a lower contrast MUST have the same information as text next to it, or an outline that reaches 3:1.
 - CSS SHOULD use Tabler variables (`var(--tblr-…)`). `--bs-*` variables have no effect outside the administration.
