@@ -267,7 +267,8 @@ refused. An existing `login_locked_until` is ignored while the lock is off. The 
   covers `password` and `totpEnabledAt`, so changing the password or switching two-factor authentication on, off or
   resetting it ends remembered sessions (#1689).
 - Sensitive actions require a recent sign-in, see [Re-authentication](#re-authentication).
-- An expired password (`credentialsExpired`) leads to `app_force_change_password` after sign-in.
+- An expired password (`credentialsExpired`) leads to `app_force_change_password` after sign-in. This page does not ask
+  for the current password, so it redirects every other account to the regular password page (#3290).
 - **Sign-out** is a POST to `/logout` with a CSRF token (#2461): the firewall sets `logout.enable_csrf`, and the route
   `app_logout` takes only POST. The token id `logout` is stateless (`config/packages/csrf.yaml`), so it is checked by
   the `Origin`/`Referer` header or a double-submitted cookie, not by the session, and a page left open longer than its
