@@ -8,7 +8,9 @@
             <p class="fw-semibold mb-1">{{ 'label.chart_card.all_hidden'|trans({}, 'shared') }}</p>
             <p class="text-secondary small mb-0">{{ 'label.chart_card.all_hidden_reason'|trans({}, 'shared') }}</p>
             {% if actions|default('')|trim is not empty %}
-                <div class="d-flex flex-wrap justify-content-center gap-2 mt-2 d-print-none">{{ actions }}</div>
+                <div class="hidden-chart-actions mt-2 d-print-none">
+                    <div class="d-flex flex-wrap justify-content-center gap-2">{{ actions }}</div>
+                </div>
             {% endif %}
         </div>
     </div>

@@ -81,3 +81,12 @@
     height: 0.75rem;
     background: light-dark(#bfc5cb, #6b6b6b);
 }
+
+/*
+ * Several charts of a page can have only hidden values (#3090). They share the filters, the period and the scope, so
+ * only the first one in the document keeps its buttons. The rule hides the buttons in every element that follows a
+ * sibling with such buttons, at any depth, so it also covers cards that a lazy frame adds later.
+ */
+:has(.hidden-chart-actions) ~ * .hidden-chart-actions {
+    display: none;
+}
