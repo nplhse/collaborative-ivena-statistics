@@ -52,8 +52,8 @@ belongs to which domain:
 
 The care level of a closure (SK1 to SK3) is the same category as the urgency of an allocation and has the same colours.
 
-The colours of gender carry no meaning beyond telling the groups apart. "Unbekannt" is not a category with a colour, it is
-light grey. The maintainer chose the established colours on 2026-12-25 (#3002). Tones without a stereotype (cyan, indigo,
+The colours of gender carry no meaning beyond telling the groups apart. "Unbekannt" is not a category with a colour. It is
+light grey, in charts with the token `--app-gender-unknown`, which is not part of the plugin API. The maintainer chose the established colours on 2026-12-25 (#3002). Tones without a stereotype (cyan, indigo,
 bronze) were tried first. They did not fit the application, and users would have had to learn them. Rose and violet are
 softer than the Tabler pink and purple, so that rose is not close to the red of urgency 1.
 
@@ -84,6 +84,7 @@ Gender has no badges, so only the contrast on the card counts (calculated on 202
 | Männlich | `#066fd1` | 5.00 | 3.03 |
 | Weiblich | `#d4587f` | 3.82 | 3.96 |
 | Divers | `#9e80d1` | 3.25 | 4.66 |
+| Unbekannt (charts) | `#8f959d` | 3.02 | 5.01 |
 
 Consequences:
 
@@ -107,6 +108,7 @@ so that light and dark mode work without extra rules:
     --app-gender-male: var(--tblr-blue, #066fd1);
     --app-gender-female: #d4587f;
     --app-gender-other: #9e80d1;
+    --app-gender-unknown: #8f959d;
 }
 ```
 

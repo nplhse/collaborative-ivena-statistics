@@ -195,6 +195,17 @@ final class TransportTimeProfileAssemblerTest extends TestCase
         self::assertSame(['gender-male', 'gender-female', 'gender-other'], array_column($specs['gender']['series'], 'colorKey'));
     }
 
+    public function testUnknownGenderHasItsOwnGreyInsteadOfAPaletteColour(): void
+    {
+        $assembler = new TransportTimeProfileAssembler($this->translator());
+        $slice = new TransportTimeProfileSliceData(0, ['under_10' => 10], ['under_10' => ['1' => 8, 'unknown' => 2]], [], [], [], [], [], [], [], []);
+
+        $series = $assembler->chartSpecs($slice, $this->bucketLabels(), 'en')['gender']['series'];
+
+        self::assertSame('gender-unknown', $series[3]['colorKey']);
+        self::assertSame(20.0, $series[3]['data'][0]);
+    }
+
     public function testChartBucketWithoutCasesHasNoShareAndANoCasesLabel(): void
     {
         $assembler = new TransportTimeProfileAssembler($this->translator());

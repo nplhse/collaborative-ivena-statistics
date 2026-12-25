@@ -20,6 +20,9 @@
     --app-gender-male: var(--tblr-blue, #066fd1);
     --app-gender-female: #d4587f;
     --app-gender-other: #9e80d1;
+
+    /* Charts only: cases without a value, not a category */
+    --app-gender-unknown: #8f959d;
 }
 
 /* Bars and legend dots */
