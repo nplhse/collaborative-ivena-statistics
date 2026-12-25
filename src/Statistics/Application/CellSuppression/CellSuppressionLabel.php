@@ -51,6 +51,27 @@ final class CellSuppressionLabel implements ResetInterface
         ], 'statistics');
     }
 
+    /**
+     * The short form of a text from label() for a narrow column ("< 3 KH"), or null when the text has none.
+     */
+    public function shortForm(string $label): ?string
+    {
+        foreach ([ScopePrivacyPolicy::MIN_HOSPITALS_PER_CELL, ScopePrivacyPolicy::MIN_HOSPITALS_FOR_LOCATION_MEASURES] as $minHospitals) {
+            if ($label === $this->translator->trans('stats.cell_suppression.hospitals', ['min_hospitals' => $minHospitals], 'statistics')) {
+                return $this->translator->trans('stats.cell_suppression.hospitals.short', ['min_hospitals' => $minHospitals], 'statistics');
+            }
+        }
+
+        if ($label !== $this->translator->trans('stats.cell_suppression.complementary', [], 'statistics')) {
+            return null;
+        }
+
+        // The English text is already short.
+        $short = $this->translator->trans('stats.cell_suppression.complementary.short', [], 'statistics');
+
+        return $short === $label ? null : $short;
+    }
+
     public function wasUsed(): bool
     {
         return $this->used;

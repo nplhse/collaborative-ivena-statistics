@@ -25,6 +25,15 @@ final readonly class CellSuppressionExtension
     }
 
     /**
+     * The short form of the text of a hidden cell for phones and wide printed tables (#3148, #3181), or null.
+     */
+    #[AsTwigFunction(name: 'stats_cell_suppression_short')]
+    public function shortForm(string $label): ?string
+    {
+        return $this->cellSuppressionLabel->shortForm($label);
+    }
+
+    /**
      * Whether a chart shows nothing because its values are hidden (#2996), for `allHidden` of the ChartCard.
      *
      * @param array<mixed> $values

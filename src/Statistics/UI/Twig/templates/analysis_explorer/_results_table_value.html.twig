@@ -1,8 +1,6 @@
-{#- A value of the results table: a text, or the reason why there is no value (ExplorerValueState, #2996). `shortLabels` maps a text to its short form for print (#3148). -#}
+{#- A value of the results table: a text, or the reason why there is no value (ExplorerValueState, #2996). -#}
 {%- if value.value is defined -%}
     {{- include('@Statistics/_data_state.html.twig', {state: value.value}, with_context: false) -}}
-{%- elseif shortLabels[value] is defined -%}
-    <span class="d-print-none">{{ value }}</span><span class="d-none d-print-inline">{{ shortLabels[value] }}</span>
 {%- else -%}
-    {{- value -}}
+    {{- include('@Statistics/_suppression_text.html.twig', {text: value, shortInPrint: shortInPrint|default(false)}, with_context: false) -}}
 {%- endif -%}

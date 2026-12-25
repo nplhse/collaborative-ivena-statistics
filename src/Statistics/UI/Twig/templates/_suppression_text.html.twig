@@ -1,0 +1,7 @@
+{#- The text of a hidden cell: its short form on phones (#3181) and, with `shortInPrint`, on paper (#3148). The widths of the utilities also apply to paper, so each part says what happens in print. -#}
+{%- set short = stats_cell_suppression_short(text) -%}
+{%- if short is null -%}
+    {{- text -}}
+{%- else -%}
+    <span class="d-none d-md-inline {{ shortInPrint|default(false) ? 'd-print-none' : 'd-print-inline' }}">{{ text }}</span><span class="d-md-none {{ shortInPrint|default(false) ? 'd-print-inline' : 'd-print-none' }}">{{ short }}</span>
+{%- endif -%}

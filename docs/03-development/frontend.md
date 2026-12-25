@@ -204,6 +204,8 @@ applies automatically when the browser prints and does not change the screen lay
 - A results table of the Analysis Explorer with more than 8 columns is printed on sheets of its own in landscape
   format, with short forms of the texts for hidden values. It is made for 26 columns (weekday by hour); above that,
   the printout says that columns can be missing (`ExplorerResultsTableViewModel`, #3148).
+- `@media (max-width: 767.98px)` also applies to A4, because the paper is narrower. Use `@media screen and (…)` for
+  rules that are meant for phones only (#3181).
 - A paginated DataTable prints the current page only and says so in its footer.
 - Browsers leave out background colours. An element whose colour carries a meaning needs `print-color-adjust: exact`,
   for example the cells of the data coverage (#3168).

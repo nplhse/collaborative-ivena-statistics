@@ -1,3 +1,4 @@
+{% set hasShortForms = false %}
 <div class="stats-ttp-table-scroll">
     <table class="table card-table mb-0 stats-ttp-table">
         <thead>
@@ -12,7 +13,7 @@
             {% for section in sections %}
                 <tr class="stats-ttp-section-row">
                     <th scope="rowgroup" colspan="{{ 1 + report.bucketLabels|length }}">
-                        {{ section.titleKey|trans({}, 'statistics') }}
+                        <span class="stats-ttp-section-title">{{ section.titleKey|trans({}, 'statistics') }}</span>
                     </th>
                 </tr>
                 {% for row in section.rows %}
@@ -31,14 +32,17 @@
                         </th>
                         {% for bucket, cell in row.cells %}
                             <td class="{{ row.kind == 'ranked' ? 'stats-ttp-ranked-td' : 'text-end' }} {{ cell.heatClass }} {{ cell.rankShiftClass }}{% if cell.smallSample %} stats-ttp-small-n{% endif %}">
+                                {% if (cell.suppressionLabel ?? null) and stats_cell_suppression_short(cell.suppressionLabel) %}
+                                    {% set hasShortForms = true %}
+                                {% endif %}
                                 {% if (cell.suppressionLabel ?? null) and row.kind == 'ranked' %}
                                     {# #1858: the entity stays, its share is hidden. #}
                                     <div class="stats-ttp-ranked-cell">
                                         <span class="stats-ttp-ranked-label">{{ cell.entityLabel }}</span>
-                                        <div class="small text-secondary stats-ttp-ranked-meta">{{ cell.suppressionLabel }}</div>
+                                        <div class="small text-secondary stats-ttp-ranked-meta">{{ include('@Statistics/_suppression_text.html.twig', {text: cell.suppressionLabel}, with_context: false) }}</div>
                                     </div>
                                 {% elseif cell.suppressionLabel ?? null %}
-                                    <span class="text-secondary text-nowrap">{{ cell.suppressionLabel }}</span>
+                                    <span class="text-secondary text-nowrap">{{ include('@Statistics/_suppression_text.html.twig', {text: cell.suppressionLabel}, with_context: false) }}</span>
                                 {% elseif cell.isEmpty %}
                                     <span class="text-secondary">—</span>
                                 {% elseif row.kind == 'count' %}
@@ -96,3 +100,6 @@
         </tbody>
     </table>
 </div>
+{% if hasShortForms %}
+    <p class="d-md-none d-print-none text-secondary small px-3 py-2 mb-0" data-testid="stats-ttp-abbreviations">{{ 'stats.cell_suppression.short_note'|trans({}, 'statistics') }}</p>
+{% endif %}
