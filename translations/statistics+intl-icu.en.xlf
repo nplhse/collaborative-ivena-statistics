@@ -3275,7 +3275,7 @@
       </trans-unit>
       <trans-unit id="statsEv31" resname="stats.data_quality.explanation.low_coverage">
         <source>stats.data_quality.explanation.low_coverage</source>
-        <target>Deployment statistics are barely reliable because coverage is low ({percentage}%).</target>
+        <target>Deployment statistics are barely reliable because coverage is low ({percentage}).</target>
       </trans-unit>
       <trans-unit id="statsEv32" resname="stats.data_quality.explanation.low_coverage_and_representativeness">
         <source>stats.data_quality.explanation.low_coverage_and_representativeness</source>
@@ -3287,7 +3287,7 @@
       </trans-unit>
       <trans-unit id="statsEv34" resname="stats.data_quality.explanation.low_allocation_volume">
         <source>stats.data_quality.explanation.low_allocation_volume</source>
-        <target>Deployment statistics are limited interpretable because many hospitals have too few cases ({share}% with ≥ {threshold}).</target>
+        <target>Deployment statistics are limited interpretable because many hospitals have too few cases ({share} with ≥ {threshold}).</target>
       </trans-unit>
       <trans-unit id="statsDqLowVolNoShareEN" resname="stats.data_quality.explanation.low_allocation_volume_without_share">
         <source>stats.data_quality.explanation.low_allocation_volume_without_share</source>
@@ -5851,11 +5851,11 @@
       </trans-unit>
       <trans-unit id="statsTtp46" resname="stats.reports.transport_time_profile.insight.rate_increase">
         <source>stats.reports.transport_time_profile.insight.rate_increase</source>
-        <target>{metric} is more common in the {to_bucket} group ({to_percent}%) than in the {from_bucket} group ({from_percent}%).</target>
+        <target>{metric} is more common in the {to_bucket} group ({to_percent}) than in the {from_bucket} group ({from_percent}).</target>
       </trans-unit>
       <trans-unit id="statsTtp47" resname="stats.reports.transport_time_profile.insight.rate_decrease">
         <source>stats.reports.transport_time_profile.insight.rate_decrease</source>
-        <target>{metric} is less common in the {to_bucket} group ({to_percent}%) than in the {from_bucket} group ({from_percent}%).</target>
+        <target>{metric} is less common in the {to_bucket} group ({to_percent}) than in the {from_bucket} group ({from_percent}).</target>
       </trans-unit>
       <trans-unit id="statsTtp48" resname="stats.reports.transport_time_profile.insight.rank.title">
         <source>stats.reports.transport_time_profile.insight.rank.title</source>
@@ -5871,7 +5871,7 @@
       </trans-unit>
       <trans-unit id="statsTtp51" resname="stats.reports.transport_time_profile.insight.air_overrepresented.body">
         <source>stats.reports.transport_time_profile.insight.air_overrepresented.body</source>
-        <target>Air transport is more common in the longest transport-time group ({bucket_percent}%) than in the selected population overall ({overall_percent}%).</target>
+        <target>Air transport is more common in the longest transport-time group ({bucket_percent}) than in the selected population overall ({overall_percent}).</target>
       </trans-unit>
       <trans-unit id="statsTtp52" resname="stats.reports.transport_time_profile.ranked.title">
         <source>stats.reports.transport_time_profile.ranked.title</source>
@@ -6215,7 +6215,7 @@
       </trans-unit>
       <trans-unit id="GeoFlow26" resname="stats.case_flow.insight.significant_inflow">
         <source>stats.case_flow.insight.significant_inflow</source>
-        <target>{share}% of related allocations originated in other dispatch areas.</target>
+        <target>{share} of related allocations originated in other dispatch areas.</target>
       </trans-unit>
       <trans-unit id="GeoFlow27" resname="stats.case_flow.map.omitted_outside">
         <source>stats.case_flow.map.omitted_outside</source>
@@ -6279,7 +6279,7 @@
       </trans-unit>
       <trans-unit id="GeoFlow38c" resname="stats.case_flow.map.chip.unshaped_hint">
         <source>stats.case_flow.map.chip.unshaped_hint</source>
-        <target>These cases count towards the shares but have no area on the map, so the visible shares add up to less than 100 %.</target>
+        <target>These cases count towards the shares but have no area on the map, so the visible shares add up to less than 100%.</target>
       </trans-unit>
       <trans-unit id="GeoSeg01" resname="stats.case_flow.segment.title">
         <source>stats.case_flow.segment.title</source>
@@ -7275,9 +7275,9 @@
       <trans-unit id="statsClosureVolume19" resname="stats.closure.volume.not_applicable"><source>stats.closure.volume.not_applicable</source><target>This closure does not affect the selected urgency.</target></trans-unit>
       <trans-unit id="statsClosureVolume20" resname="stats.closure.volume.chart_title"><source>stats.closure.volume.chart_title</source><target>Allocations per hour: observed and expected</target></trans-unit>
       <trans-unit id="statsClosureVolumeChartQuestionEn" resname="stats.closure.volume.chart_question"><source>stats.closure.volume.chart_question</source><target>How many allocations arrived per hour, and how many would have been usual at the same time?</target></trans-unit>
-      <trans-unit id="statsClosureVolumeRatioQuestionEn" resname="stats.closure.volume.ratio_question"><source>stats.closure.volume.ratio_question</source><target>100 % means as many allocations as usual. 50 % means half as many.</target></trans-unit>
+      <trans-unit id="statsClosureVolumeRatioQuestionEn" resname="stats.closure.volume.ratio_question"><source>stats.closure.volume.ratio_question</source><target>100% means as many allocations as usual. 50% means half as many.</target></trans-unit>
       <trans-unit id="statsClosureVolumeRatioAxisEn" resname="stats.closure.volume.ratio_axis"><source>stats.closure.volume.ratio_axis</source><target>% of expected</target></trans-unit>
-      <trans-unit id="statsClosureVolumeExpectationLineEn" resname="stats.closure.volume.expectation_line"><source>stats.closure.volume.expectation_line</source><target>Expected (100 %)</target></trans-unit>
+      <trans-unit id="statsClosureVolumeExpectationLineEn" resname="stats.closure.volume.expectation_line"><source>stats.closure.volume.expectation_line</source><target>Expected (100%)</target></trans-unit>
       <trans-unit id="statsClosureVolumeMarkerStartEn" resname="stats.closure.volume.marker.start"><source>stats.closure.volume.marker.start</source><target>Start</target></trans-unit>
       <trans-unit id="statsClosureVolumeMarkerEndEn" resname="stats.closure.volume.marker.end"><source>stats.closure.volume.marker.end</source><target>End</target></trans-unit>
       <trans-unit id="statsClosureVolumeMarkerOngoingEn" resname="stats.closure.volume.marker.ongoing"><source>stats.closure.volume.marker.ongoing</source><target>ongoing</target></trans-unit>

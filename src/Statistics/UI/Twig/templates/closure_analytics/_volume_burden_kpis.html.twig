@@ -12,7 +12,7 @@
                     {% endif %}
                 </div>
                 {% if volume and volume.built and volume.relativeDeviation is not null %}
-                    <div class="text-muted">{{ volume.relativeDeviation > 0 ? '+' : '' }}{{ ((volume.relativeDeviation * 100)|round(1) + 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }} %</div>
+                    <div class="text-muted">{{ volume.relativeDeviation > 0 ? '+' : '' }}{{ (volume.relativeDeviation|round(3) + 0)|format_percent_number({fraction_digit: 1}) }}</div>
                 {% endif %}
             </div>
             {% if volume and volume.built and volume.relativeDeviation is null %}

@@ -50,7 +50,7 @@ final readonly class MetricValueFormatter
         return match ($metric->defaultFormat) {
             MetricFormat::Integer => LocaleNumberFormat::decimal($floatValue, 0, $this->translator->getLocale()),
             MetricFormat::Decimal => $this->formatAdaptiveNumber($floatValue, $metric->defaultPrecision),
-            MetricFormat::Percent => $this->formatAdaptiveNumber($floatValue, $metric->defaultPrecision).' %',
+            MetricFormat::Percent => LocaleNumberFormat::percent($floatValue, $this->resolveDecimalPlaces($floatValue, $metric->defaultPrecision), $this->translator->getLocale()),
             MetricFormat::Minutes => $this->formatAdaptiveNumber($floatValue, $metric->defaultPrecision).' min',
         };
     }

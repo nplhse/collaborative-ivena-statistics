@@ -122,8 +122,8 @@ final class ExplorerResultsTablePresenterColumnsTest extends ExplorerResultsTabl
         self::assertTrue($table->showPercentOfTotal);
         self::assertCount(1, $table->metricColumns);
         self::assertSame('allocation_count', $table->metricColumns[0]->key);
-        self::assertSame('60 %', $table->rows[0]->formattedMetricPercentValues['allocation_count']);
-        self::assertSame('100 %', $table->formattedTotalsPercentValues['allocation_count']);
+        self::assertSame("60\u{00A0}%", $table->rows[0]->formattedMetricPercentValues['allocation_count']);
+        self::assertSame("100\u{00A0}%", $table->formattedTotalsPercentValues['allocation_count']);
     }
 
     public function testFlatLayoutWithColumnAxisKeepsOneRowPerCombination(): void

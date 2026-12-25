@@ -305,9 +305,9 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
         self::assertTrue($table->showPercentOfTotal);
         self::assertTrue($table->isClientSortable());
         self::assertSame(4.0, $table->rows[0]->seriesValues['Male']);
-        self::assertSame('66,67 %', $table->rows[0]->formattedSeriesPercentValues['Male']);
-        self::assertSame('33,33 %', $table->rows[0]->formattedSeriesPercentValues['Female']);
-        self::assertSame('100 %', $table->rows[0]->formattedRowTotalPercent);
+        self::assertSame("66,67\u{00A0}%", $table->rows[0]->formattedSeriesPercentValues['Male']);
+        self::assertSame("33,33\u{00A0}%", $table->rows[0]->formattedSeriesPercentValues['Female']);
+        self::assertSame("100\u{00A0}%", $table->rows[0]->formattedRowTotalPercent);
     }
 
     public function testMatrixTableOmitsSummedTotalsForRateMetrics(): void
@@ -362,8 +362,8 @@ final class ExplorerResultsTablePresenterMatrixTest extends ExplorerResultsTable
         );
 
         self::assertFalse($table->showPercentOfTotal);
-        self::assertSame('10 %', $table->rows[0]->formattedSeriesValues['Male']);
-        self::assertSame('20 %', $table->rows[0]->formattedSeriesValues['Female']);
+        self::assertSame("10\u{00A0}%", $table->rows[0]->formattedSeriesValues['Male']);
+        self::assertSame("20\u{00A0}%", $table->rows[0]->formattedSeriesValues['Female']);
         self::assertSame(ExplorerValueState::Missing, $table->rows[0]->formattedRowTotal);
         self::assertSame(0.0, $table->rows[0]->rowTotal);
         self::assertSame(ExplorerValueState::Missing, $table->formattedSeriesTotals['Male']);

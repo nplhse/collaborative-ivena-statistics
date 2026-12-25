@@ -21,7 +21,14 @@
                 <span class="fw-semibold">{{ 'stats.data_quality.overall.label'|trans({}, 'statistics') }}:</span>
                 <span class="badge {{ dataQualityReport.overallLevel.badgeClass }}">{{ dataQualityReport.overallLevel.labelKey|trans({}, 'statistics') }}</span>
             </div>
-            <p class="text-secondary mb-0">{{ dataQualityReport.explanationKey|trans(dataQualityReport.explanationParameters, 'statistics') }}</p>
+            {# #2998: a share reaches the sentence as formatted text. #}
+            {% set explanationParameters = dataQualityReport.explanationParameters %}
+            {% for name in ['percentage', 'share'] %}
+                {% if explanationParameters[name] is defined %}
+                    {% set explanationParameters = explanationParameters|merge({(name): explanationParameters[name]|format_share(dropZeroFraction: true)}) %}
+                {% endif %}
+            {% endfor %}
+            <p class="text-secondary mb-0">{{ dataQualityReport.explanationKey|trans(explanationParameters, 'statistics') }}</p>
             {% set freshness = dataQualityReport.freshness %}
             {% if freshness.hospitalsWithData > 0 %}
                 <p class="small mb-0 mt-2" data-testid="stats-data-quality-freshness-summary">
