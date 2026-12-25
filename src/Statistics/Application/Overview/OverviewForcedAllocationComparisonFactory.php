@@ -90,17 +90,25 @@ final readonly class OverviewForcedAllocationComparisonFactory
         $comparisonLabel = $comparison?->closedCountSuppressionLabel;
         $primaryValue = null === $primaryLabel ? $read($primary) : null;
         $comparisonValue = $comparison instanceof ClosedDepartmentKpiSet && null === $comparisonLabel ? $read($comparison) : null;
-        $delta = null !== $primaryValue && null !== $comparisonValue ? $primaryValue - $comparisonValue : null;
-        // Relative change and ratio are undefined against 0 (#1252).
-        $hasRatio = null !== $delta && $comparisonValue > 0.0;
+        $delta = null;
+        $relativeDelta = null;
+        $ratio = null;
+        if (null !== $primaryValue && null !== $comparisonValue) {
+            $delta = $primaryValue - $comparisonValue;
+            // Relative change and ratio are undefined against 0 (#1252).
+            if ($comparisonValue > 0.0) {
+                $relativeDelta = $delta / $comparisonValue * 100.0;
+                $ratio = $primaryValue / $comparisonValue;
+            }
+        }
 
         return new BenchmarkMetric(
             $key,
             $primaryValue,
             $comparisonValue,
             $delta,
-            $hasRatio ? $delta / $comparisonValue * 100.0 : null,
-            $hasRatio ? $primaryValue / $comparisonValue : null,
+            $relativeDelta,
+            $ratio,
             $format,
             primarySuppressionLabel: $primaryLabel,
             comparisonSuppressionLabel: $comparisonLabel,
