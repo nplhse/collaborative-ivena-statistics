@@ -292,6 +292,9 @@ final class HospitalRepository extends ServiceEntityRepository implements Hospit
     {
         $qb = $this->createQueryBuilder('h')
             ->addSelect('(CASE WHEN h.updatedAt IS NOT NULL THEN h.updatedAt ELSE h.createdAt END) AS HIDDEN sortDate')
+            ->addSelect(self::caseOrder('h.location', HospitalLocation::cases()).' AS HIDDEN locationOrder')
+            ->addSelect(self::caseOrder('h.tier', HospitalTier::cases()).' AS HIDDEN tierOrder')
+            ->addSelect(self::caseOrder('h.size', HospitalSize::cases()).' AS HIDDEN sizeOrder')
             ->leftJoin('h.state', 's')
             ->leftJoin('h.dispatchArea', 'da')
         ;
@@ -331,9 +334,15 @@ final class HospitalRepository extends ServiceEntityRepository implements Hospit
                 );
         }
 
+        $direction = SortDirections::fromString($queryParametersDTO->orderBy);
+        $qb->orderBy($field, $direction);
+        if ('size' === $queryParametersDTO->sortBy) {
+            // The size column shows the number of beds next to the size.
+            $qb->addOrderBy('h.beds', $direction);
+        }
+
         // The id tie-breaker keeps rows with equal sort values on a stable page.
-        $qb->orderBy($field, SortDirections::fromString($queryParametersDTO->orderBy))
-            ->addOrderBy('h.id', SortDirections::fromString($queryParametersDTO->orderBy));
+        $qb->addOrderBy('h.id', $direction);
 
         if (null !== $queryParametersDTO->search) {
             $qb->andWhere($qb->expr()->like('h.name', ':search'))
@@ -345,6 +354,21 @@ final class HospitalRepository extends ServiceEntityRepository implements Hospit
     }
 
     /**
+     * DQL for the position of a property in the order of its enum cases, because its text sorts alphabetically.
+     *
+     * @param list<\BackedEnum> $cases
+     */
+    private static function caseOrder(string $field, array $cases): string
+    {
+        $branches = '';
+        foreach ($cases as $position => $case) {
+            $branches .= sprintf(" WHEN %s = '%s' THEN %d", $field, $case->value, $position);
+        }
+
+        return '(CASE'.$branches.' ELSE NULL END)';
+    }
+
+    /**
      * Maps a public sort key of the hospital list (see HospitalListColumns::SORT_KEYS) to its DQL field.
      */
     public static function hospitalListSortField(string $sortBy): string
@@ -352,9 +376,9 @@ final class HospitalRepository extends ServiceEntityRepository implements Hospit
         return match ($sortBy) {
             'dispatchArea' => 'da.name',
             'state' => 's.name',
-            'location' => 'h.location',
-            'tier' => 'h.tier',
-            'size' => 'h.size',
+            'location' => 'locationOrder',
+            'tier' => 'tierOrder',
+            'size' => 'sizeOrder',
             'beds' => 'h.beds',
             'postalCode' => 'h.address.postalCode',
             'city' => 'h.address.city',

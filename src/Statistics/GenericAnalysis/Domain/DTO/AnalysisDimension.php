@@ -22,6 +22,7 @@ final readonly class AnalysisDimension
      * @param array<int|string, string>            $valueLabelTranslationKeys
      * @param list<string>                         $nullBucketKeys            Bucket keys representing missing source data (e.g. age_group "unknown")
      * @param array<string, TranslatableInterface> $valueLabelTranslatables   bucket labels of a plugin dimension, in display order
+     * @param list<string>                         $bucketOrder               bucket keys in display order, when their text does not sort by meaning (hospital size)
      */
     public function __construct(
         public string $key,
@@ -41,12 +42,23 @@ final readonly class AnalysisDimension
         public array $valueLabelTranslatables = [],
         public ?string $glossaryRoute = null,
         public ?string $glossarySection = null,
+        public array $bucketOrder = [],
     ) {
     }
 
     /**
-     * The order of the query, so an axis has the same order as rows and as columns: by key, or for a plugin dimension
-     * in the order the plugin gives its buckets (ADR 059).
+     * Position of each bucket for a dimension with a fixed display order: the order the plugin gives its buckets
+     * (ADR 059) or the bucket order of a core dimension. Empty when the buckets sort by key.
+     *
+     * @return array<int|string, int>
+     */
+    public function bucketPositions(): array
+    {
+        return array_flip([] !== $this->bucketOrder ? $this->bucketOrder : array_map(strval(...), array_keys($this->valueLabelTranslatables)));
+    }
+
+    /**
+     * The same order for an axis as rows and as columns: the fixed display order, or by key.
      *
      * @param list<string> $keys
      *
@@ -54,7 +66,7 @@ final readonly class AnalysisDimension
      */
     public function sortBucketKeys(array $keys): array
     {
-        $order = array_flip(array_map(strval(...), array_keys($this->valueLabelTranslatables)));
+        $order = $this->bucketPositions();
         usort($keys, static fn (string $a, string $b): int => [$order[$a] ?? \PHP_INT_MAX, $a] <=> [$order[$b] ?? \PHP_INT_MAX, $b]);
 
         return $keys;

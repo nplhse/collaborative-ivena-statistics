@@ -397,7 +397,7 @@ The top 5 rankings of the transport time profile use the ID (`TransportTimeProfi
 
 ## Comparison scope
 
-`ComparisonScopeResolver` builds a secondary filter for benchmarking and Top Lists comparison views. It derives a default cohort from the primary scope's dominant location/tier via `AllocationStatsProjectionScopeQuery`. When several combinations have the same number of cases, the one with the lowest location code and then the lowest tier code is used (urban, mixed, rural; basic, extended, full; #3191).
+`ComparisonScopeResolver` builds a secondary filter for benchmarking and Top Lists comparison views. It derives a default cohort from the primary scope's dominant location/tier via `AllocationStatsProjectionScopeQuery`. When several combinations have the same number of cases, the one with the lowest location code and then the lowest tier code is used (urban, mixed, rural; basic, extended, full; #3191). Without any cases it is "urban basic". Both are independent of the order in lists, which runs from rural to urban (#3228).
 
 Insights Compare does **not** use that default cohort. Side A uses the header/primary filter (`scope`, `period`, …). Side B uses existing `comparison_*` query keys when present and otherwise copies the primary filter. After the compare dialog is applied, `comparison_*` is stored explicitly.
 

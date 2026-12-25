@@ -260,6 +260,7 @@ final class DimensionRegistry
             sqlExpression: 'h.tier',
             valueLabelTranslationKeys: $enumTranslationKeys('hospital.tier.', HospitalTier::cases()),
             dataSource: $source,
+            bucketOrder: array_column(HospitalTier::cases(), 'value'),
         ));
 
         $this->register(new AnalysisDimension(
@@ -269,6 +270,7 @@ final class DimensionRegistry
             sqlExpression: 'h.size',
             valueLabelTranslationKeys: $enumTranslationKeys('hospital.size.', HospitalSize::cases()),
             dataSource: $source,
+            bucketOrder: array_column(HospitalSize::cases(), 'value'),
         ));
 
         $this->register(new AnalysisDimension(
@@ -278,6 +280,7 @@ final class DimensionRegistry
             sqlExpression: 'h.location',
             valueLabelTranslationKeys: $enumTranslationKeys('hospital.location.', HospitalLocation::cases()),
             dataSource: $source,
+            bucketOrder: array_column(HospitalLocation::cases(), 'value'),
         ));
 
         $this->register(new AnalysisDimension(
@@ -345,6 +348,7 @@ final class DimensionRegistry
             sqlExpression: $cohortSql,
             requiresNonNullSourceColumn: 'h.tier',
             dataSource: AnalysisDataSource::Hospitals,
+            bucketOrder: array_map(static fn (HospitalCohortKey $key): string => $key->value(), HospitalCohortKey::all()),
         );
     }
 
@@ -474,6 +478,7 @@ final class DimensionRegistry
             type: AnalysisDimensionType::Categorical,
             recommendedChartType: 'bar',
             sqlExpression: $cohortSql,
+            bucketOrder: array_map(static fn (HospitalCohortKey $key): string => $key->value(), HospitalCohortKey::all()),
         );
     }
 }

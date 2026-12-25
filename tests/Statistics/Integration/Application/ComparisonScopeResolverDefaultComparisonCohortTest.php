@@ -64,7 +64,7 @@ final class ComparisonScopeResolverDefaultComparisonCohortTest extends KernelTes
         );
     }
 
-    public function testFallsBackToFirstCohortWhenDominantLocationTierIsUnavailable(): void
+    public function testFallsBackToUrbanBasicWhenDominantLocationTierIsUnavailable(): void
     {
         self::bootKernel();
 

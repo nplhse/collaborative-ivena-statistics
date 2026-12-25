@@ -19,6 +19,7 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\BoxPlotTableColumn;
 use App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout;
 use App\Statistics\Application\TimeSeries\TimeSeriesDataLevel;
 use App\Statistics\GenericAnalysis\Application\MetricValueFormatter;
+use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -33,6 +34,7 @@ final readonly class ExplorerResultsTablePresenter
         private ExplorerTablePercentHelper $percentHelper,
         private ExplorerMetricSummabilityPolicy $summabilityPolicy,
         private ExplorerMetricProfileRegistry $profileRegistry,
+        private DimensionRegistry $dimensionRegistry,
     ) {
     }
 
@@ -103,7 +105,7 @@ final readonly class ExplorerResultsTablePresenter
             }
             if ($hasCombinationColumn) {
                 $formattedMetricValues = ['series' => $row->seriesLabel ?? '—'] + $formattedMetricValues;
-                $metricValues = ['series' => $row->seriesLabel ?? ''] + $metricValues;
+                $metricValues = ['series' => $this->seriesSortValue($row, $result)] + $metricValues;
             }
 
             $rows[] = new ExplorerResultsTableRow(
@@ -177,7 +179,7 @@ final readonly class ExplorerResultsTablePresenter
             }
             if ($hasSeries) {
                 $formattedMetricValues = ['series' => $row->seriesLabel ?? '—'] + $formattedMetricValues;
-                $metricValues = ['series' => $row->seriesLabel ?? ''] + $metricValues;
+                $metricValues = ['series' => $this->seriesSortValue($row, $result)] + $metricValues;
             }
 
             $rows[] = new ExplorerResultsTableRow(
@@ -670,6 +672,20 @@ final readonly class ExplorerResultsTablePresenter
 
     private function sortValue(string $bucket, AnalysisRunResult $result): ?string
     {
-        return $result->rowAxis->isTemporalPrimary() ? $bucket : null;
+        return $result->rowAxis->isTemporalPrimary() ? $bucket : $this->bucketPosition($result->rowAxis, $bucket);
+    }
+
+    private function seriesSortValue(AnalysisResultRow $row, AnalysisRunResult $result): string
+    {
+        $position = $result->columnAxis instanceof AnalysisAxisRef ? $this->bucketPosition($result->columnAxis, (string) $row->seriesKey) : null;
+
+        return $position ?? $row->seriesLabel ?? '';
+    }
+
+    private function bucketPosition(AnalysisAxisRef $axis, string $bucket): ?string
+    {
+        $position = array_search($bucket, $this->dimensionRegistry->get($axis->toRegistryKey())->bucketOrder, true);
+
+        return false === $position ? null : (string) $position;
     }
 }
