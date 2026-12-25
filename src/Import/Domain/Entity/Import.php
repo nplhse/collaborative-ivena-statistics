@@ -163,6 +163,13 @@ class Import implements \Stringable
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $hospitalOverrideSourceLabel = null;
 
+    /**
+     * Created with "import for another hospital" from the stored file of another import, which also holds the rows of
+     * other hospitals. Such an import does not give access to the file (#3287).
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $copiedFromOtherHospital = false;
+
     #[ORM\Column()]
     private \DateTimeImmutable $createdAt;
 
@@ -505,6 +512,18 @@ class Import implements \Stringable
     public function setHospitalOverrideSourceLabel(?string $hospitalOverrideSourceLabel): static
     {
         $this->hospitalOverrideSourceLabel = $hospitalOverrideSourceLabel;
+
+        return $this;
+    }
+
+    public function isCopiedFromOtherHospital(): bool
+    {
+        return $this->copiedFromOtherHospital;
+    }
+
+    public function setCopiedFromOtherHospital(bool $copiedFromOtherHospital): static
+    {
+        $this->copiedFromOtherHospital = $copiedFromOtherHospital;
 
         return $this;
     }

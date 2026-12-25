@@ -166,6 +166,7 @@ final class ImportForOtherHospitalController extends AbstractController
             ->setFileMimeType((string) $source->getFileMimeType())
             ->setFileSize((int) $source->getFileSize())
             ->setFileChecksum($source->getFileChecksum())
+            ->setCopiedFromOtherHospital(true)
             ->setRunCount(0)
             ->setRunTime(0)
             ->setRowCount(0);

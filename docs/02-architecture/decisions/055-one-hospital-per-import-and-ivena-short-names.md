@@ -69,7 +69,8 @@ clash with catalog entries; weighting rare words higher assigned none of them ei
 - Imports with the same file content share one stored file (#2648): an allocation or closure upload whose content
   (SHA-256) is already stored for an import of the same type refers to that file and the upload is discarded, and the
   import for another hospital refers to the source import's file. A shared file is deleted only with the last import
-  that still has its raw data, so after the retention period it can outlive the upload it came from.
+  that still has its raw data, so after the retention period it can outlive the upload it came from. The import for
+  another hospital does not give its owner access to the shared file, which holds the rows of all hospitals (#3287).
 - Rows already stored for a wrong hospital are not moved by this decision; correcting them is a separate data
   correction.
 - A new hospital or a new IVENA spelling needs its name assigned once, by an administrator or a user with import

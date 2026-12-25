@@ -78,6 +78,7 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         self::assertSame(ImportType::ALLOCATION, $copy->getType());
         self::assertSame(self::CHECKSUM, $copy->getFileChecksum());
         self::assertSame($import->getFilePath(), $copy->getFilePath(), 'Both imports use the same stored file (#2648).');
+        self::assertTrue($copy->isCopiedFromOtherHospital(), 'The copy does not give access to the file (#3287).');
 
         $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
         self::assertSelectorTextContains('[data-testid="import-shared-file"]', 'This file is also used by one other import: Kreiskrankenhaus Süd 2026-11');

@@ -171,6 +171,19 @@ final class ImportVoterTest extends KernelTestCase
         self::assertSame(Voter::ACCESS_GRANTED, $vote);
     }
 
+    /** #3287: the file of a copy also holds the rows of the hospital it was uploaded for. */
+    public function testDownloadSourceOfACopyFromAnotherHospitalIsGrantedOnlyForAdmin(): void
+    {
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $admin = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
+        $copy = $this->createImportForOwner($owner);
+        $copy->setCopiedFromOtherHospital(true);
+
+        self::assertSame(Voter::ACCESS_DENIED, $this->voter->vote($this->createToken($owner), $copy, [ImportVoter::DOWNLOAD_SOURCE]));
+        self::assertSame(Voter::ACCESS_GRANTED, $this->voter->vote($this->createToken($admin), $copy, [ImportVoter::DOWNLOAD_SOURCE]));
+        self::assertSame(Voter::ACCESS_GRANTED, $this->voter->vote($this->createToken($owner), $copy, [ImportVoter::VIEW]));
+    }
+
     public function testDownloadSourceDeniedForTheCreatorWithAnImportGrantWhoIsNotTheOwner(): void
     {
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
