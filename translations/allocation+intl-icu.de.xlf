@@ -4401,6 +4401,14 @@
         <source>review_details.no_samples</source>
         <target>Es gibt keine Beispiel-Zuweisungen aus Krankenhäusern, die Sie sehen dürfen.</target>
       </trans-unit>
+      <trans-unit id="TitleVehicleShowDe" resname="title.vehicle.show">
+        <source>title.vehicle.show</source>
+        <target>Fahrzeug</target>
+      </trans-unit>
+      <trans-unit id="LabelVehicleCanonicalDe" resname="label.vehicle.canonical">
+        <source>label.vehicle.canonical</source>
+        <target>Hauptschreibweise</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
