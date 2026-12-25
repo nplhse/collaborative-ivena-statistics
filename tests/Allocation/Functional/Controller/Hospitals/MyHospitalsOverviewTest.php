@@ -72,7 +72,7 @@ final class MyHospitalsOverviewTest extends WebTestCase
         self::assertSelectorTextContains('[data-testid="my-hospitals-summary"]', 'from 1 hospital with data');
         // One completed and one failed import: two finished, half of them successful.
         self::assertSelectorTextContains('[data-testid="my-hospitals-summary-imports"]', '2');
-        self::assertSelectorTextContains('[data-testid="my-hospitals-summary-success-rate"]', '50 % successful');
+        self::assertSelectorTextContains('[data-testid="my-hospitals-summary-success-rate"]', '50% successful');
         // January and February 2026 are fully covered; the rest of the window lies before the first import.
         self::assertSelectorTextContains('[data-testid="my-hospitals-summary-coverage"]', '2 of 11');
 
@@ -242,7 +242,7 @@ final class MyHospitalsOverviewTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('title', 'Meine Krankenhäuser');
         self::assertSelectorTextContains('[data-testid="my-hospitals-summary-coverage"]', '2 von 11');
-        self::assertSelectorTextContains('[data-testid="my-hospitals-summary-success-rate"]', '50 % erfolgreich');
+        self::assertSelectorTextContains('[data-testid="my-hospitals-summary-success-rate"]', "50\u{00A0}% erfolgreich");
         $profile = $this->client->getProfile();
         self::assertNotFalse($profile);
         $this->assertNoMissingTranslations($profile);

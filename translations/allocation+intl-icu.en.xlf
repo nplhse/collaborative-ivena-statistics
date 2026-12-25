@@ -1371,7 +1371,7 @@
       </trans-unit>
       <trans-unit id="myHospFindVolumeChangeEn" resname="my_hospitals.finding.volume_change">
         <source>my_hospitals.finding.volume_change</source>
-        <target>{month}: {amount} % {direction, select, up {more} other {fewer}} allocations than in the months before.</target>
+        <target>{month}: {amount} {direction, select, up {more} other {fewer}} allocations than in the months before.</target>
       </trans-unit>
       <trans-unit id="myHospSumWithDataEn" resname="my_hospitals.summary.with_data">
         <source>my_hospitals.summary.with_data</source>
@@ -1467,7 +1467,7 @@
       </trans-unit>
       <trans-unit id="myHospSuccessRateEn" resname="my_hospitals.success_rate">
         <source>my_hospitals.success_rate</source>
-        <target>{rate} % successful</target>
+        <target>{rate} successful</target>
       </trans-unit>
       <trans-unit id="myHospSumNoImportsEn" resname="my_hospitals.summary.no_imports">
         <source>my_hospitals.summary.no_imports</source>
