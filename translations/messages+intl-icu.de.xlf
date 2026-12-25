@@ -1277,6 +1277,10 @@
         <source>label.yes</source>
         <target>Ja</target>
       </trans-unit>
+      <trans-unit id="lblNotRecordedDe" resname="label.not_recorded">
+        <source>label.not_recorded</source>
+        <target>Keine Angabe</target>
+      </trans-unit>
       <trans-unit id="De1562264f" resname="subtitle.indication.assign">
         <source>subtitle.indication.assign</source>
         <target>Dieses Formular ermöglicht es Ihnen, eine Indikation (original) mit einer passenden normalisierten Indikation aus der standardisierten Liste zu verknüpfen. Durch die Auswahl der passenden normalisierten Indikation tragen Sie zu einer einheitlichen Datenklassifikation bei und verbessern die Genauigkeit weiterer Analysen und Berichte.</target>

@@ -253,6 +253,10 @@
         <source>label.yes</source>
         <target>Yes</target>
       </trans-unit>
+      <trans-unit id="lblNotRecordedEn" resname="label.not_recorded">
+        <source>label.not_recorded</source>
+        <target>Not recorded</target>
+      </trans-unit>
       <trans-unit id="labelNo" resname="label.no">
         <source>label.no</source>
         <target>No</target>
