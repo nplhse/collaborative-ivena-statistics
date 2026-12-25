@@ -16,7 +16,7 @@ enum CellSuppressionReason: string
     case Hospitals = 'hospitals';
 
     /**
-     * Median or quartiles of values per hospital from fewer than
+     * Median, quartiles, minimum or maximum of values per hospital from fewer than
      * {@see \App\Statistics\Application\ScopePrivacyPolicy::MIN_HOSPITALS_FOR_LOCATION_MEASURES} hospitals: "< 10 hospitals".
      */
     case LocationMeasures = 'location_measures';

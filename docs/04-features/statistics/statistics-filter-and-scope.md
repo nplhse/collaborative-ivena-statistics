@@ -234,10 +234,15 @@ an administrator, each cell (one count of a list, table or distribution) is chec
 - fewer than 10 cases: the cell shows "< 10" (`MIN_CASES_PER_CELL`, also used by Case Flow);
 - cells that contain only the viewer's own hospitals, and empty cells, are always shown.
 
-Medians and quartiles of values per hospital (allocations per hospital, median transport time per hospital) also need
+Medians, quartiles, minimum and maximum of values per hospital (allocations per hospital, median transport time per hospital) also need
 at least 10 hospitals with allocations in the period behind the cell (`MIN_HOSPITALS_FOR_LOCATION_MEASURES`, #2821):
 with fewer, they point to single hospitals. Below the minimum the cell shows "< 10 hospitals" for these values. Bed
-counts are master data and are not affected.
+counts are master data and are not affected: their minimum and maximum need only the 3 hospitals of the cell.
+
+The Analysis Explorer shows minimum and maximum exactly and to every viewer, also on public pages (#3198). This has an
+accepted risk: the largest hospital of a group can sometimes be guessed from its beds, level of care and location, and
+the maximum is then its value. The result never names the hospital, and guests cannot open the list of hospitals.
+Whoever publishes a view decides with care what it shows.
 
 Shares, deltas and share bars of a hidden cell are hidden too; ranks stay. When the cells of a list add up to its
 total (the list shows every value, also when it fills the limit exactly: lists fetch one row more than the limit and
@@ -314,8 +319,8 @@ Pages that apply it so far:
 - The Analysis Explorer and its CSV export (#1859, `ExplorerCellSuppressor`): the result's cells and the row, column
   and grand totals; a matrix hides complements per row and per column until stable; clinical resources and features
   are single cells. Rates with a numerator < 10 are hidden on their own. The hospitals data source and per-hospital box
-  plots apply only the hospital rule, never show minimum or maximum, and end whiskers at the quartiles; per-hospital
-  allocation profiles need 10 hospitals for median and quartiles (#2821). See
+  plots apply only the hospital rule; per-hospital allocation profiles and minimum and maximum of the allocations need
+  10 hospitals (#2821, #3198), and the total hides its minimum and maximum when a row hides its own. See
   [analysis-explorer.md](analysis-explorer.md#small-cells-1859).
 - Hospital Population, Allocations tab (#2519, `AllocationBasisSummaryCalculator`): the groups by size, tier and
   location (bar charts) and the cells of the cross tables location × tier and size × tier count allocations of whole

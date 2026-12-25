@@ -11,7 +11,6 @@ use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisTotals;
-use App\Statistics\AnalysisExplorer\Domain\DTO\BoxPlotStats;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
@@ -87,30 +86,6 @@ final class ExplorerValueStateTest extends ExplorerResultsTablePresenterTestCase
 
         $noCases = $presenter->create($config, $result(0, []));
         self::assertSame(ExplorerValueState::NotApplicable, $noCases->rows[0]->formattedMetricPercentValues['allocation_count']);
-    }
-
-    public function testMinimumAndMaximumRemovedFromABoxPlotAreHiddenNotMissing(): void
-    {
-        $metric = AnalysisMetricKey::BedsDistribution;
-        $table = $this->createExplorerResultsTablePresenter($this->stateTranslator())->create(
-            $this->config($metric, TableLayout::Flat, [$metric], false),
-            new AnalysisRunResult(
-                title: 'T',
-                metricKeys: [$metric],
-                visualMetricKey: $metric,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department->value),
-                columnAxis: null,
-                rows: [
-                    new AnalysisResultRow('1', 'A', null, null, [], new BoxPlotStats(12, null, 100.0, 200.0, 300.0, null)),
-                    new AnalysisResultRow('2', 'B', null, null, []),
-                ],
-                totals: new AnalysisTotals([]),
-            ),
-        );
-
-        self::assertSame('hidden', $table->rows[0]->formattedMetricValues['distribution_min']);
-        self::assertSame('hidden', $table->rows[0]->formattedMetricValues['distribution_max']);
-        self::assertSame(ExplorerValueState::Missing, $table->rows[1]->formattedMetricValues['distribution_median']);
     }
 
     private function table(AnalysisMetricKey $visual, TableLayout $layout = TableLayout::Matrix): ExplorerResultsTableViewModel

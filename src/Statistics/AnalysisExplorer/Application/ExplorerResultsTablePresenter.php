@@ -251,8 +251,7 @@ final readonly class ExplorerResultsTablePresenter
         }
 
         if (null === $value) {
-            // A box always has these values; ExplorerCellSuppressor removes minimum and maximum of single hospitals.
-            return $this->translator->trans('stats.cell_suppression.complementary', [], 'statistics');
+            return ExplorerValueState::Missing;
         }
 
         return $this->metricValueFormatter->format(
