@@ -13,6 +13,7 @@ use App\Statistics\HospitalPopulation\Application\DescriptiveStatisticsCalculato
 use App\Statistics\HospitalPopulation\Application\DTO\AllocationCrossTableCell;
 use App\Statistics\HospitalPopulation\Application\DTO\AllocationGroupStats;
 use App\Statistics\HospitalPopulation\Application\DTO\HospitalPopulationSnapshot;
+use App\Statistics\HospitalPopulation\Application\HospitalCategoryLabels;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Translation\IdentityTranslator;
 
@@ -46,6 +47,12 @@ final class AllocationBasisSummaryCalculatorTest extends TestCase
         self::assertSame(10, $summary->byLocation[0]->totalAllocations);
         self::assertSame(0, $summary->byLocation[1]->totalAllocations);
         self::assertSame(30, $summary->byLocation[2]->totalAllocations);
+
+        self::assertSame('stats.case_flow.size.small', $summary->bySize[0]->label);
+        self::assertSame('stats.case_flow.tier.basic', $summary->byTier[0]->label);
+        self::assertSame('stats.case_flow.location.rural', $summary->byLocation[0]->label);
+        self::assertSame('stats.case_flow.location.rural', $summary->locationByTierCrossTable->rows[0]->label);
+        self::assertSame('stats.case_flow.tier.basic', $summary->locationByTierCrossTable->columns[0]->label);
     }
 
     public function testCrossTablesIncludeEmptyCellsAndExcludeUnknownTier(): void
@@ -151,7 +158,7 @@ final class AllocationBasisSummaryCalculatorTest extends TestCase
 
     private function calculator(): AllocationBasisSummaryCalculator
     {
-        return new AllocationBasisSummaryCalculator(new DescriptiveStatisticsCalculator(), new CellSuppressionLabel(new IdentityTranslator()));
+        return new AllocationBasisSummaryCalculator(new DescriptiveStatisticsCalculator(), new CellSuppressionLabel(new IdentityTranslator()), new HospitalCategoryLabels(new IdentityTranslator()));
     }
 
     /**

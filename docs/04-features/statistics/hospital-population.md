@@ -25,6 +25,9 @@ Secondary navigation uses in-page tabs. The statistics sidebar entry **Hospitals
 
 Each section loads independently. Allocation counts are queried only for Allocations. Map payload is built only for Participation; chart payloads only for Beds or Allocations.
 
+The names of the categories (size, location, tier) come from `HospitalCategoryLabels` in the language of the page; tables,
+charts and the map tooltip use the same names. A hospital without a tier is "Unknown".
+
 ## Scope
 
 Unlike most statistics pages, this dashboard does **not** use `StatisticsFilter`. It calls `HospitalPopulationDashboardService` without a scope filter.
