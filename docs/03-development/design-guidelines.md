@@ -379,7 +379,7 @@ the tooltip. The legend of a distribution card lists one entry per line, and no 
 - Lists with sorting, paging or row actions SHOULD use `DataTable`. A small fixed set of figures MAY use a plain Tabler table.
 - Text SHOULD be left-aligned, numbers right-aligned (`text-end`). The unit MUST be in the header or next to each value.
 - A plain table MUST have `th scope="col"` or `scope="row"` and a name: a caption (may be visually hidden) or `aria-labelledby` with the card title.
-- The row SHOULD open through a link on the name. An additional icon link MUST have an accessible name with the record.
+- The title of a row MUST be the link that opens the record. The title is the value by which people name the record: the name of a hospital, the indication of an allocation. A table MUST NOT add a second link or icon for the same target. Its title column MUST NOT be hidden by the column picker (#3034).
 - Properties of a record SHOULD be shown as a Tabler `datagrid`, without "Label: **value**" lines on the same page.
 
 ## Navigation, overlays and motion

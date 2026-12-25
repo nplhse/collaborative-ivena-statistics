@@ -55,7 +55,7 @@ abstract class ListAllocationsControllerTestCase extends WebTestCase
     protected function extractAllocationIds(Crawler $crawler): array
     {
         $ids = [];
-        foreach ($crawler->filter('td .btn-actions a') as $node) {
+        foreach ($crawler->filter('[data-testid="allocation-list-link"]') as $node) {
             if (!$node instanceof \DOMElement) {
                 continue;
             }

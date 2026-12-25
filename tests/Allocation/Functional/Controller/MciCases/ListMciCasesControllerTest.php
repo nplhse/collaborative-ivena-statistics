@@ -43,6 +43,17 @@ final class ListMciCasesControllerTest extends WebTestCase
         self::assertSelectorExists('a[href="/explore/mci_case?mciId='.rawurlencode(self::OTHER_MCI_ID).'"]');
     }
 
+    public function testTheTitleOpensTheCase(): void
+    {
+        $client = $this->createClientAsParticipant();
+        $case = $this->createMciCase(self::SHARED_MCI_ID, 'Bridge collapse west', 'Hospital Alpha');
+
+        $client->request(Request::METHOD_GET, '/explore/mci_case');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame(sprintf('table.table tbody a[href="/explore/mci_case/%s"]', $case->getPublicId()), 'Bridge collapse west');
+    }
+
     /**
      * Which cases a filter keeps is tested in MciCaseListFilterTest; the page shows each active filter as a badge
      * with a readable label and keeps it as a hidden field of the drawer.

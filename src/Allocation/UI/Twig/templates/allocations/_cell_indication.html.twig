@@ -1,9 +1,10 @@
+{# The indication is the title of an allocation and opens the record (#3034). #}
 <div class="d-flex flex-column gap-1">
     <div>
         {% if row.indicationNormalizedName is not null %}
-            <span class="badge">{{ row.indicationNormalizedCode }}</span> <strong>{{ row.indicationNormalizedName }}</strong>
+            <span class="badge">{{ row.indicationNormalizedCode }}</span> <a class="fw-bold" href="{{ path('app_explore_allocation_show', {publicId: row.publicId}) }}" target="_top" aria-label="{{ 'label.data_table.show_details_of'|trans({name: row.indicationNormalizedName}, 'shared') }}" data-testid="allocation-list-link">{{ row.indicationNormalizedName }}</a>
         {% else %}
-            <span class="badge">{{ row.indicationRawCode }}</span> {{ row.indicationRawName }}
+            <span class="badge">{{ row.indicationRawCode }}</span> <a href="{{ path('app_explore_allocation_show', {publicId: row.publicId}) }}" target="_top" aria-label="{{ 'label.data_table.show_details_of'|trans({name: row.indicationRawName}, 'shared') }}" data-testid="allocation-list-link">{{ row.indicationRawName }}</a>
         {% endif %}
     </div>
     {% if row.secondaryIndicationRawName is not null %}

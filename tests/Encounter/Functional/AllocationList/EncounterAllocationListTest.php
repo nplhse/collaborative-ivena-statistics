@@ -203,7 +203,7 @@ final class EncounterAllocationListTest extends WebTestCase
     private function listedIds(Crawler $crawler): array
     {
         $ids = [];
-        foreach ($crawler->filter('td .btn-actions a') as $node) {
+        foreach ($crawler->filter('[data-testid="allocation-list-link"]') as $node) {
             if ($node instanceof \DOMElement && 1 === preg_match('#/explore/allocation/([0-9a-f-]{36})$#', $node->getAttribute('href'), $matches)) {
                 $ids[] = $matches[1];
             }

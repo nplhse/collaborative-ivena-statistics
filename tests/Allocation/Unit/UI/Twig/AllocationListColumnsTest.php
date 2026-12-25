@@ -21,10 +21,10 @@ final class AllocationListColumnsTest extends TestCase
 
         self::assertSame(AllocationListColumns::PREFERENCE_KEY, $schema->key);
         self::assertSame(
-            ['timestamps', 'age', 'hospital', 'indication', 'urgency', 'properties', 'actions'],
+            ['timestamps', 'age', 'hospital', 'indication', 'urgency', 'properties'],
             $schema->defaultVisibleColumns,
         );
-        self::assertSame(['timestamps'], $schema->requiredColumns);
+        self::assertSame(['timestamps', 'indication'], $schema->requiredColumns);
         self::assertSame(50, $schema->defaultPageSize);
         self::assertSame('arrivalAt', $schema->defaultSortBy);
         self::assertSame('desc', $schema->defaultOrderBy);
@@ -50,13 +50,13 @@ final class AllocationListColumnsTest extends TestCase
         self::assertSame([], array_diff(AllocationListColumns::JOINED_COLUMNS, $optional));
     }
 
-    public function testExtensionColumnsComeBeforeTheRowAction(): void
+    public function testExtensionColumnsComeLast(): void
     {
         $columns = new AllocationListColumns(new AllocationListExtensionRegistry([$this->extension(available: true)]));
 
         $keys = array_column($columns->columnsFor(new User()), 'key');
 
-        self::assertSame(['encounter', 'encounter_detail', 'actions'], \array_slice($keys, -3));
+        self::assertSame(['encounter', 'encounter_detail'], \array_slice($keys, -2));
     }
 
     public function testExtensionColumnKeysListTheColumnsOfAvailableExtensions(): void

@@ -1,2 +1,2 @@
-<strong>{{ row.mciTitle }}</strong><br/>
+<a class="fw-bold" href="{{ path('app_explore_mci_case_show', {publicId: row.publicId}) }}" target="_top" aria-label="{{ 'label.data_table.show_details_of'|trans({name: row.mciTitle}, 'shared') }}" data-testid="mci-case-list-link">{{ row.mciTitle }}</a><br/>
 <a class="text-secondary" href="{{ path('app_explore_mci_case_list', {mciId: row.mciId}) }}" target="_top">{{ row.mciId }}</a>
