@@ -45,6 +45,24 @@ final readonly class SyntheticEncounterGenerator
         'rueckenschmerz' => 2,
     ];
 
+    /** MTS indicator codes, derived in the same way; empty for a visit without a documented indicator. */
+    private const array MTS_INDICATORS = [
+        'maessiger_schmerz' => 18,
+        'juengeres_problem' => 15,
+        'juengerer_leichter_schmerz' => 12,
+        'schwellung' => 8,
+        'staerkster_schmerz' => 6,
+        'auffaelliger_verletzungsmechanismus' => 6,
+        'kardialer_schmerz' => 5,
+        'ueberwaermt' => 5,
+        'niedrige_o2_saettigung' => 4,
+        'anhaltendes_erbrechen' => 4,
+        'heiss' => 3,
+        'fehlstellung' => 3,
+        'neuer_verwirrtheitszustand' => 3,
+        '' => 8,
+    ];
+
     /** Latest physician contact after the first assessment contact, by MTS category (minutes). */
     private const array PHYSICIAN_TARGET = ['red' => 0, 'orange' => 10, 'yellow' => 30, 'green' => 90, 'blue' => 120];
 
@@ -255,6 +273,7 @@ final readonly class SyntheticEncounterGenerator
             'ed_discharge_at' => $edDischarge->format(SyntheticVisit::TIMESTAMP_FORMAT),
             'mts_category' => $category,
             'mts_diagram' => $this->pick($random, self::MTS_DIAGRAMS),
+            'mts_indicator' => $this->pick($random, self::MTS_INDICATORS),
             'pain_score' => $random->getInt(1, 100) <= 60 ? (string) $random->getInt(0, 10) : '',
             'disposition' => $disposition,
             'care_level' => $careLevel,
