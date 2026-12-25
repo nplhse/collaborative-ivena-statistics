@@ -105,6 +105,7 @@ Rules:
   renaming a hospital or renaming a dispatch area shows at once. The top lists pass the table of the ranked entity
   (for example `speciality`) and the indication groups pass `indication_normalized`, `indication_group` and their join
   table (#2317), so a renamed value or a changed group membership shows at once.
+  Benchmarking and the self benchmark pass `indication_normalized` for the names of the indications (#3205).
 - **Periods are keyed by their rows.** Statistic periods end at "now" to the second. `ProjectionResultCache::periodKey()`
   keys a period by the `created_at` of its first and last projection row (two lookups on `idx_asp_created_at`), so a
   request a second later hits the same entry exactly when it selects the same rows.
@@ -122,9 +123,19 @@ Rules:
   through the page's criteria factory and dashboard service; its results do not depend on the viewer. Other scopes
   stay lazy. A write to `hospital` or `dispatch_area` also makes new Case Flow keys and is not warmed; the next
   visitor pays for it once.
-- Entries expire after 24 hours (old versions are never read again; this bounds their space and covers a reset of a
-  single table's counters). The pools live in `var/cache`, which every deploy starts empty. Raise the `KEY_VERSION`
-  constant when the shape of a cached result changes. Manual clearing is not needed; it is possible with
+- **Warming after a deploy and every night (#3205).** The pools live in `var/cache`, which every deploy starts empty, so
+  a corrected calculation shows at once. After the switch to the new release the deploy queues `RefreshStatisticsCaches`
+  with `app:statistics:warm-caches --apply`, and the scheduler sends the same message daily at 01:20. Its handler queues
+  `WarmBenchmarkingCache`, `WarmCaseFlowCache` and `WarmClosureVolumeBurdenCache`. Results that are still valid are only
+  found. The night run therefore computes what is missing, for example after a new month or a restart of PostgreSQL. The
+  closure results depend on the current time, so they are cleared and computed again
+  ([closure analytics](closure-analytics.md#expected-allocation-volume)).
+- Entries of `cache.statistics.projection_results` expire after 90 days (#3205). That is longer than the usual time
+  between two imports, so a result stays until the projection changes. Entries of `cache.allocation.catalog_coverage`
+  expire after 24 hours. Every import makes the entries of all hospitals outdated, because the write version covers the
+  whole table. Outdated entries are never read again, and the filesystem pools delete an expired entry only when it is
+  read. `cache:pool:prune` runs daily at 01:10 and deletes the expired entries of all pools.
+- Raise the `KEY_VERSION` constant when the shape of a cached result changes. Manual clearing is not needed; it is possible with
   `php bin/console cache:pool:clear cache.statistics.projection_results cache.allocation.catalog_coverage`.
 
 ## Production and development operations

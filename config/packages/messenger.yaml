@@ -58,6 +58,7 @@ messenger:
         App\Import\Application\Message\RefreshHospitalShortNamesMessage: async_priority_low
         App\Statistics\Application\Message\RebuildAllocationStatsProjection: async_priority_low
         App\Statistics\Application\Message\RebuildClosureVolumeProjection: async_priority_low
+        App\Statistics\Application\Message\RefreshStatisticsCaches: async_priority_low
         App\Statistics\Application\Message\WarmClosureVolumeBurdenCache: async_priority_low
         App\Statistics\Application\Message\WarmBenchmarkingCache: async_priority_low
         App\Statistics\Application\Message\WarmCaseFlowCache: async_priority_low

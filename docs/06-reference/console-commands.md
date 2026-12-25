@@ -192,6 +192,7 @@ Writing commands preview without `--apply`. `--hospital` is the integer hospital
 | `app:statistics:rebuild-closure-volume-projection` | Rebuild closure analysis and `closure_volume_hour` for every hospital, or only `--hospital=<id>` (repeatable), with `--apply`; without it the command only shows the scope. `--reference-window=backward` uses all reference weeks before the event instead of the symmetric window, for comparison runs only. Prints duration, the retained partition heap and the process peak memory; `job_run.metrics` records the window. See [../04-features/statistics/closure-architecture.md](../04-features/statistics/closure-architecture.md). |
 | `app:statistics:closure-rebuild-requests` | List unconsumed closure rebuild requests (read-only without `--apply`) with hospital, changed range (or whole hospital) and state. `--hospital=<id>` filters; with `--apply`, `--retry-failed` re-queues parked requests, `--run` processes the open requests now as the worker does (incremental where they carry a range) and prints the step profile. |
 | `app:statistics:refresh-mviews` | Refresh materialized views manually (`--overview` for the overview group) with `--apply`; without it the command only names the views. |
+| `app:statistics:warm-caches` | Queue the warming of the default views of Benchmarking, Case Flow and Closure Analytics for the worker, with `--apply`. Every deploy runs it. See [result cache](../04-features/statistics/projection-and-materialized-views.md#result-cache-tied-to-the-projection). |
 | `app:statistics:deduplicate-projection` | Report duplicate projection/allocation rows; `--apply` removes them and refreshes the overview views. |
 | `app:statistics:explorer-views:sync` | Seed or update Analysis Explorer system demo views with `--apply`; without it the command only counts what it would create, update or skip. See [../04-features/statistics/analysis-explorer.md](../04-features/statistics/analysis-explorer.md). |
 
@@ -297,6 +298,8 @@ Some commands mirror scheduled Messenger jobs:
 | Every 6 hours | `GenerateDailyKpisMessage` | `app:kpi:aggregate --days=2 --apply` (similar window) |
 | Daily 08:00 Europe/Berlin | `SendMonthlySubmissionRemindersMessage` | `app:reminder:send --hospital=ID --apply` (per hospital) |
 | Daily 02:15 Europe/Berlin | `AggregateDailyAnalyticsMessage` | `app:analytics:aggregate --apply` (yesterday + cleanup; the job also catches up older days) |
+| Daily 01:10 Europe/Berlin | `RunCommandMessage` | `cache:pool:prune` |
+| Daily 01:20 Europe/Berlin | `RefreshStatisticsCaches` | `app:statistics:warm-caches --apply` |
 | Daily 03:30 Europe/Berlin | `MeasureStorageMessage` | `app:storage:analyze --apply` |
 | Daily 05:10 Europe/Berlin | `CheckMediaIntegrityMessage` | `app:media:verify --apply` |
 | Daily 05:40 Europe/Berlin | `CleanUpReactionsMessage` | none ([reactions](../04-features/content/reactions.md#cleanup)) |

@@ -1425,6 +1425,10 @@
         <source>admin.job_run.job.statistics_mv_consistency</source>
         <target>Konsistenz der Statistik-Sichten</target>
       </trans-unit>
+      <trans-unit id="admJobRunJobStatisticsCacheRefreshDe" resname="admin.job_run.job.statistics_cache_refresh">
+        <source>admin.job_run.job.statistics_cache_refresh</source>
+        <target>Erneuerung des Statistik-Caches</target>
+      </trans-unit>
       <trans-unit id="admJobRunJobImportCycleCheckDe" resname="admin.job_run.job.import_cycle_check">
         <source>admin.job_run.job.import_cycle_check</source>
         <target>Prüfung des Upload-Zyklus</target>

@@ -15,6 +15,7 @@ use App\Shared\Infrastructure\Scheduler\MonitoringScheduleContribution;
 use App\Statistics\ClosureAnalytics\Infrastructure\Monitoring\ClosureRebuildTelemetry;
 use App\Statistics\Infrastructure\Monitoring\AllocationProjectionRunTelemetry;
 use App\Statistics\Infrastructure\Scheduler\MaterializedViewScheduleContribution;
+use App\Statistics\Infrastructure\Scheduler\StatisticsCacheScheduleContribution;
 use App\Storage\Infrastructure\Scheduler\StorageScheduleContribution;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
@@ -49,6 +50,7 @@ final class JobRunCatalog
         AllocationProjectionRunTelemetry::JOB_FULL,
         ClosureRebuildTelemetry::JOB,
         MaterializedViewScheduleContribution::JOB,
+        StatisticsCacheScheduleContribution::JOB,
         ImportScheduleContribution::CYCLE_CHECK_JOB,
         KpiScheduleContribution::JOB,
         ReminderScheduleContribution::JOB,
