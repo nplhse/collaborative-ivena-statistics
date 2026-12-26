@@ -77,10 +77,6 @@
         <source>flash.cookies.updated</source>
         <target>Cookie preferences updated.</target>
       </trans-unit>
-      <trans-unit id="IlEDRed" resname="help.search_no_results">
-        <source>help.search_no_results</source>
-        <target>Try adjusting your search or filter to find what you're looking for.</target>
-      </trans-unit>
       <trans-unit id="z3o4rg_" resname="link.about">
         <source>link.about</source>
         <target>About</target>
@@ -504,6 +500,10 @@
       <trans-unit id="emptyFltCta" resname="empty.filtered.cta">
         <source>empty.filtered.cta</source>
         <target>Reset filters</target>
+      </trans-unit>
+      <trans-unit id="emptySearchCtaEn" resname="empty.search.cta">
+        <source>empty.search.cta</source>
+        <target>Reset search</target>
       </trans-unit>
       <trans-unit id="emptyCatTitle" resname="empty.catalog.title">
         <source>empty.catalog.title</source>

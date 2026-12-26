@@ -49,6 +49,12 @@
             :cellContext="{
                 query: app.request.query.all,
             }"
-        />
+            emptyTitle="{{ 'stats.closure.units.empty'|trans({}, 'statistics') }}"
+            emptyIcon="tabler:list-details"
+        >
+            <twig:block name="empty_actions">
+                {{ include('@Statistics/closure_analytics/_empty_actions.html.twig') }}
+            </twig:block>
+        </twig:DataTable>
     </div>
 </div>

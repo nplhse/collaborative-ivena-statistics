@@ -77,10 +77,6 @@
         <source>flash.cookies.updated</source>
         <target>Cookie-Einstellungen aktualisiert.</target>
       </trans-unit>
-      <trans-unit id="HlpSrchNrDe" resname="help.search_no_results">
-        <source>help.search_no_results</source>
-        <target>Passen Sie Suche oder Filter an, um das Gesuchte zu finden.</target>
-      </trans-unit>
       <trans-unit id="lnkAboutDe" resname="link.about">
         <source>link.about</source>
         <target>Über uns</target>
@@ -504,6 +500,10 @@
       <trans-unit id="emptyFltCtaDe" resname="empty.filtered.cta">
         <source>empty.filtered.cta</source>
         <target>Filter zurücksetzen</target>
+      </trans-unit>
+      <trans-unit id="emptySearchCtaDe" resname="empty.search.cta">
+        <source>empty.search.cta</source>
+        <target>Suche zurücksetzen</target>
       </trans-unit>
       <trans-unit id="emptyCatTitleDe" resname="empty.catalog.title">
         <source>empty.catalog.title</source>

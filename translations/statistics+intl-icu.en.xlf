@@ -7079,6 +7079,7 @@
       </trans-unit>
       <trans-unit id="statsClosure01" resname="stats.closure.title"><source>stats.closure.title</source><target>Closure analytics</target></trans-unit>
       <trans-unit id="statsClosure02" resname="stats.closure.pretitle"><source>stats.closure.pretitle</source><target>Interval-based analysis</target></trans-unit>
+      <trans-unit id="statsClosureUnitsEmptyEn" resname="stats.closure.units.empty"><source>stats.closure.units.empty</source><target>No local closure unit is recorded for these closures.</target></trans-unit>
       <trans-unit id="statsClosure03" resname="stats.closure.empty"><source>stats.closure.empty</source><target>No closure intervals are available for this scope and period.</target></trans-unit>
       <trans-unit id="statsClosure03b" resname="stats.closure.no_hospital_access"><source>stats.closure.no_hospital_access</source><target>Your account has no hospital with statistics permission. No closure data is shown.</target></trans-unit>
       <trans-unit id="statsClosure04" resname="stats.closure.development"><source>stats.closure.development</source><target>Development over time</target></trans-unit>
