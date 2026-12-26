@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\CaseFlow\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
 use App\Statistics\Infrastructure\Query\ProjectionResultCache;
@@ -45,8 +46,8 @@ final readonly class CaseFlowCasesPerHospitalQuery
 
         return $this->cache->get(
             'case_flow_cases_per_hospital',
-            [$this->cache->periodKey($from, $toExclusive), $scope, $originStateId, $drawerFilter, $dispatchAreaMatch, $validTransportOnly],
-            fn (): array => $this->compute($from, $toExclusive, $scope, $originStateId, $drawerFilter, $dispatchAreaMatch, $validTransportOnly),
+            $this->compute(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $scope, $originStateId, $drawerFilter, $dispatchAreaMatch, $validTransportOnly],
             ['hospital'],
         );
     }
@@ -55,8 +56,7 @@ final readonly class CaseFlowCasesPerHospitalQuery
      * @return array<int, int>
      */
     private function compute(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
         StatisticsScopeCriteria $scope,
         ?int $originStateId,
         ?StatisticsDrawerFilter $drawerFilter,
@@ -64,8 +64,8 @@ final readonly class CaseFlowCasesPerHospitalQuery
         bool $validTransportOnly,
     ): array {
         [$where, $params, $types] = CaseFlowSqlFilter::buildScopePeriodWhere(
-            $from,
-            $toExclusive,
+            $period->from,
+            $period->toExclusive,
             $scope,
             'asp',
             $originStateId,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Mapping\AllocationStatsGenderProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
@@ -42,18 +43,17 @@ final readonly class ClosedDepartmentMetricsQuery
 
         return $this->cache->get(
             'closed_department_kpis',
-            [$this->cache->periodKey($from, $toExclusive), $scope, $drawerFilter],
-            fn (): ClosedDepartmentMetricsRow => $this->computeKpis($from, $toExclusive, $scope, $drawerFilter),
+            $this->computeKpis(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $scope, $drawerFilter],
         );
     }
 
     private function computeKpis(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
         StatisticsScopeCriteria $scope,
         ?StatisticsDrawerFilter $drawerFilter,
     ): ClosedDepartmentMetricsRow {
-        [$where, $params, $types] = $this->scopePeriodWhere($from, $toExclusive, $scope, $drawerFilter);
+        [$where, $params, $types] = $this->scopePeriodWhere($period->from, $period->toExclusive, $scope, $drawerFilter);
         $closed = DepartmentWasClosedSql::closed();
         $mean = StatisticsTransportTimeSql::meanPreciseMinutes();
         $validTransport = StatisticsTransportTimeSql::validCondition();
@@ -105,8 +105,8 @@ SQL;
 
         return $this->cache->get(
             'closed_department_metrics_hospitals',
-            [$this->cache->periodKey($from, $toExclusive), $scope, $drawerFilter],
-            fn (): array => $this->computeHospitalsByCell($from, $toExclusive, $scope, $drawerFilter),
+            $this->computeHospitalsByCell(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $scope, $drawerFilter],
         );
     }
 
@@ -114,12 +114,11 @@ SQL;
      * @return array<string, list<int>>
      */
     private function computeHospitalsByCell(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
         StatisticsScopeCriteria $scope,
         ?StatisticsDrawerFilter $drawerFilter,
     ): array {
-        [$where, $params, $types] = $this->scopePeriodWhere($from, $toExclusive, $scope, $drawerFilter);
+        [$where, $params, $types] = $this->scopePeriodWhere($period->from, $period->toExclusive, $scope, $drawerFilter);
         $cells = [
             'urgency.'.AllocationStatsUrgencyProjectionCode::Emergency->value => 'urgency_code = '.AllocationStatsUrgencyProjectionCode::Emergency->value,
             'urgency.'.AllocationStatsUrgencyProjectionCode::Inpatient->value => 'urgency_code = '.AllocationStatsUrgencyProjectionCode::Inpatient->value,
@@ -174,18 +173,17 @@ SQL;
 
         return $this->cache->get(
             'closed_department_metrics',
-            [$this->cache->periodKey($from, $toExclusive), $scope, $drawerFilter],
-            fn (): ClosedDepartmentMetricsRow => $this->compute($from, $toExclusive, $scope, $drawerFilter),
+            $this->compute(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $scope, $drawerFilter],
         );
     }
 
     private function compute(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
         StatisticsScopeCriteria $scope,
         ?StatisticsDrawerFilter $drawerFilter,
     ): ClosedDepartmentMetricsRow {
-        [$where, $params, $types] = $this->scopePeriodWhere($from, $toExclusive, $scope, $drawerFilter);
+        [$where, $params, $types] = $this->scopePeriodWhere($period->from, $period->toExclusive, $scope, $drawerFilter);
 
         $closed = DepartmentWasClosedSql::closed();
         $regular = DepartmentWasClosedSql::regular();

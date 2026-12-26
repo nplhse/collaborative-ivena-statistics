@@ -34,8 +34,8 @@ final readonly class ProjectionCachedHospitalDataSnapshotReader implements Hospi
     {
         return [] === $hospitalIds ? [] : $this->cache->get(
             'hospital_data_snapshots',
+            $this->query->read(...),
             [$hospitalIds],
-            fn (): array => $this->query->read($hospitalIds),
             ['import'],
         );
     }

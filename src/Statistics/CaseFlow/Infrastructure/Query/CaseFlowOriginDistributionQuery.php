@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\CaseFlow\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Insights\InsightPopulationFilter;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowOriginRow;
@@ -45,8 +46,8 @@ final readonly class CaseFlowOriginDistributionQuery
 
         return $this->cache->get(
             'case_flow_origin_distribution',
-            [$this->cache->periodKey($from, $toExclusive), $scope, $originStateId, $drawerFilter, $dispatchAreaMatch, $population],
-            fn (): array => $this->compute($from, $toExclusive, $scope, $originStateId, $drawerFilter, $dispatchAreaMatch, $population),
+            $this->compute(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $scope, $originStateId, $drawerFilter, $dispatchAreaMatch, $population],
             ['hospital', 'dispatch_area'],
         );
     }
@@ -55,8 +56,7 @@ final readonly class CaseFlowOriginDistributionQuery
      * @return list<CaseFlowOriginRow>
      */
     private function compute(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
         StatisticsScopeCriteria $scope,
         ?int $originStateId,
         ?StatisticsDrawerFilter $drawerFilter,
@@ -64,8 +64,8 @@ final readonly class CaseFlowOriginDistributionQuery
         ?InsightPopulationFilter $population,
     ): array {
         [$where, $params, $types] = CaseFlowSqlFilter::buildScopePeriodWhere(
-            $from,
-            $toExclusive,
+            $period->from,
+            $period->toExclusive,
             $scope,
             'asp',
             $originStateId,

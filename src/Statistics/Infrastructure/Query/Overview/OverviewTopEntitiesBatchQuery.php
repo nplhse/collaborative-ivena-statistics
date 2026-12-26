@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Statistics\Infrastructure\Query\Overview;
 
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Infrastructure\Query\Privacy\HospitalIdList;
 use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
@@ -42,23 +44,26 @@ final readonly class OverviewTopEntitiesBatchQuery
 
         return $this->cache->get(
             'overview_top_entities',
+            $this->compute(...),
             [
-                $this->cache->periodKey($criteria->from, $criteria->toExclusive),
+                new StatisticsPeriodBounds($criteria->from, $criteria->toExclusive),
                 $criteria->hospitalIds,
                 $criteria->dispatchAreaId,
                 $criteria->drawerFilter,
                 $limitPerDimension,
             ],
-            fn (): array => $this->compute($criteria, $limitPerDimension),
             self::NAME_TABLES,
         );
     }
 
     /**
+     * @param list<int>|null $hospitalIds
+     *
      * @return array<string, list<array{label: string, count: int, hospitalIds: list<int>}>>
      */
-    private function compute(OverviewQueryCriteria $criteria, int $limitPerDimension): array
+    private function compute(StatisticsPeriodBounds $period, ?array $hospitalIds, ?int $dispatchAreaId, ?StatisticsDrawerFilter $drawerFilter, int $limitPerDimension): array
     {
+        $criteria = OverviewQueryCriteria::fromPeriodBounds($period, $hospitalIds, $dispatchAreaId, drawerFilter: $drawerFilter);
         [$where, $params] = OverviewProjectionSqlFilter::buildWhereClause($criteria);
         // #1789: one row per catalogue entry (grouped by ID, like Top Lists and Explorer), not per name; rows without
         // an entry stay one "Unknown" row. Only indications have a code, used to tell equal names apart.

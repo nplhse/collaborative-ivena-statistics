@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\Mapping\AllocationStatsGenderProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
 use App\Statistics\Infrastructure\Entity\AllocationStatsProjection;
@@ -48,8 +49,8 @@ final class ProjectionTimeSeriesQuery implements ResetInterface
         // #2317: pages count the same population several times (totals, privacy, teasers).
         return $this->cache->get(
             'created_in_period_count',
-            [$this->cache->periodKey($from, $toExclusive), $hospitalIds, $drawerFilter, $dispatchAreaId, $requireNonNullProperty],
-            fn (): int => $this->computeCountCreatedInPeriod($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId, $requireNonNullProperty),
+            $this->computeCountCreatedInPeriod(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $hospitalIds, $drawerFilter, $dispatchAreaId, $requireNonNullProperty],
         );
     }
 
@@ -57,14 +58,13 @@ final class ProjectionTimeSeriesQuery implements ResetInterface
      * @param list<int>|null $hospitalIds
      */
     private function computeCountCreatedInPeriod(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
         ?array $hospitalIds,
         ?StatisticsDrawerFilter $drawerFilter,
         ?int $dispatchAreaId,
         ?string $requireNonNullProperty,
     ): int {
-        $qb = $this->createBaseCountQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId)
+        $qb = $this->createBaseCountQb($period->from, $period->toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId)
             ->select('COUNT(p.id)');
         if (null !== $requireNonNullProperty) {
             if (1 !== preg_match('/^[a-zA-Z][a-zA-Z0-9]*$/', $requireNonNullProperty)) {

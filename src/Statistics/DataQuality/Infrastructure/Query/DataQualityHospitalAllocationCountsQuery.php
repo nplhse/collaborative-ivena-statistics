@@ -33,8 +33,8 @@ final readonly class DataQualityHospitalAllocationCountsQuery
 
         return $this->cache->get(
             'data_quality_hospital_cases',
-            [$indicationId, $this->cache->periodKey($period->from, $period->toExclusive), $scope],
-            fn (): array => $this->compute($indicationId, $period, $scope),
+            $this->compute(...),
+            [$indicationId, $period, $scope],
         );
     }
 

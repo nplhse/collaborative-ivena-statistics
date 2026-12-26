@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\CaseFlow\Infrastructure\Query;
 
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
 use App\Statistics\Infrastructure\Query\ProjectionResultCache;
@@ -28,8 +29,8 @@ final readonly class CaseFlowBaselineQuery
     ): array {
         return $this->cache->get(
             'case_flow_public_baseline',
-            [$this->cache->periodKey($from, $toExclusive)],
-            fn (): array => $this->computePublicBaseline($from, $toExclusive),
+            $this->computePublicBaseline(...),
+            [new StatisticsPeriodBounds($from, $toExclusive)],
         );
     }
 
@@ -37,11 +38,10 @@ final readonly class CaseFlowBaselineQuery
      * @return array{meanTransport: ?float, fullTierPercent: ?float}
      */
     private function computePublicBaseline(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
     ): array {
         $publicScope = StatisticsScopeCriteria::public();
-        [$where, $params, $types] = CaseFlowSqlFilter::buildScopePeriodWhere($from, $toExclusive, $publicScope);
+        [$where, $params, $types] = CaseFlowSqlFilter::buildScopePeriodWhere($period->from, $period->toExclusive, $publicScope);
         $meanTransport = StatisticsTransportTimeSql::meanPreciseMinutes('asp');
 
         $sql = <<<SQL

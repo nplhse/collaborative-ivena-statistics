@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Statistics\Infrastructure\Query\Overview;
 
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeBucketSql;
 use App\Statistics\Application\TimeSeries\TimeSeriesAxisFiller;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
@@ -34,25 +36,29 @@ final readonly class OverviewSliceQuery
 
         return $this->cache->get(
             'overview_slice',
+            $this->compute(...),
             [
-                $this->cache->periodKey($criteria->from, $criteria->toExclusive),
+                new StatisticsPeriodBounds($criteria->from, $criteria->toExclusive),
                 $criteria->hospitalIds,
                 $criteria->dispatchAreaId,
                 $criteria->drawerFilter,
                 $criteria->timeSeriesGrain,
                 $withHospitals,
             ],
-            fn (): OverviewSliceData => $this->compute($criteria, $withHospitals),
         );
     }
 
-    private function compute(OverviewQueryCriteria $criteria, bool $withHospitals): OverviewSliceData
+    /**
+     * @param list<int>|null $hospitalIds
+     */
+    private function compute(StatisticsPeriodBounds $period, ?array $hospitalIds, ?int $dispatchAreaId, ?StatisticsDrawerFilter $drawerFilter, TimeSeriesGrain $timeSeriesGrain, bool $withHospitals): OverviewSliceData
     {
+        $criteria = OverviewQueryCriteria::fromPeriodBounds($period, $hospitalIds, $dispatchAreaId, drawerFilter: $drawerFilter);
         [$where, $params] = OverviewProjectionSqlFilter::buildWhereClause($criteria);
         $transportBucketCase = StatisticsTransportTimeBucketSql::CASE_EXPRESSION;
 
         $timeSeriesColumns = ['y' => 'created_year', 'm' => 'created_month'];
-        if (TimeSeriesGrain::Day === $criteria->timeSeriesGrain) {
+        if (TimeSeriesGrain::Day === $timeSeriesGrain) {
             $timeSeriesColumns['d'] = 'created_day';
         }
         $branches = [
@@ -90,7 +96,7 @@ SQL;
         /** @var list<array{slice_kind:string,dim1:?string,dim2:?string,dim3:?string,count:int|string,hospitals:?string}> $rows */
         $rows = $this->connection->fetchAllAssociative($sql, $params);
 
-        return $this->parseRows($rows, $criteria->timeSeriesGrain, $withHospitals);
+        return $this->parseRows($rows, $timeSeriesGrain, $withHospitals);
     }
 
     /**

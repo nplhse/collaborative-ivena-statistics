@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Mapping\DepartmentWasClosedSql;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeBucketSql;
@@ -82,19 +83,18 @@ final readonly class ClosedDepartmentSliceQuery
 
         return $this->cache->get(
             'closed_department_summary',
-            [$this->cache->periodKey($from, $toExclusive), $scope, $drawerFilter, $timeSeriesGrain],
-            fn (): ClosedDepartmentSliceData => $this->computeSummary($from, $toExclusive, $scope, $timeSeriesGrain, $drawerFilter),
+            $this->computeSummary(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $scope, $timeSeriesGrain, $drawerFilter],
         );
     }
 
     private function computeSummary(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
         StatisticsScopeCriteria $scope,
         TimeSeriesGrain $timeSeriesGrain,
         ?StatisticsDrawerFilter $drawerFilter,
     ): ClosedDepartmentSliceData {
-        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, 'p', $drawerFilter);
+        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($period->from, $period->toExclusive, $scope, 'p', $drawerFilter);
         $closed = DepartmentWasClosedSql::closed('p');
         $timeSeriesSets = TimeSeriesGrain::Day === $timeSeriesGrain
             ? '(p.created_year, p.created_month, p.created_day)'
@@ -179,8 +179,8 @@ SQL;
 
         return $this->cache->get(
             'closed_department_slice_hospitals',
-            [$this->cache->periodKey($from, $toExclusive), $scope, $drawerFilter, $timeSeriesGrain],
-            fn (): array => $this->computeClosedHospitalsByCell($from, $toExclusive, $scope, $timeSeriesGrain, $drawerFilter),
+            $this->computeClosedHospitalsByCell(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $scope, $timeSeriesGrain, $drawerFilter],
         );
     }
 
@@ -188,13 +188,12 @@ SQL;
      * @return array<string, list<int>>
      */
     private function computeClosedHospitalsByCell(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
         StatisticsScopeCriteria $scope,
         TimeSeriesGrain $timeSeriesGrain,
         ?StatisticsDrawerFilter $drawerFilter,
     ): array {
-        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, 'p', $drawerFilter);
+        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($period->from, $period->toExclusive, $scope, 'p', $drawerFilter);
         $closed = DepartmentWasClosedSql::closed('p');
         $month = "LPAD(p.created_year::text, 4, '0') || '-' || LPAD(p.created_month::text, 2, '0')";
         $branches = [
@@ -250,8 +249,8 @@ GROUP BY k",
 
         return $this->cache->get(
             'closed_department_slice',
-            [$this->cache->periodKey($from, $toExclusive), $scope, $drawerFilter, $timeSeriesGrain, $kinds],
-            fn (): ClosedDepartmentSliceData => $this->computeParts($from, $toExclusive, $scope, $timeSeriesGrain, $kinds, $drawerFilter),
+            $this->computeParts(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $scope, $timeSeriesGrain, $kinds, $drawerFilter],
             self::NAME_TABLES,
         );
     }
@@ -260,14 +259,13 @@ GROUP BY k",
      * @param list<string> $kinds
      */
     private function computeParts(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
         StatisticsScopeCriteria $scope,
         TimeSeriesGrain $timeSeriesGrain,
         array $kinds,
         ?StatisticsDrawerFilter $drawerFilter,
     ): ClosedDepartmentSliceData {
-        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, 'p', $drawerFilter);
+        [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($period->from, $period->toExclusive, $scope, 'p', $drawerFilter);
         $closed = DepartmentWasClosedSql::closed('p');
         $regular = DepartmentWasClosedSql::regular('p');
         $transportBucket = StatisticsTransportTimeBucketSql::CASE_EXPRESSION;

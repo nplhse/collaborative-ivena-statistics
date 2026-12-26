@@ -39,8 +39,8 @@ final readonly class CasesPerHospitalQuery implements CasesPerHospitalReaderInte
         // #2317: every privacy-checked list of a page asks again, mostly for the same population.
         return $this->cache->get(
             'cases_per_hospital',
-            [$this->cache->periodKey($period->from, $period->toExclusive), $scope, $drawer, $population, $requiredColumn],
-            fn (): array => $this->compute($scope, $period, $drawer, $population, $requiredColumn),
+            $this->compute(...),
+            [$scope, $period, $drawer, $population, $requiredColumn],
         );
     }
 
@@ -54,8 +54,8 @@ final readonly class CasesPerHospitalQuery implements CasesPerHospitalReaderInte
     ): array {
         return $this->cache->get(
             'cases_per_hospital_with_all',
-            [$this->cache->periodKey($period->from, $period->toExclusive), $scope, $drawer, $population, $requiredColumn],
-            fn (): array => $this->computeWithAllAssignments($scope, $period, $drawer, $population, $requiredColumn),
+            $this->computeWithAllAssignments(...),
+            [$scope, $period, $drawer, $population, $requiredColumn],
         );
     }
 

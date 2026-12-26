@@ -64,38 +64,68 @@ final class ProjectionResultCacheTest extends KernelTestCase
     }
 
     /**
-     * @return iterable<string, array{?string, ?string, string}>
+     * A second period after January and February 2025 (rows 2 and 3), and how often the result is computed for both.
+     *
+     * @return iterable<string, array{?string, ?string, int}>
      */
     public static function periods(): iterable
     {
-        yield 'January and February' => ['2025-01-01', '2025-03-01', '2025-01-10 08:00:00..2025-02-05 12:00:00'];
-        yield 'other bounds around the same rows' => ['2025-01-05', '2025-02-28 23:59:59', '2025-01-10 08:00:00..2025-02-05 12:00:00'];
-        yield 'January only' => ['2025-01-01', '2025-02-01', '2025-01-10 08:00:00..2025-01-10 08:00:00'];
-        yield 'open end' => ['2025-01-01', null, '2025-01-10 08:00:00..2025-03-20 18:00:00'];
-        yield 'no bounds' => [null, null, '2024-02-01 10:00:00..2025-03-20 18:00:00'];
-        yield 'no rows' => ['2025-04-01', null, 'empty'];
-        yield 'end is exclusive' => ['2025-03-20', '2025-03-20 18:00:00', 'empty'];
+        yield 'other bounds around the same rows' => ['2025-01-05', '2025-02-28 23:59:59', 1];
+        yield 'January only' => ['2025-01-01', '2025-02-01', 2];
+        yield 'February only' => ['2025-02-01', '2025-03-01', 2];
+        yield 'open end' => ['2025-01-01', null, 2];
+        yield 'open start' => [null, '2025-03-01', 2];
+        yield 'end is exclusive' => ['2025-01-01', '2025-02-05 12:00:00', 2];
+        yield 'no rows' => ['2025-04-01', null, 2];
     }
 
     #[DataProvider('periods')]
-    public function testKeysAPeriodByItsFirstAndLastRow(?string $from, ?string $toExclusive, string $expected): void
+    public function testPeriodsWithTheSameRowsShareAResult(?string $from, ?string $toExclusive, int $expected): void
     {
-        $key = $this->cache()->periodKey($this->date($from), $this->date($toExclusive));
+        $computed = 0;
+        $compute = static function (StatisticsPeriodBounds $period) use (&$computed): int {
+            return ++$computed;
+        };
 
-        self::assertSame($expected, $key);
+        $this->cache()->get('test', $compute, [new StatisticsPeriodBounds(new \DateTimeImmutable('2025-01-01'), new \DateTimeImmutable('2025-03-01'))]);
+        $this->cache()->get('test', $compute, [new StatisticsPeriodBounds($this->date($from), $this->date($toExclusive))]);
+
+        self::assertSame($expected, $computed);
+    }
+
+    public function testPassesTheArgumentsUnchangedToTheComputation(): void
+    {
+        $arguments = [new StatisticsPeriodBounds(new \DateTimeImmutable('2025-01-01'), new \DateTimeImmutable(self::NOW)), [7], null];
+
+        $received = $this->cache()->get('test', static fn (mixed ...$received): array => $received, $arguments);
+
+        self::assertEquals($arguments, $received);
+    }
+
+    public function testAnotherArgumentIsAResultOfItsOwn(): void
+    {
+        $compute = static fn (array $hospitalIds, ?int $dispatchAreaId): string => json_encode([$hospitalIds, $dispatchAreaId], \JSON_THROW_ON_ERROR);
+
+        $results = [
+            $this->cache()->get('test', $compute, [[7], null]),
+            $this->cache()->get('test', $compute, [[7], 3]),
+            $this->cache()->get('test', $compute, [[8], 3]),
+        ];
+
+        self::assertSame(['[[7],null]', '[[7],3]', '[[8],3]'], $results);
     }
 
     public function testComputesOnceUntilTheProjectionChanges(): void
     {
         $computed = 0;
-        $compute = static function () use (&$computed): int {
+        $compute = static function (string $argument) use (&$computed): int {
             return ++$computed;
         };
 
-        $this->cache()->get('test', ['a'], $compute);
-        $this->cache()->get('test', ['a'], $compute);
+        $this->cache()->get('test', $compute, ['a']);
+        $this->cache()->get('test', $compute, ['a']);
         $this->insertRow(5, '2025-03-21 09:00:00');
-        $this->cache()->get('test', ['a'], $compute);
+        $this->cache()->get('test', $compute, ['a']);
 
         self::assertSame(2, $computed);
     }
@@ -248,13 +278,13 @@ final class ProjectionResultCacheTest extends KernelTestCase
         $clock = new MockClock(self::NOW);
         $cache = new ProjectionResultCache($this->connection, self::getContainer()->get(TableWriteVersion::class), new ArrayAdapter(clock: $clock));
         $computed = 0;
-        $compute = static function () use (&$computed): int {
+        $compute = static function (string $argument) use (&$computed): int {
             return ++$computed;
         };
 
-        $cache->get('test', ['a'], $compute);
+        $cache->get('test', $compute, ['a']);
         $clock->modify('+60 days');
-        $cache->get('test', ['a'], $compute);
+        $cache->get('test', $compute, ['a']);
 
         self::assertSame(1, $computed);
     }
@@ -304,8 +334,8 @@ final class ProjectionResultCacheTest extends KernelTestCase
             ),
         );
 
-        $cache->get('scope_cases.state', ['a'], static fn (): int => 1);
-        $cache->get('scope_cases.state', ['a'], static fn (): int => 1);
+        $cache->get('scope_cases.state', static fn (string $argument): int => 1, ['a']);
+        $cache->get('scope_cases.state', static fn (string $argument): int => 1, ['a']);
 
         self::assertSame([['query' => 'scope_cases', 'result' => 'miss'], ['query' => 'scope_cases', 'result' => 'hit']], $sent);
     }

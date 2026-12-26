@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Statistics\Infrastructure\Query\Overview;
 
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\Mapping\AllocationStatsDayTimeBucketProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsGenderProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
@@ -40,18 +42,22 @@ final readonly class GetOverviewDashboardMetricsQuery
         return $this->cache->get(
             // v2: the result no longer holds a median age (#2961).
             'overview_dashboard_metrics.v2',
+            $this->compute(...),
             [
-                $this->cache->periodKey($criteria->from, $criteria->toExclusive),
+                new StatisticsPeriodBounds($criteria->from, $criteria->toExclusive),
                 $criteria->hospitalIds,
                 $criteria->dispatchAreaId,
                 $criteria->drawerFilter,
             ],
-            fn (): OverviewDashboardMetricsResult => $this->compute($criteria),
         );
     }
 
-    private function compute(OverviewQueryCriteria $criteria): OverviewDashboardMetricsResult
+    /**
+     * @param list<int>|null $hospitalIds
+     */
+    private function compute(StatisticsPeriodBounds $period, ?array $hospitalIds, ?int $dispatchAreaId, ?StatisticsDrawerFilter $drawerFilter): OverviewDashboardMetricsResult
     {
+        $criteria = OverviewQueryCriteria::fromPeriodBounds($period, $hospitalIds, $dispatchAreaId, drawerFilter: $drawerFilter);
         [$where, $params] = OverviewProjectionSqlFilter::buildWhereClause($criteria);
         $fromWhere = 'FROM allocation_stats_projection WHERE '.$where;
 
