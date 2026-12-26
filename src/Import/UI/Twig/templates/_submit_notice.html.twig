@@ -1,0 +1,7 @@
+{# Shown by the Stimulus controller `submit-notice` after the submission: creating an import can wait for another one (#3275). #}
+<div class="mt-2 text-secondary" role="status" data-test="import-submit-notice">
+    <span data-submit-notice-target="message" hidden>
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+        {{ 'label.import.submit.waiting'|trans({}, 'import') }}
+    </span>
+</div>

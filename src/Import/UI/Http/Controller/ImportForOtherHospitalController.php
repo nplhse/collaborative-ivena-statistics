@@ -8,6 +8,7 @@ use App\Allocation\Application\Hospital\UploadAuthority\UploadAuthority;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Allocation\Infrastructure\Repository\HospitalShortNameRepository;
+use App\Import\Application\Exception\ImportSourceFileNotFoundException;
 use App\Import\Application\Service\ImportCreator;
 use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Application\Service\ImportUploadTargets;
@@ -23,6 +24,7 @@ use App\User\Domain\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
@@ -86,9 +88,7 @@ final class ImportForOtherHospitalController extends AbstractController
         }
 
         if (!$this->fileStorage->exists($import->getFilePath())) {
-            $this->addFlash('warning', new TranslatableMessage('flash.import.for_other_hospital.file_missing', domain: 'import'));
-
-            return $this->redirectToRoute('app_import_show', ['id' => $import->getId()]);
+            return $this->redirectWithoutFile($import);
         }
 
         $confirmsAuthority = $this->uploadAuthority->isRequired($user, $target);
@@ -119,11 +119,23 @@ final class ImportForOtherHospitalController extends AbstractController
         if ($confirmsAuthority) {
             $this->uploadAuthority->confirm($createdBy, $target, $request->getLocale());
         }
-        $copyId = $this->importCreator->create($copy, ['source_import_id' => $import->getId()]);
+        try {
+            $copyId = $this->importCreator->createFromStoredFile($copy, (int) $import->getId());
+        } catch (ImportSourceFileNotFoundException) {
+            // The file was deleted after the check above.
+            return $this->redirectWithoutFile($import);
+        }
 
         $this->addFlash('success', new TranslatableMessage('flash.import.created', domain: 'import'));
 
         return $this->redirectToRoute('app_import_processing', ['id' => $copyId]);
+    }
+
+    private function redirectWithoutFile(Import $import): RedirectResponse
+    {
+        $this->addFlash('warning', new TranslatableMessage('flash.import.for_other_hospital.file_missing', domain: 'import'));
+
+        return $this->redirectToRoute('app_import_show', ['id' => $import->getId()]);
     }
 
     private function createCopy(Import $source, ImportType $type, Hospital $target, User $user, string $name): Import

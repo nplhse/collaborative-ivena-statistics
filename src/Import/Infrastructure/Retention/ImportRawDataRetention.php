@@ -108,40 +108,42 @@ final readonly class ImportRawDataRetention
             return true;
         };
 
-        $this->entityManager->wrapInTransaction(function () use ($imports, $passIds, $now, $deletable, &$files, &$rejectRows): void {
-            foreach ($imports as $importId => $import) {
-                $counts = $this->qualityQuery->reasonCountsOfImport($importId)->toArray();
-                $rejectRows += $this->rejects->deleteByImport($import);
-                // A source file that an import outside the pass still uses stays; one the pass shares is listed once.
-                $source = $import->getFilePath();
-                $keepSource = $this->fileSharing->isUsedByOthers($source, $importId, ...$passIds);
-                $files[$importId] = array_values(array_filter(
-                    [$keepSource ? null : $source, $import->getRejectFilePath()],
-                    $deletable,
-                ));
-                $import->markRawDataRemoved($now, $counts);
-            }
+        $filesDeleted = 0;
+        $this->fileSharing->whileLocked(function () use ($imports, $passIds, $now, $deletable, &$files, &$rejectRows, &$filesDeleted): void {
+            $this->entityManager->wrapInTransaction(function () use ($imports, $passIds, $now, $deletable, &$files, &$rejectRows): void {
+                foreach ($imports as $importId => $import) {
+                    $counts = $this->qualityQuery->reasonCountsOfImport($importId)->toArray();
+                    $rejectRows += $this->rejects->deleteByImport($import);
+                    // A source file that an import outside the pass still uses stays; one the pass shares is listed once.
+                    $source = $import->getFilePath();
+                    $keepSource = $this->fileSharing->isUsedByOthers($source, $importId, ...$passIds);
+                    $files[$importId] = array_values(array_filter(
+                        [$keepSource ? null : $source, $import->getRejectFilePath()],
+                        $deletable,
+                    ));
+                    $import->markRawDataRemoved($now, $counts);
+                }
 
-            $this->auditContext->beginIntent(self::INTENT, [
-                'retention_period' => $this->period()->toString(),
-                'imports' => \count($imports),
-                'files' => array_sum(array_map(\count(...), $files)),
-                'reject_rows_deleted' => $rejectRows,
-            ]);
-            try {
-                $this->entityManager->flush();
-            } finally {
-                $this->auditContext->endIntent();
+                $this->auditContext->beginIntent(self::INTENT, [
+                    'retention_period' => $this->period()->toString(),
+                    'imports' => \count($imports),
+                    'files' => array_sum(array_map(\count(...), $files)),
+                    'reject_rows_deleted' => $rejectRows,
+                ]);
+                try {
+                    $this->entityManager->flush();
+                } finally {
+                    $this->auditContext->endIntent();
+                }
+            });
+
+            foreach ($files as $importId => $paths) {
+                foreach ($paths as $path) {
+                    $this->fileStorage->delete($path, self::INTENT, $importId);
+                    $filesDeleted += $this->fileStorage->exists($path) ? 0 : 1;
+                }
             }
         });
-
-        $filesDeleted = 0;
-        foreach ($files as $importId => $paths) {
-            foreach ($paths as $path) {
-                $this->fileStorage->delete($path, self::INTENT, $importId);
-                $filesDeleted += $this->fileStorage->exists($path) ? 0 : 1;
-            }
-        }
 
         return ImportRawDataRetentionResult::removed(array_keys($imports), $filesDeleted, $rejectRows);
     }

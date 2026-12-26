@@ -69,9 +69,9 @@ User-facing messages are in the `validators` domain (`validation.import.*`); hel
 ## Shared source files
 
 An allocation or closure upload whose content is already stored is not stored again (#2648, ADR 055).
-`ImportFileSharing::storedPathFor()` compares the SHA-256 checksum (`import.file_checksum`) with the imports of the
+`ImportFileSharing::findStoredFile()` compares the SHA-256 checksum (`import.file_checksum`) with the imports of the
 same type whose raw data is still there; when one of their files still exists, the new import refers to it
-(`import.file_path`) and the upload is deleted (log `import.upload.duplicate_discarded`, with the id of the import
+(`import.file_path`). The upload is deleted after the new import is saved (log `import.upload.duplicate_discarded`, with the id of the import
 whose file is used). There is no time window: any such stored file counts. The import itself is created as before, so
 the same file uploaded twice for the same hospital still gives two imports. Encounter uploads are never shared; their
 files follow their own deletion rules ([encounter README](../encounter/README.md#upload-file-retention)). Files stored
@@ -82,6 +82,12 @@ last of them goes: [deleting an import](#deletion-cleanup) (also through hospita
 [raw data retention](../../05-operations/import-raw-data-retention.md) keep a file that another import still uses. The
 import page names the other imports of the file (linked when the user may view them, otherwise counted), and the
 delete dialog says that the file stays.
+
+Creating an import, deleting an import and the raw data retention check for other users of a file, change the database
+and delete the file under one application-wide lock (`ImportFileSharing::whileLocked()`, #3275). Otherwise a file
+could be deleted while a new import starts to use it. A request that finds the lock taken waits and then continues;
+after the submission both import forms say that this can take a moment. The lock covers neither the upload nor the
+processing. It is a PostgreSQL advisory lock (`app.lock.store`), so it applies to the web application and all workers.
 
 ## Background upload
 

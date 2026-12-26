@@ -33,7 +33,7 @@
         {{ form_start(form, {attr: {
             enctype: 'multipart/form-data',
             'data-turbo': 'false',
-            'data-controller': 'import-type-fields import-upload',
+            'data-controller': 'import-type-fields import-upload submit-notice',
             'data-import-type-fields-types-value': extension_type_values|json_encode,
             'data-import-upload-url-value': path('app_import_upload'),
             'data-import-upload-discard-url-value': path('app_import_upload_discard', {token: '00000000000000000000000000000000'})|replace({'00000000000000000000000000000000': '__TOKEN__'}),
@@ -48,7 +48,7 @@
                 retry: 'label.import.upload.retry'|trans({}, 'import'),
                 remove: 'label.import.upload.remove'|trans({}, 'import'),
             }|json_encode,
-            'data-action': 'submit->import-upload#submit',
+            'data-action': 'submit->import-upload#submit submit->submit-notice#show pageshow@window->submit-notice#reset',
         }}) }}
             {{ form_row(form.name) }}
             {{ form_row(form.hospital, {attr: {
@@ -126,7 +126,8 @@
                     {{ form_row(form.uploadAuthority) }}
                 </div>
             {% endif %}
-            {{ form_row(form.submit, {attr: {'data-import-upload-target': 'submit'}}) }}
+            {{ form_row(form.submit, {attr: {'data-import-upload-target': 'submit', 'data-submit-notice-target': 'button'}}) }}
+            {{ include('@Import/_submit_notice.html.twig') }}
         {{ form_end(form) }}
     </twig:Card>
 

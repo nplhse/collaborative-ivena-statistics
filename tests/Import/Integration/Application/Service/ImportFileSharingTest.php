@@ -8,16 +8,23 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Import\Application\Exception\ImportSourceFileNotFoundException;
+use App\Import\Application\Service\ImportCreator;
 use App\Import\Application\Service\ImportDeletionService;
 use App\Import\Application\Service\ImportFileSharing;
 use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Domain\Entity\Import;
+use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
+use App\Tests\Support\Import\ObservedLockStore;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\DBAL\Exception\NotNullConstraintViolationException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
+use Symfony\Component\Lock\LockFactory;
 
 /**
  * Imports with the same file content share one stored file (#2648): reuse on upload and deletion of the last user.
@@ -47,17 +54,52 @@ final class ImportFileSharingTest extends DatabaseKernelTestCase
         parent::tearDown();
     }
 
-    public function testAnUploadWithTheContentOfAStoredFileUsesThatFileAndIsDeleted(): void
+    public function testAnUploadWithTheContentOfAStoredFileUsesThatFileAndIsDeletedAfterTheImportIsSaved(): void
     {
         $stored = $this->file();
         $this->import(ImportType::ALLOCATION, $stored);
         $upload = $this->file();
+        $states = $this->observeLock($upload);
 
-        $path = $this->sharing()->storedPathFor(ImportType::ALLOCATION, $upload, self::CHECKSUM);
+        $import = $this->newImport($upload)->setName('Same file again');
+        self::getContainer()->get(ImportCreator::class)->createFromUpload($import);
 
-        self::assertSame($stored, $path);
-        self::assertFalse($this->storage()->exists($upload), 'the redundant upload is deleted');
+        self::assertSame($stored, $import->getFilePath());
         self::assertTrue($this->storage()->exists($stored));
+        self::assertEquals([
+            ['imports' => 1, 'file exists' => true],
+            ['imports' => 2, 'file exists' => false],
+        ], $states->getArrayCopy(), 'The import is saved and the upload is deleted while the lock is held.');
+    }
+
+    public function testAnUploadStaysWhenItsImportCannotBeSaved(): void
+    {
+        $this->import(ImportType::ALLOCATION, $this->file());
+        $upload = $this->file();
+
+        try {
+            // An import needs a name.
+            self::getContainer()->get(ImportCreator::class)->createFromUpload($this->newImport($upload));
+            self::fail('The import must not be saved.');
+        } catch (NotNullConstraintViolationException) {
+        }
+
+        self::assertTrue($this->storage()->exists($upload));
+    }
+
+    public function testAnImportFromAStoredFileThatIsGoneIsNotSaved(): void
+    {
+        $stored = $this->file();
+        $source = $this->import(ImportType::ALLOCATION, $stored);
+        new Filesystem()->remove($this->storage()->resolve($stored));
+
+        try {
+            self::getContainer()->get(ImportCreator::class)->createFromStoredFile($this->newImport($stored)->setName('Copy'), (int) $source->getId());
+            self::fail('The import must not be saved.');
+        } catch (ImportSourceFileNotFoundException) {
+        }
+
+        self::assertSame(1, self::getContainer()->get(ImportRepository::class)->count());
     }
 
     /**
@@ -84,10 +126,8 @@ final class ImportFileSharingTest extends DatabaseKernelTestCase
         if (!$storedFileExists) {
             new Filesystem()->remove($this->storage()->resolve($stored));
         }
-        $upload = $this->file();
 
-        self::assertSame($upload, $this->sharing()->storedPathFor($uploadType, $upload, $checksum));
-        self::assertTrue($this->storage()->exists($upload));
+        self::assertNull($this->sharing()->findStoredFile($uploadType, $checksum));
     }
 
     public function testDeletingAnImportKeepsTheFileUntilTheLastImportThatUsesItGoes(): void
@@ -106,12 +146,61 @@ final class ImportFileSharingTest extends DatabaseKernelTestCase
         self::assertFalse($this->storage()->exists($stored), 'the last import takes the file with it');
     }
 
+    public function testAnImportAndItsFileAreDeletedWhileTheLockIsHeld(): void
+    {
+        $stored = $this->file();
+        $import = $this->import(ImportType::ALLOCATION, $stored);
+        $states = $this->observeLock($stored);
+
+        self::getContainer()->get(ImportDeletionService::class)->delete($import);
+
+        self::assertEquals([
+            ['imports' => 1, 'file exists' => true],
+            ['imports' => 0, 'file exists' => false],
+        ], $states->getArrayCopy());
+    }
+
     public function testAnImportWithoutAStoredFileSharesNothing(): void
     {
         $import = $this->import(ImportType::ALLOCATION, '');
 
         self::assertSame([], $this->sharing()->otherImports($import));
         self::assertFalse($this->sharing()->isUsedByOthers('', (int) $import->getId()));
+    }
+
+    /**
+     * Records the number of imports and whether the file exists when the lock is taken and before it is released.
+     *
+     * @return \ArrayObject<int, array{imports: int, 'file exists': bool}>
+     */
+    private function observeLock(string $file): \ArrayObject
+    {
+        $imports = self::getContainer()->get(ImportRepository::class);
+        $storage = $this->storage();
+        $states = new \ArrayObject();
+        $store = new ObservedLockStore(static function () use ($states, $imports, $storage, $file): void {
+            $states->append(['imports' => $imports->count(), 'file exists' => $storage->exists($file)]);
+        });
+        self::getContainer()->set(ImportFileSharing::class, new ImportFileSharing($imports, $storage, new LockFactory($store)));
+
+        return $states;
+    }
+
+    private function newImport(string $filePath): Import
+    {
+        return new Import()
+            ->setHospital($this->hospital)
+            ->setCreatedBy($this->hospital->getCreatedBy())
+            ->setType(ImportType::ALLOCATION)
+            ->setStatus(ImportStatus::PENDING)
+            ->setFilePath($filePath)
+            ->setFileExtension('csv')
+            ->setFileMimeType('text/csv')
+            ->setFileSize(8)
+            ->setFileChecksum(self::CHECKSUM)
+            ->setRunCount(0)
+            ->setRunTime(0)
+            ->setRowCount(0);
     }
 
     private function import(ImportType $type, string $filePath): Import

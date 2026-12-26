@@ -7,6 +7,7 @@ namespace App\Import\Application\Service;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Repository\ImportRepository;
+use Symfony\Component\Lock\LockFactory;
 
 /**
  * Imports with the same file content share one stored file (#2648, ADR 055). An allocation or closure upload whose
@@ -19,35 +20,56 @@ final readonly class ImportFileSharing
     /** Encounter files are deleted by their own rules (ADR 026) and never shared. */
     private const array SHARED_TYPES = [ImportType::ALLOCATION, ImportType::CLOSURE];
 
-    public const string DISCARDED_LOG_EVENT = 'import.upload.duplicate_discarded';
+    private const string LOCK = 'import-source-files';
 
     public function __construct(
         private ImportRepository $imports,
         private ImportFileStorage $fileStorage,
+        private LockFactory $lockFactory,
     ) {
     }
 
     /**
-     * The stored path a new import of this type uses: the path of a stored file with the same content, or the
-     * uploaded path when there is none. A reused file makes the upload redundant, so it is deleted.
+     * Runs an operation that creates or removes a use of a stored file. Only one such operation runs at a time, so the
+     * check for other users, the database change and the deletion of the file belong together. The others wait. The
+     * operation must not call this method again, because it would wait for itself.
+     *
+     * @template T
+     *
+     * @param \Closure(): T $operation
+     *
+     * @return T
      */
-    public function storedPathFor(ImportType $type, string $uploadedPath, string $checksum): string
+    public function whileLocked(\Closure $operation): mixed
+    {
+        $lock = $this->lockFactory->createLock(self::LOCK, null);
+        $lock->acquire(true);
+        try {
+            return $operation();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * The stored file with this content that a new import of this type uses instead of its upload, with the import it
+     * belongs to; null when there is none.
+     *
+     * @return array{importId: int, path: string}|null
+     */
+    public function findStoredFile(ImportType $type, string $checksum): ?array
     {
         if (!\in_array($type, self::SHARED_TYPES, true)) {
-            return $uploadedPath;
+            return null;
         }
 
         foreach ($this->imports->findStoredFilesWithChecksum($type, $checksum) as $importId => $path) {
-            if ($path === $uploadedPath || !$this->fileStorage->exists($path)) {
-                continue;
+            if ($this->fileStorage->exists($path)) {
+                return ['importId' => $importId, 'path' => $path];
             }
-
-            $this->fileStorage->delete($uploadedPath, self::DISCARDED_LOG_EVENT, $importId);
-
-            return $path;
         }
 
-        return $uploadedPath;
+        return null;
     }
 
     /**
