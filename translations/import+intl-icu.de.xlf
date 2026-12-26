@@ -155,7 +155,7 @@
       </trans-unit>
       <trans-unit id="De85273798" resname="import.processing.step.processing_desc">
         <source>import.processing.step.processing_desc</source>
-        <target>Zuweisungen werden validiert und importiert.</target>
+        <target>Die Zeilen werden geprüft und importiert.</target>
       </trans-unit>
       <trans-unit id="Dec33238e0" resname="import.processing.step.result">
         <source>import.processing.step.result</source>
@@ -188,6 +188,14 @@
       <trans-unit id="De7a1b381f" resname="import.processing.step.uploaded_desc">
         <source>import.processing.step.uploaded_desc</source>
         <target>Ihre CSV-Datei wurde empfangen und zur Verarbeitung eingeplant.</target>
+      </trans-unit>
+      <trans-unit id="impProcStWait" resname="import.processing.step.waiting">
+        <source>import.processing.step.waiting</source>
+        <target>Wartet auf die Verarbeitung</target>
+      </trans-unit>
+      <trans-unit id="impProcStWaitDesc" resname="import.processing.step.waiting_desc">
+        <source>import.processing.step.waiting_desc</source>
+        <target>Startet automatisch, sobald der Import an der Reihe ist.</target>
       </trans-unit>
       <trans-unit id="De1d83f2fc" resname="import.processing.view_detail">
         <source>import.processing.view_detail</source>

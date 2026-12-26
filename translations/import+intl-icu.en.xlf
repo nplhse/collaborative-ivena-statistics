@@ -261,6 +261,14 @@
         <source>import.processing.hint</source>
         <target>Processing runs in the background. You can leave this page. While it is open, it updates automatically.</target>
       </trans-unit>
+      <trans-unit id="impProcStWait" resname="import.processing.step.waiting">
+        <source>import.processing.step.waiting</source>
+        <target>Waiting for processing</target>
+      </trans-unit>
+      <trans-unit id="impProcStWaitDesc" resname="import.processing.step.waiting_desc">
+        <source>import.processing.step.waiting_desc</source>
+        <target>Starts automatically when it is the turn of this import.</target>
+      </trans-unit>
       <trans-unit id="impProcDetail" resname="import.processing.view_detail">
         <source>import.processing.view_detail</source>
         <target>View import details</target>
@@ -331,7 +339,7 @@
       </trans-unit>
       <trans-unit id="impStpPrD" resname="import.processing.step.processing_desc">
         <source>import.processing.step.processing_desc</source>
-        <target>Rows are being validated and imported.</target>
+        <target>The rows are checked and imported.</target>
       </trans-unit>
       <trans-unit id="impStpRs" resname="import.processing.step.result">
         <source>import.processing.step.result</source>

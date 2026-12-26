@@ -104,10 +104,11 @@ final readonly class ImportStatusPresenter
             default => 'done',
         };
 
+        $processingKey = ImportStatus::PENDING === $status ? 'waiting' : 'processing';
         $processing = [
             'key' => 'processing',
-            'label' => $this->translator->trans('import.processing.step.processing', [], 'import'),
-            'description' => $this->translator->trans('import.processing.step.processing_desc', [], 'import'),
+            'label' => $this->translator->trans('import.processing.step.'.$processingKey, [], 'import'),
+            'description' => $this->translator->trans('import.processing.step.'.$processingKey.'_desc', [], 'import'),
             'state' => $processingState,
         ];
 

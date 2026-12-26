@@ -16,7 +16,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class ImportStatusPresenterTest extends TestCase
 {
     #[DataProvider('stepStateProvider')]
-    public function testBuildsExpectedStepStates(ImportStatus $status, string $activeStepKey, string $stepsModifier): void
+    public function testBuildsExpectedStepStates(ImportStatus $status, string $activeStepKey, string $activeStepLabel, string $stepsModifier): void
     {
         $import = new Import()
             ->setStatus($status)
@@ -41,6 +41,7 @@ final class ImportStatusPresenterTest extends TestCase
         $activeSteps = array_filter($view['steps'], static fn (array $step): bool => 'active' === $step['state']);
         self::assertCount(1, $activeSteps);
         self::assertSame($activeStepKey, array_first($activeSteps)['key']);
+        self::assertSame($activeStepLabel, array_first($activeSteps)['label']);
     }
 
     public function testCompletedImportIsFinalWithEarlierStepsDone(): void
@@ -87,16 +88,16 @@ final class ImportStatusPresenterTest extends TestCase
     }
 
     /**
-     * @return array<string, array{status: ImportStatus, activeStepKey: string, stepsModifier: string}>
+     * @return array<string, array{status: ImportStatus, activeStepKey: string, activeStepLabel: string, stepsModifier: string}>
      */
     public static function stepStateProvider(): array
     {
         return [
-            'PENDING' => ['status' => ImportStatus::PENDING, 'activeStepKey' => 'processing', 'stepsModifier' => 'green'],
-            'RUNNING' => ['status' => ImportStatus::RUNNING, 'activeStepKey' => 'processing', 'stepsModifier' => 'green'],
-            'COMPLETED' => ['status' => ImportStatus::COMPLETED, 'activeStepKey' => 'result', 'stepsModifier' => 'green'],
-            'PARTIAL' => ['status' => ImportStatus::PARTIAL, 'activeStepKey' => 'result', 'stepsModifier' => 'yellow'],
-            'FAILED' => ['status' => ImportStatus::FAILED, 'activeStepKey' => 'result', 'stepsModifier' => 'red'],
+            'PENDING' => ['status' => ImportStatus::PENDING, 'activeStepKey' => 'processing', 'activeStepLabel' => 'import.processing.step.waiting', 'stepsModifier' => 'green'],
+            'RUNNING' => ['status' => ImportStatus::RUNNING, 'activeStepKey' => 'processing', 'activeStepLabel' => 'import.processing.step.processing', 'stepsModifier' => 'green'],
+            'COMPLETED' => ['status' => ImportStatus::COMPLETED, 'activeStepKey' => 'result', 'activeStepLabel' => 'import.processing.step.result.completed', 'stepsModifier' => 'green'],
+            'PARTIAL' => ['status' => ImportStatus::PARTIAL, 'activeStepKey' => 'result', 'activeStepLabel' => 'import.processing.step.result.partial', 'stepsModifier' => 'yellow'],
+            'FAILED' => ['status' => ImportStatus::FAILED, 'activeStepKey' => 'result', 'activeStepLabel' => 'import.processing.step.result.failed', 'stepsModifier' => 'red'],
         ];
     }
 }
