@@ -72,7 +72,6 @@ final readonly class ClosedDepartmentAssignmentsAssembler
             null,
             $this->label($cells?->reason('total', $metrics->totalCount)),
             $this->observationsLabel($meanHidden),
-            null === $mean ? null : $metrics->closedTransportValid,
         );
     }
 

@@ -411,10 +411,9 @@ final class ClosedDepartmentAssignmentsAssemblerTest extends TestCase
         self::assertSame(30, $kpis->closedCount);
         self::assertNull($kpis->meanTransportMinutes);
         self::assertSame('stats.cell_suppression.observations.cases', $kpis->meanTransportSuppressionLabel);
-        self::assertNull($kpis->meanTransportObservations);
     }
 
-    public function testKpisShowTheMeanTransportWithItsNumberOfValues(): void
+    public function testKpisShowAMeanTransportWithEnoughValues(): void
     {
         $metrics = ClosedDepartmentMetricsRow::fromKpis(60, 30, 2, 5, 18.4, closedTransportValid: 12);
         $hospitals = ['total' => [1, 2, 3], 'closed' => [1, 2, 3], 'closed.transport_valid' => [1, 2, 3]];
@@ -423,7 +422,6 @@ final class ClosedDepartmentAssignmentsAssemblerTest extends TestCase
 
         self::assertSame(18.4, $kpis->meanTransportMinutes);
         self::assertNull($kpis->meanTransportSuppressionLabel);
-        self::assertSame(12, $kpis->meanTransportObservations);
     }
 
     /**

@@ -69,15 +69,15 @@ final class EncounterOverviewFactoryTest extends TestCase
     }
 
     /**
-     * The stubbed reader returns Q1 20, median 30 and Q3 40 minutes for every interval.
+     * The stubbed reader returns Q1 20, median 30, Q3 40 and a mean of 35 minutes for every interval.
      */
-    public function testMedianFromOneValidDurationAndQuartilesFromTwo(): void
+    public function testMeanAndMedianFromOneValidDurationAndQuartilesFromTwo(): void
     {
         $none = $this->factory(validDurations: 0)->create(1, EncounterPeriod::allTime())->processTimes[0];
-        self::assertSame([0, null, null, null], [$none->valid, $none->q1, $none->median, $none->q3], 'No valid duration: no data.');
+        self::assertSame([0, null, null, null, null], [$none->valid, $none->q1, $none->median, $none->q3, $none->mean], 'No valid duration: no data.');
 
         $one = $this->factory(validDurations: 1)->create(1, EncounterPeriod::allTime())->processTimes[0];
-        self::assertSame([1, null, 30.0, null], [$one->valid, $one->q1, $one->median, $one->q3], 'One valid duration: its value, no spread.');
+        self::assertSame([1, null, 30.0, null, 35.0], [$one->valid, $one->q1, $one->median, $one->q3, $one->mean], 'One valid duration: its value, no spread.');
 
         $two = $this->factory(validDurations: 2)->create(1, EncounterPeriod::allTime())->processTimes[0];
         self::assertSame([2, 20.0, 30.0, 40.0], [$two->valid, $two->q1, $two->median, $two->q3]);
@@ -113,7 +113,7 @@ final class EncounterOverviewFactoryTest extends TestCase
         $reader->method('visitsByCareLevel')->willReturn($careLevels);
         $reader->method('processTimeByCategory')->willReturn([]);
         $reader->method('visitsByBucket')->willReturn([]);
-        $reader->method('processTime')->willReturnCallback(static fn (int $hospital, EncounterPeriod $period, ProcessInterval $interval): ProcessTimeStatistics => new ProcessTimeStatistics($interval, $validDurations, 0, 0, 0, 20.0, 30.0, 40.0));
+        $reader->method('processTime')->willReturnCallback(static fn (int $hospital, EncounterPeriod $period, ProcessInterval $interval): ProcessTimeStatistics => new ProcessTimeStatistics($interval, $validDurations, 0, 0, 0, 20.0, 30.0, 40.0, 35.0));
 
         return new EncounterOverviewFactory($reader, new MockClock('2026-10-15'));
     }

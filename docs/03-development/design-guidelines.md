@@ -62,7 +62,7 @@ without a key word explain.
 
 - **Why:** The application serves research. A clean picture that misleads is an error.
 - **Rules:** Missing, zero and withheld MUST look different. The population of a figure MUST be clear from the page, unless it may not be published. See [Figures and charts](#figures-and-charts).
-- **Good:** the encounter analysis shows "110 of 320 visits" below "34.4 %" and `n` next to a median.
+- **Good:** the encounter analysis shows "110 of 320 visits" below "34.4 %" and `n` next to a median in the process time table.
 - **Bad:** a chart with an axis from 0 to 6 although the selection contains no case.
 - **Exception:** none.
 - **Met when:** a reader can state population, period and unit of each figure without leaving the page.
@@ -500,7 +500,11 @@ A reader needs to know what a share refers to. There are four cases:
 | The denominator may not be published | It MUST NOT be shown or hinted at. Privacy comes first |
 
 - Figures below a central figure MUST have the same population. A figure with a different one MUST say so, as far as this may be shown.
-- `n` SHOULD be shown where it helps to judge a figure, above all for medians, small groups and comparisons.
+- `n` SHOULD be shown where it helps to judge a figure, above all for medians, small groups and comparisons. KPI cards for an
+  average duration are an exception, see the next rule.
+- A KPI card for an average duration, for example the transport time, MUST show the mean, name it in the label, and show
+  neither IQR nor `n`. The cards then look the same on every page and stay easy to read. Median, IQR and `n` belong in a
+  table or a chart of the analysis. A total, for example the closed time, is not affected.
 - Denominators, totals, `n`, tooltips and notes MUST follow the [privacy rules](#privacy). A note MUST NOT show a figure that the page withholds elsewhere, or that gives it directly, for example the total and all other parts.
 - For a denominator below 20, the count SHOULD come first and the share SHOULD NOT stand alone. This is a convention of this project for readability. It is not a statistical standard and not a privacy threshold.
 
@@ -513,7 +517,7 @@ A reader needs to know what a share refers to. There are four cases:
 | Count and share | count first, share in parentheses | 75 (55,6 %) | 75 (55.6%) |
 | Change of a share | percentage points | +1,7 %-Punkte | +1.7 pp |
 | Duration | `min`, no point | 40 min | 40 min |
-| Median | with IQR and `n` where space allows | 40 min (IQR 24 – 61, n = 304) | same |
+| Median (tables, charts) | with IQR and `n` where space allows | 40 min (IQR 24 – 61, n = 304) | same |
 | Date | `format_date('medium')` | 21.12.2026 | Dec 21, 2026 |
 
 Numbers and dates MUST be formatted for the language of the application, in Twig, PHP and JavaScript. Visible text SHOULD

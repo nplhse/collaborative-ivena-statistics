@@ -26,7 +26,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Configuration tree `ed_visit:` with the parameters `ed_visit.*` (#2464).
 - The documentation of the plugin is in `docs/`, moved from the application docs (#2464).
 - The ED visit page and the MTS glossary show counts from 1 to 4 exactly, with their share and in the charts, instead
-  of `< 5`. Median and box plot need one valid duration, the IQR two; the process time cards show n (#2876).
+  of `< 5`. Median and box plot need one valid duration, the IQR two (#2876).
+- The process time cards on the ED visit page show the mean instead of the median with IQR and n, like the card on the
+  statistics overview. The tab "Process times" keeps median, IQR and n (#3285).
 - Every empty list and page offers a next step, for example to change the period or to go back to the overview (#3163).
 
 ### Removed

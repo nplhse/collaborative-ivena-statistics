@@ -2843,7 +2843,7 @@
       </trans-unit>
       <trans-unit id="De5259b074" resname="stats.case_flow.kpi.minutes">
         <source>stats.case_flow.kpi.minutes</source>
-        <target>Min.</target>
+        <target>min</target>
       </trans-unit>
       <trans-unit id="De9b069b2c" resname="stats.case_flow.kpi.overregional_share">
         <source>stats.case_flow.kpi.overregional_share</source>
@@ -5087,7 +5087,7 @@
       </trans-unit>
       <trans-unit id="A169dd39ba" resname="stats.reports.monthly.kpi.minutes">
         <source>stats.reports.monthly.kpi.minutes</source>
-        <target>Min.</target>
+        <target>min</target>
       </trans-unit>
       <trans-unit id="Ae8ab15961" resname="stats.reports.monthly.kpi.resus">
         <source>stats.reports.monthly.kpi.resus</source>
