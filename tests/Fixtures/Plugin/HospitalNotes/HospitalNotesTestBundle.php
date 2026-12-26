@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Fixtures\Plugin\HospitalNotes;
 
+use App\Plugin\Contract\PersonalDataKind;
 use App\Plugin\Contract\PluginBundleInterface;
 use App\Plugin\Contract\PluginDataTable;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -35,7 +36,7 @@ final class HospitalNotesTestBundle extends AbstractBundle implements PluginBund
     public static function dataTables(): array
     {
         return [
-            PluginDataTable::withHospital('test_hospital_note', personColumns: ['author_id' => 'encounter_decisions']),
+            PluginDataTable::withHospital('test_hospital_note', personColumns: ['author_id' => PersonalDataKind::PluginEntry]),
         ];
     }
 

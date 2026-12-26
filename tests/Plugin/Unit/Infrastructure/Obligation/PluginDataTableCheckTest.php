@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Unit\Infrastructure\Obligation;
 
+use App\Plugin\Contract\PersonalDataKind;
 use App\Plugin\Contract\PluginDataTable;
 use App\Plugin\Infrastructure\Obligation\PluginDataTableCheck;
 use PHPUnit\Framework\TestCase;
@@ -40,8 +41,8 @@ final class PluginDataTableCheckTest extends TestCase
     {
         // acme_lookup refers to no hospital, account, import or encounter and needs no entry.
         self::assertSame([], $this->check([
-            PluginDataTable::onParent('acme_item', 'acme_case', 'case_id', ['decided_by_id' => 'encounter_decisions'], 'Acme\Entity\AcmeItem'),
-            PluginDataTable::withHospital('acme_case', personColumns: ['created_by_id' => 'encounter_decisions']),
+            PluginDataTable::onParent('acme_item', 'acme_case', 'case_id', ['decided_by_id' => PersonalDataKind::DataPreparationDecision], 'Acme\Entity\AcmeItem'),
+            PluginDataTable::withHospital('acme_case', personColumns: ['created_by_id' => PersonalDataKind::DataPreparationDecision]),
             PluginDataTable::onParent('acme_note', 'import', 'import_id'),
         ]));
     }
@@ -58,7 +59,7 @@ final class PluginDataTableCheckTest extends TestCase
         ], $this->check([
             PluginDataTable::withHospital('acme_gone'),
             PluginDataTable::withHospital('acme_case', 'created_by_id'),
-            PluginDataTable::onParent('acme_item', 'acme_case', 'case_id', ['case_id' => 'encounter_decisions'], 'Acme\Entity\AcmeCase'),
+            PluginDataTable::onParent('acme_item', 'acme_case', 'case_id', ['case_id' => PersonalDataKind::DataPreparationDecision], 'Acme\Entity\AcmeCase'),
             PluginDataTable::onParent('acme_note', 'encounter', 'import_id'),
         ]));
     }
@@ -79,7 +80,7 @@ final class PluginDataTableCheckTest extends TestCase
         self::assertSame([
             'The table acme_item of the plugin acme refers to user, but the plugin\'s dataTables() does not list it.',
             'The table acme_note of the plugin acme refers to import, but the plugin\'s dataTables() does not list it.',
-        ], $this->check([PluginDataTable::withHospital('acme_case', personColumns: ['created_by_id' => 'encounter_decisions'])]));
+        ], $this->check([PluginDataTable::withHospital('acme_case', personColumns: ['created_by_id' => PersonalDataKind::DataPreparationDecision])]));
     }
 
     /**

@@ -86,8 +86,13 @@
                                             {% else %}
                                                 {{ 'personal_data.records_intro'|trans({}, 'user') }}
                                                 <ul class="mb-0">
-                                                    {% for type, count in category.records %}
+                                                    {% for type, count in category.applicationRecords %}
                                                         <li data-testid="personal-data-records-{{ type }}">{{ ('personal_data.type.' ~ type)|trans({count: count}, 'user') }}</li>
+                                                    {% endfor %}
+                                                    {% for plugin, records in category.pluginRecords %}
+                                                        {% for type, count in records %}
+                                                            <li data-testid="personal-data-records-{{ type }}-{{ plugin }}">{{ ('personal_data.type.' ~ type)|trans({count: count}, 'user') }}: {{ pluginNames[plugin] }}</li>
+                                                        {% endfor %}
                                                     {% endfor %}
                                                 </ul>
                                             {% endif %}

@@ -40,4 +40,19 @@ final readonly class PersonalDataReferences
 
         return $references;
     }
+
+    /**
+     * @return array<string, string> table of a plugin with references => plugin key
+     */
+    public function pluginTables(): array
+    {
+        $plugins = [];
+        foreach ($this->pluginTables->personalDataReferences() as $plugin => $references) {
+            foreach (array_keys($references) as $reference) {
+                $plugins[explode('.', $reference, 2)[0]] = $plugin;
+            }
+        }
+
+        return $plugins;
+    }
 }

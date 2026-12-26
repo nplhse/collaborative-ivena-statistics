@@ -31,11 +31,13 @@ catalog (ADR 052, amendment of #2464).
 This inventory covers the application only. A plugin stores personal data in its own tables, and the application
 does not know which plugins are installed. Each plugin therefore keeps its own personal data section in its docs,
 with its tables and their treatment on account removal. Because the plugin declares its foreign keys in its
-`dataTables()`, users see its records in the overview of stored data once it is installed. Before installing a
+`dataTables()`, users see its records in the overview of stored data once it is installed, with the
+name of the plugin (#3266). The JSON file holds them per plugin key in `plugin_records`; `records` is the total. Before installing a
 plugin, an operator has to read that section of the plugin to know what it stores.
 
 A plugin that was removed with its data kept no longer declares its tables. The overview then reads the person columns
-that the last deploy with the plugin stored, for every table that still exists (#2888).
+that the last deploy with the plugin stored, for every table that still exists (#2888), and shows the plugin key, because the
+name is no longer known.
 
 Copies outside foreign keys (JSON, hashes) are listed in the tables below and are not counted on the page.
 

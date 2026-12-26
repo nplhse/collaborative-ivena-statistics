@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Integration\Infrastructure\HospitalDataRemoval;
 
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Plugin\Contract\PersonalDataKind;
 use App\Plugin\Contract\PluginDataTable;
 use App\Plugin\Domain\Entity\RegisteredPlugin;
 use App\Plugin\Infrastructure\HospitalDataRemoval\RemovedPluginHospitalDataParticipant;
@@ -89,7 +90,7 @@ final class RemovedPluginHospitalDataParticipantTest extends DatabaseKernelTestC
         $plugin = new RegisteredPlugin('gone_plugin', 'acme/gone-plugin');
         $plugin->recordDataTables(array_map(PluginDataTables::normalize(...), [
             PluginDataTable::onParent('gone_item', 'gone_case', 'case_id'),
-            PluginDataTable::withHospital('gone_case', personColumns: ['created_by_id' => 'encounter_decisions'], auditedEntity: self::AUDITED),
+            PluginDataTable::withHospital('gone_case', personColumns: ['created_by_id' => PersonalDataKind::DataPreparationDecision], auditedEntity: self::AUDITED),
         ]));
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $entityManager->persist($plugin);

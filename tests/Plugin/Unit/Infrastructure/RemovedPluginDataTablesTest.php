@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Unit\Infrastructure;
 
+use App\Plugin\Contract\PersonalDataKind;
 use App\Plugin\Contract\PluginDataTable;
 use App\Plugin\Infrastructure\PluginDataTables;
 use App\Plugin\Infrastructure\RemovedPluginDataTables;
@@ -14,7 +15,7 @@ final class RemovedPluginDataTablesTest extends TestCase
     public function testAStoredTableReadsBackAsTheDeclaredOne(): void
     {
         $tables = [
-            PluginDataTable::withHospital('acme_case', 'clinic_id', ['created_by_id' => 'encounter_decisions'], 'Acme\Entity\AcmeCase'),
+            PluginDataTable::withHospital('acme_case', 'clinic_id', ['created_by_id' => PersonalDataKind::DataPreparationDecision], 'Acme\Entity\AcmeCase'),
             PluginDataTable::onParent('acme_item', 'acme_case', 'case_id'),
         ];
 

@@ -1319,7 +1319,7 @@
       </trans-unit>
       <trans-unit id="userPersonalData30" resname="personal_data.category.contributions.purpose">
         <source>personal_data.category.contributions.purpose</source>
-        <target>What you created for the project: imports, posts, comments, media, feedback and data extract requests.</target>
+        <target>What you created for the project: imports, posts, comments, media, feedback, data extract requests and entries in plugins.</target>
       </trans-unit>
       <trans-unit id="userPersonalData31" resname="personal_data.category.contributions.removal">
         <source>personal_data.category.contributions.removal</source>
@@ -1576,6 +1576,10 @@
       <trans-unit id="userPersonalDataType34" resname="personal_data.type.board_decisions">
         <source>personal_data.type.board_decisions</source>
         <target>{count, plural, one {# Board step on a data extract request} other {# Board steps on data extract requests}}</target>
+      </trans-unit>
+      <trans-unit id="userPersonalDataType41" resname="personal_data.type.plugin_entries">
+        <source>personal_data.type.plugin_entries</source>
+        <target>{count, plural, one {# entry in plugins} other {# entries in plugins}}</target>
       </trans-unit>
       <trans-unit id="userPersonalDataType35" resname="personal_data.type.encounter_decisions">
         <source>personal_data.type.encounter_decisions</source>

@@ -83,6 +83,7 @@ final class PersonalDataCatalog
         'data_request_comments' => 'contributions',
         'export_downloads' => 'contributions',
         'saved_view_changes' => 'contributions',
+        'plugin_entries' => 'contributions',
 
         'hospital_changes' => 'decisions',
         'hospital_data_removals' => 'decisions',

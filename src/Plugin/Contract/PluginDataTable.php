@@ -20,10 +20,9 @@ final readonly class PluginDataTable
     public const array CORE_PARENTS = ['encounter', 'import'];
 
     /**
-     * @param array<string, string> $personColumns column with a foreign key to `user` => kind of record of the
-     *                                             personal data catalog, for example `encounter_decisions`
-     * @param string|null           $auditedEntity the class of the plugin's audited entity of this table, so that the
-     *                                             application can empty the audit changes of removed rows
+     * @param array<string, PersonalDataKind> $personColumns column with a foreign key to `user` => kind of record
+     * @param string|null                     $auditedEntity the class of the plugin's audited entity of this table, so that the
+     *                                                       application can empty the audit changes of removed rows
      */
     private function __construct(
         public string $table,
@@ -36,7 +35,7 @@ final readonly class PluginDataTable
     }
 
     /**
-     * @param array<string, string> $personColumns column with a foreign key to `user` => kind of record
+     * @param array<string, PersonalDataKind> $personColumns column with a foreign key to `user` => kind of record
      */
     public static function withHospital(string $table, string $hospitalColumn = 'hospital_id', array $personColumns = [], ?string $auditedEntity = null): self
     {
@@ -44,8 +43,8 @@ final readonly class PluginDataTable
     }
 
     /**
-     * @param string                $parentColumn  the column of this table with the foreign key to the parent
-     * @param array<string, string> $personColumns column with a foreign key to `user` => kind of record
+     * @param string                          $parentColumn  the column of this table with the foreign key to the parent
+     * @param array<string, PersonalDataKind> $personColumns column with a foreign key to `user` => kind of record
      */
     public static function onParent(string $table, string $parentTable, string $parentColumn, array $personColumns = [], ?string $auditedEntity = null): self
     {
