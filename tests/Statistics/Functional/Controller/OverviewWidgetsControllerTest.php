@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
- * The widgets of the test plugin on the overview (#2844): a KPI for the own hospitals and a shared statistics card.
+ * The widgets of the test plugin on the overview (#2844): a KPI for the own hospitals and a shared median.
  *
  * The viewer owns hospital A (stays of 2 and 4 days) and hospital B (one stay of 9 days); each has one allocation. All
  * data is of June 2025. The mean of the three stays is 5 days.
@@ -64,8 +64,8 @@ final class OverviewWidgetsControllerTest extends DashboardControllerTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('#stats-overview-widgets-inpatient_stay h2', 'Inpatient stays (test)');
         self::assertSelectorTextSame(self::KPI.' .h1', '5 days');
-        self::assertSelectorTextContains(self::AGE, 'n = 2 from 2 of 2 hospitals');
-        self::assertSelectorTextContains('[data-testid="inpatient-stay-test-widget-age"]', '50 years');
+        self::assertSelectorTextSame(self::AGE.' .h1', '50 years');
+        self::assertSelectorTextContains(self::AGE.' [data-testid="kpi-interquartile-range"]', 'IQR 45 – 55');
     }
 
     public function testOneHospitalWithoutTheGrantRemovesTheWidgetForTheWholeScope(): void

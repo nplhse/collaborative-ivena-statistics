@@ -33,6 +33,14 @@ final class KpiCard
 
     public ?string $description = null;
 
+    /**
+     * First and third quartile of a median, shown as a badge below the value (#3326). Formatted like the value. The
+     * label names the median.
+     *
+     * @var array{float|int, float|int}|null
+     */
+    public ?array $interquartileRange = null;
+
     public ?string $icon = null;
 
     public int|float|null $delta = null;

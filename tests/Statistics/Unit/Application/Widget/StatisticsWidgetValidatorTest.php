@@ -116,8 +116,23 @@ final class StatisticsWidgetValidatorTest extends TestCase
     public function testATemplateIsNamespaced(): void
     {
         self::assertSame(
-            [$this->definition('stay.count').': the template "count.html.twig" is not a namespaced HTML template.'],
-            $this->problems($this->widget('stay.count', template: 'count.html.twig')),
+            [$this->definition('stay.classes').': the template "classes.html.twig" is not a namespaced HTML template.'],
+            $this->problems($this->widget('stay.classes', WidgetForm::Distribution, ['short'], 'classes.html.twig')),
+        );
+    }
+
+    public function testAFigureAndAStatisticTakeNoTemplate(): void
+    {
+        self::assertSame([], $this->problems($this->widget('stay.age', WidgetForm::Statistic)));
+        self::assertSame(
+            [
+                $this->definition('stay.count').': the form "figure" takes no template, the application renders its card.',
+                $this->definition('stay.age').': the form "statistic" takes no template, the application renders its card.',
+            ],
+            $this->problems(
+                $this->widget('stay.count', template: '@Stay/count.html.twig'),
+                $this->widget('stay.age', WidgetForm::Statistic, template: '@Stay/age.html.twig'),
+            ),
         );
     }
 

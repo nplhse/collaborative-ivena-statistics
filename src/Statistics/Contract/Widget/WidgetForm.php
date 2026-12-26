@@ -18,7 +18,7 @@ enum WidgetForm: string
     /** The most frequent values of a list that is known only at runtime, see {@see RankingResult}. */
     case Ranking = 'ranking';
 
-    /** A median with quartiles, see {@see StatisticResult}. */
+    /** A median with quartiles, see {@see StatisticResult}. The label names the median. Durations use the mean as a Figure. */
     case Statistic = 'statistic';
 
     /** One statistic per bucket, see {@see GroupedStatisticResult}. */

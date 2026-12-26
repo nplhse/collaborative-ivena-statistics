@@ -450,6 +450,7 @@ One key figure with an optional absolute change (#976). The markup follows Table
 - an optional avatar icon
 - the label as `.subheader`
 - the value as `.h1`
+- the interquartile range of a median, as a badge
 - the description, a supporting line such as a share
 - a trend line: an icon and the signed delta, then the comparison label
 
@@ -465,6 +466,7 @@ delta and whether a change is good or bad.
 | `label` | required | Already translated; mounting without it fails and names the prop (#1977) |
 | `value` | `null` | Numbers use `format_number` with `fractionDigits`, so separators follow the locale. Strings are printed as given (pre-formatted durations, dates). `null` shows `—` and a hidden "not available"; `0` shows `0`. |
 | `unit` | `null` | Suffix after the value, and after the delta unless `deltaUnit` is set |
+| `interquartileRange` | `null` | First and third quartile of a median, `[q1, q3]`: a badge on its own line below the value, for example `IQR 52 – 79`, formatted like the value. The label names the median. Not for durations, which show the mean (#3326) |
 | `description` | `null` | Supporting line between the value and the trend line |
 | `icon` | `null` | UX icon name in an `avatar`, decorative |
 | `delta` | `null` | Absolute change, in `deltaUnit` or the unit of the value. `null` renders no trend line. |
@@ -476,7 +478,7 @@ delta and whether a change is good or bad.
 | `fractionDigits` | `0` | Maximum fraction digits for both `value` and `delta`. Trailing zeros are dropped: with `1`, `10.0` shows as `10` and `12.5` as `12.5`. |
 | `format` | `null` | `share`: a numeric `value` is a percentage and follows the [share rules](design-guidelines.md#rounding-limits) (`format_share`, with its percent sign, for example `12,3 %` or `unter 0,1 %`); a whole share has no decimal (`25 %`, `100 %`); `unit` and `fractionDigits` then do not apply to the value, only to the delta (#2998). |
 | `sparkline` | `[]` | Trend across the bottom of the card, oldest first: `list<{label, value}>`. Drawn by Tabler's sparkline (`.sparkline`, `data-bs-toggle="sparkline"`) as a thin, quiet line (`.kpi-sparkline` in `app.css`), one point per entry, so the caller decides how many points there are. Hovering a point shows its label and value (native `title` on a hover target that `getSparklinePoints()` places with Tabler's line geometry); the `tabler-sparkline` Stimulus controller also draws it on pages that Turbo renders later. Screen readers get the labels and values as text. Fewer than two points show nothing. |
-| `withheld` | `false` | The figure is withheld (#1856): the label stays, a [`Placeholder`](#placeholder) replaces value, description, trend and sparkline, and screen readers hear "not shown". |
+| `withheld` | `false` | The figure is withheld (#1856): the label stays, a [`Placeholder`](#placeholder) replaces value, interquartile range, description, trend and sparkline, and screen readers hear "not shown". |
 
 How the trend is shown:
 - The direction comes from the sign of the delta after rounding to `fractionDigits`. With one fraction digit, `0.04`

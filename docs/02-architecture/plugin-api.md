@@ -627,6 +627,9 @@ Changes on `develop` that belong to 1.0.0 until the release.
   for a named action, `addToRunning()` for its metadata, `actAs()` for a user and `recordCreation()` for a row written
   with SQL. `AuditContext` and `AuditEntry` are listed in `PluginApiSurface::EXCLUDED_CLASSES` and no longer part of the
   API (major).
+- Statistics widgets of the forms `Figure` and `Statistic` take no template (#3326): the application renders them as a KPI
+  card. The container build refuses a template (major). `KpiCard` has the new optional property `interquartileRange`
+  (minor).
 - The Twig components `Navigation:Primary`, `Navigation:Footer`, `LocaleSwitcher` and `AdminObjectId` (#3269) are no
   longer part of the API (major).
 - `ImportDetailSectionProviderInterface::section()` (#3268) takes the import id instead of the `Import` entity (major).

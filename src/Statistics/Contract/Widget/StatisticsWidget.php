@@ -9,9 +9,9 @@ use App\Statistics\Contract\StatisticsPolicy;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
- * A card of the statistics overview that shows one result of a plugin (ADR 059, #2844). Without a template the core
- * renders a KPI card. With a template the core renders a statistics card, and the template fills its body from the
- * released values.
+ * A card of the statistics overview that shows one result of a plugin (ADR 059, #2844). The core
+ * renders a figure and a statistic as a KPI card. For the other forms it renders a statistics card, and the template of
+ * the plugin fills its body from the released values.
  */
 final readonly class StatisticsWidget
 {
@@ -22,7 +22,7 @@ final readonly class StatisticsWidget
      *                                             a ranking only the rows without a rank that follow it, for example "not
      *                                             documented"; empty for other forms
      * @param TranslatableInterface|null $unit     the unit of a figure or statistic, for example "min"
-     * @param string|null                $template a Twig template of the plugin; required except for a figure or statistic
+     * @param string|null                $template a Twig template of the plugin; required, except that a figure and a statistic take none
      * @param int|null                   $limit    only for a ranking, and required there: the core sorts the values by cases,
      *                                             keeps this many and adds up the others in one row
      */

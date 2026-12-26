@@ -25,6 +25,19 @@
                 {%- endif -%}
                 {%- if unit and value is not null and not (kpi.numericValue and format == 'share') %} <span class="fs-3 text-secondary">{{ unit }}</span>{% endif -%}
             </div>
+            {% if interquartileRange %}
+                {% set rangeHelp = 'kpi.interquartile_range.help'|trans({}, 'shared') %}
+                <div class="mt-2">
+                    <span class="badge bg-secondary-lt text-nowrap" title="{{ rangeHelp }}" data-testid="kpi-interquartile-range">
+                        {{- 'kpi.interquartile_range.label'|trans({
+                            from: interquartileRange[0]|format_number({max_fraction_digit: fractionDigits, rounding_mode: 'halfup'}),
+                            to: interquartileRange[1]|format_number({max_fraction_digit: fractionDigits, rounding_mode: 'halfup'}),
+                        }, 'shared') -}}
+                        <span class="visually-hidden">: {{ rangeHelp }}</span>
+                        {{- '' -}}
+                    </span>
+                </div>
+            {% endif %}
             {% if description %}
                 <div class="text-secondary small mt-1">{{ description }}</div>
             {% endif %}
