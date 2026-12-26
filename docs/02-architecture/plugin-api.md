@@ -194,6 +194,9 @@ The interfaces, classes and enums a plugin may use in its PHP code. [extension-p
 describes the hooks among them. Beyond the PHP code, the extension contracts include the module format of the data
 preparation tool: the JavaScript hooks a schema module registers (rule types, report lines, catalog summaries, local
 map editors) and the texts from `messages()` ([Encounter data preparation contributions](extension-points.md#encounter-data-preparation-contributions)).
+Of the global object `EncounterDataPrep`, the promised parts are `registerSchema()`, `helpers` and the hooks of a schema
+module. `GENERIC_MODULE` in `src/Encounter/UI/DataPrep/js/data-prep-core.js` lists these hooks with their defaults. All
+other exports of the object are internal.
 
 ### Hooks
 
@@ -438,7 +441,8 @@ this (#3103): of two routes with the same name, Symfony keeps the one loaded las
 - The test helpers in `tests/Support/` that are not on the [test support](#test-support) list.
 - The database schema of the core, except as the application promise of
   [ADR 057](decisions/057-plugins-as-separate-packages.md) describes it. A plugin reads core tables with SQL only in its
-  query classes (`Infrastructure/Query/`, ADR 009) and writes them only through services of the application.
+  `Infrastructure` layer and writes them only through services of the application. Analytical reads belong in query
+  classes (`Infrastructure/Query/`, ADR 009).
   Read-only entities describe the columns of the statistics projection, its materialized views and the closure
   analysis tables (`src/Statistics/Infrastructure/Entity/`, `src/Statistics/ClosureAnalytics/Infrastructure/Entity/`,
   #2867); the columns follow the application version.
@@ -500,7 +504,8 @@ entry under "Unreleased" is major, otherwise to the next minor version, and not 
 changes of a release are the diff of the snapshot since the last release tag
 (`git diff <tag> -- tests/Plugin/Unit/Architecture/plugin-api.snapshot`).
 
-Until application 0.5.0 is released, the API is still being built and stays at 1.0.0.
+With v0.5.0-beta the plugin API is set to 1.0.0, and counting starts from there. Until then the API is still being built,
+and no change raises the version, also not an incompatible one.
 
 ## Changelog
 

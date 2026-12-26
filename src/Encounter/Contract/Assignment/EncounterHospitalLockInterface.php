@@ -8,9 +8,8 @@ namespace App\Encounter\Contract\Assignment;
  * One lock per hospital that serialises the writes deciding which encounter a clinical record belongs to
  * (ADR 037, #1307). Held until the end of the caller's transaction; call it inside one.
  *
- * Takes it today: the manual decisions on assignment conflicts (#1307). The encounter import write,
- * reprocessing and the matcher join it with #1300; until then they run in parallel to the decisions, which
- * therefore re-check the record and rely on the foreign keys.
+ * The manual decisions on assignment conflicts, the encounter import, the cleanup and the matcher of the ED visit
+ * plugin take it.
  */
 interface EncounterHospitalLockInterface
 {

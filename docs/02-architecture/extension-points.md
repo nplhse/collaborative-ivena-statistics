@@ -849,8 +849,12 @@ action `VIEW_CASES` or `REVIEW` somewhere, or `ROLE_ADMIN`); the target page che
 A plugin is a Composer package that requires `nplhse/cois-plugin-api` ([Plugin API version](#plugin-api-version))
 and ships a bundle with this marker (ADR 057, "Plugins in general"). What it adds follows from the extension points
 it implements; there is no plugin type. A plugin without an encounter schema implements `PluginBundleInterface`
-directly. The marker's only method, the static `pluginKey()`, returns the permanent plugin key
-([Plugin key](plugin-api.md#plugin-key)); `PluginKeyCheck` validates the keys in `Kernel::build()`.
+directly. The marker has three static methods:
+
+- `pluginKey()` returns the permanent plugin key ([Plugin key](plugin-api.md#plugin-key)). `PluginKeyCheck` validates the
+  keys in `Kernel::build()`.
+- `displayName()` returns the name of the plugin shown to users.
+- `dataTables()` lists the tables of the plugin with hospital or personal data.
 
 ## Plugin components
 
@@ -1085,8 +1089,7 @@ the migrations is all a deployment needs:
 **Registry:** `EncounterSchemaHandlerRegistry` (by schema name); consumers `EncounterFileImporter`,
 `EncounterImportDataRemover` and the upload form (`EncounterImportTypeExtension`)
 
-**Implementations:** `EdVisitSchemaHandler` (`ed_visit`, part of the core until MTS moves into its bundle,
-#1300); in the `test` environment the test bundle's `InpatientStayHandler` and `TestVisitHandler` (creates
+**Implementations:** `EdVisitSchemaHandler` of the ED visit plugin (`ed_visit`); in the `test` environment the test bundle's `InpatientStayHandler` and `TestVisitHandler` (creates
 encounters, #2714) and the probe schema `probe`
 (`tests/Support/Encounter/Probe/`, `config/services/encounter_probe_test.yaml`, only the import seam)
 

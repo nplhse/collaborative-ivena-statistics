@@ -191,7 +191,8 @@ licence-plate codes, district names and places of the hospital address.*
   the free text. Owners of a hospital decide the terms that occur in their own hospitals' allocations: assign a
   hospital, mark as a place, or reject. Administrators decide all terms and change decisions. The hospital that a term
   points to sees nothing of it. A rejected term loses all its links; the row stays, so that it is not proposed again.
-- **Use:** no statistic uses the candidate and no page shows it outside the review; using it needs its own decision.
+- **Use:** no statistic uses the candidate; using it needs its own decision. Outside the review, only the case file shows
+  the catalog hospital that a referring term resolves to (amended with #2557).
 - **Later strategies:** the IVENA short names of #2645 can be added as a strategy once they exist.
 
 ### 8. Import, reprocess and backfill
