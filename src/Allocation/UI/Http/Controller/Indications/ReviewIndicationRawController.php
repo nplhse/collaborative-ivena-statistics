@@ -92,6 +92,7 @@ final class ReviewIndicationRawController extends AbstractController
         }
 
         $user = $this->getUser();
+        $canEditMatch = $this->isGranted(IndicationRawReviewVoter::EDIT_MATCH);
 
         return $this->render('@Allocation/indications/review_raw.html.twig', [
             'raw' => $raw,
@@ -99,11 +100,12 @@ final class ReviewIndicationRawController extends AbstractController
             'datalist' => $datalist,
             'initial_label' => $initialLabel,
             'context' => $context,
-            'occurrence_count' => $this->occurrenceQuery->fetchOccurrenceCount((int) $raw->getId()),
+            // Counts the allocations of all hospitals, so only reviewers and administrators see it (#3292).
+            'occurrence_count' => $canEditMatch ? $this->occurrenceQuery->fetchOccurrenceCount((int) $raw->getId()) : null,
             'sample_allocations' => $this->occurrenceQuery->fetchSampleAllocations((int) $raw->getId(), $user instanceof User ? $this->scope->sampleHospitalIds($user) : []),
             'suggestions' => $this->suggestionService->suggest($raw),
             'other_user_activities' => IndicationRawReviewActivities::byOtherUsers($raw, $user instanceof User ? $user : null),
-            'can_edit_match' => $this->isGranted(IndicationRawReviewVoter::EDIT_MATCH),
+            'can_edit_match' => $canEditMatch,
             'can_review' => $this->isGranted(IndicationRawReviewVoter::REVIEW, $raw),
             'is_admin' => $this->isGranted(UserRole::ADMIN),
         ]);

@@ -44,10 +44,12 @@
                     {% if raw.target %}{{ explore_entity_link(raw.target) }} ({{ raw.target.code }}){% else %}–{% endif %}
                 </div>
             </div>
-            <div class="datagrid-item">
-                <div class="datagrid-title">{{ 'label.indication.occurrences'|trans({}, 'messages') }}</div>
-                <div class="datagrid-content" data-testid="raw-indication-occurrences">{{ occurrence_count|format_count }}</div>
-            </div>
+            {% if occurrence_count is not null %}
+                <div class="datagrid-item">
+                    <div class="datagrid-title">{{ 'label.indication.occurrences'|trans({}, 'messages') }}</div>
+                    <div class="datagrid-content" data-testid="raw-indication-occurrences">{{ occurrence_count|format_count }}</div>
+                </div>
+            {% endif %}
             {% for activity in activities %}
                 <div class="datagrid-item">
                     <div class="datagrid-title">{{ activity.label|trans }}</div>

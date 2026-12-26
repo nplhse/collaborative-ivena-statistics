@@ -43,7 +43,9 @@ status, proposed or assigned indication, occurrences, who proposed and who revie
 allocations. "Review" in the row opens the decision page. The details page shows its "Review" button only to users who
 may edit matches or review the item. A raw indication without a name has the title "Without name".
 
-The occurrences count the allocations of all hospitals. The samples come only from hospitals the user may see
+The occurrences count the allocations of all hospitals. Only users who may edit matches (reviewers and administrators)
+see them, on both pages, in the worklist and in the Explore lists of indications, and only they can sort by them (#3292).
+The page of a normalized indication follows the same rule. The samples come only from hospitals the user may see
 (`IndicationRawReviewScope`), on both pages.
 
 ### Review actions

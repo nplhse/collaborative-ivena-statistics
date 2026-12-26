@@ -42,6 +42,33 @@ final class IndicationRawReviewWorklistControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    /**
+     * The occurrences count the allocations of all hospitals (#3292): only reviewers see the column.
+     *
+     * @param list<string> $roles
+     */
+    #[DataProvider('occurrenceReaders')]
+    public function testOnlyReviewersSeeTheOccurrences(array $roles, int $expectedColumns): void
+    {
+        $client = self::createClient();
+        IndicationRawFactory::createOne();
+        $client->loginUser(UserFactory::createOne(['roles' => $roles]));
+
+        $crawler = $client->request(Request::METHOD_GET, '/tools/indication-review?sortBy=occurrence&orderBy=desc');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount($expectedColumns, $crawler->filter('table thead th:contains("Occurrences")'));
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, int}>
+     */
+    public static function occurrenceReaders(): iterable
+    {
+        yield 'participant' => [[UserRole::USER, UserRole::PARTICIPANT], 0];
+        yield 'reviewer' => [[UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS], 1];
+    }
+
     public function testStartingTheReviewIsThePrimaryHeaderAction(): void
     {
         // #2359: at most one primary action; with both permissions, "Start reviewing" is it.

@@ -30,4 +30,11 @@ final readonly class IndicationQueryParametersDTO
         public string $type = 'normalized',
     ) {
     }
+
+    public function withoutOccurrenceSort(): self
+    {
+        return 'occurrence' === $this->sortBy
+            ? new self($this->page, $this->limit, search: $this->search, type: $this->type)
+            : $this;
+    }
 }

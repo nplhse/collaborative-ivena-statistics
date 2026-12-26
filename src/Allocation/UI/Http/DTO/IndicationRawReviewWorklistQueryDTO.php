@@ -27,4 +27,11 @@ final readonly class IndicationRawReviewWorklistQueryDTO
         public IndicationRawReviewWorklistSegment $segment = IndicationRawReviewWorklistSegment::Open,
     ) {
     }
+
+    public function withoutOccurrenceSort(): self
+    {
+        return 'occurrence' === $this->sortBy
+            ? new self($this->page, $this->limit, search: $this->search, segment: $this->segment)
+            : $this;
+    }
 }

@@ -809,8 +809,8 @@ meaning stay as they are.
 | List | Preference key | Optional columns | Sort keys |
 |---|---|---|---|
 | Explore hospitals | `explore.hospitals` | beds, postal code, city, participating since | all columns |
-| Explore indications, raw tab | `explore.indications.raw` | occurrences, reviewed at/by, first matched at, created at | all but target and reviewer |
-| Explore indications, normalized tab | `explore.indications.normalized` | note, groups, raw indications, occurrences | code, name, raw count, occurrences, last change |
+| Explore indications, raw tab | `explore.indications.raw` | occurrences (only for reviewers and administrators), reviewed at/by, first matched at, created at | all but target and reviewer |
+| Explore indications, normalized tab | `explore.indications.normalized` | note, groups, raw indications, occurrences (only for reviewers and administrators) | code, name, raw count, occurrences, last change |
 | Explore allocations | `explore.allocations` | gender, transport type, speciality, department, assignment, occasion, secondary transport | arrival time and age only (keyset pagination) |
 | Imports | `import.list` | row counts, file size, run time, run count, export period | all but last changed by |
 | Closure analytics: units, events, intervals, recurring profiles | `statistics.closure_analytics.*` | see the column classes | see the column classes |

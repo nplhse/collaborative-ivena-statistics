@@ -42,13 +42,15 @@ final class ShowIndicationRawController extends AbstractController
         Request $request,
     ): Response {
         $id = (int) $raw->getId();
+        $canEditMatch = $this->isGranted(IndicationRawReviewAttribute::EDIT_MATCH);
 
         return $this->render('@Allocation/indications/show_raw.html.twig', [
             'raw' => $raw,
-            'occurrence_count' => $this->occurrences->fetchOccurrenceCount($id),
+            // Counts the allocations of all hospitals, so only reviewers and administrators see it (#3292).
+            'occurrence_count' => $canEditMatch ? $this->occurrences->fetchOccurrenceCount($id) : null,
             'sample_allocations' => $this->occurrences->fetchSampleAllocations($id, $this->scope->sampleHospitalIds($user)),
             'activities' => IndicationRawReviewActivities::byOtherUsers($raw, null),
-            'can_decide' => $this->isGranted(IndicationRawReviewAttribute::EDIT_MATCH) || $this->isGranted(IndicationRawReviewAttribute::REVIEW, $raw),
+            'can_decide' => $canEditMatch || $this->isGranted(IndicationRawReviewAttribute::REVIEW, $raw),
             // The review page continues with the next item of the worklist the user came from.
             'worklist_query' => array_filter([
                 'segment' => $request->query->getString('segment'),
