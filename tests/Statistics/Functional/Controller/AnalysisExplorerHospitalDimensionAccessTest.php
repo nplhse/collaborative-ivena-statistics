@@ -63,18 +63,21 @@ final class AnalysisExplorerHospitalDimensionAccessTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/statistics/analysis/explorer?scope=public&period=last_12_months');
         self::assertResponseIsSuccessful();
 
-        $csv = $this->exportHospitalRowsForState($client, $stateId);
+        $this->exportHospitalRowsForState($client, $stateId);
 
-        if ($expectsHospitalRows) {
-            self::assertStringContainsString('"Hospital A",3', $csv);
-            self::assertStringContainsString('"Hospital B",5', $csv);
-            self::assertStringContainsString('"Hospital C",2', $csv);
-        } else {
-            self::assertStringNotContainsString('Hospital A', $csv);
-            self::assertStringNotContainsString('Hospital B', $csv);
+        if (!$expectsHospitalRows) {
+            // No file instead of another analysis (#3271).
+            self::assertResponseRedirects('/statistics/analysis/explorer');
+
+            return;
         }
 
-        // Both cases keep the state total of 3 + 5 + 2 allocations. Three hospitals pass the comparison rule (#1859).
+        self::assertResponseIsSuccessful();
+        $csv = $client->getInternalResponse()->getContent();
+        self::assertStringContainsString('"Hospital A",3', $csv);
+        self::assertStringContainsString('"Hospital B",5', $csv);
+        self::assertStringContainsString('"Hospital C",2', $csv);
+        // The state total of 3 + 5 + 2 allocations. Three hospitals pass the comparison rule (#1859).
         self::assertMatchesRegularExpression('/^Total,10$/m', $csv);
     }
 
@@ -115,7 +118,7 @@ final class AnalysisExplorerHospitalDimensionAccessTest extends WebTestCase
         return (int) $state->getId();
     }
 
-    private function exportHospitalRowsForState(KernelBrowser $client, int $stateId): string
+    private function exportHospitalRowsForState(KernelBrowser $client, int $stateId): void
     {
         $mapper = self::getContainer()->get(ExplorerConfigMapper::class);
         self::assertInstanceOf(ExplorerConfigMapper::class, $mapper);
@@ -136,9 +139,6 @@ final class AnalysisExplorerHospitalDimensionAccessTest extends WebTestCase
             '_token' => $this->csrfToken($client),
             'appliedConfigState' => json_encode($state, \JSON_THROW_ON_ERROR),
         ]);
-        self::assertResponseIsSuccessful();
-
-        return (string) $client->getInternalResponse()->getContent();
     }
 
     private function csrfToken(KernelBrowser $client): string

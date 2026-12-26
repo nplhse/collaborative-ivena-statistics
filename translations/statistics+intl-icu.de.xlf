@@ -1985,6 +1985,10 @@
         <source>stats.analysis_explorer.saved_view.data_source_mismatch</source>
         <target>Diese gespeicherte Ansicht gehört zu einer anderen Datenquelle. Stattdessen wird die Standardanalyse für die gewählte Quelle angezeigt.</target>
       </trans-unit>
+      <trans-unit id="statsAexExpUnav" resname="stats.analysis_explorer.export.unavailable">
+        <source>stats.analysis_explorer.export.unavailable</source>
+        <target>Der Export ist nicht möglich, weil eine Dimension oder Metrik nicht mehr verfügbar ist.</target>
+      </trans-unit>
       <trans-unit id="statsAexSv02" resname="stats.analysis_explorer.saved_view.unavailable">
         <source>stats.analysis_explorer.saved_view.unavailable</source>
         <target>Diese Ansicht nutzt eine Dimension oder Metrik, die derzeit nicht verfügbar ist. Stattdessen wird die Standardanalyse angezeigt. Die gespeicherte Ansicht bleibt unverändert.</target>

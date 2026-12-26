@@ -6,10 +6,7 @@ namespace App\Statistics\AnalysisExplorer\Application;
 
 use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerReferenceComparisonPolicy;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ReferenceComparisonDecision;
-use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
-use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
-use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\Domain\Entity\SavedExplorerView;
@@ -28,7 +25,7 @@ final readonly class SavedExplorerViewLoader
         private ExplorerConfigMapper $configMapper,
         private DefaultAnalysisViewFactoryRegistry $defaultAnalysisViewFactory,
         private SavedExplorerViewLabelResolver $labelResolver,
-        private DataSourceCapabilitiesRegistry $capabilitiesRegistry,
+        private ExplorerViewAvailability $availability,
     ) {
     }
 
@@ -84,7 +81,7 @@ final readonly class SavedExplorerViewLoader
                 $this->applyFilterOverlay($state, $filter);
             }
             $config = $this->configMapper->viewConfigFromState($state, $user);
-            if (!$this->isAvailable($config, $state, $user)) {
+            if (!$this->availability->isAvailable($config, $state, $user)) {
                 return new SavedExplorerViewLoadResult(
                     state: $this->configMapper->toStateArray($this->defaultAnalysisViewFactory->createDefault($savedDataSource, $filter)),
                     warnings: [self::UNAVAILABLE_WARNING],
@@ -113,24 +110,6 @@ final readonly class SavedExplorerViewLoader
                 usedFallback: true,
             );
         }
-    }
-
-    /**
-     * Whether the viewer can use the stored dimensions and the stored plugin measure (ADR 059). The mapper replaces an
-     * unavailable measure by the default metric, so the measure comes from the stored state.
-     *
-     * @param array<string, mixed> $state
-     */
-    private function isAvailable(AnalysisViewConfig $config, array $state, ?User $user): bool
-    {
-        $capabilities = $this->capabilitiesRegistry->capabilitiesFor($config->dataSourceKey, $user, $config->statisticsFilter);
-        if (!$capabilities->supportsAxis($config->rowAxis)
-            || ($config->columnAxis instanceof AnalysisAxisRef && !$capabilities->supportsAxis($config->columnAxis))) {
-            return false;
-        }
-
-        return AnalysisMetricKey::MeasureDistribution->value !== ($state['query']['visualMetric'] ?? null)
-            || $capabilities->supportsMeasure($state['query']['measure'] ?? null);
     }
 
     private function resolveView(string $viewKey): ?SavedExplorerView
