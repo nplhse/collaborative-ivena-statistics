@@ -703,7 +703,7 @@
       </trans-unit>
       <trans-unit id="imp127dep" resname="import.reject.department_missing">
         <source>import.reject.department_missing</source>
-        <target>Die Zeile nennt keinen Fachbereich, und aus ihrem Fachgebiet lässt sich keiner ableiten.</target>
+        <target>Die Zeile nennt keine Abteilung (Spalte „Fachbereich“), und aus ihrer Fachrichtung (Spalte „Fachgebiet“) lässt sich keine ableiten.</target>
       </trans-unit>
       <trans-unit id="XVreFZm" resname="label.import.mimeTypes">
         <source>label.import.mimeTypes</source>

@@ -242,7 +242,7 @@ browser; it searches only that menu, not other areas, pages or data.
 
 - **What matches.** Matching ignores case and accents ("anlasse" finds "Anlässe", "ss" finds "ß") and
   uses the translated labels the page renders. A single word only has to occur in the entry's own label,
-  however deep the entry is: "Fachbereich" finds Insights › Dimensions › Specialities. With several words,
+  however deep the entry is: "Fachrichtung" finds Insights › Dimensions › Specialities. With several words,
   every word has to occur somewhere on the path (section title, groups, the entry) and at least one in the
   entry itself, so "insights übersicht" finds only the Insights overview. Badges ("Beta", counts) are not
   part of the label and are never searched.

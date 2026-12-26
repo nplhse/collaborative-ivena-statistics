@@ -102,8 +102,8 @@ Entities and filter labels — mostly from existing DE labels in `messages+intl-
 | Hospital | Krankenhaus | |
 | Dispatch area | Leitstelle | |
 | State | Bundesland | |
-| Department | Abteilung | |
-| Speciality | Fachrichtung | |
+| Department | Abteilung | not „Fachbereich“ or „Fachabteilung“; the column of the IVENA files is `Fachbereich` |
+| Speciality | Fachrichtung | not „Fachgebiet“ or „Fachbereich“; the column of the IVENA files is `Fachgebiet` |
 | Tier / care level | Versorgungsstufe | `label.tier`, `hospital_tier` |
 | Location (hospital) | Standort | urban/rural classification on the hospital |
 | Size (hospital) | Größe | KPI: „Größenklasse“ |
@@ -123,7 +123,7 @@ Entities and filter labels — mostly from existing DE labels in `messages+intl-
 | SC1 (Emergency care) | SK1 (Notfallversorgung) | `label.urgency.emergency`, short form `label.urgency.code.emergency` |
 | SC2 (Inpatient care) | SK2 (Stationäre Versorgung) | `label.urgency.inpatient`, short form `label.urgency.code.inpatient` |
 | SC3 (Outpatient care) | SK3 (Ambulante Versorgung) | `label.urgency.outpatient`, short form `label.urgency.code.outpatient` |
-| Department was closed | Fachbereich war abgemeldet | `field.departmentWasClosed` |
+| Department was closed | Abteilung war abgemeldet | `field.departmentWasClosed` |
 | Age / age group | Alter / Altersgruppe | keep numeric buckets (0–18, …) |
 | Gender | Geschlecht | |
 | Male / female / other | Männlich / Weiblich / Divers | for `label.gender.*` |

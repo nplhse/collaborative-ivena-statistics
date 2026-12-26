@@ -11,8 +11,8 @@ is no parent foreign key.
 
 | Level | Column | IVENA | Role in this view |
 | --- | --- | --- | --- |
-| Speciality | `speciality_id` | Fachgebiet, for example Innere Medizin | Alternate primary series via `volumeSeries=speciality` on the event course tab; ratio reference line when department is primary |
-| Department | `department_id` | Fachbereich, for example Allgemeine Innere Medizin | Default primary volume series (closed departments) |
+| Speciality | `speciality_id` | Fachrichtung, for example Innere Medizin | Alternate primary series via `volumeSeries=speciality` on the event course tab; ratio reference line when department is primary |
+| Department | `department_id` | Abteilung, for example Allgemeine Innere Medizin | Default primary volume series (closed departments) |
 | Hospital | `hospital_id` | Krankenhaus | Context, not the primary series |
 
 The **primary** closure volume read path uses `scope = department`: assignments

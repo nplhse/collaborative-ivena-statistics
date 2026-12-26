@@ -669,7 +669,7 @@ export function volumeRatioSeries(volume) {
     return [
         ...series,
         {
-            name: volume.referenceAreaRatioLabel ?? 'Fachgebiet',
+            name: volume.referenceAreaRatioLabel ?? 'Fachrichtung',
             data: volume.referenceAreaRatio ?? [],
         },
     ];

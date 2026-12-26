@@ -300,7 +300,7 @@ final class OwnHospitalAllocationsExporterTest extends KernelTestCase
         $csv = $this->exportCsv($exporter, $owner, $filter);
 
         $row = $this->csvAssocRows($csv)[0];
-        self::assertSame('Wahr', $row['Fachbereich war abgemeldet']);
+        self::assertSame('Wahr', $row['Abteilung war abgemeldet']);
         self::assertSame('Falsch', $row['Schockraum angefordert']);
     }
 

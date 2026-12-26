@@ -999,7 +999,7 @@
       </trans-unit>
       <trans-unit id="EdVBC77FDBB" resname="encounter.course.field.department">
         <source>encounter.course.field.department</source>
-        <target>Aufnehmende Fachabteilung</target>
+        <target>Aufnehmende Abteilung</target>
       </trans-unit>
       <trans-unit id="EdV51E05251" resname="encounter.course.implausible">
         <source>encounter.course.implausible</source>
@@ -2683,7 +2683,7 @@
       </trans-unit>
       <trans-unit id="EdV11008456" resname="encounter.visit_list.column.department">
         <source>encounter.visit_list.column.department</source>
-        <target>Aufnehmende Fachabteilung</target>
+        <target>Aufnehmende Abteilung</target>
       </trans-unit>
       <trans-unit id="EdV71C8D575" resname="encounter.visit_list.filter.all">
         <source>encounter.visit_list.filter.all</source>
@@ -3011,11 +3011,11 @@
       </trans-unit>
       <trans-unit id="EdVA24A79E5" resname="data_catalog.variable.ed_visit.admitting_department.label">
         <source>data_catalog.variable.ed_visit.admitting_department.label</source>
-        <target>Aufnehmender Fachbereich</target>
+        <target>Aufnehmende Abteilung</target>
       </trans-unit>
       <trans-unit id="EdV7B44A3F5" resname="data_catalog.variable.ed_visit.admitting_department.description">
         <source>data_catalog.variable.ed_visit.admitting_department.description</source>
-        <target>Fachbereich, der den Patienten aufgenommen hat.</target>
+        <target>Abteilung, die den Patienten aufgenommen hat.</target>
       </trans-unit>
       <trans-unit id="EdVDC3703CD" resname="data_catalog.variable.ed_visit.vitals_reference.label">
         <source>data_catalog.variable.ed_visit.vitals_reference.label</source>
