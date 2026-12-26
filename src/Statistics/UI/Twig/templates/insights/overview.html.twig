@@ -151,7 +151,7 @@
                                 {% for row in teaser.rows %}
                                     <li class="d-flex justify-content-between gap-2 py-1">
                                         <a href="{{ row.url }}" class="text-truncate">{{ row.label }}</a>
-                                        <span class="text-secondary text-nowrap">{{ row.suppressedLabel ?? row.count|format_count }}</span>
+                                        <span class="text-secondary text-nowrap">{% if row.suppressedLabel is not null %}<twig:Statistics:HiddenValue :text="row.suppressedLabel" />{% else %}{{ row.count|format_count }}{% endif %}</span>
                                     </li>
                                 {% endfor %}
                             </ul>

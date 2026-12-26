@@ -39,7 +39,7 @@
                             </span>
                             <span class="text-secondary text-nowrap ms-2">
                                 {% if row.suppressionLabel ?? null %}
-                                {{ row.suppressionLabel }}
+                                <twig:Statistics:HiddenValue :text="row.suppressionLabel" />
                                 {% else %}
                                 {{ row.closedCount|format_count }}
                                 {% endif %}

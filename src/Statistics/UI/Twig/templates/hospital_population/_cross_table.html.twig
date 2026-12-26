@@ -23,7 +23,7 @@
 
 {% macro allocation_cell(cell) %}
     {% if cell.suppressionLabel %}
-        <span class="text-secondary" data-testid="stats-hospital-population-allocation-cell-suppressed">{{ cell.suppressionLabel }}</span>
+        <span class="text-secondary" data-testid="stats-hospital-population-allocation-cell-suppressed"><twig:Statistics:HiddenValue :text="cell.suppressionLabel" /></span>
     {% elseif cell.totalAllocations > 0 %}
         <div class="fw-semibold mb-1">{{ cell.totalAllocations|format_count }}</div>
         {{ _self.share_badge(cell.sharePercent) }}

@@ -39,10 +39,10 @@
                                     {# #1858: the entity stays, its share is hidden. #}
                                     <div class="stats-ttp-ranked-cell">
                                         <span class="stats-ttp-ranked-label">{{ cell.entityLabel }}</span>
-                                        <div class="small text-secondary stats-ttp-ranked-meta">{{ include('@Statistics/_suppression_text.html.twig', {text: cell.suppressionLabel, shortInPrint: true}, with_context: false) }}</div>
+                                        <div class="small text-secondary stats-ttp-ranked-meta"><twig:Statistics:HiddenValue :text="cell.suppressionLabel" :shortInPrint="true" /></div>
                                     </div>
                                 {% elseif cell.suppressionLabel ?? null %}
-                                    <span class="text-secondary text-nowrap">{{ include('@Statistics/_suppression_text.html.twig', {text: cell.suppressionLabel, shortInPrint: true}, with_context: false) }}</span>
+                                    <span class="text-secondary text-nowrap"><twig:Statistics:HiddenValue :text="cell.suppressionLabel" :shortInPrint="true" /></span>
                                 {% elseif cell.isEmpty %}
                                     <span class="text-secondary">—</span>
                                 {% elseif row.kind == 'count' %}
@@ -102,5 +102,5 @@
     </table>
 </div>
 {% if hasShortForms %}
-    <p class="d-md-none d-print-block text-secondary small px-3 py-2 mb-0" data-testid="stats-ttp-abbreviations">{{ 'stats.cell_suppression.short_note'|trans({}, 'statistics') }}</p>
+    <p class="d-none d-print-block text-secondary small px-3 py-2 mb-0" data-testid="stats-ttp-abbreviations">{{ 'stats.cell_suppression.short_note'|trans({}, 'statistics') }}</p>
 {% endif %}

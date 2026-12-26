@@ -262,7 +262,7 @@ final class CellSuppressionControllerTest extends DashboardControllerTestCase
         // All 22 cases take 20 minutes, so they share one bucket; its department ranking holds CellAlone (one
         // hospital) and CellFew (3 cases).
         $page = (string) preg_replace('/\s+/', ' ', $crawler->filter('body')->text());
-        self::assertStringContainsString('CellAlone < 3 hospitals', $page);
+        self::assertStringContainsString("CellAlone <\u{a0}3 hosp.", $page);
         self::assertStringContainsString('CellFew < 10', $page);
         self::assertCount(1, $crawler->filter('[data-testid="stats-cell-suppression-note"]'));
     }

@@ -87,12 +87,12 @@ abstract readonly class AbstractTopNTableReport implements TopListDefinitionInte
         $insightRowTargets = [];
         $shareBars = [];
         foreach ($ranking->rows as $row) {
-            $hidden = null !== $row->suppression;
+            $hiddenLabel = null !== $row->suppression ? $this->cellSuppressionLabel->label($row->suppression) : null;
             $rows[] = [
                 (string) $row->rank,
                 $row->label,
-                null !== $row->suppression ? $this->cellSuppressionLabel->label($row->suppression) : (string) $row->count,
-                $hidden ? '—' : $this->shareFormatter->format($row->share, $this->translator->getLocale(), short: true),
+                $hiddenLabel ?? (string) $row->count,
+                $hiddenLabel ?? $this->shareFormatter->format($row->share, $this->translator->getLocale(), short: true),
             ];
             $labelRowTargets[] = $this->catalogCrossReference->labelRowTarget(
                 $this->key(),
@@ -102,7 +102,7 @@ abstract readonly class AbstractTopNTableReport implements TopListDefinitionInte
                 $this->key(),
                 $row->entityId,
             );
-            $shareBars[] = $hidden ? null : $row->share;
+            $shareBars[] = null !== $hiddenLabel ? null : $row->share;
         }
 
         $payload = new TableWidgetPayload(

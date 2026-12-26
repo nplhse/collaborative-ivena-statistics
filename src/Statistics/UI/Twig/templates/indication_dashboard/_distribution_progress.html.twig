@@ -7,7 +7,7 @@
             <div class="d-flex justify-content-between align-items-center mb-1">
                 <span class="{{ labelClass|default('small') }}">{{ include('@Statistics/_category_label.html.twig', {labelKey: row.labelTranslationKey}, with_context: false) }}</span>
                 <span class="text-secondary {{ labelClass|default('small') }} text-nowrap ms-2">
-                    {% if row.suppressionLabel %}{{ row.suppressionLabel }}{% else %}{{ row.count|format_count }}&nbsp;·&nbsp;{{ row.percent|format_share(short: true) }}{% endif %}
+                    {% if row.suppressionLabel %}<twig:Statistics:HiddenValue :text="row.suppressionLabel" />{% else %}{{ row.count|format_count }}&nbsp;·&nbsp;{{ row.percent|format_share(short: true) }}{% endif %}
                 </span>
             </div>
             <div class="progress progress-sm">
