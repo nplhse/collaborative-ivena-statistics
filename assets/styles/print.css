@@ -100,8 +100,7 @@
     /* Screen scroll containers would cut their content off at the page edge. */
     .table-responsive,
     .stats-aex-table-scroll,
-    .closure-timeline-scroll,
-    .closure-timeline-scroll--years {
+    .closure-timeline-scroll {
         max-height: none !important;
         overflow: visible !important;
     }

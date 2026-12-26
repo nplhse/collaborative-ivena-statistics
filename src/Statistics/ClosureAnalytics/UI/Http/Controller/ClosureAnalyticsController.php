@@ -21,8 +21,10 @@ use App\Statistics\ClosureAnalytics\Application\ClosureEventLocalGroupResolver;
 use App\Statistics\ClosureAnalytics\Application\ClosureOverlappingAllocationsFinder;
 use App\Statistics\ClosureAnalytics\Application\ClosureOverviewCache;
 use App\Statistics\ClosureAnalytics\Application\ClosureUnitTableRows;
+use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsFilter;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureEventRow;
+use App\Statistics\ClosureAnalytics\Application\DTO\ClosureImportCoverage;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureIntervalRow;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeBurdenCache;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeClock;
@@ -218,18 +220,46 @@ final class ClosureAnalyticsController extends AbstractController
         if ($redirect instanceof Response) {
             return $redirect;
         }
-        $criteria = $this->criteriaFactory->create($user, $filter, $closureFilter);
-        $scopedHospitalIds = $criteria->scope->hospitalIds ?? [];
-        // Import gaps only make sense for one hospital; the scope already respects access rights.
-        $dataCoverage = null;
-        if (1 === \count($scopedHospitalIds) && [] !== $this->hospitalScope->allowedHospitalIds($user)) {
-            $dataCoverage = $this->coverage->imports($scopedHospitalIds[0]);
-        }
 
         return $this->render('@Statistics/closure_analytics/_overview_coverage_frame.html.twig', [
-            'dataCoverage' => $dataCoverage,
+            'dataCoverage' => $this->dataCoverage($user, $this->criteriaFactory->create($user, $filter, $closureFilter)),
             'now' => ClosureVolumeClock::now(),
         ]);
+    }
+
+    #[Route('/statistics/closure-analytics/timeline/coverage', name: 'app_stats_closure_analytics_timeline_coverage_frame', methods: ['GET'])]
+    public function timelineCoverage(
+        Request $request,
+        #[CurrentUser] ?User $user,
+        #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
+    ): Response {
+        $redirect = $this->redirectAssignedScope($request, $user, 'app_stats_closure_analytics_timeline_coverage_frame');
+        if ($redirect instanceof Response) {
+            return $redirect;
+        }
+        $criteria = $this->criteriaFactory->create($user, $filter, $closureFilter);
+
+        return $this->render('@Statistics/closure_analytics/_timeline_coverage_frame.html.twig', [
+            'dataCoverage' => $this->dataCoverage($user, $criteria),
+            'coveragePeriod' => $criteria->period,
+            'severalHospitals' => \count($criteria->scope->hospitalIds ?? []) > 1,
+            'now' => ClosureVolumeClock::now(),
+        ]);
+    }
+
+    /**
+     * Import gaps only make sense for one hospital; the scope already respects access rights.
+     *
+     * @return array{allocations: ClosureImportCoverage, closures: ClosureImportCoverage}|null
+     */
+    private function dataCoverage(?User $user, ClosureAnalyticsCriteria $criteria): ?array
+    {
+        $hospitalIds = $criteria->scope->hospitalIds ?? [];
+
+        return 1 === \count($hospitalIds) && [] !== $this->hospitalScope->allowedHospitalIds($user)
+            ? $this->coverage->imports($hospitalIds[0])
+            : null;
     }
 
     #[Route('/statistics/closure-analytics/volume-burden', name: 'app_stats_closure_analytics_volume_burden', methods: ['GET'])]
@@ -360,6 +390,7 @@ final class ClosureAnalyticsController extends AbstractController
                 'app_stats_closure_analytics_timeline_frame',
                 $request->query->all(),
             ),
+            'timelineCoverageFrameUrl' => $this->generateUrl('app_stats_closure_analytics_timeline_coverage_frame', $request->query->all()),
         ]);
     }
 

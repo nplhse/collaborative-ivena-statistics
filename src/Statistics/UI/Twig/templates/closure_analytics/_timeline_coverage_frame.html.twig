@@ -1,0 +1,7 @@
+<turbo-frame id="stats-closure-data-coverage">
+    {% if dataCoverage %}
+        {{ include('@Statistics/closure_analytics/_data_coverage.html.twig') }}
+    {% elseif severalHospitals %}
+        <p class="text-secondary mt-3 mb-0" data-testid="stats-closure-data-coverage-several">{{ 'stats.closure.timeline.coverage_one_hospital'|trans({}, 'statistics') }}</p>
+    {% endif %}
+</turbo-frame>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Statistics\Unit\ClosureAnalytics\Application;
 
 use App\Shared\Application\DataCoverage\CoverageGap;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureImportCoverage;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureImportCoverageMonth;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureCoverage;
@@ -61,6 +62,24 @@ final class ClosureImportCoverageTest extends TestCase
     }
 
     /**
+     * Covered in January and from 11 April on, so the gap lasts from 1 February to 10 April. The period begins in March.
+     */
+    public function testAPeriodLimitsMonthsAndGaps(): void
+    {
+        $coverage = $this->coverage(['2026-01-01', '2026-02-01'], ['2026-04-11', '2026-06-01']);
+        $period = new StatisticsPeriodBounds(new \DateTimeImmutable('2026-03-01'), new \DateTimeImmutable('2026-05-01'));
+
+        self::assertSame(
+            ['2026-03 gap 0/31', '2026-04 partial 20/30'],
+            $this->months($coverage, '2026-07-15', $period),
+        );
+        self::assertSame(
+            ['2026-03-01 2026-04-10 41'],
+            array_map(static fn (CoverageGap $gap): string => $gap->firstDay->format('Y-m-d').' '.$gap->lastDay->format('Y-m-d').' '.$gap->days, $coverage->gaps($period)),
+        );
+    }
+
+    /**
      * @param array{string, string} ...$ranges
      */
     private function coverage(array ...$ranges): ClosureImportCoverage
@@ -74,11 +93,11 @@ final class ClosureImportCoverageTest extends TestCase
     /**
      * @return list<string>
      */
-    private function months(ClosureImportCoverage $coverage, string $now): array
+    private function months(ClosureImportCoverage $coverage, string $now, ?StatisticsPeriodBounds $period = null): array
     {
         return array_map(
             static fn (ClosureImportCoverageMonth $month): string => \sprintf('%s %s %d/%d', $month->month->format('Y-m'), $month->state->value, $month->coveredDays, $month->days),
-            $coverage->months(new \DateTimeImmutable($now)),
+            $coverage->months(new \DateTimeImmutable($now), $period),
         );
     }
 }

@@ -1,4 +1,5 @@
-{# Coverage of the selected hospital by its import export periods, per month and as a list of gaps (#3247). #}
+{# Coverage of the selected hospital by its import export periods, per month and as a list of gaps (#3247). With `coveragePeriod`, limited to this
+   period. #}
 <div class="card mt-4" data-testid="stats-closure-data-coverage">
     <div class="card-header">
         <h2 class="card-title">{{ 'stats.closure.coverage.title'|trans({}, 'statistics') }}</h2>
@@ -33,7 +34,7 @@
                                 {{ 'stats.closure.coverage.without_period'|trans({count: coverage.withoutPeriod}, 'statistics') }}
                             </div>
                         {% endif %}
-                        {% set months = coverage.months(now) %}
+                        {% set months = coverage.months(now, coveragePeriod|default(null)) %}
                         {% if months is not empty %}
                             <twig:CoverageMonthGrid
                                 class="mb-3"
@@ -45,7 +46,7 @@
                                 })"
                             />
                             <twig:CoverageGaps
-                                :gaps="coverage.gaps"
+                                :gaps="coverage.gaps(coveragePeriod|default(null))"
                                 emptyText="{{ 'stats.closure.coverage.no_gaps'|trans({}, 'statistics') }}"
                                 data-testid="stats-closure-data-coverage-{{ coverage.kind }}-gaps"
                             />

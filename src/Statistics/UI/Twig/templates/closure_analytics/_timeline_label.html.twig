@@ -1,0 +1,15 @@
+{#- Name of a year, quarter, month, week or day of the timeline: short under a heading that names the rest, or full. -#}
+{%- set full = full|default(false) -%}
+{%- if level.value == 'year' -%}
+    {{- date|date('Y') -}}
+{%- elseif level.value == 'quarter' -%}
+    Q{{ ((date|date('n') + 2) / 3)|round(0, 'floor') }}{{ full ? date|date(' Y') -}}
+{%- elseif level.value == 'month' -%}
+    {{- date|format_date(pattern: full ? 'LLLL yyyy' : 'LLLL') -}}
+{%- elseif level.value == 'week' -%}
+    {{- full
+        ? 'stats.closure.timeline.week_full'|trans({week: date|date('W'), year: date|date('o')}, 'statistics')
+        : 'stats.closure.timeline.week'|trans({week: date|date('W')}, 'statistics') -}}
+{%- else -%}
+    {{- date|format_date(pattern: full ? 'cccc, dd.MM.yyyy' : 'dd.MM.') -}}
+{%- endif -%}

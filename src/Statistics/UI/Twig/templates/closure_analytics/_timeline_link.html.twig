@@ -1,0 +1,5 @@
+{#- URL of a view of the timeline; the month table is the start and needs no parameters. -#}
+{{- path('app_stats_closure_analytics_timeline_frame', level.value == 'months' ? query : query|merge({
+    timeline_grain: level.value,
+    timeline_from: date|date('Y-m-d'),
+})) -}}
