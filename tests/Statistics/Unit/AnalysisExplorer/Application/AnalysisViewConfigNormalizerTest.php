@@ -44,7 +44,6 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
             new ExplorerAnalysisFilterPolicy(),
-            $this->createSecurityWithoutUser(),
         );
 
         $config = new AnalysisViewConfig(
@@ -63,7 +62,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             title: 'Old title',
         );
 
-        $normalized = $normalizer->normalize($config);
+        $normalized = $normalizer->normalize($config, null);
 
         self::assertSame(AnalysisDimensionKey::Time->value, $normalized->rowAxis->dimensionKey);
         self::assertSame(AnalysisDimensionKey::Gender->value, $normalized->columnAxis?->dimensionKey);
@@ -82,7 +81,6 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
             new ExplorerAnalysisFilterPolicy(),
-            $this->createSecurityWithoutUser(),
         );
 
         $config = new AnalysisViewConfig(
@@ -101,7 +99,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             title: 'Old title',
         );
 
-        $normalized = $normalizer->normalize($config);
+        $normalized = $normalizer->normalize($config, null);
 
         self::assertSame(AnalysisDimensionGrain::Total, $normalized->rowAxis->resolvedGrain());
     }
@@ -118,7 +116,6 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
             new ExplorerAnalysisFilterPolicy(),
-            $this->createSecurityWithoutUser(),
         );
 
         $config = new AnalysisViewConfig(
@@ -137,7 +134,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             title: 'Beds distribution',
         );
 
-        $normalized = $normalizer->normalize($config);
+        $normalized = $normalizer->normalize($config, null);
 
         self::assertSame(ChartPresentationType::BoxPlot, $normalized->presentation->chartType);
         self::assertSame([AnalysisMetricKey::BedsDistribution], $normalized->metricKeys);
@@ -157,7 +154,6 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
             new ExplorerAnalysisFilterPolicy(),
-            $this->createSecurityWithoutUser(),
         );
 
         $config = new AnalysisViewConfig(
@@ -177,7 +173,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             measureKey: 'stay.minutes',
         );
 
-        $normalized = $normalizer->normalize($config);
+        $normalized = $normalizer->normalize($config, null);
 
         self::assertSame(AnalysisMetricKey::AllocationCount, $normalized->visualMetricKey);
         self::assertNull($normalized->measureKey);
@@ -196,7 +192,6 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
             new ExplorerAnalysisFilterPolicy(),
-            $this->createSecurityWithoutUser(),
         );
 
         $config = new AnalysisViewConfig(
@@ -218,7 +213,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             title: 'Age group distribution',
         );
 
-        $normalized = $normalizer->normalize($config);
+        $normalized = $normalizer->normalize($config, null);
 
         self::assertSame(TableLayout::Flat, $normalized->presentation->tableLayout);
         self::assertSame(AnalysisDimensionKey::Urgency->value, $normalized->columnAxis?->dimensionKey);
@@ -236,7 +231,6 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             new ExplorerConfigPreviewFactory(),
             $this->createExplorerMetricCapabilityPolicy(),
             new ExplorerAnalysisFilterPolicy(),
-            $this->createSecurityWithoutUser(),
         );
 
         $config = new AnalysisViewConfig(
@@ -258,7 +252,7 @@ final class AnalysisViewConfigNormalizerTest extends TestCase
             title: 'Age group distribution',
         );
 
-        $normalized = $normalizer->normalize($config);
+        $normalized = $normalizer->normalize($config, null);
 
         self::assertSame(TableLayout::Matrix, $normalized->presentation->tableLayout);
     }

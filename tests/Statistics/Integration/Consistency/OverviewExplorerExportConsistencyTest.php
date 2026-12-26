@@ -103,7 +103,7 @@ final class OverviewExplorerExportConsistencyTest extends DatabaseKernelTestCase
     private function exportCsv(AnalysisViewConfig $config, User $user): string
     {
         $container = self::getContainer();
-        $normalized = $container->get(AnalysisViewConfigNormalizer::class)->normalize($config);
+        $normalized = $container->get(AnalysisViewConfigNormalizer::class)->normalize($config, $user);
         $result = $container->get(AnalysisRunnerRegistry::class)->prepare(
             $normalized,
             $container->get(ExplorerAnalysisQueryFactory::class)->create($normalized, $user),

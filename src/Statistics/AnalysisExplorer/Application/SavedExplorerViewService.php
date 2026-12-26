@@ -140,8 +140,8 @@ final readonly class SavedExplorerViewService
     {
         try {
             $config = $this->configMapper->viewConfigFromState($appliedState, $user);
-            $normalized = $this->configNormalizer->normalize($config);
-            $this->configValidator->validate($normalized);
+            $normalized = $this->configNormalizer->normalize($config, $user);
+            $this->configValidator->validate($normalized, $user);
 
             return $this->configMapper->toStateArray($normalized);
         } catch (InvalidExplorerConfigException $exception) {

@@ -51,7 +51,6 @@ use App\Statistics\HospitalPopulation\Application\DescriptiveStatisticsCalculato
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Translation\Translator;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -103,14 +102,6 @@ trait AnalysisExplorerTestSupport
         $hospitalAccess->method('isAdminHospitalScopeUser')->willReturn(true);
 
         return $hospitalAccess;
-    }
-
-    protected function createSecurityWithoutUser(): Security&Stub
-    {
-        $security = $this->createStub(Security::class);
-        $security->method('getUser')->willReturn(null);
-
-        return $security;
     }
 
     protected function createMetricRegistry(): MetricRegistry

@@ -10,20 +10,18 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Exception\InvalidExplorerConfigException;
 use App\User\Domain\Entity\User;
-use Symfony\Bundle\SecurityBundle\Security;
 
 final readonly class AnalysisViewConfigValidator
 {
     public function __construct(
         private DataSourceCapabilitiesRegistry $capabilitiesRegistry,
         private ExplorerMetricCapabilityPolicy $metricCapabilityPolicy,
-        private Security $security,
     ) {
     }
 
-    public function validate(AnalysisViewConfig $config): void
+    public function validate(AnalysisViewConfig $config, ?User $viewer): void
     {
-        $capabilities = $this->capabilitiesFor($config);
+        $capabilities = $this->capabilitiesRegistry->capabilitiesFor($config->dataSourceKey, $viewer, $config->statisticsFilter);
 
         if (!$capabilities->supports($config)) {
             throw new InvalidExplorerConfigException($this->buildMessageKey($config, $capabilities), $this->buildParameters($config));
@@ -47,17 +45,6 @@ final readonly class AnalysisViewConfigValidator
         if (!$this->metricCapabilityPolicy->isChartable($config->visualMetricKey, $config->dataSourceKey)) {
             throw new InvalidExplorerConfigException('stats.analysis_explorer.validation.unsupported_metric', $this->buildParameters($config));
         }
-    }
-
-    public function capabilitiesFor(AnalysisViewConfig $config): DataSourceCapabilities
-    {
-        $user = $this->security->getUser();
-
-        return $this->capabilitiesRegistry->capabilitiesFor(
-            $config->dataSourceKey,
-            $user instanceof User ? $user : null,
-            $config->statisticsFilter,
-        );
     }
 
     private function buildMessageKey(AnalysisViewConfig $config, DataSourceCapabilities $capabilities): string

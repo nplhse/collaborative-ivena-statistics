@@ -105,11 +105,11 @@ final readonly class AnalysisExecution
 
     private function run(AnalysisViewConfig $config, ?User $user): AnalysisExecutionResult
     {
-        $normalized = $this->configNormalizer->normalize($config);
+        $normalized = $this->configNormalizer->normalize($config, $user);
         $rewritten = [] !== $this->configNormalizer->diffWarnings($config, $normalized);
 
         try {
-            $this->configValidator->validate($normalized);
+            $this->configValidator->validate($normalized, $user);
         } catch (InvalidExplorerConfigException $exception) {
             return $this->failed($normalized, $rewritten, 'unsupported', $exception->translationKey, $exception->parameters);
         }

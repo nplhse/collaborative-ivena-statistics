@@ -85,7 +85,7 @@ final readonly class ExplorerReferenceComparisonPolicy
             return new ReferenceComparisonDecision($config);
         }
 
-        return new ReferenceComparisonDecision($this->withoutComparison($config), dropped: true);
+        return new ReferenceComparisonDecision($this->withoutComparison($config, $viewer), dropped: true);
     }
 
     private function isAvailable(AnalysisViewConfig $config, ?User $viewer): bool
@@ -142,7 +142,7 @@ final readonly class ExplorerReferenceComparisonPolicy
         );
     }
 
-    private function withoutComparison(AnalysisViewConfig $config): AnalysisViewConfig
+    private function withoutComparison(AnalysisViewConfig $config, ?User $viewer): AnalysisViewConfig
     {
         $metricKeys = array_values(array_filter(
             $config->metricKeys,
@@ -151,6 +151,6 @@ final readonly class ExplorerReferenceComparisonPolicy
 
         return $this->configNormalizer->normalize($config
             ->withReferenceHospitalIds([])
-            ->withMetrics([] === $metricKeys ? [$config->visualMetricKey] : $metricKeys, $config->visualMetricKey));
+            ->withMetrics([] === $metricKeys ? [$config->visualMetricKey] : $metricKeys, $config->visualMetricKey), $viewer);
     }
 }

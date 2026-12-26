@@ -100,7 +100,7 @@ final class AnalysisExplorerExportController extends AbstractController
             return $this->redirectToRoute('app_stats_analysis_explorer');
         }
         // The posted state comes from the client: the comparison is checked again for this viewer (#1346).
-        $normalizedConfig = $this->referenceComparisonPolicy->effective($this->configNormalizer->normalize($config), $user)->config;
+        $normalizedConfig = $this->referenceComparisonPolicy->effective($this->configNormalizer->normalize($config, $user), $user)->config;
 
         try {
             $query = $this->queryFactory->create($normalizedConfig, $user);
