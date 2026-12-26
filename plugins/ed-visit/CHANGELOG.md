@@ -34,6 +34,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The box plots show the unit once below the time axis, so the labels no longer overlap in a narrow chart (#3307).
 - Every empty list and page offers a next step, for example to change the period or to go back to the overview (#3163).
 
+### Fixed
+
+- The tooltips of the box plots in the tab "Process times" name the 10th and the 90th percentile. They called them minimum
+  and maximum before. They also name the MTS category and the unit (#3339).
+
 ### Removed
 
 - `legacy-class-aliases.php`: no release contained the old message class name (#2464).
