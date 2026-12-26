@@ -13,6 +13,8 @@ use App\Research\Domain\Entity\DataRequestQuery;
 use App\Research\Domain\Enum\QueryKind;
 use App\Research\Domain\Enum\VoteChoice;
 use App\Research\Infrastructure\Repository\DataRequestRepository;
+use App\Research\UI\Http\Controller\DataRequest\ManageDataRequestQueryController;
+use App\Tests\Support\Security\CsrfTokens;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -28,6 +30,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class DataRequestQueryControllerTest extends WebTestCase
 {
+    use CsrfTokens;
+
     private const string BLOCKED = 'SELECT h.name, array_agg(DISTINCT h.id) AS _hospital_ids FROM hospital h GROUP BY h.name';
     private const string SQL = 'SELECT h.location, count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a JOIN hospital h ON h.id = a.hospital_id GROUP BY h.location';
 
@@ -82,13 +86,13 @@ final class DataRequestQueryControllerTest extends WebTestCase
     /**
      * Administrator posts that are refused.
      *
-     * @return iterable<string, array{string, string, int}>
+     * @return iterable<string, array{string, bool, int}>
      */
     public static function refusedAdministratorPosts(): iterable
     {
-        yield 'an unknown request' => ['unknown', 'x', 404];
-        yield 'a request that is not approved' => ['submitted', 'x', 403];
-        yield 'an invalid token' => ['approved', 'wrong', 403];
+        yield 'an unknown request' => ['unknown', true, 404];
+        yield 'a request that is not approved' => ['submitted', true, 403];
+        yield 'an invalid token' => ['approved', false, 403];
     }
 
     /** Adding a query through the form is also part of RequestDataExtractStoryTest. */
@@ -126,17 +130,18 @@ final class DataRequestQueryControllerTest extends WebTestCase
     }
 
     #[DataProvider('refusedAdministratorPosts')]
-    public function testAnAdministratorPostIsRefused(string $state, string $token, int $status): void
+    public function testAnAdministratorPostIsRefused(string $state, bool $validToken, int $status): void
     {
         $client = self::createClient();
-        $urls = [
-            'unknown' => '/requests/data/00000000-0000-4000-8000-000000000000',
-            'submitted' => $this->url($this->submittedRequest(UserFactory::new()->asParticipant()->create())),
-            'approved' => $this->url($this->approvedRequest()),
+        $publicIds = [
+            'unknown' => '00000000-0000-4000-8000-000000000000',
+            'submitted' => $this->submittedRequest(UserFactory::new()->asParticipant()->create())->getPublicIdString(),
+            'approved' => $this->approvedRequest()->getPublicIdString(),
         ];
         $client->loginUser(UserFactory::new()->asAdmin()->create());
+        $token = $validToken ? $this->csrfToken($client, ManageDataRequestQueryController::CSRF_PREFIX.$publicIds[$state]) : 'wrong';
 
-        $client->request(Request::METHOD_POST, $urls[$state].'/queries/add', ['_token' => $token]);
+        $client->request(Request::METHOD_POST, '/requests/data/'.$publicIds[$state].'/queries/add', ['_token' => $token]);
 
         self::assertResponseStatusCodeSame($status);
     }
@@ -147,7 +152,9 @@ final class DataRequestQueryControllerTest extends WebTestCase
         $request = $this->approvedRequest();
         $client->loginUser(UserFactory::new()->asBoardMember()->create());
 
-        $client->request(Request::METHOD_POST, $this->url($request).'/queries/add', ['_token' => 'x']);
+        $client->request(Request::METHOD_POST, $this->url($request).'/queries/add', [
+            '_token' => $this->csrfToken($client, ManageDataRequestQueryController::CSRF_PREFIX.$request->getPublicIdString()),
+        ]);
 
         self::assertResponseStatusCodeSame(403);
     }

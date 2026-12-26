@@ -16,7 +16,9 @@ use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Infrastructure\Matching\MatchDecider;
+use Cois\Plugin\EdVisit\Tests\Support\CsrfTokens;
 use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -38,6 +40,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 final class MatchReviewControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
+    use CsrfTokens;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
     use MatchingDataFixtures;
@@ -565,9 +568,7 @@ final class MatchReviewControllerTest extends WebTestCase
         $other = $this->hospital($this->user());
         $otherAllocation = $this->allocationAt($other, $this->encounterImport($other, 'IVENA other', ImportType::ALLOCATION), '10:00');
 
-        $viewer = $this->user();
-        $this->hospitalGrant($this->hospital, $viewer);
-        $this->encounterGrant($this->hospital, $viewer, [EncounterGrantAction::ViewCases]);
+        $viewer = $this->caseViewer();
         $noBeta = $this->user(['ROLE_USER', 'ROLE_PARTICIPANT']);
         $this->hospitalGrant($this->hospital, $noBeta);
         $this->encounterGrant($this->hospital, $noBeta, [EncounterGrantAction::ViewCases, EncounterGrantAction::Review]);
@@ -608,6 +609,40 @@ final class MatchReviewControllerTest extends WebTestCase
         self::assertSame(1, $this->auditCount());
     }
 
+    /**
+     * The start and skip routes are left out: they only redirect to pages that check the grant themselves.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function hospitalPages(): iterable
+    {
+        yield 'overview' => ['/overview'];
+        yield 'visits without link' => ['/visits'];
+    }
+
+    #[DataProvider('hospitalPages')]
+    public function testCaseAccessWithoutReviewDoesNotOpenTheHospitalPages(string $page): void
+    {
+        $this->client->loginUser($this->caseViewer());
+
+        $this->client->request(Request::METHOD_GET, $this->hospitalUrl().$page);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+    }
+
+    public function testCaseAccessWithoutReviewDoesNotApplyASwap(): void
+    {
+        $allocation = $this->allocationAt($this->hospital, $this->ivena, '10:00');
+        $this->client->loginUser($this->caseViewer());
+        $this->client->request(Request::METHOD_GET, '/tools/encounter-review');
+
+        $this->client->request(Request::METHOD_POST, $this->allocationUrl($allocation).'/swap', [
+            '_token' => $this->csrfToken($this->client, 'encounter_review_swap'),
+        ]);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+    }
+
     public function testDecisionsNeedAValidToken(): void
     {
         $allocation = $this->allocationAt($this->hospital, $this->ivena, '10:00');
@@ -619,6 +654,15 @@ final class MatchReviewControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         self::assertSame([sprintf('%d-%d auto_accepted 0.9697', $allocation->getId(), $visit)], $this->matchRows($this->hospital));
+    }
+
+    private function caseViewer(): User
+    {
+        $viewer = $this->user();
+        $this->hospitalGrant($this->hospital, $viewer);
+        $this->encounterGrant($this->hospital, $viewer, [EncounterGrantAction::ViewCases]);
+
+        return $viewer;
     }
 
     /**

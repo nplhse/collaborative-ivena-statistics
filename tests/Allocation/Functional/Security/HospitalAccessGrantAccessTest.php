@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Allocation\Functional\Security;
 
+use App\Allocation\Domain\Entity\HospitalAccessGrant;
 use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Allocation\Domain\HospitalPermissionMask;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
@@ -12,8 +13,11 @@ use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Allocation\Infrastructure\Repository\HospitalAccessGrantRepository;
 use App\Statistics\Application\Contract\HospitalAccessInterface;
+use App\Tests\Support\Security\CsrfTokens;
 use App\Tests\Support\Security\PasswordLogin;
+use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,6 +27,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class HospitalAccessGrantAccessTest extends WebTestCase
 {
+    use CsrfTokens;
+
     public function testOwnerSeesTheAccessGrantMatrixWithTheGrantees(): void
     {
         $client = self::createClient();
@@ -208,20 +214,58 @@ final class HospitalAccessGrantAccessTest extends WebTestCase
         self::assertResponseRedirects('/hospitals/'.$hospital->getId().'/edit/access', Response::HTTP_MOVED_PERMANENTLY);
     }
 
-    public function testNonOwnerCannotManageAccessGrants(): void
+    /**
+     * Paths with the id of the hospital and, where needed, of the grant. Who may manage grants is in HospitalVoterTest.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function managementPages(): iterable
+    {
+        yield 'overview' => ['/hospitals/%d/edit/access'];
+        yield 'new grant' => ['/hospitals/%d/edit/access/new'];
+        yield 'edit grant' => ['/hospitals/%d/edit/access/%d'];
+    }
+
+    #[DataProvider('managementPages')]
+    public function testNonOwnerCannotManageAccessGrants(string $path): void
     {
         $client = self::createClient();
+        $grant = $this->grantOfAnotherHospital();
+        PasswordLogin::loginUser($client, $this->participant());
 
-        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        $intruder = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
-        StateFactory::createOne();
-        DispatchAreaFactory::createOne();
-        $hospital = HospitalFactory::createOne(['owner' => $owner]);
-
-        PasswordLogin::loginUser($client, $intruder);
-        $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/access');
+        $client->request(Request::METHOD_GET, sprintf($path, (int) $grant->getHospital()?->getId(), (int) $grant->getId()));
 
         self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testNonOwnerCannotDeleteAnAccessGrant(): void
+    {
+        $client = self::createClient();
+        $grant = $this->grantOfAnotherHospital();
+        $grantId = (int) $grant->getId();
+        PasswordLogin::loginUser($client, $this->participant());
+
+        $client->request(
+            Request::METHOD_POST,
+            sprintf('/hospitals/%d/edit/access/%d/delete', (int) $grant->getHospital()?->getId(), $grantId),
+            ['_token' => $this->csrfToken($client, 'delete_access_grant_'.$grantId)],
+        );
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertNotNull(self::getContainer()->get(HospitalAccessGrantRepository::class)->find($grantId));
+    }
+
+    public function testAGrantOfAnotherHospitalIsNotFoundUnderTheOwnHospital(): void
+    {
+        $client = self::createClient();
+        $grant = $this->grantOfAnotherHospital();
+        $owner = $this->participant();
+        $ownHospital = HospitalFactory::createOne(['owner' => $owner]);
+        PasswordLogin::loginUser($client, $owner);
+
+        $client->request(Request::METHOD_GET, sprintf('/hospitals/%d/edit/access/%d', (int) $ownHospital->getId(), (int) $grant->getId()));
+
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testAdminCanViewAccessGrantMatrix(): void
@@ -262,5 +306,24 @@ final class HospitalAccessGrantAccessTest extends WebTestCase
 
         self::assertTrue($access->canUseMyHospitalsScope($grantee));
         self::assertFalse($access->canUseBenchmarkingScope($grantee));
+    }
+
+    private function participant(): User
+    {
+        return UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+    }
+
+    private function grantOfAnotherHospital(): HospitalAccessGrant
+    {
+        StateFactory::createOne();
+        DispatchAreaFactory::createOne();
+        $owner = $this->participant();
+
+        return HospitalAccessGrantFactory::createOne([
+            'hospital' => HospitalFactory::createOne(['owner' => $owner]),
+            'user' => $this->participant(),
+            'permissions' => HospitalPermissionMask::fromPermissions([HospitalPermission::View]),
+            'createdBy' => $owner,
+        ]);
     }
 }

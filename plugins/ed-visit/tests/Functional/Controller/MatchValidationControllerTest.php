@@ -651,6 +651,8 @@ final class MatchValidationControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
         $this->client->request(Request::METHOD_GET, $url);
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+        $this->client->request(Request::METHOD_GET, $this->validationUrl().'/new');
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
 
         // A reviewer of another hospital: this sample under their own hospital is not found.
         $other = $this->hospital($this->user());

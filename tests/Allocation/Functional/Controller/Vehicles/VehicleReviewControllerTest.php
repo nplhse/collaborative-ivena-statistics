@@ -7,6 +7,7 @@ namespace App\Tests\Allocation\Functional\Controller\Vehicles;
 use App\Allocation\Application\FreeText\Extraction\FreeTextExtractionBackfill;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Tests\Support\Allocation\FreeTextAllocationFixture;
+use App\Tests\Support\Security\CsrfTokens;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
@@ -24,6 +25,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class VehicleReviewControllerTest extends WebTestCase
 {
+    use CsrfTokens;
     use FreeTextAllocationFixture;
 
     private KernelBrowser $client;
@@ -287,11 +289,30 @@ final class VehicleReviewControllerTest extends WebTestCase
     public function testOwnersCannotMergeSpellings(): void
     {
         $this->client->loginUser($this->owner);
+        $vehicleId = $this->vehicleId('3-83-2');
 
-        $this->client->request(Request::METHOD_POST, '/tools/vehicle-review/'.$this->vehicleId('3-83-2').'/merge', ['spelling' => 'MTK 3-83-1']);
+        $this->client->request(Request::METHOD_POST, '/tools/vehicle-review/'.$vehicleId.'/merge', [
+            'spelling' => 'MTK 3-83-1',
+            '_token' => $this->csrfToken($this->client, 'vehicle_merge_'.$vehicleId),
+        ]);
 
         self::assertResponseStatusCodeSame(403);
         self::assertNull($this->connection()->fetchOne("SELECT alias_of_id FROM vehicle WHERE call_sign = '3-83-2'"));
+    }
+
+    public function testOwnersCannotUnlinkSpellings(): void
+    {
+        $main = $this->vehicleId('3-83-1');
+        $alias = $this->vehicleId('3-83-2');
+        $this->connection()->executeStatement('UPDATE vehicle SET alias_of_id = :main WHERE id = :alias', ['main' => $main, 'alias' => $alias]);
+        $this->client->loginUser($this->owner);
+
+        $this->client->request(Request::METHOD_POST, '/tools/vehicle-review/'.$alias.'/unlink', [
+            '_token' => $this->csrfToken($this->client, 'vehicle_unlink_'.$alias),
+        ]);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame($main, (int) $this->connection()->fetchOne('SELECT alias_of_id FROM vehicle WHERE id = :id', ['id' => $alias]));
     }
 
     /**

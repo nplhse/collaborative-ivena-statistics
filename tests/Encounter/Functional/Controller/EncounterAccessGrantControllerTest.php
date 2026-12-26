@@ -230,7 +230,17 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
         self::assertSelectorExists('[data-test="encounter-grants-empty"]');
     }
 
-    public function testHospitalMemberCannotManageGrants(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function managementPages(): iterable
+    {
+        yield 'overview' => [''];
+        yield 'new grant' => ['/new'];
+    }
+
+    #[DataProvider('managementPages')]
+    public function testHospitalMemberCannotManageGrants(string $page): void
     {
         $client = self::createClient();
         $hospital = $this->hospital($this->user());
@@ -239,7 +249,7 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
         $this->encounterGrant($hospital, $member, EncounterGrantAction::cases());
         PasswordLogin::loginUser($client, $member);
 
-        $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/encounter-access');
+        $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/encounter-access'.$page);
 
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
     }

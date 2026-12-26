@@ -12,6 +12,7 @@ use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Tests\Support\Import\RefusingImportDataRemover;
+use App\Tests\Support\Security\CsrfTokens;
 use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
@@ -26,6 +27,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class DeleteImportControllerTest extends WebTestCase
 {
+    use CsrfTokens;
+
     protected function tearDown(): void
     {
         RefusingImportDataRemover::reset();
@@ -95,7 +98,7 @@ final class DeleteImportControllerTest extends WebTestCase
         $client->request(
             Request::METHOD_POST,
             '/import/'.$importId.'/delete',
-            ['_token' => 'unused-token'],
+            ['_token' => $this->csrfToken($client, 'import_delete_'.$importId)],
         );
 
         self::assertResponseStatusCodeSame(403);

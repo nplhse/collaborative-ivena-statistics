@@ -149,6 +149,20 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testTheImportPermissionForTheOtherHospitalDoesNotOpenAForeignImport(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord] = $this->arrangeHospitals();
+        $otherOwner = $this->participant();
+        $other = $this->hospital('Klinik West', $otherOwner);
+        $import = $this->arrangeImport($owner, $nord, $other);
+        $client->loginUser($otherOwner);
+
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d/for-hospital/%d', $import->getId(), $other->getId()));
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
     public function testWithoutTheStoredFileTheImportPageSaysSo(): void
     {
         $client = self::createClient();
