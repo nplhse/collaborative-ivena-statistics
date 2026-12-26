@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Application\Plausibility;
 
-use App\Shared\Infrastructure\Audit\AuditContext;
+use App\Shared\Application\Audit\PluginAuditInterface;
 use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalog;
 use Cois\Plugin\EdVisit\Application\Contract\MtsCatalogRepositoryInterface;
 use Cois\Plugin\EdVisit\Application\Contract\PlausibilityRepositoryInterface;
@@ -34,7 +34,7 @@ final readonly class PlausibilityCuration
         private PlausibilityRepositoryInterface $repository,
         private MtsCatalogRepositoryInterface $catalogRepository,
         private PlausibilitySnapshotBuilderInterface $builder,
-        private AuditContext $auditContext,
+        private PluginAuditInterface $audit,
         private ClockInterface $clock,
     ) {
     }
@@ -145,14 +145,11 @@ final readonly class PlausibilityCuration
     private function save(string $intent, PlausibilityProblemArea $area): void
     {
         $metadata = ['code' => $area->getCode(), 'pzc' => $area->pzcCodes(), 'diagrams' => $area->diagramPoints()];
-        $this->auditContext->beginIntent($intent, $metadata);
-        try {
+        $this->audit->run($intent, $metadata, function (): void {
             $this->entityManager->wrapInTransaction(function (): void {
                 $this->entityManager->flush();
                 $this->rebuildSeedDraft();
             });
-        } finally {
-            $this->auditContext->endIntent();
-        }
+        });
     }
 }

@@ -410,6 +410,9 @@ App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Statistics\\UI
 App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Statistics\\UI\\Http\\Controller\\StatisticsFilterValueResolver'
 App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\User\\Domain\\Entity\\User'
 App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\User\\Domain\\Security\\UserRole'
+App\Plugin\Contract\PluginApiSurface::const EXCLUDED_CLASSES[] = 'App\\Shared\\Infrastructure\\Audit\\AuditContext'
+App\Plugin\Contract\PluginApiSurface::const EXCLUDED_CLASSES[] = 'App\\Shared\\Infrastructure\\Audit\\Entity\\AuditEntry'
+App\Plugin\Contract\PluginApiSurface::const EXCLUDED_CLASSES[] = 'App\\Shared\\Infrastructure\\Audit\\PluginAudit'
 App\Plugin\Contract\PluginApiSurface::const EXCLUDED_COMPONENTS[] = 'ChoiceSwitch'
 App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\Allocation\\FixtureHospitals'
 App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\Allocation\\PatternAllocationFixture'
@@ -439,6 +442,7 @@ App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Import\\Application\
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Plugin\\Contract\\'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\AccountRemoval\\AccountRemovalParticipantInterface'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\AccountRemoval\\RemovedAccount'
+App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Audit\\PluginAuditInterface'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\DataTable\\DataTablePreferenceDefinitionInterface'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\DataTable\\DataTablePreferenceSchema'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\HospitalDataRemoval\\HospitalDataRemovalParticipantInterface'
@@ -453,7 +457,6 @@ App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Navigation\\Tool\\ToolProviderInterface'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Application\\Navigation\\Tool\\ToolTopic'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Infrastructure\\Audit\\Attribute\\'
-App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Shared\\Infrastructure\\Audit\\AuditContext'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Statistics\\Contract\\'
 App\Plugin\Contract\PluginApiSurface::const PARAMETERS[] = 'app.encounter.data_prep.version'
 App\Plugin\Contract\PluginApiSurface::const PARAMETERS[] = 'app.version'
@@ -481,6 +484,7 @@ App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Encounter\\Do
 App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Encounter\\Infrastructure\\HospitalDataRemoval\\EncounterHospitalDataRemovalParticipant'
 App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Encounter\\UI\\DataPrep\\DataPrepToolRenderer'
 App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Encounter\\UI\\Http\\Controller\\Assignment\\UnassignEncounterController'
+App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Shared\\Infrastructure\\Audit\\Entity\\AuditEntry'
 App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Tests\\Support\\DataFixtures\\LoadsFixtureGroups'
 App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Tests\\Support\\Encounter\\'
 App\Plugin\Contract\PluginApiSurface::const TEST_SUPPORT[] = 'App\\Tests\\Support\\Foundry\\DatabaseKernelTestCase'
@@ -529,6 +533,11 @@ App\Shared\Application\AccountRemoval\RemovedAccount::$email: public readonly st
 App\Shared\Application\AccountRemoval\RemovedAccount::$id: public readonly int
 App\Shared\Application\AccountRemoval\RemovedAccount::$username: public readonly string
 App\Shared\Application\AccountRemoval\RemovedAccount::__construct(int $id, string $username, string $email)
+App\Shared\Application\Audit\PluginAuditInterface: interface
+App\Shared\Application\Audit\PluginAuditInterface::actAs(App\User\Domain\Entity\User $user, Closure $work): mixed
+App\Shared\Application\Audit\PluginAuditInterface::addToRunning(string $key, array $entry): bool
+App\Shared\Application\Audit\PluginAuditInterface::recordCreation(string $action, array $metadata, string $entityClass, string $entityId, array $values): void
+App\Shared\Application\Audit\PluginAuditInterface::run(string $action, array $metadata, Closure $work): mixed
 App\Shared\Application\DataTable\DataTablePreferenceDefinitionInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('app.data_table_preference_definition')]
 App\Shared\Application\DataTable\DataTablePreferenceDefinitionInterface: interface
 App\Shared\Application\DataTable\DataTablePreferenceDefinitionInterface::preferenceSchema(): App\Shared\Application\DataTable\DataTablePreferenceSchema
@@ -652,33 +661,6 @@ App\Shared\Infrastructure\Audit\Attribute\AuditSensitive: #[Attribute(8)]
 App\Shared\Infrastructure\Audit\Attribute\AuditSensitive: final class
 App\Shared\Infrastructure\Audit\Attribute\Audited: #[Attribute(1)]
 App\Shared\Infrastructure\Audit\Attribute\Audited: final class
-App\Shared\Infrastructure\Audit\AuditContext: final class
-App\Shared\Infrastructure\Audit\AuditContext::applySecurityUser(Symfony\Bundle\SecurityBundle\Security $security): void
-App\Shared\Infrastructure\Audit\AuditContext::beginIntent(string $name, array $metadata = []): void
-App\Shared\Infrastructure\Audit\AuditContext::const ORIGIN_CLI = 'cli'
-App\Shared\Infrastructure\Audit\AuditContext::const ORIGIN_HTTP = 'http'
-App\Shared\Infrastructure\Audit\AuditContext::const ORIGIN_MESSENGER = 'messenger'
-App\Shared\Infrastructure\Audit\AuditContext::endIntent(): void
-App\Shared\Infrastructure\Audit\AuditContext::ensureRequestId(callable $generator): string
-App\Shared\Infrastructure\Audit\AuditContext::getActorUserId(): ?int
-App\Shared\Infrastructure\Audit\AuditContext::getCurrentIntent(): ?array
-App\Shared\Infrastructure\Audit\AuditContext::getOrigin(): ?string
-App\Shared\Infrastructure\Audit\AuditContext::getRequestId(): ?string
-App\Shared\Infrastructure\Audit\AuditContext::getSessionRef(): ?string
-App\Shared\Infrastructure\Audit\AuditContext::getUpstreamRequestId(): ?string
-App\Shared\Infrastructure\Audit\AuditContext::isEntityAuditSuppressed(string $entityClass): bool
-App\Shared\Infrastructure\Audit\AuditContext::popSuppressedEntityAudit(): void
-App\Shared\Infrastructure\Audit\AuditContext::pushSuppressedEntityAudit(array $entityClasses): void
-App\Shared\Infrastructure\Audit\AuditContext::requestMetadata(): array
-App\Shared\Infrastructure\Audit\AuditContext::reset(): void
-App\Shared\Infrastructure\Audit\AuditContext::setActorUserId(?int $actorUserId): void
-App\Shared\Infrastructure\Audit\AuditContext::setClientIp(?string $clientIp): void
-App\Shared\Infrastructure\Audit\AuditContext::setOrigin(?string $origin): void
-App\Shared\Infrastructure\Audit\AuditContext::setRequestId(?string $requestId): void
-App\Shared\Infrastructure\Audit\AuditContext::setSessionRef(?string $sessionRef): void
-App\Shared\Infrastructure\Audit\AuditContext::setUpstreamRequestId(?string $upstreamRequestId): void
-App\Shared\Infrastructure\Audit\AuditContext::setUserAgent(?string $userAgent): void
-App\Shared\Infrastructure\Audit\AuditContext::static userIdFromInterface(?Symfony\Component\Security\Core\User\UserInterface $user): ?int
 App\Statistics\Contract\FactSource\EncounterFactSource: final readonly class
 App\Statistics\Contract\FactSource\EncounterFactSource::$dimensions: public readonly array
 App\Statistics\Contract\FactSource\EncounterFactSource::$key: public readonly string

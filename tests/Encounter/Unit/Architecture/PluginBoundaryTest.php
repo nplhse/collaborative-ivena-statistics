@@ -102,7 +102,7 @@ final class PluginBoundaryTest extends TestCase
     public function testEveryDocumentedClassAndNamespaceExists(): void
     {
         $missing = [];
-        foreach ([...PluginApiSurface::phpEntries(), ...PluginApiSurface::TEST_SUPPORT] as $entry) {
+        foreach ([...PluginApiSurface::phpEntries(), ...PluginApiSurface::EXCLUDED_CLASSES, ...PluginApiSurface::TEST_SUPPORT] as $entry) {
             $exists = str_ends_with($entry, '\\')
                 ? is_dir($this->root().'/'.(str_starts_with($entry, 'App\\Tests\\') ? 'tests/'.str_replace('\\', '/', substr($entry, \strlen('App\\Tests\\'))) : 'src/'.str_replace('\\', '/', substr($entry, \strlen('App\\')))))
                 : class_exists($entry) || interface_exists($entry) || enum_exists($entry) || trait_exists($entry);
@@ -270,6 +270,7 @@ final class PluginBoundaryTest extends TestCase
         yield 'class sharing the start of an exact name' => [\App\Encounter\Domain\Entity\EncounterKeyState::class, false];
         yield 'class outside the allow list' => [\App\Encounter\Infrastructure\Assignment\EncounterAssignments::class, false];
         yield 'internal class under an allowed prefix' => [\App\Allocation\Application\ReferenceCatalog\Import\ImportPlanBuilder::class, false];
+        yield 'audit context of the application' => [\App\Shared\Infrastructure\Audit\AuditContext::class, false];
     }
 
     /**
@@ -326,7 +327,9 @@ final class PluginBoundaryTest extends TestCase
 
     private function allowed(string $import): bool
     {
-        return $this->listed($import, [...PluginApiSurface::phpEntries(), self::TEST_BUNDLES]) && !$this->isInternal($import);
+        return $this->listed($import, [...PluginApiSurface::phpEntries(), self::TEST_BUNDLES])
+            && !\in_array($import, PluginApiSurface::EXCLUDED_CLASSES, true)
+            && !$this->isInternal($import);
     }
 
     /**

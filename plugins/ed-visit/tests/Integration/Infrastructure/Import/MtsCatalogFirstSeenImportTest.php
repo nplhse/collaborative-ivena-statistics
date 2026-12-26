@@ -83,6 +83,13 @@ final class MtsCatalogFirstSeenImportTest extends KernelTestCase
             ['entity_class' => MtsDiagram::class, 'action' => 'create', 'code' => 'retriage_neu', 'import_id' => (string) $first],
             ['entity_class' => MtsIndicator::class, 'action' => 'create', 'code' => 'neuer_indikator', 'import_id' => (string) $first],
         ], $audit);
+        self::assertEquals([
+            'code' => ['old' => null, 'new' => 'neuer_indikator'],
+            'germanName' => ['old' => null, 'new' => 'neuer_indikator'],
+            'source' => ['old' => null, 'new' => 'first_seen'],
+            'status' => ['old' => null, 'new' => 'provisional'],
+            'firstSeenAt' => ['old' => null, 'new' => '2026-11-14T09:30:00+01:00'],
+        ], json_decode((string) $this->connection()->fetchOne('SELECT changes FROM audit_log WHERE intent = ? AND entity_class = ?', [MtsCatalogFirstSeenWriter::INTENT, MtsIndicator::class]), true, flags: \JSON_THROW_ON_ERROR));
 
         // A later import with the same codes reuses the entries.
         self::mockTime('2026-11-15 12:00:00');

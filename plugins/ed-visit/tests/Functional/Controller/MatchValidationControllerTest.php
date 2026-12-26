@@ -352,6 +352,7 @@ final class MatchValidationControllerTest extends WebTestCase
             $this->encounterEntityManager()->getRepository(AuditEntry::class)->findBy(['entityClass' => EncounterMatch::class]),
         ));
         self::assertSame([MatchValidator::INTENT_VERDICT], array_values($matchIntents));
+        self::assertSame(['encounter.match.decided', 'encounter.match.decided'], array_column($audit['decisions'], 'intent'));
 
         // The report counts it as wrong, another visit.
         $crawler = $this->client->request(Request::METHOD_GET, $this->validationUrl().'/'.$sample->getId());
@@ -635,6 +636,8 @@ final class MatchValidationControllerTest extends WebTestCase
         self::assertSame(['unlinked_allocation' => 5, 'unlinked_visit' => 0], $first->getPopulation());
         self::assertCount(2, $this->allocationsOf($first));
         self::assertSame($this->allocationsOf($first), $this->allocationsOf($second));
+        $audit = $this->encounterEntityManager()->getRepository(AuditEntry::class)->findOneBy(['entityClass' => MatchValidationSample::class, 'entityId' => (string) $first->getId()]);
+        self::assertSame(MatchValidator::INTENT_DRAWN, $audit?->getMetadata()['intent'] ?? null);
     }
 
     public function testAccessNeedsTheReviewGrantOfTheHospital(): void

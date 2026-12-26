@@ -75,7 +75,8 @@ A plugin keeps these obligations (#2892):
 - **Core tables.** The plugin reads core tables only in its query classes and writes them only through services of
   the application ([Not part of the API](#not-part-of-the-api), #2882).
 - **Audit.** Changes of the plugin's own data are recorded in the audit log with the audit attributes of the
-  application (`App\Shared\Infrastructure\Audit\Attribute\`), as for the application's own entities.
+  application (`App\Shared\Infrastructure\Audit\Attribute\`), as for the application's own entities. `PluginAuditInterface` groups
+  changes under a named action, acts in the name of a user and records rows written with SQL (#3265).
 
 The security of a plugin page depends on the application in these places:
 
@@ -238,8 +239,8 @@ An entry that ends with `\` covers every class in that namespace.
 - `App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface`
 - `App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface`
 - `App\Shared\Application\AccountRemoval\RemovedAccount`
+- `App\Shared\Application\Audit\PluginAuditInterface`
 - `App\Shared\Infrastructure\Audit\Attribute\`
-- `App\Shared\Infrastructure\Audit\AuditContext`
 
 ### Application
 
@@ -255,6 +256,8 @@ of Shared. Statistics adds the classes of its page API in `UI`. Two contexts are
 - **User**: only `User` and `UserRole`. The rest of the context is sign-in and security.
 
 Other contexts are not released. A class marked `@internal` is not part of the API, also in a released layer.
+The same applies to the classes in `PluginApiSurface::EXCLUDED_CLASSES`: `AuditContext`, `AuditEntry` and `PluginAudit` in
+`App\Shared\Infrastructure\Audit\`. Plugins use `PluginAuditInterface` instead (#3265).
 
 - `App\Allocation\Domain\`
 - `App\Allocation\Application\`
@@ -307,6 +310,7 @@ fixture API, this list and the test bundles under `tests/Fixtures/Plugin`.
 
 - `App\Allocation\Infrastructure\Factory\` – the Foundry factories of Allocation
 - `App\User\Domain\Factory\UserFactory`
+- `App\Shared\Infrastructure\Audit\Entity\AuditEntry`
 - `App\Tests\Support\DataFixtures\LoadsFixtureGroups`
 - `App\Tests\Support\Encounter\` – encounter fixtures, file builders and the import runner
 - `App\Tests\Support\Foundry\DatabaseKernelTestCase`
@@ -616,6 +620,10 @@ Changes on `develop` that belong to 1.0.0 until the release.
   (`StatisticsWidgetProviderInterface`, `StatisticsWidget`, `WidgetForm`, `WidgetQuery`, `FigureResult`,
   `DistributionResult`, `RankingResult`, `StatisticResult`, `GroupedStatisticResult`), and the variables `widget` and `result` that the
   template of a widget receives ([Statistics widgets](extension-points.md#statistics-widgets)) (minor).
+- `App\Shared\Application\Audit\PluginAuditInterface` (#3265) replaces `AuditContext` and `AuditEntry` for plugins: `run()`
+  for a named action, `addToRunning()` for its metadata, `actAs()` for a user and `recordCreation()` for a row written
+  with SQL. `AuditContext` and `AuditEntry` are listed in `PluginApiSurface::EXCLUDED_CLASSES` and no longer part of the
+  API (major).
 - `FactBucket` (#2844): a bucket key may have 64 characters instead of 63, the length of an MTS code (minor).
 
 ### 1.0.0

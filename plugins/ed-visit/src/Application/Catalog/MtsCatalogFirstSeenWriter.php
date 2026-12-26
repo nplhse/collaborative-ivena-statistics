@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Application\Catalog;
 
-use App\Shared\Infrastructure\Audit\AuditContext;
-use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
-use App\User\Domain\Entity\User;
+use App\Shared\Application\Audit\PluginAuditInterface;
 use Cois\Plugin\EdVisit\Application\Contract\MtsCatalogFirstSeenReaderInterface;
 use Cois\Plugin\EdVisit\Application\Contract\MtsCatalogRepositoryInterface;
 use Cois\Plugin\EdVisit\Domain\Entity\MtsDiagram;
@@ -16,7 +14,6 @@ use Cois\Plugin\EdVisit\Domain\Enum\MtsCatalogSource;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCatalogStatus;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
-use Symfony\Component\Uid\Uuid;
 
 /**
  * Creates provisional MTS catalog entries for codes seen for the first time (ADR 032, #1157).
@@ -37,7 +34,7 @@ final readonly class MtsCatalogFirstSeenWriter
 
     public function __construct(
         private EntityManagerInterface $entityManager,
-        private AuditContext $auditContext,
+        private PluginAuditInterface $audit,
         private ClockInterface $clock,
         private MtsCatalog $catalog,
         private MtsCatalogFirstSeenReaderInterface $reader,
@@ -76,7 +73,7 @@ final readonly class MtsCatalogFirstSeenWriter
             }
 
             $created[] = $code;
-            $this->audit($kind, $id, $code, $seenAt, $auditMetadata);
+            $this->recordCreation($kind, $id, $code, $seenAt, $auditMetadata);
         }
 
         if ([] !== $created) {
@@ -90,28 +87,20 @@ final readonly class MtsCatalogFirstSeenWriter
     /**
      * @param array<string, mixed> $auditMetadata
      */
-    private function audit(MtsCatalogKind $kind, string $id, string $code, \DateTimeImmutable $seenAt, array $auditMetadata): void
+    private function recordCreation(MtsCatalogKind $kind, string $id, string $code, \DateTimeImmutable $seenAt, array $auditMetadata): void
     {
-        $actorId = $this->auditContext->getActorUserId();
-        $metadata = ['intent' => self::INTENT, 'intent_metadata' => ['kind' => $kind->value, 'code' => $code, ...$auditMetadata]];
-
-        $this->entityManager->persist(new AuditEntry(
-            $this->clock->now(),
-            $this->auditContext->ensureRequestId(static fn (): string => Uuid::v7()->toRfc4122()),
-            null === $actorId ? null : $this->entityManager->getReference(User::class, $actorId),
-            $this->auditContext->getOrigin() ?? AuditContext::ORIGIN_CLI,
-            'create',
+        $this->audit->recordCreation(
+            self::INTENT,
+            ['kind' => $kind->value, 'code' => $code, ...$auditMetadata],
             MtsCatalogKind::Diagram === $kind ? MtsDiagram::class : MtsIndicator::class,
             $id,
             [
-                'code' => ['old' => null, 'new' => $code],
-                'germanName' => ['old' => null, 'new' => $code],
-                'source' => ['old' => null, 'new' => MtsCatalogSource::FirstSeen->value],
-                'status' => ['old' => null, 'new' => MtsCatalogStatus::Provisional->value],
-                'firstSeenAt' => ['old' => null, 'new' => $seenAt->format(\DateTimeInterface::ATOM)],
+                'code' => $code,
+                'germanName' => $code,
+                'source' => MtsCatalogSource::FirstSeen->value,
+                'status' => MtsCatalogStatus::Provisional->value,
+                'firstSeenAt' => $seenAt->format(\DateTimeInterface::ATOM),
             ],
-            [...$metadata, ...$this->auditContext->requestMetadata()],
-            $this->auditContext->getSessionRef(),
-        ));
+        );
     }
 }

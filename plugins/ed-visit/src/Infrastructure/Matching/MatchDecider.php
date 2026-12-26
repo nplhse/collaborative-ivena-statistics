@@ -8,7 +8,7 @@ use App\Allocation\Domain\Entity\Allocation;
 use App\Encounter\Contract\Assignment\EncounterAllocationAssignmentsInterface;
 use App\Encounter\Contract\Assignment\EncounterHospitalLockInterface;
 use App\Encounter\Domain\Entity\Encounter;
-use App\Shared\Infrastructure\Audit\AuditContext;
+use App\Shared\Application\Audit\PluginAuditInterface;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Contract\MatchDeciderInterface;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingAllocation;
@@ -50,7 +50,7 @@ final readonly class MatchDecider implements MatchDeciderInterface
         private MatchSwapFinder $swaps,
         private MatchingSettings $settings,
         private PlausibilityLookup $plausibility,
-        private AuditContext $auditContext,
+        private PluginAuditInterface $audit,
         private ClockInterface $clock,
         private EncounterAllocationAssignmentsInterface $assignments,
         private EncounterHospitalLockInterface $hospitalLock,
@@ -313,26 +313,16 @@ final readonly class MatchDecider implements MatchDeciderInterface
      * the verdict and its links are one audited step.
      *
      * @param array<string, mixed> $metadata
+     * @param \Closure(): void     $write
      */
-    private function audited(string $intent, array $metadata, callable $write): void
+    private function audited(string $intent, array $metadata, \Closure $write): void
     {
-        $outer = $this->auditContext->getCurrentIntent();
-        if (null !== $outer) {
-            /** @var list<array<string, mixed>> $decisions */
-            $decisions = $outer['metadata']['decisions'] ?? [];
-            $decisions[] = ['intent' => $intent, ...$metadata];
-            $this->auditContext->endIntent();
-            $this->auditContext->beginIntent($outer['name'], [...$outer['metadata'], 'decisions' => $decisions]);
+        if ($this->audit->addToRunning('decisions', ['intent' => $intent, ...$metadata])) {
             $write();
 
             return;
         }
 
-        $this->auditContext->beginIntent($intent, $metadata);
-        try {
-            $write();
-        } finally {
-            $this->auditContext->endIntent();
-        }
+        $this->audit->run($intent, $metadata, $write);
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Application\Plausibility;
 
-use App\Shared\Infrastructure\Audit\AuditContext;
+use App\Shared\Application\Audit\PluginAuditInterface;
 use Cois\Plugin\EdVisit\Application\Contract\PlausibilityRepositoryInterface;
 use Cois\Plugin\EdVisit\Domain\Entity\PlausibilitySnapshot;
 use Doctrine\ORM\EntityManagerInterface;
@@ -25,7 +25,7 @@ final readonly class PlausibilitySnapshots
     public function __construct(
         private EntityManagerInterface $entityManager,
         private PlausibilityRepositoryInterface $repository,
-        private AuditContext $auditContext,
+        private PluginAuditInterface $audit,
         private ClockInterface $clock,
         private PlausibilityLookup $lookup,
     ) {
@@ -88,11 +88,9 @@ final readonly class PlausibilitySnapshots
      */
     private function audited(string $intent, array $metadata, \Closure $change): void
     {
-        $this->auditContext->beginIntent($intent, $metadata);
         try {
-            $this->entityManager->wrapInTransaction($change);
+            $this->audit->run($intent, $metadata, fn (): mixed => $this->entityManager->wrapInTransaction($change));
         } finally {
-            $this->auditContext->endIntent();
             $this->lookup->reset();
         }
     }

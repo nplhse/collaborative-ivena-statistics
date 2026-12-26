@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Application\Plausibility;
 
-use App\Shared\Infrastructure\Audit\AuditContext;
+use App\Shared\Application\Audit\PluginAuditInterface;
 use Cois\Plugin\EdVisit\Application\Contract\MatchCandidateReaderInterface;
 use Cois\Plugin\EdVisit\Application\Contract\MatchValidationReaderInterface;
 use Cois\Plugin\EdVisit\Application\Contract\PlausibilityLearningReaderInterface;
@@ -46,7 +46,7 @@ final readonly class PlausibilityLearner
         private PlausibilityEstimator $estimator,
         private PlausibilityLearningSettings $settings,
         private MatchingSettings $matching,
-        private AuditContext $auditContext,
+        private PluginAuditInterface $audit,
         private ClockInterface $clock,
     ) {
     }
@@ -84,8 +84,7 @@ final readonly class PlausibilityLearner
 
         $snapshot = new PlausibilitySnapshot(PlausibilitySnapshotOrigin::Learned, $this->clock->now());
         $metadata = ['from' => $first->format('Y-m-d'), 'to' => $last->format('Y-m-d'), 'parameters' => $this->settings->toArray()];
-        $this->auditContext->beginIntent('encounter.plausibility.snapshot_learned', $metadata);
-        try {
+        $this->audit->run('encounter.plausibility.snapshot_learned', $metadata, function () use ($snapshot, $observations, $byHospital, $data, $first, $last, $pairs): void {
             $this->entityManager->wrapInTransaction(function () use ($snapshot, $observations, $byHospital, $data, $first, $last, $pairs): void {
                 $this->entityManager->persist($snapshot);
                 $this->entityManager->flush();
@@ -98,9 +97,7 @@ final readonly class PlausibilityLearner
                 $snapshot->recordLearning($first, $last, \count($pairs), $this->settings->toArray(), $report->toArray());
                 $this->entityManager->flush();
             });
-        } finally {
-            $this->auditContext->endIntent();
-        }
+        });
 
         return $snapshot;
     }
