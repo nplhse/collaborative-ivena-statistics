@@ -1,4 +1,5 @@
-{# The state of a removal run and its steps; the run page reloads this frame until the run is final. #}
+{# The state of a removal run and its steps; the run page reloads this frame until the run is final.
+   A step without a label belongs to a plugin that was removed; its key is shown (#3267). #}
 {% set status = run.status.value %}
 {% set modifiers = {pending: 'blue', running: 'blue', waiting: 'yellow', completed: 'green', failed: 'red'} %}
 {% set steps = run.steps %}
@@ -24,7 +25,7 @@
         {% for key, step in steps %}
             <li class="step-item{{ key == activeKey ? ' active' : '' }}" data-step-key="{{ key }}" data-step-status="{{ step.status }}">
                 <div class="d-flex align-items-center gap-2 mb-1">
-                    <span class="fw-medium">{{ ('hospital_data_removal.step.' ~ key)|trans({}, 'allocation') }}</span>
+                    <span class="fw-medium">{{ stepLabels[key] is defined ? stepLabels[key]|trans : key }}</span>
                     {% if step.status == 'completed' %}
                         <twig:ux:icon name="tabler:circle-check" class="icon text-success" aria-hidden="true" />
                     {% elseif step.status == 'running' %}

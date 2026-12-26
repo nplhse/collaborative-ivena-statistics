@@ -42,7 +42,7 @@
                     <div class="row row-cards mb-3" data-test="hospital-data-removal-preview">
                         {% for key, counts in preview %}
                             <div class="col-sm-6 col-lg-4" data-step-key="{{ key }}">
-                                <div class="fw-medium">{{ ('hospital_data_removal.step.' ~ key)|trans({}, 'allocation') }}</div>
+                                <div class="fw-medium">{{ stepLabels[key]|trans }}</div>
                                 {{ include('@Allocation/hospitals/data_removal/_counts.html.twig', {counts: counts}) }}
                             </div>
                         {% endfor %}

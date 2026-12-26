@@ -31,7 +31,7 @@ final class PluginRemovalParticipantsTest extends DatabaseKernelTestCase
 
         self::assertContains('hospital_notes_test', $container->get(HospitalDataRemover::class)->stepKeys());
         self::assertSame(['notes' => 2], $container->get(HospitalDataRemover::class)->preview($hospital)['hospital_notes_test'] ?? null);
-        self::assertSame('Notizen (Test)', $container->get(TranslatorInterface::class)->trans('hospital_data_removal.step.hospital_notes_test', [], 'allocation', 'de'));
+        self::assertSame('Notizen (Test)', ($container->get(HospitalDataRemover::class)->stepLabels()['hospital_notes_test'] ?? null)?->trans($container->get(TranslatorInterface::class), 'de'));
 
         // The preview above shows that the container runs the participant; the removal itself is called directly.
         $participant = new HospitalNotesHospitalDataRemover($container->get(Connection::class));

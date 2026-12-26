@@ -562,6 +562,7 @@ App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterfa
 App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface::const TAG = 'app.hospital_data_removal_participant'
 App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface::countForHospital(int $hospitalId): array
 App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface::key(): string
+App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface::label(): Symfony\Contracts\Translation\TranslatableInterface
 App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface::removeForHospital(int $hospitalId): array
 App\Shared\Application\Navigation\Menu\Menu: enum: string
 App\Shared\Application\Navigation\Menu\Menu::carriedQueryKeys(): array

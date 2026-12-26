@@ -8,6 +8,8 @@ use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInt
 use App\Shared\Infrastructure\Audit\AuditPersonalValueEraser;
 use App\User\Domain\Entity\TermsAcceptance;
 use Doctrine\DBAL\Connection;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Deletes the confirmations of the upload authority for a hospital (#1539, ADR 052 section 9): they were the proof
@@ -25,6 +27,12 @@ final readonly class UserHospitalDataRemovalParticipant implements HospitalDataR
     public function key(): string
     {
         return 'user';
+    }
+
+    #[\Override]
+    public function label(): TranslatableInterface
+    {
+        return new TranslatableMessage('hospital_data_removal.step.user', [], 'allocation');
     }
 
     #[\Override]

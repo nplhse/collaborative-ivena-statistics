@@ -8,6 +8,8 @@ use App\Engagement\Domain\Entity\MonthlyReminderDispatch;
 use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface;
 use App\Shared\Infrastructure\Audit\AuditPersonalValueEraser;
 use Doctrine\DBAL\Connection;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Deletes the upload reminders sent for a hospital (#1539, ADR 052 section 9); their audit entries lose `changes`.
@@ -24,6 +26,12 @@ final readonly class EngagementHospitalDataRemovalParticipant implements Hospita
     public function key(): string
     {
         return 'engagement';
+    }
+
+    #[\Override]
+    public function label(): TranslatableInterface
+    {
+        return new TranslatableMessage('hospital_data_removal.step.engagement', [], 'allocation');
     }
 
     #[\Override]

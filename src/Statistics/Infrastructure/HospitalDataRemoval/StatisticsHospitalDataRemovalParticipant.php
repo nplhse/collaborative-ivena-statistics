@@ -9,6 +9,8 @@ use App\Statistics\Application\Contract\OverviewMaterializedViewsInterface;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeBurdenCache;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Removes the derived statistics of a hospital (#1539, ADR 052 section 9) after its imports and allocations went:
@@ -42,6 +44,12 @@ final readonly class StatisticsHospitalDataRemovalParticipant implements Hospita
     public function key(): string
     {
         return 'statistics';
+    }
+
+    #[\Override]
+    public function label(): TranslatableInterface
+    {
+        return new TranslatableMessage('hospital_data_removal.step.statistics', [], 'allocation');
     }
 
     #[\Override]

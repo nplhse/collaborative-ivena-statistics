@@ -8,6 +8,8 @@ use App\Import\Application\HospitalDataRemoval\HospitalImportDeleter;
 use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Deletes every remaining import of the hospital (#1539): allocation and closure imports with their allocations, MCI
@@ -27,6 +29,12 @@ final readonly class ImportHospitalDataRemovalParticipant implements HospitalDat
     public function key(): string
     {
         return 'imports';
+    }
+
+    #[\Override]
+    public function label(): TranslatableInterface
+    {
+        return new TranslatableMessage('hospital_data_removal.step.imports', [], 'allocation');
     }
 
     #[\Override]

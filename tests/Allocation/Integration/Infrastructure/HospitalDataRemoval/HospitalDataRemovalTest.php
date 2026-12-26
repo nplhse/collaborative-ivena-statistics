@@ -58,6 +58,8 @@ use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Removal of a hospital's data (#1539, ADR 052 section 9). Two hospitals "A" and "B" in the same dispatch area, each
@@ -389,6 +391,11 @@ final class HospitalDataRemovalTest extends DatabaseKernelTestCase
             public function key(): string
             {
                 return 'imports';
+            }
+
+            public function label(): TranslatableInterface
+            {
+                return new TranslatableMessage('imports');
             }
 
             public function countForHospital(int $hospitalId): array

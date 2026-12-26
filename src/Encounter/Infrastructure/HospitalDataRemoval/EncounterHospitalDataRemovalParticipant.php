@@ -15,6 +15,8 @@ use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInt
 use App\Shared\Infrastructure\Audit\AuditPersonalValueEraser;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Removes the hospital's encounter data (#1539, ADR 052 section 9), which an import deletion alone leaves behind:
@@ -55,6 +57,12 @@ final readonly class EncounterHospitalDataRemovalParticipant implements Hospital
     public function key(): string
     {
         return 'encounters';
+    }
+
+    #[\Override]
+    public function label(): TranslatableInterface
+    {
+        return new TranslatableMessage('hospital_data_removal.step.encounters', [], 'allocation');
     }
 
     #[\Override]

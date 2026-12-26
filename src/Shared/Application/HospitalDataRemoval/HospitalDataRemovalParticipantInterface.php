@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Application\HospitalDataRemoval;
 
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Removes what a context stores about one hospital when the hospital's data is removed (#1539, ADR 052 section 9).
@@ -28,6 +29,11 @@ interface HospitalDataRemovalParticipantInterface
      * Short snake_case name of the participant, used as the step name in the removal report.
      */
     public function key(): string;
+
+    /**
+     * Name of the step on the removal pages. A plugin uses its own translation domain.
+     */
+    public function label(): TranslatableInterface;
 
     /**
      * How many rows the removal will take, per item (snake_case), for the preview.

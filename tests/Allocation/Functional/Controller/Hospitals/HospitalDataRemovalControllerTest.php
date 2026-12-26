@@ -17,6 +17,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Clock;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -231,6 +232,26 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="hospital-data-removal-status"]', 'Running');
         self::assertSelectorTextSame('[data-test="hospital-data-removal-hint"]', 'A step failed and is tried again automatically.');
         self::assertSelectorExists('[data-step-key="allocation"][data-step-status="failed"]');
+    }
+
+    public function testTheStepsOfARunShowTheirNamesAndTheKeyOfARemovedPlugin(): void
+    {
+        $admin = $this->admin();
+        $runId = $this->pendingRun($admin);
+        $steps = array_fill_keys(['allocation', 'hospital_notes_test', 'gone_plugin'], ['status' => 'completed', 'counts' => []]);
+        $this->connection()->executeStatement(
+            'UPDATE hospital_data_removal_run SET status = ?, steps = ? WHERE id = ?',
+            ['completed', json_encode($steps, \JSON_THROW_ON_ERROR), $runId],
+        );
+        $this->entityManager()->clear();
+
+        $this->client->loginUser($admin);
+        $crawler = $this->client->request(Request::METHOD_GET, '/hospitals/data-removal/'.$runId.'/progress');
+
+        self::assertSame(
+            ['Allocations and permissions', 'Notes (test)', 'gone_plugin'],
+            $crawler->filter('[data-step-key] .fw-medium')->each(static fn (Crawler $name): string => $name->text()),
+        );
     }
 
     public function testASubmitFromAnOlderPageIsRefusedWhileARemovalRuns(): void
