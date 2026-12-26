@@ -26,18 +26,6 @@ final readonly class VehicleReviewQuery implements VehicleReviewReaderInterface
     }
 
     /**
-     * @return list<int>
-     */
-    #[\Override]
-    public function ownedHospitalIds(int $userId): array
-    {
-        return array_map(
-            intval(...),
-            $this->connection->fetchFirstColumn('SELECT id FROM hospital WHERE owner_id = :userId ORDER BY id', ['userId' => $userId]),
-        );
-    }
-
-    /**
      * @param list<int> $hospitalIds
      */
     #[\Override]

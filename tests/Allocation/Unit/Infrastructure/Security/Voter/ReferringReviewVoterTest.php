@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Allocation\Unit\Infrastructure\Security\Voter;
 
+use App\Allocation\Application\Contracts\OwnedHospitalsReaderInterface;
 use App\Allocation\Application\Contracts\ReferringReviewReaderInterface;
 use App\Allocation\Application\Security\ReferringReviewAttribute;
 use App\Allocation\Domain\Entity\Hospital;
@@ -43,9 +44,10 @@ final class ReferringReviewVoterTest extends TestCase
     public function testVote(string $who, string $what, int $expected): void
     {
         $reader = $this->createStub(ReferringReviewReaderInterface::class);
-        $reader->method('ownedHospitalIds')->willReturnCallback(static fn (int $userId): array => 7 === $userId ? [3] : []);
+        $ownedHospitals = $this->createStub(OwnedHospitalsReaderInterface::class);
+        $ownedHospitals->method('ownedHospitalIds')->willReturnCallback(static fn (int $userId): array => 7 === $userId ? [3] : []);
         $reader->method('hasLinksInHospitals')->willReturnCallback(static fn (int $termId, array $hospitalIds): bool => 11 === $termId && \in_array(3, $hospitalIds, true));
-        $voter = new ReferringReviewVoter(new RoleHierarchy([UserRole::ADMIN => [UserRole::USER]]), $reader);
+        $voter = new ReferringReviewVoter(new RoleHierarchy([UserRole::ADMIN => [UserRole::USER]]), $reader, $ownedHospitals);
 
         [$attribute, $subject] = match ($what) {
             'view' => [ReferringReviewAttribute::VIEW, null],
@@ -60,7 +62,7 @@ final class ReferringReviewVoterTest extends TestCase
 
     public function testAnonymousTokenIsDenied(): void
     {
-        $voter = new ReferringReviewVoter(new RoleHierarchy([]), $this->createStub(ReferringReviewReaderInterface::class));
+        $voter = new ReferringReviewVoter(new RoleHierarchy([]), $this->createStub(ReferringReviewReaderInterface::class), $this->createStub(OwnedHospitalsReaderInterface::class));
         $user = new User();
 
         self::assertSame(VoterInterface::ACCESS_DENIED, $voter->vote(new UsernamePasswordToken($user, 'main', []), null, [ReferringReviewAttribute::VIEW]));

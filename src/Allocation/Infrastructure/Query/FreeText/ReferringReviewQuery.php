@@ -24,15 +24,6 @@ final readonly class ReferringReviewQuery implements ReferringReviewReaderInterf
     }
 
     #[\Override]
-    public function ownedHospitalIds(int $userId): array
-    {
-        return array_map(
-            intval(...),
-            $this->connection->fetchFirstColumn('SELECT id FROM hospital WHERE owner_id = :userId ORDER BY id', ['userId' => $userId]),
-        );
-    }
-
-    #[\Override]
     public function hasLinksInHospitals(int $termId, array $hospitalIds): bool
     {
         if ([] === $hospitalIds) {

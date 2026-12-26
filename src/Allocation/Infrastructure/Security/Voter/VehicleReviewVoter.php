@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Allocation\Infrastructure\Security\Voter;
 
+use App\Allocation\Application\Contracts\OwnedHospitalsReaderInterface;
 use App\Allocation\Application\Contracts\VehicleReviewReaderInterface;
 use App\Allocation\Application\Security\VehicleReviewAttribute;
 use App\Allocation\Domain\Entity\Vehicle;
@@ -27,6 +28,7 @@ final class VehicleReviewVoter extends Voter
     public function __construct(
         private readonly RoleHierarchyInterface $roleHierarchy,
         private readonly VehicleReviewReaderInterface $query,
+        private readonly OwnedHospitalsReaderInterface $ownedHospitals,
     ) {
     }
 
@@ -66,7 +68,7 @@ final class VehicleReviewVoter extends Voter
             return $user instanceof User && !$user->getHospitals()->isEmpty();
         }
 
-        $ownedHospitalIds = $this->query->ownedHospitalIds($userId);
+        $ownedHospitalIds = $this->ownedHospitals->ownedHospitalIds($userId);
 
         $vehicleId = $subject instanceof Vehicle ? $subject->getId() : null;
 

@@ -12,10 +12,10 @@ use App\Allocation\Application\Security\ReferringReviewAttribute;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\ReferringTerm;
 use App\Allocation\UI\Form\ReferringReviewType;
+use App\Allocation\UI\Http\Controller\Review\AbstractReviewController;
+use App\Allocation\UI\Http\Controller\Review\FreeTextReviewScope;
 use App\User\Domain\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\ClickableInterface;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -32,11 +32,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * (#1402): the term with its decision on the left, how its allocations resolve now on the right, the action bar below.
  */
 #[IsGranted(ReferringReviewAttribute::VIEW)]
-final class ReviewReferringTermController extends AbstractController
+final class ReviewReferringTermController extends AbstractReviewController
 {
     public function __construct(
         private readonly ReferringReviewReaderInterface $query,
-        private readonly ReferringReviewScope $scope,
+        private readonly FreeTextReviewScope $scope,
         private readonly ReferringReviewService $reviewService,
         private readonly HospitalCatalogReaderInterface $catalogReader,
         private readonly EntityManagerInterface $em,
@@ -181,32 +181,6 @@ final class ReviewReferringTermController extends AbstractController
      */
     private function redirectToNext(?array $hospitalIds, ?string $search, ?int $afterId): RedirectResponse
     {
-        $next = $this->query->nextOpen($hospitalIds, $search, $afterId);
-        if (null === $next) {
-            $this->addFlash('info', $this->translator->trans('flash.referring.review.no_more_open', [], 'allocation'));
-
-            return $this->redirectToRoute('app_tools_referring_review', array_filter(['search' => $search]));
-        }
-
-        return $this->redirectToRoute('app_tools_referring_review_item', array_filter(['id' => $next, 'search' => $search]));
-    }
-
-    private function searchOf(Request $request): ?string
-    {
-        $search = trim($request->query->getString('search'));
-
-        return '' === $search ? null : $search;
-    }
-
-    /**
-     * @template TData
-     *
-     * @param FormInterface<TData> $form
-     */
-    private function isClicked(FormInterface $form, string $name): bool
-    {
-        $button = $form->get($name);
-
-        return $button instanceof ClickableInterface && $button->isClicked();
+        return $this->redirectToOpenItem($this->query->nextOpen($hospitalIds, $search, $afterId), $search, 'app_tools_referring_review_item', 'app_tools_referring_review', 'flash.referring.review.no_more_open');
     }
 }

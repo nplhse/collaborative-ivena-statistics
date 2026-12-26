@@ -15,9 +15,9 @@ use App\Allocation\Domain\Entity\Vehicle;
 use App\Allocation\Domain\Enum\VehicleStatus;
 use App\Allocation\Domain\Enum\VehicleType;
 use App\Allocation\UI\Form\VehicleReviewType;
+use App\Allocation\UI\Http\Controller\Review\AbstractReviewController;
+use App\Allocation\UI\Http\Controller\Review\FreeTextReviewScope;
 use App\User\Domain\Entity\User;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\ClickableInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,11 +33,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * its context on the left, dispatch area candidates on the right, the action bar below.
  */
 #[IsGranted(VehicleReviewAttribute::VIEW)]
-final class ReviewVehicleController extends AbstractController
+final class ReviewVehicleController extends AbstractReviewController
 {
     public function __construct(
         private readonly VehicleReviewReaderInterface $query,
-        private readonly VehicleReviewScope $scope,
+        private readonly FreeTextReviewScope $scope,
         private readonly VehicleReviewService $reviewService,
         private readonly DispatchAreaLookupInterface $dispatchAreaRepository,
         private readonly TranslatorInterface $translator,
@@ -191,14 +191,7 @@ final class ReviewVehicleController extends AbstractController
      */
     private function redirectToNext(?array $hospitalIds, ?string $search, ?int $afterId): RedirectResponse
     {
-        $next = $this->query->nextOpen($hospitalIds, $search, $afterId);
-        if (null === $next) {
-            $this->addFlash('info', $this->translator->trans('flash.vehicle.review.no_more_open', [], 'allocation'));
-
-            return $this->redirectToRoute('app_tools_vehicle_review', array_filter(['search' => $search]));
-        }
-
-        return $this->redirectToRoute('app_tools_vehicle_review_item', array_filter(['id' => $next, 'search' => $search]));
+        return $this->redirectToOpenItem($this->query->nextOpen($hospitalIds, $search, $afterId), $search, 'app_tools_vehicle_review_item', 'app_tools_vehicle_review', 'flash.vehicle.review.no_more_open');
     }
 
     /**
@@ -216,24 +209,5 @@ final class ReviewVehicleController extends AbstractController
     private function label(Vehicle $vehicle): string
     {
         return trim(($vehicle->getRegionCode() ?? '').' '.$vehicle->getCallSign());
-    }
-
-    private function searchOf(Request $request): ?string
-    {
-        $search = trim($request->query->getString('search'));
-
-        return '' === $search ? null : $search;
-    }
-
-    /**
-     * @template TData
-     *
-     * @param FormInterface<TData> $form
-     */
-    private function isClicked(FormInterface $form, string $name): bool
-    {
-        $button = $form->get($name);
-
-        return $button instanceof ClickableInterface && $button->isClicked();
     }
 }

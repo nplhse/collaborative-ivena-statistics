@@ -8,6 +8,7 @@ use App\Allocation\Application\Contracts\ReferringReviewReaderInterface;
 use App\Allocation\Application\Security\ReferringReviewAttribute;
 use App\Allocation\Domain\Entity\ReferringTerm;
 use App\Allocation\Domain\Enum\ReferringTermDecision;
+use App\Allocation\UI\Http\Controller\Review\FreeTextReviewScope;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,7 +26,7 @@ final class ShowReferringTermController extends AbstractController
 {
     public function __construct(
         private readonly ReferringReviewReaderInterface $query,
-        private readonly ReferringReviewScope $scope,
+        private readonly FreeTextReviewScope $scope,
     ) {
     }
 

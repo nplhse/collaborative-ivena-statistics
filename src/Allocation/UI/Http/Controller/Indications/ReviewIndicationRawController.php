@@ -16,13 +16,12 @@ use App\Allocation\Infrastructure\Query\IndicationRawOccurrenceQuery;
 use App\Allocation\Infrastructure\Repository\IndicationNormalizedRepository;
 use App\Allocation\Infrastructure\Security\Voter\IndicationRawReviewVoter;
 use App\Allocation\UI\Form\IndicationRawReviewType;
+use App\Allocation\UI\Http\Controller\Review\AbstractReviewController;
 use App\Allocation\UI\Http\DTO\IndicationRawReviewWorklistQueryDTO;
 use App\Shared\Domain\DatabaseId;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\ClickableInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,7 +32,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[IsGranted(IndicationRawReviewVoter::VIEW)]
-final class ReviewIndicationRawController extends AbstractController
+final class ReviewIndicationRawController extends AbstractReviewController
 {
     public function __construct(
         private readonly IndicationNormalizedRepository $normalizedRepository,
@@ -184,7 +183,7 @@ final class ReviewIndicationRawController extends AbstractController
         $postedTarget = $form->get('target')->getData();
         $postedTarget = $postedTarget instanceof IndicationNormalized ? $postedTarget : null;
 
-        if ($this->isButtonClicked($form, 'propose')) {
+        if ($this->isClicked($form, 'propose')) {
             $target = $postedTarget;
             if (!$target instanceof IndicationNormalized) {
                 throw new \InvalidArgumentException($this->translator->trans('flash.indication.review.target_required', [], 'allocation'));
@@ -195,7 +194,7 @@ final class ReviewIndicationRawController extends AbstractController
             return $this->redirectToNext($raw, $context);
         }
 
-        if ($this->isButtonClicked($form, 'matchAndApprove')) {
+        if ($this->isClicked($form, 'matchAndApprove')) {
             $target = $postedTarget;
             if (!$target instanceof IndicationNormalized) {
                 throw new \InvalidArgumentException($this->translator->trans('flash.indication.review.target_required', [], 'allocation'));
@@ -206,35 +205,35 @@ final class ReviewIndicationRawController extends AbstractController
             return $this->redirectToNext($raw, $context);
         }
 
-        if ($this->isButtonClicked($form, 'approve')) {
+        if ($this->isClicked($form, 'approve')) {
             $this->reviewService->approveMatch($raw, $user, $comment, $postedTarget);
             $this->addFlash('success', $this->translator->trans('flash.indication.review.approved', [], 'allocation'));
 
             return $this->redirectToNext($raw, $context);
         }
 
-        if ($this->isButtonClicked($form, 'reject')) {
+        if ($this->isClicked($form, 'reject')) {
             $this->reviewService->rejectMatch($raw, $user, $comment);
             $this->addFlash('success', $this->translator->trans('flash.indication.review.rejected', [], 'allocation'));
 
             return $this->redirectToNext($raw, $context);
         }
 
-        if ($this->isButtonClicked($form, 'notMatchable')) {
+        if ($this->isClicked($form, 'notMatchable')) {
             $this->reviewService->reviewNotMatchable($raw, $user, $comment);
             $this->addFlash('success', $this->translator->trans('flash.indication.review.not_matchable', [], 'allocation'));
 
             return $this->redirectToNext($raw, $context);
         }
 
-        if ($this->isButtonClicked($form, 'ignore')) {
+        if ($this->isClicked($form, 'ignore')) {
             $this->reviewService->reviewIgnore($raw, $user, $comment);
             $this->addFlash('success', $this->translator->trans('flash.indication.review.ignored', [], 'allocation'));
 
             return $this->redirectToNext($raw, $context);
         }
 
-        if ($this->isButtonClicked($form, 'reopen')) {
+        if ($this->isClicked($form, 'reopen')) {
             $this->reviewService->reopenForReview($raw, $user, $comment);
             $this->addFlash('success', $this->translator->trans('flash.indication.review.reopened', [], 'allocation'));
 
@@ -244,7 +243,7 @@ final class ReviewIndicationRawController extends AbstractController
             ]);
         }
 
-        if ($this->isButtonClicked($form, 'saveComment')) {
+        if ($this->isClicked($form, 'saveComment')) {
             $this->reviewService->saveComment($raw, $comment);
             $this->addFlash('success', $this->translator->trans('flash.indication.review.comment_saved', [], 'allocation'));
 
@@ -320,17 +319,5 @@ final class ReviewIndicationRawController extends AbstractController
         }
 
         return null;
-    }
-
-    /**
-     * @template TData
-     *
-     * @param FormInterface<TData> $form
-     */
-    private function isButtonClicked(FormInterface $form, string $name): bool
-    {
-        $button = $form->get($name);
-
-        return $button instanceof ClickableInterface && $button->isClicked();
     }
 }

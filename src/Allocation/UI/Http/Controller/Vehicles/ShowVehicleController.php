@@ -8,6 +8,7 @@ use App\Allocation\Application\Contracts\VehicleReviewReaderInterface;
 use App\Allocation\Application\Security\VehicleReviewAttribute;
 use App\Allocation\Domain\Entity\Vehicle;
 use App\Allocation\Domain\Enum\VehicleStatus;
+use App\Allocation\UI\Http\Controller\Review\FreeTextReviewScope;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,7 +26,7 @@ final class ShowVehicleController extends AbstractController
 {
     public function __construct(
         private readonly VehicleReviewReaderInterface $query,
-        private readonly VehicleReviewScope $scope,
+        private readonly FreeTextReviewScope $scope,
     ) {
     }
 
