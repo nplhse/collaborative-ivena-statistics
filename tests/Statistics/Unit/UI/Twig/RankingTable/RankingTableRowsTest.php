@@ -134,7 +134,7 @@ final class RankingTableRowsTest extends TestCase
 
         $mapped = $this->rows()->fromInsightValues([$row], 'explore')[0];
 
-        self::assertSame(['9', '< 10', '—'], [$mapped->rank, $mapped->count, $mapped->share]);
+        self::assertSame(['9', '< 10', '< 10'], [$mapped->rank, $mapped->count, $mapped->share]);
     }
 
     public function testFromTableWidgetIgnoresNonTargetsAndNonNumericShares(): void
@@ -343,7 +343,7 @@ final class RankingTableRowsTest extends TestCase
         $sideA = $this->rows()->comparisonRows([$row], false, 'side-a')[0];
         $sideB = $this->rows()->comparisonRows([$row], true, 'side-b')[0];
 
-        self::assertSame(['stats.cell_suppression.cases', '—'], [$sideA->count, $sideA->share]);
+        self::assertSame(['stats.cell_suppression.cases', 'stats.cell_suppression.cases'], [$sideA->count, $sideA->share]);
         self::assertSame(['40', null, null], [$sideB->count, $sideB->countDelta, $sideB->shareDelta]);
     }
 

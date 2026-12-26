@@ -259,6 +259,10 @@ hospital first and aggregate the ids without `DISTINCT` (`HospitalIdList`), or r
 ranked values only (`EntityHospitalIds`): a `DISTINCT` aggregate sorts every row and costs seconds on the whole
 projection. A cell with cases but no known hospitals is hidden (fail closed).
 
+`CellSuppressionLabel` returns the text of a hidden cell ("< 10", "< 3 hospitals", "hidden"). Tables and lists pass this text
+to `Statistics:HiddenValue` ([`HiddenValue.php`](../../../src/Statistics/UI/Twig/Components/HiddenValue.php)), which shows a
+symbol with the reason as tooltip (#3329). Tiles, chart tooltips, CSV exports and printed pages show the text.
+
 Pages that apply it so far:
 
 - Top lists (table, comparison mode, CSV export) and the top-list cards of the overview.

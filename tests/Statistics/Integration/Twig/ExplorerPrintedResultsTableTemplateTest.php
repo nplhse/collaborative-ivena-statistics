@@ -37,14 +37,13 @@ final class ExplorerPrintedResultsTableTemplateTest extends KernelTestCase
         yield '27 columns can be cut off' => [25, true, true];
     }
 
-    public function testAHiddenValueIsShortenedAndExplainedOnPhonesOnly(): void
+    public function testAHiddenValueIsASymbolAndItsWholeTextOnPaper(): void
     {
         $table = $this->render(2, null);
-        $cell = $table->filter('tbody td')->first();
 
-        self::assertSame('< 3 hospitals', $cell->filter('.d-none.d-md-inline')->text());
-        self::assertSame("<\u{a0}3 hosp.", $cell->filter('.d-md-none')->text());
-        self::assertCount(1, $table->filter('.d-md-none[data-testid="stats-analysis-explorer-abbreviations"]'));
+        self::assertCount(1, $table->filter('tbody td')->first()->filter('[data-testid="stats-hidden-value"]'));
+        self::assertSame('< 3 hospitals', $table->filter('tbody td')->first()->text());
+        self::assertCount(0, $table->filter('[data-testid="stats-analysis-explorer-abbreviations"]'));
     }
 
     public function testTheHintNamesTheCsvExportOnlyWhereThereIsOne(): void

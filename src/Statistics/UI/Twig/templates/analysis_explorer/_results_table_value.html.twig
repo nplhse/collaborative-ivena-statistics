@@ -2,5 +2,5 @@
 {%- if value.value is defined -%}
     {{- include('@Statistics/_data_state.html.twig', {state: value.value}, with_context: false) -}}
 {%- else -%}
-    {{- include('@Statistics/_suppression_text.html.twig', {text: value, shortInPrint: shortInPrint|default(false)}, with_context: false) -}}
+    <twig:Statistics:HiddenValue :text="value" :shortInPrint="shortInPrint|default(false)" />
 {%- endif -%}

@@ -62,7 +62,7 @@ final readonly class RankingTableRows
                 rank: null === $row->rank ? '' : (string) $row->rank,
                 label: $row->label,
                 count: $row->suppressedLabel ?? LocaleNumberFormat::decimal((int) $row->count, 0, $this->locale()),
-                share: null !== $row->suppressedLabel ? '—' : $row->shareDisplay ?? '',
+                share: $row->suppressedLabel ?? $row->shareDisplay ?? '',
                 labelHref: $row->url,
                 labelContext: $row->contextLabel,
                 action: null === $exploreUrl || '' === $exploreUrl
@@ -170,7 +170,7 @@ final readonly class RankingTableRows
                 rank: null === $rank ? '—' : (string) $rank,
                 label: $row->label,
                 count: $countDisplay,
-                share: null === $share ? '—' : $formatShare($share),
+                share: $suppression instanceof CellSuppressionReason ? $countDisplay : (null === $share ? '—' : $formatShare($share)),
                 labelHref: $labelTarget instanceof StatisticWidgetNavigationTarget ? $url($labelTarget) : null,
                 rankShift: $showDiff ? new RankingTableRankShift(entered: $row->onlyInB, rankDelta: $row->rankMovement) : null,
                 countDelta: $showDiff && !$row->onlyInB ? $row->deltaCount : null,

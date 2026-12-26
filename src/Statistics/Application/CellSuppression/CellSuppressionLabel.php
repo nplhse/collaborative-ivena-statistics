@@ -16,6 +16,9 @@ final class CellSuppressionLabel implements ResetInterface
 {
     private bool $used = false;
 
+    /** @var array<string, array<string, string>> locale => text of a hidden cell => explanation */
+    private array $explanations = [];
+
     public function __construct(
         private readonly TranslatorInterface $translator,
     ) {
@@ -72,6 +75,37 @@ final class CellSuppressionLabel implements ResetInterface
         return $short === $label ? null : $short;
     }
 
+    /**
+     * The reason behind a text of label() as a sentence, for the symbol in tables (#3329), or null when the
+     * text is not one of a hidden cell.
+     */
+    public function explanation(string $label): ?string
+    {
+        $locale = $this->translator->getLocale();
+        $this->explanations[$locale] ??= $this->explanationsByText();
+
+        return $this->explanations[$locale][$label] ?? null;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function explanationsByText(): array
+    {
+        $explanations = [];
+        foreach ([
+            ['cases', ['min_cases' => ScopePrivacyPolicy::MIN_CASES_PER_CELL]],
+            ['hospitals', ['min_hospitals' => ScopePrivacyPolicy::MIN_HOSPITALS_PER_CELL]],
+            ['hospitals', ['min_hospitals' => ScopePrivacyPolicy::MIN_HOSPITALS_FOR_LOCATION_MEASURES]],
+            ['complementary', []],
+        ] as [$key, $parameters]) {
+            $text = $this->translator->trans('stats.cell_suppression.'.$key, $parameters, 'statistics');
+            $explanations[$text] = $this->translator->trans('stats.cell_suppression.explanation.'.$key, $parameters, 'statistics');
+        }
+
+        return $explanations;
+    }
+
     public function wasUsed(): bool
     {
         return $this->used;
@@ -81,5 +115,6 @@ final class CellSuppressionLabel implements ResetInterface
     public function reset(): void
     {
         $this->used = false;
+        $this->explanations = [];
     }
 }

@@ -37,8 +37,8 @@
                                         {{ row.label }}
                                     {% endif %}
                                 </td>
-                                <td class="text-end text-nowrap">{{ row.suppressionLabel ?? row.count|format_count }}</td>
-                                <td class="text-end">{{ row.shareDisplay }}</td>
+                                <td class="text-end text-nowrap">{% if row.suppressionLabel is not null %}<twig:Statistics:HiddenValue :text="row.suppressionLabel" />{% else %}{{ row.count|format_count }}{% endif %}</td>
+                                <td class="text-end">{% if row.suppressionLabel is not null %}<twig:Statistics:HiddenValue :text="row.suppressionLabel" printText="—" />{% else %}{{ row.shareDisplay }}{% endif %}</td>
                             </tr>
                         {% endfor %}
                     </tbody>

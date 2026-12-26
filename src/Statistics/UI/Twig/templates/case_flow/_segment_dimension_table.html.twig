@@ -27,10 +27,10 @@
                 {% for row in rows %}
                     <tr>
                         <td>{{ include('@Statistics/_category_label.html.twig', {labelKey: row.labelTranslationKey}, with_context: false) }}</td>
-                        {# #2516: a hidden cell shows its text instead of count, share and bar. #}
+                        {# #2516: a hidden cell shows a symbol instead of count, share and bar. #}
                         {% if row.hiddenLabel is not null %}
-                            <td class="text-end text-nowrap text-secondary" data-testid="stats-case-flow-segment-cell-hidden">{{ row.hiddenLabel }}</td>
-                            <td class="text-end text-nowrap">—</td>
+                            <td class="text-end text-nowrap text-secondary" data-testid="stats-case-flow-segment-cell-hidden"><twig:Statistics:HiddenValue :text="row.hiddenLabel" /></td>
+                            <td class="text-end text-nowrap text-secondary"><twig:Statistics:HiddenValue :text="row.hiddenLabel" printText="—" /></td>
                             <td class="stats-top-lists-share-col"></td>
                         {% else %}
                             <td class="text-end text-nowrap">{{ row.count|format_count }}</td>
@@ -46,7 +46,7 @@
                         {% if showComparison %}
                             <td class="text-end text-nowrap">
                                 {% if row.referenceHiddenLabel is not null %}
-                                    <span class="text-secondary" data-testid="stats-case-flow-segment-reference-hidden">{{ row.referenceHiddenLabel }}</span>
+                                    <span class="text-secondary" data-testid="stats-case-flow-segment-reference-hidden"><twig:Statistics:HiddenValue :text="row.referenceHiddenLabel" /></span>
                                 {% elseif row.referencePercent is null %}
                                     —
                                 {% else %}

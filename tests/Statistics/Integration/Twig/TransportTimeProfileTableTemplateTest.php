@@ -18,13 +18,12 @@ final class TransportTimeProfileTableTemplateTest extends KernelTestCase
 {
     private const string NOTE = '[data-testid="stats-ttp-abbreviations"]';
 
-    public function testAHiddenCellIsShortenedAndExplainedOnPhonesAndPaper(): void
+    public function testAHiddenCellIsShortenedAndExplainedOnPaper(): void
     {
         $table = $this->render('< 3 hospitals');
 
-        self::assertSame('< 3 hospitals', $table->filter('td .d-none.d-md-inline.d-print-none')->text());
-        self::assertSame("<\u{a0}3 hosp.", $table->filter('td .d-md-none.d-print-inline')->text());
-        self::assertCount(1, $table->filter('.d-md-none.d-print-block'.self::NOTE));
+        self::assertSame("<\u{a0}3 hosp.", $table->filter('td .d-none.d-print-inline')->text());
+        self::assertCount(1, $table->filter('.d-none.d-print-block'.self::NOTE));
     }
 
     public function testATextWithoutShortFormNeedsNoExplanation(): void

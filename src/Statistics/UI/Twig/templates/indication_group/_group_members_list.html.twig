@@ -15,7 +15,7 @@
                 {% if not comparisonWithheld|default(false) %}
                     <span class="text-secondary text-nowrap small">
                         {% if row.suppressionLabel ?? null %}
-                            {{ row.suppressionLabel }}
+                            <twig:Statistics:HiddenValue :text="row.suppressionLabel" />
                         {% else %}
                             {{ row.total|format_count }}
                             <span class="text-secondary">·</span>

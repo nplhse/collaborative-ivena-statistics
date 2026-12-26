@@ -55,7 +55,7 @@
                         <td class="text-end text-nowrap">
                             {% if valuePairs or row.countDelta is not null %}
                                 <div class="stats-top-lists-value-pair justify-content-end">
-                                    <span>{{ row.count }}</span>
+                                    <span><twig:Statistics:HiddenValue :text="row.count" /></span>
                                     {% if row.countDelta is not null %}
                                         <twig:Statistics:DeltaIndicator
                                             :value="row.countDelta"
@@ -67,13 +67,13 @@
                                     {% endif %}
                                 </div>
                             {% else %}
-                                {{ row.count }}
+                                <twig:Statistics:HiddenValue :text="row.count" />
                             {% endif %}
                         </td>
                         <td class="text-end text-nowrap">
                             {% if valuePairs or row.shareDelta is not null %}
                                 <div class="stats-top-lists-value-pair justify-content-end">
-                                    <span>{{ row.share }}</span>
+                                    <span><twig:Statistics:HiddenValue :text="row.share" printText="—" /></span>
                                     {% if row.shareDelta is not null %}
                                         <twig:Statistics:DeltaIndicator
                                             :value="row.shareDelta"
@@ -85,7 +85,7 @@
                                     {% endif %}
                                 </div>
                             {% else %}
-                                {{ row.share }}
+                                <twig:Statistics:HiddenValue :text="row.share" printText="—" />
                             {% endif %}
                         </td>
                         {% if showShareBar %}

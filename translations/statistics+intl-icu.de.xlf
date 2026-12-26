@@ -7662,6 +7662,18 @@
         <source>stats.cell_suppression.short_note</source>
         <target>Abkürzungen in dieser Tabelle: KH = Krankenhäuser, verb. = verborgen.</target>
       </trans-unit>
+      <trans-unit id="DstatsCellSupExpl1" resname="stats.cell_suppression.explanation.cases">
+        <source>stats.cell_suppression.explanation.cases</source>
+        <target>Dieser Wert stammt aus weniger als {min_cases} Fällen und wird deshalb nicht angezeigt.</target>
+      </trans-unit>
+      <trans-unit id="DstatsCellSupExpl2" resname="stats.cell_suppression.explanation.hospitals">
+        <source>stats.cell_suppression.explanation.hospitals</source>
+        <target>Dieser Wert stammt aus weniger als {min_hospitals} Krankenhäusern und wird deshalb nicht angezeigt.</target>
+      </trans-unit>
+      <trans-unit id="DstatsCellSupExpl3" resname="stats.cell_suppression.explanation.complementary">
+        <source>stats.cell_suppression.explanation.complementary</source>
+        <target>Dieser Wert wird nicht angezeigt, weil sich sonst ein anderer geschützter Wert berechnen ließe.</target>
+      </trans-unit>
       <trans-unit id="statsPrintWide4" resname="stats.analysis_explorer.table.print_columns_missing">
         <source>stats.analysis_explorer.table.print_columns_missing</source>
         <target>Auf diesem Ausdruck können Spalten fehlen. Die Seite selbst zeigt alle.</target>

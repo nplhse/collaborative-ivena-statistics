@@ -188,8 +188,8 @@
         {% endif %}
     </table>
 </div>
-{% if table and table.hasSuppressedCells %}
-    <p class="d-md-none {{ shortInPrint ? 'd-print-block' : 'd-print-none' }} text-secondary small px-3 py-2 mb-0" data-testid="stats-analysis-explorer-abbreviations">{{ 'stats.cell_suppression.short_note'|trans({}, 'statistics') }}</p>
+{% if shortInPrint and table.hasSuppressedCells %}
+    <p class="d-none d-print-block text-secondary small px-3 py-2 mb-0" data-testid="stats-analysis-explorer-abbreviations">{{ 'stats.cell_suppression.short_note'|trans({}, 'statistics') }}</p>
 {% endif %}
 {% if table and table.mayExceedPaper %}
     <p class="d-none d-print-block text-secondary small px-3 py-2 mb-0" data-testid="stats-analysis-explorer-print-columns-missing">{{ ('stats.analysis_explorer.table.print_columns_missing' ~ (exportCsvUrl|default(null) ? '_csv'))|trans({}, 'statistics') }}</p>

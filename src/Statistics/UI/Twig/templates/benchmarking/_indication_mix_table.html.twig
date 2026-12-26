@@ -1,7 +1,7 @@
 {% macro renderRows(rows, initialCount) %}
     {% for row in rows %}
         {% set bucket = row.bucket %}
-        {# #1858: a hidden side shows its text; difference and ratio are hidden as well. #}
+        {# #1858: a hidden side shows a symbol; difference and ratio are hidden as well. #}
         {% set cellHidden = (bucket.primarySuppressionLabel ?? null) is not null or (bucket.comparisonSuppressionLabel ?? null) is not null %}
         {% set absoluteDelta = bucket.primaryShare - bucket.comparisonShare %}
         {% set ratioTone = bucket.ratio > 1 ? 'success' : (bucket.ratio < 1 ? 'danger' : 'primary') %}
@@ -17,11 +17,11 @@
                     {{ bucket.label }}
                 {% endif %}
             </td>
-            <td class="text-end text-nowrap">{{ bucket.primarySuppressionLabel ?? (bucket.primaryShare ?? 0)|format_share(short: true) }}</td>
-            <td class="text-end text-nowrap">{{ bucket.comparisonSuppressionLabel ?? (bucket.comparisonShare ?? 0)|format_share(short: true) }}</td>
+            <td class="text-end text-nowrap">{% if (bucket.primarySuppressionLabel ?? null) is not null %}<twig:Statistics:HiddenValue :text="bucket.primarySuppressionLabel" />{% else %}{{ (bucket.primaryShare ?? 0)|format_share(short: true) }}{% endif %}</td>
+            <td class="text-end text-nowrap">{% if (bucket.comparisonSuppressionLabel ?? null) is not null %}<twig:Statistics:HiddenValue :text="bucket.comparisonSuppressionLabel" />{% else %}{{ (bucket.comparisonShare ?? 0)|format_share(short: true) }}{% endif %}</td>
             {% if cellHidden %}
-            <td class="text-end text-secondary">{{ 'stats.cell_suppression.complementary'|trans({}, 'statistics') }}</td>
-            <td class="text-end text-secondary">{{ 'stats.cell_suppression.complementary'|trans({}, 'statistics') }}</td>
+            <td class="text-end text-secondary"><twig:Statistics:HiddenValue text="{{ 'stats.cell_suppression.complementary'|trans({}, 'statistics') }}" /></td>
+            <td class="text-end text-secondary"><twig:Statistics:HiddenValue text="{{ 'stats.cell_suppression.complementary'|trans({}, 'statistics') }}" /></td>
             {% else %}
             <td class="text-end">
                 <twig:Statistics:DeltaIndicator

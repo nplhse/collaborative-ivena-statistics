@@ -23,7 +23,7 @@
                 <span class="text-secondary text-end closed-department-feature-list__figures">
                     <span class="text-nowrap">
                     {% if row.suppressionLabel ?? null %}
-                    {{ row.suppressionLabel }}
+                    <twig:Statistics:HiddenValue :text="row.suppressionLabel" />
                     {% else %}
                     {{ row.count|format_count }}
                     &nbsp;·&nbsp;{{ (row.percent ?? 0)|format_share(short: true) }}

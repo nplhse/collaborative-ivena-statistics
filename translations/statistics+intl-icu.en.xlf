@@ -7662,6 +7662,18 @@
         <source>stats.cell_suppression.short_note</source>
         <target>Short form in this table: hosp. = hospitals.</target>
       </trans-unit>
+      <trans-unit id="statsCellSupExpl1" resname="stats.cell_suppression.explanation.cases">
+        <source>stats.cell_suppression.explanation.cases</source>
+        <target>This value comes from fewer than {min_cases} cases and is therefore not shown.</target>
+      </trans-unit>
+      <trans-unit id="statsCellSupExpl2" resname="stats.cell_suppression.explanation.hospitals">
+        <source>stats.cell_suppression.explanation.hospitals</source>
+        <target>This value comes from fewer than {min_hospitals} hospitals and is therefore not shown.</target>
+      </trans-unit>
+      <trans-unit id="statsCellSupExpl3" resname="stats.cell_suppression.explanation.complementary">
+        <source>stats.cell_suppression.explanation.complementary</source>
+        <target>This value is not shown because another protected value could be worked out from it.</target>
+      </trans-unit>
       <trans-unit id="statsPrintWide4" resname="stats.analysis_explorer.table.print_columns_missing">
         <source>stats.analysis_explorer.table.print_columns_missing</source>
         <target>Columns can be missing on this printout. The page itself shows all of them.</target>
