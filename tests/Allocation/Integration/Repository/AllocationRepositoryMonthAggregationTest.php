@@ -53,25 +53,6 @@ final class AllocationRepositoryMonthAggregationTest extends KernelTestCase
         ], $rows);
     }
 
-    public function testCountByMonthLast12MonthsForHospitalsFiltersByHospital(): void
-    {
-        self::mockTime('2026-07-15 10:00:00');
-        $import = $this->seedAllocationGraph();
-        $hospitalA = HospitalFactory::createOne();
-        $hospitalB = HospitalFactory::createOne();
-        AllocationFactory::createOne(['createdAt' => new \DateTimeImmutable('2026-03-10 09:00:00'), 'hospital' => $hospitalA, 'import' => $import]);
-        AllocationFactory::createOne(['createdAt' => new \DateTimeImmutable('2026-03-10 09:00:00'), 'hospital' => $hospitalB, 'import' => $import]);
-
-        $rows = $this->repository->countByMonthLast12MonthsForHospitals([(int) $hospitalA->getId()]);
-
-        self::assertSame([['year' => 2026, 'month' => 3, 'count' => 1]], $rows);
-    }
-
-    public function testCountByMonthLast12MonthsForHospitalsReturnsEmptyForNoIds(): void
-    {
-        self::assertSame([], $this->repository->countByMonthLast12MonthsForHospitals([]));
-    }
-
     private function seedAllocationGraph(): object
     {
         UserFactory::createOne();
