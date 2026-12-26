@@ -227,9 +227,8 @@ final class InsightsDashboardController extends AbstractController
                 'isochroneOriginMapUrl' => $this->navigationUrlBuilder->build(
                     $request,
                     'app_stats_isochrone_origin_map',
-                    ['indicationId' => null, 'groupId' => null],
                     // The map reads the drawer keys of its URL (#1041), except the ones this page does not offer.
-                    $hiddenDrawerKeys,
+                    removeKeys: $hiddenDrawerKeys,
                 ),
             ],
         ));

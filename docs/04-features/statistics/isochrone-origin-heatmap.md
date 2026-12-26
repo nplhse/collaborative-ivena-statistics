@@ -31,7 +31,7 @@ Treat the visualisation as an approximation of travel-time share, not of geograp
 
 ## Loading
 
-The parent page embeds a Turbo Frame (`loading="lazy"`) pointing at `GET /statistics/widgets/isochrone-origin-map`. Insights detail passes `dimension` and `id` so the widget uses `InsightPopulationFilter` for the same population as the surrounding page. Origin choropleth (Leitstellen) is available next to the isochrone heatmap; compact and expanded views start with isochrones on and origin off. Overview and Closed Department omit those query params and stay isochrone-only. Legacy `indicationId` / `groupId` still filter the bands. Missing isochrones yield an empty frame after load.
+The parent page embeds a Turbo Frame (`loading="lazy"`) pointing at `GET /statistics/widgets/isochrone-origin-map`. Insights detail passes `dimension` and `id` so the widget uses `InsightPopulationFilter` for the same population as the surrounding page. Origin choropleth (Leitstellen) is available next to the isochrone heatmap; compact and expanded views start with isochrones on and origin off. Overview and Closed Department omit those query params and stay isochrone-only. Missing isochrones yield an empty frame after load.
 
 The sync Overview path does not run the band query (see [overview-dashboard-performance.md](overview-dashboard-performance.md)).
 

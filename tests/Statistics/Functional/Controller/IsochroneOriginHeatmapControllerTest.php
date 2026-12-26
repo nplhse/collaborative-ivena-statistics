@@ -213,55 +213,6 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
         self::assertStringContainsString('/statistics/widgets/isochrone-origin-map', $src);
         self::assertStringContainsString('dimension=indications', $src);
         self::assertStringContainsString('id='.$fixture['indicationId'], $src);
-        self::assertStringNotContainsString('indicationId=', $src);
-    }
-
-    public function testWidgetAppliesIndicationFilterWhenIsochronesExist(): void
-    {
-        $client = self::createClient();
-        $fixture = $this->seedHospitalFixture($client, writeIsochrones: true);
-
-        try {
-            $client->request(Request::METHOD_GET, '/statistics/widgets/isochrone-origin-map', [
-                'scope' => 'hospital',
-                'hospital' => (string) $fixture['hospitalId'],
-                'period' => 'last_12_months',
-                'indicationId' => (string) $fixture['indicationId'],
-            ]);
-
-            $this->assertResponseIsSuccessful();
-            $this->assertSelectorExists('[data-testid="stats-isochrone-origin-map"]');
-        } finally {
-            $this->removeIsochroneFile($fixture['isochronePath']);
-        }
-    }
-
-    public function testWidgetWithUnknownIndicationStillSucceeds(): void
-    {
-        $client = self::createClient();
-        $fixture = $this->seedHospitalFixture($client, writeIsochrones: true);
-
-        try {
-            $client->request(Request::METHOD_GET, '/statistics/widgets/isochrone-origin-map', [
-                'scope' => 'hospital',
-                'hospital' => (string) $fixture['hospitalId'],
-                'period' => 'last_12_months',
-                'indicationId' => '999999',
-            ]);
-
-            $this->assertResponseIsSuccessful();
-
-            $client->request(Request::METHOD_GET, '/statistics/widgets/isochrone-origin-map', [
-                'scope' => 'hospital',
-                'hospital' => (string) $fixture['hospitalId'],
-                'period' => 'last_12_months',
-                'groupId' => '999999',
-            ]);
-
-            $this->assertResponseIsSuccessful();
-        } finally {
-            $this->removeIsochroneFile($fixture['isochronePath']);
-        }
     }
 
     public function testGroupDashboardFrameKeepsGroupFilter(): void
@@ -296,7 +247,6 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
         self::assertStringContainsString('/statistics/widgets/isochrone-origin-map', $src);
         self::assertStringContainsString('dimension=indication-groups', $src);
         self::assertStringContainsString('id='.$group->getId(), $src);
-        self::assertStringNotContainsString('groupId=', $src);
 
         $client->request(Request::METHOD_GET, '/statistics/widgets/isochrone-origin-map', [
             'scope' => 'hospital',
