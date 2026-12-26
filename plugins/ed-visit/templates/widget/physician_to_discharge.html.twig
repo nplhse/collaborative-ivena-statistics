@@ -24,25 +24,28 @@
         }],
         tooltips: boxes|map(box => columns|map((column, index) => column ~ ': ' ~ fmt.value(box[index]))),
     }|json_encode|e('html_attr') }}"></div>
-    <table class="visually-hidden">
-        <caption>{{ widget.label|trans }}</caption>
-        <thead>
-            <tr>
-                <th scope="col">{{ 'stats.encounter.mts.categories'|trans({}, 'EdVisit') }}</th>
-                {% for column in columns %}
-                    <th scope="col">{{ column }}</th>
-                {% endfor %}
-            </tr>
-        </thead>
-        <tbody>
-            {% for index, group in groups %}
-                <tr data-testid="{{ widget.key }}-row">
-                    <th scope="row">{{ group.label|trans }}</th>
-                    {% for minutes in boxes[index] %}
-                        <td>{{ fmt.value(minutes) }}</td>
+    {# The class is on a wrapper: a table is never narrower than its content and would widen the page on a phone. #}
+    <div class="visually-hidden">
+        <table>
+            <caption>{{ widget.label|trans }}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'stats.encounter.mts.categories'|trans({}, 'EdVisit') }}</th>
+                    {% for column in columns %}
+                        <th scope="col">{{ column }}</th>
                     {% endfor %}
                 </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                {% for index, group in groups %}
+                    <tr data-testid="{{ widget.key }}-row">
+                        <th scope="row">{{ group.label|trans }}</th>
+                        {% for minutes in boxes[index] %}
+                            <td>{{ fmt.value(minutes) }}</td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 {% endif %}
