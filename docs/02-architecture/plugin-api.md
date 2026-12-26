@@ -350,8 +350,10 @@ A `*` stands for any part of the path.
 
 Every Twig component of the Shared context (`src/Shared/UI/Twig/Components`, for example `Card`, `KpiCard`,
 `DataTable`, `Navigation:Sidebar`) is part of the API, except those in
-`PluginApiSurface::EXCLUDED_COMPONENTS`: `ChoiceSwitch` (#3164) and its template. Components of other contexts are not; a component that becomes
-part of the API gets a list in `PluginApiSurface` and here.
+`PluginApiSurface::EXCLUDED_COMPONENTS` and their templates: `ChoiceSwitch` (#3164), `Navigation:Primary`,
+`Navigation:Footer`, `LocaleSwitcher` and `AdminObjectId` (#3269). A plugin page gets the navigation, the footer and the
+locale switcher from the page layout. Components of other contexts are not part of the API; a component that becomes
+part of it gets a list in `PluginApiSurface` and here.
 
 ### Twig functions and filters
 
@@ -615,7 +617,7 @@ Changes on `develop` that belong to 1.0.0 until the release.
   `badge-urgency-1-lt` to `-3-lt`, and the custom properties `--app-urgency-1` to `-3` are part of the API (minor).
 - Colours of the gender (#3002): the CSS classes `bg-gender-male`, `-female` and `-other`, and the custom properties
   `--app-gender-male`, `-female` and `-other` are part of the API (minor).
-- `PluginApiSurface::EXCLUDED_COMPONENTS` lists Shared Twig components that are not part of the API, currently
+- `PluginApiSurface::EXCLUDED_COMPONENTS` lists Shared Twig components that are not part of the API, first
   `ChoiceSwitch` (#3164) (minor).
 - `App\Statistics\Contract\Widget\` (#2844): the definitions and results of plugin widgets for the statistics overview
   (`StatisticsWidgetProviderInterface`, `StatisticsWidget`, `WidgetForm`, `WidgetQuery`, `FigureResult`,
@@ -625,6 +627,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
   for a named action, `addToRunning()` for its metadata, `actAs()` for a user and `recordCreation()` for a row written
   with SQL. `AuditContext` and `AuditEntry` are listed in `PluginApiSurface::EXCLUDED_CLASSES` and no longer part of the
   API (major).
+- The Twig components `Navigation:Primary`, `Navigation:Footer`, `LocaleSwitcher` and `AdminObjectId` (#3269) are no
+  longer part of the API (major).
 - `ImportDetailSectionProviderInterface::section()` (#3268) takes the import id instead of the `Import` entity (major).
 - `HospitalDataRemovalParticipantInterface::label()` (#3267): a participant returns the name of its step (major). The
   application no longer reads `hospital_data_removal.step.<key>` of the domain `allocation` for a plugin.

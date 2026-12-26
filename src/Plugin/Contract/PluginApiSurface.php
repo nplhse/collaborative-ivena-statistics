@@ -167,12 +167,17 @@ final class PluginApiSurface
     ];
 
     /**
-     * Twig components of the Shared context a plugin may not use yet; all others are part of the API.
+     * Twig components of the Shared context a plugin may not use; all others are part of the API. The page layout already
+     * contains the navigation, the footer and the locale switcher (#3269).
      *
      * @var list<string>
      */
     public const array EXCLUDED_COMPONENTS = [
+        'AdminObjectId',
         'ChoiceSwitch',
+        'LocaleSwitcher',
+        'Navigation:Footer',
+        'Navigation:Primary',
     ];
 
     /**
