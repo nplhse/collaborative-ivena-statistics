@@ -364,10 +364,11 @@ The timeline uses the Europe/Berlin calendar day, midnight to midnight, so a
 two-hour closure sits on a 24-hour axis. Closures that cross midnight are split
 across consecutive days. The current event’s segments use a contour and a
 stripe, the label “Aktuell”, and `aria-current`. Neighbouring context stays
-faded. The track shares the 64rem minimum width of the day header. On the first
-display the scroll position moves to that segment, after the sticky label; a
-segment wider than the viewport is aligned to the start of the track. “Zum
-Ereignis” repeats that positioning. Later updates do not move the scroll again.
+faded. The track shares the 64rem minimum width of the day header. Each time the
+page is opened, the timeline scrolls sideways once, so that the first current
+segment starts 16 px after the sticky label. When the overview tab is hidden at
+first, this happens when the tab is shown. The timeline then stays where the
+reader scrolls it. “Zum Ereignis” repeats the positioning.
 Opening the course tab resizes the charts, because ApexCharts otherwise measures
 a hidden pane as width 0.
 
