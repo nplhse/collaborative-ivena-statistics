@@ -51,6 +51,7 @@ final class OverviewWidgetsTest extends WebTestCase
         $chart = json_decode((string) $crawler->filter('[data-controller="encounter-overview-chart"]')->attr('data-encounter-overview-chart-chart-value'), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($chart);
         self::assertSame([['x' => 'Very urgent', 'y' => [144, 150, 160, 170, 176]]], $chart['series'][0]['data'], 'A list from index 0, also when the first category has no box.');
+        self::assertSame(['Very urgent', '10th percentile (min): 144'], \array_slice($chart['tooltips'][0], 0, 2), 'The tooltip names the category of its values.');
     }
 
     /**

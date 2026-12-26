@@ -14,7 +14,7 @@
         'ed_visit.widget.box_plot.p90'|trans({}, 'EdVisit'),
     ] %}
     {% set boxes = groups|map(group => [group.statistic.percentiles[10], group.statistic.q1, group.statistic.median, group.statistic.q3, group.statistic.percentiles[90]]) %}
-    <div aria-hidden="true" data-controller="encounter-overview-chart" data-encounter-overview-chart-chart-value="{{ {
+    <div data-controller="encounter-overview-chart" data-encounter-overview-chart-chart-value="{{ {
         type: 'boxPlot',
         unit: widget.unit|trans,
         max: max(1, (longest / 120)|round(0, 'ceil')) * 120,
@@ -22,7 +22,7 @@
             name: widget.label|trans,
             data: groups|map((group, index) => {x: group.label|trans, y: boxes[index]}),
         }],
-        tooltips: boxes|map(box => columns|map((column, index) => column ~ ': ' ~ fmt.value(box[index]))),
+        tooltips: groups|map((group, index) => [group.label|trans]|merge(columns|map((column, position) => column ~ ': ' ~ fmt.value(boxes[index][position])))),
     }|json_encode|e('html_attr') }}"></div>
     {# The class is on a wrapper: a table is never narrower than its content and would widen the page on a phone. #}
     <div class="visually-hidden">
