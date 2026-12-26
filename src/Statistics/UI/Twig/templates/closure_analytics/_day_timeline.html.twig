@@ -9,7 +9,7 @@
     </div>
 <div class="closure-timeline-scroll" data-testid="closure-event-timeline" data-closure-event-timeline-target="scroller">
     {% for day in timelineDays %}
-        <div class="closure-timeline-day">{{ day.dayKey|format_date(pattern: 'EEEE, dd.MM.yyyy') }}</div>
+        <div class="closure-timeline-day"><span>{{ day.dayKey|format_date(pattern: 'EEEE, dd.MM.yyyy') }}</span></div>
         <div class="closure-timeline-ruler" aria-hidden="true">
             <div class="closure-timeline-label"></div>
             <div class="closure-timeline-hours">
