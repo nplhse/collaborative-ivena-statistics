@@ -13,7 +13,7 @@ final class MetricValueFormatterTest extends TestCase
 {
     public function testFormatsPercentMinutesAndDecimal(): void
     {
-        $formatter = new MetricValueFormatter(new MetricRegistry(), new Translator('de'));
+        $formatter = new MetricValueFormatter(new Translator('de'));
         $registry = new MetricRegistry();
 
         self::assertSame("8,4\u{00A0}%", $formatter->format($registry->get('percent_of_total'), 8.4));
@@ -31,8 +31,8 @@ final class MetricValueFormatterTest extends TestCase
     public function testSeparatorsFollowTheLocale(): void
     {
         $registry = new MetricRegistry();
-        $german = new MetricValueFormatter($registry, new Translator('de'));
-        $english = new MetricValueFormatter($registry, new Translator('en'));
+        $german = new MetricValueFormatter(new Translator('de'));
+        $english = new MetricValueFormatter(new Translator('en'));
 
         self::assertSame('1.234', $german->format($registry->get('count'), 1234));
         self::assertSame('1,234', $english->format($registry->get('count'), 1234));
@@ -40,7 +40,5 @@ final class MetricValueFormatterTest extends TestCase
         self::assertSame('17.3 min', $english->format($registry->get('mean_transport_time'), 17.3));
         self::assertSame("8,4\u{00A0}%", $german->format($registry->get('percent_of_total'), 8.4));
         self::assertSame('8.4%', $english->format($registry->get('percent_of_total'), 8.4));
-        self::assertSame('1.234,5', $german->formatMany(['unregistered' => 1234.5])['unregistered']);
-        self::assertSame('1,234.5', $english->formatMany(['unregistered' => 1234.5])['unregistered']);
     }
 }

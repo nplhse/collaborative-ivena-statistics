@@ -10,7 +10,6 @@ use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Import\Domain\Entity\Import;
 use App\Shared\Infrastructure\Repository\PublicIdRepositoryTrait;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Clock\ClockInterface;
@@ -97,35 +96,13 @@ final class AllocationRepository extends ServiceEntityRepository
             ->modify('-11 months')
             ->setTime(0, 0, 0);
 
-        return $this->aggregateCountByMonthSince($from, null);
+        return $this->aggregateCountByMonthSince($from);
     }
 
     /**
-     * Wie {@see countByMonthLast12Months()}, eingeschränkt auf die angegebenen Krankenhäuser.
-     *
-     * @param list<int> $hospitalIds
-     *
      * @return list<array{year: int, month: int, count: int}>
      */
-    public function countByMonthLast12MonthsForHospitals(array $hospitalIds): array
-    {
-        if ([] === $hospitalIds) {
-            return [];
-        }
-
-        $from = $this->clock->now()->modify('first day of this month')
-            ->modify('-11 months')
-            ->setTime(0, 0, 0);
-
-        return $this->aggregateCountByMonthSince($from, $hospitalIds);
-    }
-
-    /**
-     * @param list<int>|null $hospitalIds
-     *
-     * @return list<array{year: int, month: int, count: int}>
-     */
-    private function aggregateCountByMonthSince(\DateTimeImmutable $from, ?array $hospitalIds): array
+    private function aggregateCountByMonthSince(\DateTimeImmutable $from): array
     {
         $sql = <<<'SQL'
 SELECT EXTRACT(YEAR FROM created_at)::INT AS year,
@@ -134,20 +111,12 @@ SELECT EXTRACT(YEAR FROM created_at)::INT AS year,
 FROM allocation
 WHERE created_at >= :from
   AND created_at IS NOT NULL
+GROUP BY 1, 2
+ORDER BY 1 ASC, 2 ASC
 SQL;
-        $params = ['from' => $from];
-        $types = ['from' => Types::DATETIME_IMMUTABLE];
-
-        if (null !== $hospitalIds) {
-            $sql .= ' AND hospital_id IN (:hospitalIds)';
-            $params['hospitalIds'] = $hospitalIds;
-            $types['hospitalIds'] = ArrayParameterType::INTEGER;
-        }
-
-        $sql .= ' GROUP BY 1, 2 ORDER BY 1 ASC, 2 ASC';
 
         /** @var list<array{year:numeric-string|int,month:numeric-string|int,count:numeric-string|int}> $raw */
-        $raw = $this->getEntityManager()->getConnection()->fetchAllAssociative($sql, $params, $types);
+        $raw = $this->getEntityManager()->getConnection()->fetchAllAssociative($sql, ['from' => $from], ['from' => Types::DATETIME_IMMUTABLE]);
 
         return $this->mapMonthCountRows($raw);
     }
@@ -224,99 +193,6 @@ SQL;
         $this->applyCreatedAtBefore($qb, $toExclusive);
 
         return (int) $qb->getQuery()->getSingleScalarResult();
-    }
-
-    /**
-     * @param list<int> $hospitalIds
-     */
-    public function countCreatedInPeriodForHospitals(
-        \DateTimeInterface $from,
-        ?\DateTimeInterface $toExclusive,
-        array $hospitalIds,
-    ): int {
-        if ([] === $hospitalIds) {
-            return 0;
-        }
-
-        $qb = $this->createQueryBuilder('a')
-            ->select('COUNT(a.id)')
-            ->where('a.createdAt >= :from')
-            ->andWhere('a.hospital IN (:hospitalIds)')
-            ->setParameter('from', $from, Types::DATETIME_IMMUTABLE)
-            ->setParameter('hospitalIds', $hospitalIds);
-        $this->applyCreatedAtBefore($qb, $toExclusive);
-
-        return (int) $qb->getQuery()->getSingleScalarResult();
-    }
-
-    /**
-     * @param list<int> $hospitalIds
-     *
-     * @return array<string, int>
-     */
-    public function countGroupedByGenderInPeriodForHospitals(
-        \DateTimeInterface $from,
-        ?\DateTimeInterface $toExclusive,
-        array $hospitalIds,
-    ): array {
-        if ([] === $hospitalIds) {
-            return [];
-        }
-
-        $qb = $this->createQueryBuilder('a')
-            ->select('a.gender AS gender')
-            ->addSelect('COUNT(a.id) AS cnt')
-            ->where('a.createdAt >= :from')
-            ->andWhere('a.hospital IN (:hospitalIds)')
-            ->setParameter('from', $from, Types::DATETIME_IMMUTABLE)
-            ->setParameter('hospitalIds', $hospitalIds)
-            ->groupBy('a.gender');
-        $this->applyCreatedAtBefore($qb, $toExclusive);
-        $rows = $qb->getQuery()->getArrayResult();
-
-        $out = [];
-        foreach ($rows as $row) {
-            $gender = $row['gender'] ?? null;
-            $key = $gender instanceof AllocationGender ? $gender->value : (string) $gender;
-            $out[$key] = isset($row['cnt']) ? (int) $row['cnt'] : 0;
-        }
-
-        return $out;
-    }
-
-    /**
-     * @param list<int> $hospitalIds
-     *
-     * @return array<int, int>
-     */
-    public function countGroupedByUrgencyInPeriodForHospitals(
-        \DateTimeInterface $from,
-        ?\DateTimeInterface $toExclusive,
-        array $hospitalIds,
-    ): array {
-        if ([] === $hospitalIds) {
-            return [];
-        }
-
-        $qb = $this->createQueryBuilder('a')
-            ->select('a.urgency AS urgency')
-            ->addSelect('COUNT(a.id) AS cnt')
-            ->where('a.createdAt >= :from')
-            ->andWhere('a.hospital IN (:hospitalIds)')
-            ->setParameter('from', $from, Types::DATETIME_IMMUTABLE)
-            ->setParameter('hospitalIds', $hospitalIds)
-            ->groupBy('a.urgency');
-        $this->applyCreatedAtBefore($qb, $toExclusive);
-        $rows = $qb->getQuery()->getArrayResult();
-
-        $out = [];
-        foreach ($rows as $row) {
-            $urgency = $row['urgency'] ?? null;
-            $key = $urgency instanceof AllocationUrgency ? $urgency->value : (int) $urgency;
-            $out[$key] = isset($row['cnt']) ? (int) $row['cnt'] : 0;
-        }
-
-        return $out;
     }
 
     /**

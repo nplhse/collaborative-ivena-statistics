@@ -306,24 +306,6 @@ final readonly class ExplorerConfigMapper
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    public function viewPreferencesToStateArray(AnalysisViewConfig $config): array
-    {
-        return [
-            'metrics' => array_map(static fn (AnalysisMetricKey $key): string => $key->value, $config->metricKeys),
-            'visualMetric' => $config->visualMetricKey->value,
-            'measure' => $config->measureKey,
-            'rows' => $config->rowAxis->toStateArray(),
-            'columns' => $config->columnAxis?->toStateArray(),
-            'chartType' => $config->presentation->chartType->value,
-            'tableLayout' => $config->presentation->tableLayout->value,
-            'chartRowLimit' => $config->presentation->chartRowLimit->value,
-            'title' => $config->title,
-        ];
-    }
-
-    /**
      * @param array<string, mixed> $state
      *
      * @return array<string, mixed>

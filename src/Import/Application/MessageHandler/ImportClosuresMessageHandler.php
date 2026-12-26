@@ -8,7 +8,6 @@ use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Import\Application\Audit\ImportRunSuppressedAuditClasses;
 use App\Import\Application\Contracts\ImportRunTelemetryInterface;
 use App\Import\Application\Contracts\RejectWriterInterface;
-use App\Import\Application\Contracts\RowReaderInterface;
 use App\Import\Application\DTO\ImportRunContext;
 use App\Import\Application\DTO\ImportRunOutcome;
 use App\Import\Application\DTO\ImportSummary;
@@ -42,7 +41,6 @@ use App\Import\Domain\Service\ImportEvaluation;
 use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Audit\AuditContext;
-use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\Statistics\Application\Contract\ClosureRebuildRequestInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
@@ -92,50 +90,6 @@ final readonly class ImportClosuresMessageHandler
         }
 
         $this->processRun($context);
-    }
-
-    public function run(Import $import, RowReaderInterface $reader, RejectWriterInterface $writer, ClosureHospitalProfile $profile): ImportSummary
-    {
-        $started = $this->durations->start();
-        $summary = ImportSummary::empty();
-
-        try {
-            $importer = $this->importFactory->create($reader, $writer, $this->shortNameRowCheckFactory->forHospital($profile->selectedHospitalId));
-            $summary = $importer->import($import, $profile);
-
-            $this->entityManager()->clear();
-            $fresh = $this->importRepository->find($import->getId());
-            if (!$fresh instanceof Import) {
-                throw new \RuntimeException('Import not found after refresh');
-            }
-
-            $this->applyResult($fresh, $summary, $writer, $this->runtimeSince($started), $profile);
-            $this->flushWithImportIntent('import.run.finished', $fresh);
-
-            return $summary;
-        } catch (\Throwable $e) {
-            $runtimeMs = $this->runtimeSince($started);
-            $importId = $import->getId();
-            if (null !== $importId) {
-                $this->entityManager();
-                $import = $this->importRepository->find($importId) ?? $import;
-            }
-
-            $import->markAsFailed(
-                $runtimeMs,
-                $summary->total,
-                $summary->ok,
-                $summary->rejected,
-            );
-            $this->flushWithImportIntent(AuditEntry::INTENT_IMPORT_RUN_FAILED, $import, ['reason' => $e->getMessage()]);
-
-            $this->importLogger->error('closure.import.failed.precondition', [
-                'id' => $import->getId(),
-                'reason' => $e->getMessage(),
-            ]);
-
-            throw $e;
-        }
     }
 
     /**

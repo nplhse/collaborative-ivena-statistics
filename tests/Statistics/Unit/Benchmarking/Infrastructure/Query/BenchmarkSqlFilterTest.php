@@ -42,20 +42,6 @@ final class BenchmarkSqlFilterTest extends TestCase
         self::assertArrayHasKey('primary_hospital_ids', $types);
     }
 
-    public function testUnionWhereCombinesBothSides(): void
-    {
-        [$sql, $params] = BenchmarkSqlFilter::buildUnionWhere(
-            new StatisticsScopeCriteria([1]),
-            new StatisticsPeriodBounds(new \DateTimeImmutable('2026-01-01')),
-            StatisticsScopeCriteria::public(),
-            new StatisticsPeriodBounds(null),
-        );
-
-        self::assertStringContainsString('OR', $sql);
-        self::assertArrayHasKey('primary_hospital_ids', $params);
-        self::assertArrayNotHasKey('comparison_hospital_ids', $params);
-    }
-
     public function testPublicScopeWithoutPeriodBoundsUsesTruePredicate(): void
     {
         [$sql, $params, $types] = BenchmarkSqlFilter::buildSidePredicate(

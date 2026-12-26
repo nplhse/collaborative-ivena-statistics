@@ -74,34 +74,4 @@ final class BenchmarkSqlFilter
 
         return ['('.implode(' AND ', $conditions).')', $params, $types];
     }
-
-    /**
-     * @return array{0: string, 1: array<string, mixed>, 2: array<string, ArrayParameterType>}
-     */
-    public static function buildUnionWhere(
-        StatisticsScopeCriteria $primaryScope,
-        StatisticsPeriodBounds $primaryPeriod,
-        StatisticsScopeCriteria $comparisonScope,
-        StatisticsPeriodBounds $comparisonPeriod,
-        string $tableAlias = '',
-    ): array {
-        [$primarySql, $primaryParams, $primaryTypes] = self::buildSidePredicate(
-            $primaryScope,
-            $primaryPeriod,
-            'primary',
-            $tableAlias,
-        );
-        [$comparisonSql, $comparisonParams, $comparisonTypes] = self::buildSidePredicate(
-            $comparisonScope,
-            $comparisonPeriod,
-            'comparison',
-            $tableAlias,
-        );
-
-        return [
-            sprintf('(%s OR %s)', $primarySql, $comparisonSql),
-            array_merge($primaryParams, $comparisonParams),
-            array_merge($primaryTypes, $comparisonTypes),
-        ];
-    }
 }

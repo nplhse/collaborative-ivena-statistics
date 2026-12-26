@@ -89,7 +89,6 @@ final class ExplorerConfigMapperTest extends KernelTestCase
     {
         self::bootKernel();
         $mapper = self::getContainer()->get(ExplorerConfigMapper::class);
-        $viewFactory = self::getContainer()->get(DefaultAnalysisViewFactory::class);
 
         $filter = new StatisticsFilter(
             scope: StatisticsFilterScope::Public,
@@ -98,13 +97,10 @@ final class ExplorerConfigMapperTest extends KernelTestCase
             period: StatisticsFilterPeriod::Year,
             referenceYear: 2024,
         );
-        $defaultConfig = $viewFactory->createDefault($filter);
 
         $config = $mapper->buildViewConfig(
             $mapper->filterToStateArray($filter),
-            $mapper->viewPreferencesToStateArray(
-                $defaultConfig->withPresentation(new \App\Statistics\AnalysisExplorer\Domain\PresentationConfig(chartType: ChartPresentationType::Line)),
-            ),
+            ['chartType' => ChartPresentationType::Line->value],
             null,
         );
 

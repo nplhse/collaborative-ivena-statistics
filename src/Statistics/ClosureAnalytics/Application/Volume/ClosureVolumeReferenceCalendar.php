@@ -53,35 +53,6 @@ final class ClosureVolumeReferenceCalendar
     }
 
     /**
-     * One calendar walk per weekday and day-time block over every window range and series.
-     * A slot must lie fully inside one range; uncovered days are skipped, and a covered hour
-     * blocked for a series is counted as blocked instead of entering that series' reference.
-     *
-     * @param list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}> $ranges          wall-clock [from, to)
-     * @param array<string, array<string, int>>                         $hourlyBySeries  series => Y-m-d H:00:00 => count
-     * @param array<string, true>                                       $coveredDays
-     * @param array<string, array<string, true>>                        $blockedBySeries series => Y-m-d H:00:00 => true
-     *
-     * @return array<string, array<int, ClosureVolumeReferenceTally>> series => hour => tally
-     */
-    public function tallyWindow(
-        array $ranges,
-        int $weekday,
-        int $dayTimeBucket,
-        array $hourlyBySeries,
-        array $coveredDays,
-        array $blockedBySeries,
-    ): array {
-        $slots = $this->windowSlots($ranges, $weekday, $dayTimeBucket, $coveredDays);
-        $result = [];
-        foreach (array_keys($hourlyBySeries + $blockedBySeries) as $series) {
-            $result[$series] = $this->tallySlots($slots, $dayTimeBucket, $hourlyBySeries[$series] ?? [], $blockedBySeries[$series] ?? []);
-        }
-
-        return $result;
-    }
-
-    /**
      * Covered hours of one weekday and day-time block that lie fully inside one range.
      * The list depends on the event extent, not on the series, so callers can reuse it.
      *

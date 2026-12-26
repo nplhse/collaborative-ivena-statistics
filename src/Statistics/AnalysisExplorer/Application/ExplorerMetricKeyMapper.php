@@ -34,22 +34,4 @@ final class ExplorerMetricKeyMapper
 
         return AnalysisMetricKey::tryFrom($registryKey);
     }
-
-    /**
-     * @param list<string> $registryKeys
-     *
-     * @return list<AnalysisMetricKey>
-     */
-    public function toExplorerKeys(array $registryKeys): array
-    {
-        $keys = [];
-        foreach ($registryKeys as $registryKey) {
-            $explorerKey = $this->toExplorerKey($registryKey);
-            if ($explorerKey instanceof AnalysisMetricKey) {
-                $keys[] = $explorerKey;
-            }
-        }
-
-        return $keys;
-    }
 }

@@ -457,7 +457,7 @@ Legacy v1/v2 examples are upgraded on load. Current serialisation format:
 
 Legacy flat state (`scopeGroup`, `period`, `dimensionGrain`, …) is upgraded on load via `ExplorerConfigMapper::upgradeLegacyState()`.
 
-`ExplorerConfigMapper::buildViewConfig()` / `filterToStateArray()` / `viewPreferencesToStateArray()` are convenience helpers for future URL or partial-state composition.
+`ExplorerConfigMapper::buildViewConfig()` builds the system views from a filter state and view preferences. `filterToStateArray()` writes the page filter as such a state.
 
 ### Analysis filters (drawer)
 

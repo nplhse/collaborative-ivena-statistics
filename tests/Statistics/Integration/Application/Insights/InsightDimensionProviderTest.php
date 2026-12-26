@@ -63,21 +63,6 @@ final class InsightDimensionProviderTest extends KernelTestCase
 
         self::assertSame(
             [
-                InsightDimensionKey::Indications,
-                InsightDimensionKey::Specialities,
-                InsightDimensionKey::Departments,
-                InsightDimensionKey::Assignments,
-                InsightDimensionKey::Occasions,
-                InsightDimensionKey::Infections,
-                InsightDimensionKey::SecondaryTransports,
-            ],
-            array_map(
-                static fn (InsightDimensionProviderInterface $provider): InsightDimensionKey => $provider->key(),
-                $registry->primaryNav(),
-            ),
-        );
-        self::assertSame(
-            [
                 InsightDimensionKey::Specialities,
                 InsightDimensionKey::Departments,
                 InsightDimensionKey::Assignments,

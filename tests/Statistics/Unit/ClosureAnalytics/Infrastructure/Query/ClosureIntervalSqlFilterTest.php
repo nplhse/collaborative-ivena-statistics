@@ -36,11 +36,4 @@ final class ClosureIntervalSqlFilterTest extends TestCase
 
         self::assertSame('FALSE', $where);
     }
-
-    public function testClippingExpressionsFollowOpenBounds(): void
-    {
-        $open = new StatisticsPeriodBounds(null);
-        self::assertSame('ci.starts_at', ClosureIntervalSqlFilter::clippedStart($open));
-        self::assertSame('ci.ends_at', ClosureIntervalSqlFilter::clippedEnd($open));
-    }
 }

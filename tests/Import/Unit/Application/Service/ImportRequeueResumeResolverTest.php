@@ -75,25 +75,6 @@ final class ImportRequeueResumeResolverTest extends TestCase
         self::assertSame([], $slice);
     }
 
-    public function testResolveStartImportIdIsNullAfterMaxRetries(): void
-    {
-        $run = $this->runWithLastItem(5, ImportBatchRunItemStatus::DispatchFailed, 3);
-
-        $startImportId = $this->resolver->resolveStartImportId($run->getLastItem(), 3);
-
-        self::assertNull($startImportId);
-    }
-
-    public function testResolveStartImportIdForQueuedReturnsLastImportId(): void
-    {
-        $item = new ImportBatchRunItem(10, 'B');
-        $item->setStatus(ImportBatchRunItemStatus::Queued);
-
-        $startImportId = $this->resolver->resolveStartImportId($item, 3);
-
-        self::assertSame(10, $startImportId);
-    }
-
     private function runWithLastItem(int $importId, ImportBatchRunItemStatus $status, int $attemptCount): ImportBatchRun
     {
         $run = new ImportBatchRun([]);

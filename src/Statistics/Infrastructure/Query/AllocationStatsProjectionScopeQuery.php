@@ -70,17 +70,6 @@ final readonly class AllocationStatsProjectionScopeQuery
         return array_map(static fn (int|string $id): int => (int) $id, $raw);
     }
 
-    public function countDistinctHospitalsForState(int $stateId): int
-    {
-        return (int) $this->entityManager->createQueryBuilder()
-            ->from(AllocationStatsProjection::class, 'p')
-            ->select('COUNT(DISTINCT p.hospitalId)')
-            ->andWhere('p.stateId = :stateId')
-            ->setParameter('stateId', $stateId)
-            ->getQuery()
-            ->getSingleScalarResult();
-    }
-
     /**
      * @return list<int>
      */
@@ -96,17 +85,6 @@ final readonly class AllocationStatsProjectionScopeQuery
             ->getSingleColumnResult();
 
         return array_map(static fn (int|string $id): int => (int) $id, $raw);
-    }
-
-    public function countDistinctHospitalsForDispatchArea(int $dispatchAreaId): int
-    {
-        return (int) $this->entityManager->createQueryBuilder()
-            ->from(AllocationStatsProjection::class, 'p')
-            ->select('COUNT(DISTINCT p.hospitalId)')
-            ->andWhere('p.dispatchAreaId = :dispatchAreaId')
-            ->setParameter('dispatchAreaId', $dispatchAreaId)
-            ->getQuery()
-            ->getSingleScalarResult();
     }
 
     /**

@@ -10,6 +10,7 @@ use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceCal
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceMode;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceSlot;
 use App\Tests\Statistics\Support\ClosureVolumeReferenceFixtures;
+use App\Tests\Statistics\Support\ClosureVolumeWindowTally;
 use PHPUnit\Framework\TestCase;
 
 final class ClosureVolumeReferenceCalendarTest extends TestCase
@@ -30,19 +31,19 @@ final class ClosureVolumeReferenceCalendarTest extends TestCase
         ));
 
         $covered = ['2026-05-05' => true];
-        $tallies = new ClosureVolumeReferenceCalendar()->tallyWindow(
+        $tallies = ClosureVolumeWindowTally::byHour(
             [[$cutoff->modify('-8 weeks'), $cutoff]],
             2,
             2,
-            ['sk1' => ['2026-05-05 10:00:00' => 2, '2026-05-05 11:00:00' => 3]],
+            ['2026-05-05 10:00:00' => 2, '2026-05-05 11:00:00' => 3],
             $covered,
             [],
         );
-        self::assertSame([6, 7, 8, 9, 10, 11], array_keys($tallies['sk1']));
-        self::assertSame(1, $tallies['sk1'][10]->primaryCount);
-        self::assertSame(2, $tallies['sk1'][10]->primarySum);
-        self::assertSame(6, $tallies['sk1'][10]->fallbackCount);
-        self::assertSame(5, $tallies['sk1'][10]->fallbackSum);
+        self::assertSame([6, 7, 8, 9, 10, 11], array_keys($tallies));
+        self::assertSame(1, $tallies[10]->primaryCount);
+        self::assertSame(2, $tallies[10]->primarySum);
+        self::assertSame(6, $tallies[10]->fallbackCount);
+        self::assertSame(5, $tallies[10]->fallbackSum);
     }
 
     public function testKnownClosureHoursAreLeftOutOfTheReferenceAndUncoveredDaysAreNotZeros(): void
@@ -79,14 +80,14 @@ final class ClosureVolumeReferenceCalendarTest extends TestCase
         $selected = $this->selector(4)->select(2, 10, 2, $slots);
         self::assertSame(ClosureVolumeReferenceMode::DayTimeBucket, $selected->mode);
         $calendar = new ClosureVolumeReferenceCalendar();
-        $tallied = $this->selector(4)->fromTally($calendar->tallyWindow(
+        $tallied = $this->selector(4)->fromTally(ClosureVolumeWindowTally::byHour(
             [[$cutoff->modify('-8 weeks'), $cutoff]],
             2,
             2,
-            ['sk1' => $counts],
+            $counts,
             $covered,
-            ['sk1' => $calendar->blockedHours([$blocking])],
-        )['sk1'][10]);
+            $calendar->blockedHours([$blocking]),
+        )[10]);
         self::assertSame($selected->mode, $tallied->mode);
         self::assertSame($selected->slotCount, $tallied->slotCount);
         self::assertSame(1, $tallied->blockedSlotCount, 'The blocked 10:00 slot of 12 May.');
