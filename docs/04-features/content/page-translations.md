@@ -73,8 +73,8 @@ The statistics block (#1801) shows a public explorer view as a guest may see it
   analysis when a page uses it. The warning names the pages the creator can open. Other pages, for example drafts, are only
   counted. Administrators see all titles. Disabled blocks do not count.
 - **Below the chart:** the date of the computation, the values as a table, and for the whole period a note that the number of
-  hospitals changes and the current year is incomplete. Participants get a link to the view in the explorer, except on the
-  homepage.
+  hospitals changes and the current year is incomplete. When some values are hidden to protect hospitals, a note says that a
+  gap in the chart does not mean zero (#3282). Participants get a link to the view in the explorer, except on the homepage.
 - **Weekly job:** `RefreshPageStatisticsMessage` runs on Saturdays at 05:15 (Europe/Berlin). It computes the views in enabled
   statistics blocks of all published pages again, in every language, and clears the cached homepage. When a computation fails,
   the old result stays, and the run fails after the other views are done. Between two runs, only a view without a stored result

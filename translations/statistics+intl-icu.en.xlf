@@ -7874,6 +7874,10 @@
         <source>stats.analysis_explorer.metric_profile.measure_distribution_of</source>
         <target>{measure} – distribution (box plot)</target>
       </trans-unit>
+      <trans-unit id="stat1801en05" resname="stats.public_analysis.hidden_values">
+        <source>stats.public_analysis.hidden_values</source>
+        <target>Some values are hidden to protect individual hospitals. A gap in the chart therefore does not mean zero.</target>
+      </trans-unit>
       <trans-unit id="stat1801en01" resname="stats.public_analysis.whole_period">
         <source>stats.public_analysis.whole_period</source>
         <target>The number of participating hospitals changes over the years, and the current year is not complete yet. More or fewer allocations do not have to mean a real change.</target>

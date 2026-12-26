@@ -7874,6 +7874,10 @@
         <source>stats.analysis_explorer.metric_profile.measure_distribution_of</source>
         <target>{measure} – Verteilung (Box-Plot)</target>
       </trans-unit>
+      <trans-unit id="stat1801de05" resname="stats.public_analysis.hidden_values">
+        <source>stats.public_analysis.hidden_values</source>
+        <target>Einige Werte sind zum Schutz einzelner Krankenhäuser verborgen. Eine Lücke im Diagramm bedeutet daher nicht null.</target>
+      </trans-unit>
       <trans-unit id="stat1801de01" resname="stats.public_analysis.whole_period">
         <source>stats.public_analysis.whole_period</source>
         <target>Die Zahl der teilnehmenden Krankenhäuser ändert sich über die Jahre, und das laufende Jahr ist noch nicht vollständig. Mehr oder weniger Zuweisungen bedeuten deshalb nicht unbedingt eine echte Veränderung.</target>
