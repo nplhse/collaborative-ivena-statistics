@@ -43,8 +43,8 @@ final class SplCsvRowReader implements RowReaderInterface
     private ?int $expectedColumnCount = null;
 
     /**
-     * Physical lines read ahead for a quoted field that never closed. They are read again
-     * as records of their own.
+     * Physical lines read ahead for a quoted field that never closed, the next line last. They
+     * are read again as records of their own.
      *
      * @var list<string>
      */
@@ -65,6 +65,12 @@ final class SplCsvRowReader implements RowReaderInterface
      * closes must not swallow the rest of the file.
      */
     private const int MAX_RECORD_BYTES = 65536;
+
+    /**
+     * How often a record whose quotes are not balanced yet is parsed to see whether it is complete anyway (an
+     * unescaped inner quote). Each attempt parses the whole record, so the number of attempts is limited.
+     */
+    private const int MAX_UNBALANCED_PARSES = 20;
 
     public function __construct(
         \SplFileObject $file,
@@ -184,6 +190,7 @@ final class SplCsvRowReader implements RowReaderInterface
      * count is left intact, so an unescaped inner quote does not swallow the following row.
      * A quote that does not close before the end of the file or MAX_RECORD_BYTES keeps
      * only the first line; the lines read ahead are read again as records of their own.
+     * Only a line with a quote can end the record, so the record is not parsed after other lines.
      *
      * @return array<int,string|null>|false
      */
@@ -197,18 +204,24 @@ final class SplCsvRowReader implements RowReaderInterface
         $line = $first;
         $parsed = $this->parseRecord($line);
         $readAhead = [];
+        $unbalancedParses = 0;
         while ($this->quotedFieldContinues($line, $parsed)) {
-            $next = \strlen($line) <= self::MAX_RECORD_BYTES ? $this->nextLine() : null;
-            if (null === $next) {
-                $this->pendingLines = [...$readAhead, ...$this->pendingLines];
-                $this->lastRaw = $first;
-                $this->lastPhysicalLines = 1;
+            do {
+                $next = \strlen($line) <= self::MAX_RECORD_BYTES ? $this->nextLine() : null;
+                if (null === $next) {
+                    $this->pendingLines = [...$this->pendingLines, ...\array_reverse($readAhead)];
+                    $this->lastRaw = $first;
+                    $this->lastPhysicalLines = 1;
 
-                return $this->parseRecord($first);
-            }
+                    return $this->parseRecord($first);
+                }
 
-            $readAhead[] = $next;
-            $line .= $next;
+                $readAhead[] = $next;
+                $line .= $next;
+                $quotes = substr_count($next, $this->enclosure);
+                $balanced = 1 === $quotes % 2;
+            } while (!$balanced && (0 === $quotes || ++$unbalancedParses > self::MAX_UNBALANCED_PARSES));
+
             $parsed = $this->parseRecord($line);
         }
 
@@ -221,7 +234,7 @@ final class SplCsvRowReader implements RowReaderInterface
     private function nextLine(): ?string
     {
         if ([] !== $this->pendingLines) {
-            return \array_shift($this->pendingLines);
+            return \array_pop($this->pendingLines);
         }
 
         if ($this->file->eof()) {
