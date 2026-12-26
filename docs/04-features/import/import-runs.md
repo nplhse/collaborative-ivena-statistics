@@ -31,7 +31,7 @@ queued ──▶ running ──▶ completed | partial | failed
    └──────────┴──▶ superseded   (a newer run was registered)
 ```
 
-1. **Register** (`ImportRunLifecycle::register()`): upload (`NewImportController`), `ImportAllocationsDispatcher` / `ImportClosuresDispatcher` (used by `app:import:start` and `app:import:requeue-all`). In one transaction, under a row lock on the import:
+1. **Register** (`ImportRunLifecycle::register()`): through `ImportAllocationsDispatcher` / `ImportClosuresDispatcher` (used by `ImportCreator` for new imports, by `app:import:start` and `app:import:requeue-all`). In one transaction, under a row lock on the import:
    - the previous run, if it is still `queued` or `running`, becomes `superseded` (and its batch item too, which may finish its batch),
    - a new `queued` run is created and `Import::currentRunId` points to it,
    - the run's message is dispatched.

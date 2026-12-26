@@ -10,12 +10,15 @@ use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Domain\Entity\Import;
+use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Domain\ValueObject\ImportShortNameReport;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Import\Infrastructure\Repository\ImportRunRepository;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
@@ -79,6 +82,13 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         self::assertSame(self::CHECKSUM, $copy->getFileChecksum());
         self::assertSame($import->getFilePath(), $copy->getFilePath(), 'Both imports use the same stored file (#2648).');
         self::assertTrue($copy->isCopiedFromOtherHospital(), 'The copy does not give access to the file (#3287).');
+        $audit = $this->creationAuditMetadata($copy);
+        self::assertSame('import.created', $audit['intent'] ?? null);
+        self::assertSame(['source_import_id' => $import->getId()], $audit['intent_metadata'] ?? null);
+        $runs = self::getContainer()->get(ImportRunRepository::class)->findByImportId((int) $copy->getId());
+        self::assertCount(1, $runs, 'The import registers exactly one run.');
+        self::assertSame(ImportRunTrigger::Upload, $runs[0]->getTrigger());
+        self::assertSame($owner->getId(), $runs[0]->getInitiatedBy()?->getId());
 
         $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
         self::assertSelectorTextContains('[data-testid="import-shared-file"]', 'This file is also used by one other import: Kreiskrankenhaus Süd 2026-11');
@@ -229,6 +239,18 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         $em->clear();
 
         return $em->getRepository(Import::class)->findBy(['hospital' => $hospital->getId()]);
+    }
+
+    /** @return array<string, mixed> */
+    private function creationAuditMetadata(Import $import): array
+    {
+        $metadata = self::getContainer()->get(Connection::class)->fetchOne(
+            "SELECT metadata FROM audit_log WHERE entity_class = ? AND entity_id = ? AND action = 'create'",
+            [Import::class, (string) $import->getId()],
+        );
+        self::assertIsString($metadata);
+
+        return json_decode($metadata, true, flags: \JSON_THROW_ON_ERROR);
     }
 
     private function hospital(string $name, User $owner): Hospital

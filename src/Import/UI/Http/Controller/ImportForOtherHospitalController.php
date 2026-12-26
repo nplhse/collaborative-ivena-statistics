@@ -8,29 +8,23 @@ use App\Allocation\Application\Hospital\UploadAuthority\UploadAuthority;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Allocation\Infrastructure\Repository\HospitalShortNameRepository;
-use App\Import\Application\Message\ImportAllocationsMessage;
-use App\Import\Application\Message\ImportClosuresMessage;
+use App\Import\Application\Service\ImportCreator;
 use App\Import\Application\Service\ImportFileStorage;
-use App\Import\Application\Service\ImportRunLifecycle;
 use App\Import\Application\Service\ImportUploadTargets;
 use App\Import\Application\ShortName\ImportNameSuggestion;
 use App\Import\Domain\Entity\Import;
-use App\Import\Domain\Entity\ImportRun;
-use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Import\Infrastructure\Security\Voter\ImportVoter;
 use App\Import\UI\Form\ImportForOtherHospitalType;
 use App\Shared\Application\RateLimit\ClientRateLimit;
-use App\Shared\Infrastructure\Audit\AuditContext;
 use App\User\Domain\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
@@ -54,10 +48,8 @@ final class ImportForOtherHospitalController extends AbstractController
         private readonly ImportUploadTargets $uploadTargets,
         private readonly UploadAuthority $uploadAuthority,
         private readonly ImportFileStorage $fileStorage,
-        private readonly ImportRunLifecycle $runLifecycle,
-        private readonly MessageBusInterface $bus,
+        private readonly ImportCreator $importCreator,
         private readonly EntityManagerInterface $em,
-        private readonly AuditContext $auditContext,
         private readonly ClientRateLimit $clientRateLimit,
     ) {
     }
@@ -127,26 +119,7 @@ final class ImportForOtherHospitalController extends AbstractController
         if ($confirmsAuthority) {
             $this->uploadAuthority->confirm($createdBy, $target, $request->getLocale());
         }
-        $this->auditContext->beginIntent('import.created', ['source_import_id' => $import->getId()]);
-        try {
-            $this->em->flush();
-        } finally {
-            $this->auditContext->endIntent();
-        }
-
-        $copyId = (int) $copy->getId();
-        // Registration and message are committed together; a failure leaves neither behind.
-        $this->runLifecycle->register(
-            $copyId,
-            ImportRunTrigger::Upload,
-            $userId,
-            null,
-            function (ImportRun $run) use ($copyId, $userId, $type): void {
-                $this->bus->dispatch(ImportType::CLOSURE === $type
-                    ? new ImportClosuresMessage($copyId, $run->getId()->toRfc4122(), $userId)
-                    : new ImportAllocationsMessage($copyId, $run->getId()->toRfc4122(), $userId));
-            },
-        );
+        $copyId = $this->importCreator->create($copy, ['source_import_id' => $import->getId()]);
 
         $this->addFlash('success', new TranslatableMessage('flash.import.created', domain: 'import'));
 
@@ -155,7 +128,7 @@ final class ImportForOtherHospitalController extends AbstractController
 
     private function createCopy(Import $source, ImportType $type, Hospital $target, User $user, string $name): Import
     {
-        $copy = new Import()
+        return new Import()
             ->setName($name)
             ->setHospital($target)
             ->setCreatedBy($user)
@@ -170,9 +143,6 @@ final class ImportForOtherHospitalController extends AbstractController
             ->setRunCount(0)
             ->setRunTime(0)
             ->setRowCount(0);
-        $this->em->persist($copy);
-
-        return $copy;
     }
 
     /** The source name with the source hospital's name, city and short names replaced by the target's. */

@@ -7,26 +7,20 @@ namespace App\Import\UI\Http\Controller;
 use App\Allocation\Application\Hospital\UploadAuthority\UploadAuthority;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Import\Application\Contracts\ImportTypeExtensionInterface;
-use App\Import\Application\Message\ImportAllocationsMessage;
-use App\Import\Application\Message\ImportClosuresMessage;
 use App\Import\Application\Service\FileChecksumCalculator;
 use App\Import\Application\Service\FileUploader;
+use App\Import\Application\Service\ImportCreator;
 use App\Import\Application\Service\ImportFileSharing;
-use App\Import\Application\Service\ImportRunLifecycle;
-use App\Import\Application\Service\ImportStartDispatcher;
 use App\Import\Application\Service\ImportTypeExtensionRegistry;
 use App\Import\Application\Service\ImportUploadGuard;
 use App\Import\Application\Service\ImportUploadTargets;
 use App\Import\Application\Service\PendingImportUploadStore;
 use App\Import\Domain\Entity\Import;
-use App\Import\Domain\Entity\ImportRun;
-use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Security\Voter\ImportCreateVoter;
 use App\Import\UI\Form\ImportCreateType;
 use App\Shared\Application\RateLimit\ClientRateLimit;
-use App\Shared\Infrastructure\Audit\AuditContext;
 use App\User\Domain\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -37,7 +31,6 @@ use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -51,16 +44,13 @@ final class NewImportController extends AbstractController
     public function __construct(
         private readonly ClientRateLimit $clientRateLimit,
         private readonly EntityManagerInterface $em,
-        private readonly MessageBusInterface $bus,
         private readonly FileChecksumCalculator $checksumCalculator,
         private readonly FileUploader $fileUploader,
         private readonly ImportUploadGuard $importUploadGuard,
         private readonly TranslatorInterface $translator,
-        private readonly AuditContext $auditContext,
         private readonly ImportUploadTargets $uploadTargets,
-        private readonly ImportRunLifecycle $runLifecycle,
         private readonly ImportTypeExtensionRegistry $typeExtensions,
-        private readonly ImportStartDispatcher $startDispatcher,
+        private readonly ImportCreator $importCreator,
         private readonly PendingImportUploadStore $pendingUploads,
         private readonly UploadAuthority $uploadAuthority,
         private readonly ImportFileSharing $fileSharing,
@@ -214,45 +204,11 @@ final class NewImportController extends AbstractController
         // A file with the same content that is already stored is used instead of the upload (#2648).
         $import->setFilePath($this->fileSharing->storedPathFor($importType, $targetPath, $checksum));
 
-        $this->em->persist($import);
         if ($confirmsAuthority) {
             $this->uploadAuthority->confirm($createdBy, $managedHospital, $request->getLocale());
         }
         $extension?->onImportCreated($import, $form, $user);
-        $this->auditContext->beginIntent('import.created', []);
-        try {
-            $this->em->flush();
-        } finally {
-            $this->auditContext->endIntent();
-        }
-
-        $importId = $import->getId();
-
-        if (null === $importId) {
-            throw new \LogicException('Persisted Import entity has no ID.');
-        }
-
-        if ($extension instanceof ImportTypeExtensionInterface) {
-            // Registered and queued by the type's workflow dispatcher (`import.workflow_dispatcher`).
-            $this->startDispatcher->dispatch($importId, $userId, ImportRunTrigger::Upload);
-            $this->addFlash('success', new TranslatableMessage('flash.import.created', domain: 'import'));
-
-            return $this->redirectToRoute('app_import_processing', ['id' => $importId]);
-        }
-
-        // Registration and message are committed together; a failure leaves neither behind.
-        $this->runLifecycle->register(
-            $importId,
-            ImportRunTrigger::Upload,
-            $userId,
-            null,
-            function (ImportRun $run) use ($importId, $importType, $userId): void {
-                $runId = $run->getId()->toRfc4122();
-                $this->bus->dispatch(ImportType::CLOSURE === $importType
-                    ? new ImportClosuresMessage($importId, $runId, $userId)
-                    : new ImportAllocationsMessage($importId, $runId, $userId));
-            },
-        );
+        $importId = $this->importCreator->create($import);
 
         $this->addFlash('success', new TranslatableMessage('flash.import.created', domain: 'import'));
 
