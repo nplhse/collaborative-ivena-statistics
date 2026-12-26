@@ -63,6 +63,7 @@ final class ShowIndicationRawControllerTest extends WebTestCase
 
         $crawler = $this->show($client, $raw, '?segment=unreviewed&search=332');
 
+        self::assertSame('0', $crawler->filter('[data-testid="raw-indication-occurrences"]')->text());
         self::assertSelectorTextSame('h1', 'Without name');
         self::assertSame(
             '/tools/indication-review/'.$raw->getPublicIdString().'?segment=unreviewed&search=332',
@@ -93,7 +94,8 @@ final class ShowIndicationRawControllerTest extends WebTestCase
         $samples = $crawler->filter('[data-testid="sample-allocations"] tbody a');
         self::assertCount(1, $samples);
         self::assertStringContainsString('Own Hospital', $crawler->filter('[data-testid="sample-allocations"] tbody')->text());
-        self::assertSame('2', $crawler->filter('[data-testid="raw-indication-occurrences"]')->text());
+        // The number over all hospitals is only for reviewers and administrators (#3292).
+        self::assertSelectorNotExists('[data-testid="raw-indication-occurrences"]');
         $this->assertNoMissingTranslations($client->getProfile() ?: null);
     }
 

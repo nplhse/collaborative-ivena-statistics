@@ -45,7 +45,7 @@ final class CaseFlowSegmentProfileController extends AbstractController
             return $this->render('@Statistics/dashboard/_overview_frame_withheld.html.twig', ['frameId' => 'stats-case-flow-segment-profile-frame']);
         }
 
-        $catalog = $this->segmentCatalogService->build($criteria);
+        $catalog = $this->segmentCatalogService->build($criteria, $this->cellSuppressionViewer->ownHospitalIds($user));
 
         $profile = $this->profileService->build(
             $criteria,

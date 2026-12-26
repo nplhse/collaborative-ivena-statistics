@@ -35,6 +35,11 @@ final class IndicationRawReviewWorklistController extends AbstractController
         #[MapFilterQuery] IndicationRawReviewWorklistQueryDTO $query,
     ): Response {
         $query = $this->normalizeQuery($query);
+        $canEditMatch = $this->isGranted(IndicationRawReviewVoter::EDIT_MATCH);
+        // The occurrences count the allocations of all hospitals, so only reviewers and administrators see them (#3292).
+        if (!$canEditMatch) {
+            $query = $query->withoutOccurrenceSort();
+        }
         $paginator = $this->paginator
             ->query($this->rawRepository->reviewWorklistQuery($query))
             ->perPage($query->limit > 0 ? $query->limit : 1)
@@ -43,7 +48,7 @@ final class IndicationRawReviewWorklistController extends AbstractController
         $numResults = $paginator->getTotalItems() ?? 0;
 
         $rawIds = array_map(static fn (object $raw): int => (int) $raw->getId(), $results);
-        $occurrenceCounts = $this->occurrenceQuery->fetchCountsForIds($rawIds);
+        $occurrenceCounts = $canEditMatch ? $this->occurrenceQuery->fetchCountsForIds($rawIds) : [];
 
         $listQueryParams = $this->listQueryParams($query);
 
@@ -62,8 +67,6 @@ final class IndicationRawReviewWorklistController extends AbstractController
                 'active' => $segment === $query->segment,
             ];
         }
-
-        $canEditMatch = $this->isGranted(IndicationRawReviewVoter::EDIT_MATCH);
 
         return $this->render('@Allocation/indications/review_worklist.html.twig', [
             'paginator' => $paginator,

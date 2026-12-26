@@ -22,6 +22,8 @@
                                     from: selfBenchmarkFrame.comparisonFirstDay|format_date('medium'),
                                     to: selfBenchmarkFrame.comparisonLastDay|format_date('medium'),
                                 }, 'statistics') }}
+                            {% elseif selfBenchmarkFrame.comparisonWithheld %}
+                                {{ 'stats.overview.kpi.comparison_withheld'|trans({}, 'statistics') }}
                             {% else %}
                                 {{ 'stats.overview.kpi.no_comparison'|trans({}, 'statistics') }}
                             {% endif %}

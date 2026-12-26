@@ -52,8 +52,7 @@
     {% else %}
         <div data-controller="case-flow-charts"
              {# Only what the charts read; the map gets its data through its own attribute (#2334). #}
-             data-case-flow-charts-payload-value="{{ {mode: chartPayload.mode, originBar: chartPayload.originBar, transportTime: chartPayload.transportTime}|json_encode|e('html_attr') }}"
-             data-case-flow-charts-cases-label-value="{{ 'stats.chart.series.cases'|trans({}, 'statistics') }}">
+             data-case-flow-charts-payload-value="{{ {mode: chartPayload.mode, originBar: chartPayload.originBar}|json_encode|e('html_attr') }}">
 
             {{ include('@Statistics/case_flow/_summary_deck.html.twig') }}
 

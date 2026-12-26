@@ -181,7 +181,7 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
             self::assertContains('originChoropleth', $payload['compactLayers']);
             // Two allocations from one origin: below the threshold, so the map leaves the origin out (#1767).
             self::assertSame([], $payload['mapFeatures']);
-            self::assertSame('no or fewer than 10 allocations', $crawler->filter('[data-testid="stats-isochrone-origin-map"]')->attr('data-geo-map-few-cases-label-value'));
+            self::assertSame('no allocations or value not shown', $crawler->filter('[data-testid="stats-isochrone-origin-map"]')->attr('data-geo-map-few-cases-label-value'));
             $bandCount = 0;
             foreach ($payload['bands'] as $band) {
                 $bandCount += (int) $band['count'];

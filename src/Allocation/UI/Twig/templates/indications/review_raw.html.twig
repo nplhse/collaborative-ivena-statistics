@@ -135,8 +135,10 @@
                     <dl class="row mb-0">
                         <dt class="col-5 col-md-3">{{ 'label.created_at'|trans({}, 'messages') }}</dt>
                         <dd class="col-7 col-md-9">{{ raw.createdAt|date('d.m.Y H:i') }}</dd>
-                        <dt class="col-5 col-md-3">{{ 'label.indication.occurrences'|trans({}, 'messages') }}</dt>
-                        <dd class="col-7 col-md-9">{{ occurrence_count }}</dd>
+                        {% if occurrence_count is not null %}
+                            <dt class="col-5 col-md-3">{{ 'label.indication.occurrences'|trans({}, 'messages') }}</dt>
+                            <dd class="col-7 col-md-9" data-testid="raw-indication-occurrences">{{ occurrence_count }}</dd>
+                        {% endif %}
                         {% import '@Shared/_macros/users.html.twig' as users %}
                         {% for activity in other_user_activities %}
                             <dt class="col-5 col-md-3">{{ activity.label|trans }}</dt>

@@ -6,22 +6,9 @@ namespace App\Statistics\CaseFlow\Application;
 
 use App\Statistics\Application\Mapping\AllocationStatsHospitalLocationProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsHospitalTierProjectionCode;
-use App\Statistics\Application\Mapping\StatisticsTransportTimeBucketSql;
-use App\Statistics\CaseFlow\Application\DTO\CaseFlowDistributionSlice;
-use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowBucketRow;
 
 final class CaseFlowDistributionBuilder
 {
-    /**
-     * @param list<CaseFlowBucketRow> $rows
-     *
-     * @return list<CaseFlowDistributionSlice>
-     */
-    public function buildTransportTime(array $rows, int $totalCases): array
-    {
-        return $this->buildFromBuckets($rows, $totalCases, static fn (string $key): string => 'stats.distribution.transport_time_bucket.'.$key);
-    }
-
     /**
      * @return array<string, string>
      */
@@ -62,43 +49,5 @@ final class CaseFlowDistributionBuilder
             'Medium' => 'stats.case_flow.size.medium',
             'Large' => 'stats.case_flow.size.large',
         ];
-    }
-
-    /**
-     * @param list<CaseFlowBucketRow>  $rows
-     * @param callable(string): string $labelResolver
-     *
-     * @return list<CaseFlowDistributionSlice>
-     */
-    private function buildFromBuckets(array $rows, int $totalCases, callable $labelResolver): array
-    {
-        if ($totalCases <= 0) {
-            return [];
-        }
-
-        $displayKeys = StatisticsTransportTimeBucketSql::DISPLAY_BUCKET_KEYS;
-        $ordered = [];
-        foreach ($displayKeys as $key) {
-            $ordered[$key] = 0;
-        }
-
-        foreach ($rows as $row) {
-            if (!\in_array($row->bucketKey, $displayKeys, true)) {
-                continue;
-            }
-            $ordered[$row->bucketKey] += $row->caseCount;
-        }
-
-        $slices = [];
-        foreach ($ordered as $key => $count) {
-            $slices[] = new CaseFlowDistributionSlice(
-                $key,
-                $labelResolver($key),
-                $count,
-                ((float) $count / (float) $totalCases) * 100.0,
-            );
-        }
-
-        return $slices;
     }
 }

@@ -150,7 +150,6 @@ final class GeographicSegmentCatalogFactoryTest extends TestCase
             null,
             null,
             null,
-            [],
             [
                 new CaseFlowMapFeature(1, 'Kassel', 'kassel', 14, 58.3, false),
                 new CaseFlowMapFeature(2, 'Marburg', 'marburg', 4, 0.0, true),

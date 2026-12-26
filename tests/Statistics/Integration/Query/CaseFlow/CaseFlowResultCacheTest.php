@@ -12,7 +12,6 @@ use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowDestinationStructureQuery;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowOriginDistributionQuery;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowRegionalMetricsQuery;
-use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowTransportDistributionQuery;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowDestinationPoolRow;
 use App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospitalQuery;
 use App\Tests\Statistics\Support\InsertsProjectionRowsTrait;
@@ -104,20 +103,6 @@ final class CaseFlowResultCacheTest extends DatabaseKernelTestCase
             [['Cache North' => 3, 'Cache South' => 2], ['Cache North' => 3, 'Cache South' => 2], 0, ['Cache North renamed' => 3, 'Cache South' => 2]],
             [$first, $second, $aggregates, $afterRename],
         );
-    }
-
-    public function testTheTransportTimeDistributionComesFromTheCache(): void
-    {
-        $distribution = fn (): array => array_map(
-            static fn ($row): array => [$row->bucketKey, $row->caseCount],
-            self::getContainer()->get(CaseFlowTransportDistributionQuery::class)->fetchTransportTime(new \DateTimeImmutable(self::FROM), new \DateTimeImmutable(self::TO), StatisticsScopeCriteria::public()),
-        );
-
-        $first = $distribution();
-        [$second, $aggregates] = $this->countingAggregates($distribution);
-
-        // Every fixture row has the default transport time of 20 minutes.
-        self::assertSame([[['20_30', 5]], [['20_30', 5]], 0], [$first, $second, $aggregates]);
     }
 
     public function testDestinationHospitalsComeFromTheCacheAndFollowARenamedHospital(): void

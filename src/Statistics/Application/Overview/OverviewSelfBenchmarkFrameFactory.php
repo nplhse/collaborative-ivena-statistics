@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\Overview;
 
+use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\Overview\Dto\OverviewSelfBenchmarkFrameViewModel;
+use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -17,6 +19,8 @@ final readonly class OverviewSelfBenchmarkFrameFactory
         private OverviewSelfBenchmarkFactory $selfBenchmarkFactory,
         private OverviewHospitalInsightsProvider $hospitalInsightsProvider,
         private StatisticsNavigationUrlBuilder $navigationUrlBuilder,
+        private StatisticsScopeResolver $scopeResolver,
+        private ComparisonPrivacyGate $comparisonPrivacyGate,
     ) {
     }
 
@@ -26,6 +30,12 @@ final readonly class OverviewSelfBenchmarkFrameFactory
         string $reportingPeriodLabel,
     ): OverviewSelfBenchmarkFrameViewModel {
         $comparison = $this->comparisonPeriodResolver->resolve($context->filter);
+        // #3292: the figures of the previous period must pass the comparison rule themselves.
+        $comparisonWithheld = $comparison instanceof OverviewComparisonPeriod && $this->isWithheld($context, $comparison);
+        if ($comparisonWithheld) {
+            $comparison = null;
+        }
+
         $benchmarkReport = $this->selfBenchmarkFactory->build($context, $comparison);
         $benchmarkingUrl = $this->navigationUrlBuilder->build($request, 'app_stats_benchmarking');
 
@@ -40,6 +50,17 @@ final readonly class OverviewSelfBenchmarkFrameFactory
             $benchmarkReport->suppressRatios,
             $benchmarkingUrl,
             $comparison,
+            $comparisonWithheld,
+        );
+    }
+
+    private function isWithheld(StatisticsContext $context, OverviewComparisonPeriod $period): bool
+    {
+        return $this->comparisonPrivacyGate->isWithheld(
+            $context->user,
+            $this->scopeResolver->resolveCriteria($context),
+            $period->comparison,
+            $context->drawerFilter,
         );
     }
 }

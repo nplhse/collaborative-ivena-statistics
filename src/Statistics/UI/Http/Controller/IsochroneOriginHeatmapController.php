@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\UI\Http\Controller;
 
 use App\Allocation\Application\Geo\DTO\DispatchAreaGeoSnapshot;
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
@@ -43,6 +44,7 @@ final class IsochroneOriginHeatmapController extends AbstractController
         private readonly CaseFlowOriginDistributionQuery $originDistributionQuery,
         private readonly CaseFlowPrivacySuppressor $privacySuppressor,
         private readonly GeographicMapPayloadBuilder $geographicMapPayloadBuilder,
+        private readonly CellSuppressionViewer $cellSuppressionViewer,
     ) {
     }
 
@@ -72,7 +74,7 @@ final class IsochroneOriginHeatmapController extends AbstractController
 
         $mapPayload = null;
         if ($insightsWidget && $heatmap instanceof IsochroneOriginHeatmapView) {
-            $mapPayload = $this->buildInsightsMapPayload($heatmap, $period, $scope, $population, $drawerFilter);
+            $mapPayload = $this->buildInsightsMapPayload($heatmap, $period, $scope, $population, $drawerFilter, $this->cellSuppressionViewer->ownHospitalIds($user));
         }
 
         return $this->render('@Statistics/isochrone_origin_map/_frame.html.twig', [
@@ -112,6 +114,8 @@ final class IsochroneOriginHeatmapController extends AbstractController
     }
 
     /**
+     * @param list<int>|null $ownHospitalIds the viewer's own hospitals; null for administrators
+     *
      * @return array<string, mixed>
      */
     private function buildInsightsMapPayload(
@@ -120,6 +124,7 @@ final class IsochroneOriginHeatmapController extends AbstractController
         StatisticsScopeCriteria $scope,
         ?InsightPopulationFilter $population,
         StatisticsDrawerFilter $drawerFilter,
+        ?array $ownHospitalIds,
     ): array {
         $originRows = $this->originDistributionQuery->fetch(
             $period->from,
@@ -141,6 +146,7 @@ final class IsochroneOriginHeatmapController extends AbstractController
                 $originRows,
                 $originTotal,
                 static fn (int $dispatchAreaId): string => DispatchAreaGeoSnapshot::keyFor($dispatchAreaId),
+                $ownHospitalIds,
             ),
             [],
             $heatmap,

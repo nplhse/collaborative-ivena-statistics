@@ -7,10 +7,9 @@ import { loadApexCharts } from '../lib/load-apexcharts.js';
 export default class extends Controller {
     static values = {
         payload: Object,
-        casesLabel: { type: String, default: 'Cases' },
     };
 
-    static targets = ['originBarChart', 'transportTimeChart'];
+    static targets = ['originBarChart'];
 
     connect() {
         this.instances = [];
@@ -40,51 +39,6 @@ export default class extends Controller {
                 generation,
             );
         }
-
-        if (this.hasTransportTimeChartTarget && payload.transportTime?.values?.length) {
-            this.renderTransportTimeChart(
-                ApexCharts,
-                this.transportTimeChartTarget,
-                payload.transportTime,
-                generation,
-            );
-        }
-    }
-
-    renderTransportTimeChart(ApexCharts, element, data, generation) {
-        if (generation !== this._renderGeneration || !element) {
-            return;
-        }
-
-        const labelCount = data.labels?.length ?? 0;
-        const chart = new ApexCharts(element, {
-            chart: {
-                type: 'bar',
-                height: Math.max(220, labelCount * 28),
-                toolbar: { show: false },
-                fontFamily: 'inherit',
-            },
-            series: [{ name: this.casesLabelValue, data: data.values ?? [] }],
-            colors: ['#206bc4'],
-            xaxis: { categories: data.labels ?? [] },
-            plotOptions: {
-                bar: { horizontal: true, barHeight: '65%' },
-            },
-            grid: {
-                padding: { left: 8, right: 8 },
-            },
-            yaxis: {
-                labels: {
-                    maxWidth: 120,
-                    style: { fontSize: '11px' },
-                },
-            },
-            dataLabels: { enabled: false },
-        });
-
-        chart.render();
-        registerExportableChart(element, chart);
-        this.instances.push(chart);
     }
 
     renderHorizontalBar(ApexCharts, element, data, generation) {

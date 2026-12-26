@@ -2871,7 +2871,7 @@
       </trans-unit>
       <trans-unit id="De1665d389" resname="stats.case_flow.map.legend_hint">
         <source>stats.case_flow.map.legend_hint</source>
-        <target>Graue Bereiche: keine oder weniger als {min} Zuweisungen.</target>
+        <target>Graue Bereiche: keine Zuweisungen, oder die Zahl wird aus Datenschutzgründen nicht angezeigt (weniger als {min} Zuweisungen oder Zuweisungen an weniger als {hospitals} Krankenhäuser; Letzteres gilt nicht für eigene Krankenhäuser).</target>
       </trans-unit>
       <trans-unit id="De7ed6b683" resname="stats.case_flow.map.mode.absolute">
         <source>stats.case_flow.map.mode.absolute</source>
@@ -4809,6 +4809,10 @@
         <source>stats.overview.kpi.comparison_period</source>
         <target>Vergleichszeitraum: {from} – {to}</target>
       </trans-unit>
+      <trans-unit id="statsOvCmpKpiWithheldDe" resname="stats.overview.kpi.comparison_withheld">
+        <source>stats.overview.kpi.comparison_withheld</source>
+        <target>Der vorherige Zeitraum wird nicht zum Vergleich gezeigt, weil dort zu wenige Krankenhäuser beitragen.</target>
+      </trans-unit>
       <trans-unit id="statsOvCmpKpiNoComparisonDe" resname="stats.overview.kpi.no_comparison">
         <source>stats.overview.kpi.no_comparison</source>
         <target>Für den gesamten Zeitraum gibt es keinen früheren Zeitraum zum Vergleich.</target>
@@ -6179,7 +6183,7 @@
       </trans-unit>
       <trans-unit id="statsIsoMapDe12" resname="stats.isochrone_origin_map.few_cases">
         <source>stats.isochrone_origin_map.few_cases</source>
-        <target>keine oder weniger als {min} Zuweisungen</target>
+        <target>keine Zuweisungen oder Wert nicht angezeigt</target>
       </trans-unit>
       <trans-unit id="statsIsoMapDe06" resname="stats.isochrone_origin_map.legend.fewer">
         <source>stats.isochrone_origin_map.legend.fewer</source>
