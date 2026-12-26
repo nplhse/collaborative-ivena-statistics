@@ -222,7 +222,6 @@ final class ReportsController extends AbstractController
             $monthOnly => AnalysisContextPeriodMode::MonthOnly,
             default => AnalysisContextPeriodMode::Full,
         };
-        $headingPeriod = (string) ($extra['statisticsHeadingPeriod'] ?? $overviewPeriodViewModel->headingLabel);
 
         return [
             'dataQualityReport' => $dataQualityReport,
@@ -249,7 +248,7 @@ final class ReportsController extends AbstractController
                 $user,
                 $pageViewModel->filter,
                 $pageViewModel->headingScope,
-                $headingPeriod,
+                $overviewPeriodViewModel->headingLabel,
                 $periodMode,
                 AnalysisContextPeriodMode::MonthOnly === $periodMode ? $overviewPeriodViewModel : null,
             ),

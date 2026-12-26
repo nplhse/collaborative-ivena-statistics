@@ -152,6 +152,7 @@ final class ReportsControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-analysis-context-trigger"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-context-period"] option[value="last_12_months"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-context-period"] option[value="year"]');
+        $this->assertSelectorTextSame('[data-testid="stats-analysis-context-period-summary"]', 'Last 12 months');
         $this->assertSelectorExists('[data-testid="stats-ttp-explorer-link"]');
         $this->assertSelectorExists('.page-header [data-testid="stats-ttp-explorer-link"].btn');
         $this->assertSelectorNotExists('[data-testid="stats-reports-print"]');
