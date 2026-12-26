@@ -8,7 +8,6 @@ use App\Import\Application\Contracts\ImportLookupInterface;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
-use App\User\Domain\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
@@ -305,25 +304,6 @@ SQL;
         }
 
         return $statusByMonth;
-    }
-
-    public function hasImportsCreatedByUserSince(User $user, \DateTimeImmutable $since): bool
-    {
-        $userId = $user->getId();
-        if (null === $userId) {
-            return false;
-        }
-
-        $count = (int) $this->createQueryBuilder('i')
-            ->select('COUNT(i.id)')
-            ->where('IDENTITY(i.createdBy) = :userId')
-            ->andWhere('i.createdAt >= :since')
-            ->setParameter('userId', $userId, Types::INTEGER)
-            ->setParameter('since', $since, Types::DATETIME_IMMUTABLE)
-            ->getQuery()
-            ->getSingleScalarResult();
-
-        return $count > 0;
     }
 
     public function countCreatedSince(\DateTimeInterface $from): int

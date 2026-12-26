@@ -11,16 +11,12 @@ use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
-use App\Import\Application\Contracts\RejectWriterInterface;
-use App\Import\Application\Contracts\RowReaderInterface;
 use App\Import\Application\DTO\ImportRunContext;
 use App\Import\Application\Event\ImportCompleted;
 use App\Import\Application\Event\ImportFailed;
-use App\Import\Application\Mapping\ClosureHospitalGuard;
 use App\Import\Application\Message\ImportClosuresMessage;
 use App\Import\Application\MessageHandler\ImportClosuresMessageHandler;
 use App\Import\Application\Service\ImportRunLifecycle;
-use App\Import\Application\ShortName\ShortNameRowCheck;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Entity\ImportRun;
 use App\Import\Domain\Enum\ImportRunReasonCode;
@@ -240,6 +236,7 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
         $stored = $this->storedRun($second);
         self::assertSame(ImportRunStatus::Failed, $stored->getStatus());
         self::assertSame(ImportRunReasonCode::ProcessingError, $stored->getReasonCode());
+        self::assertSame(ImportStatus::FAILED, $this->imports->find($id)?->getStatus());
         self::assertSame(0, $this->intervalCount($id), 'The earlier run\'s intervals were cleaned up.');
     }
 
@@ -335,46 +332,6 @@ final class ImportClosuresMessageHandlerTest extends DatabaseKernelTestCase
             ->invoke($this->handler, $import, Uuid::v7());
 
         self::assertSame(ImportRunReasonCode::MissingFilePath, $reason);
-    }
-
-    public function testRunFailureMarksTheImportFailedAndRethrows(): void
-    {
-        $owner = $this->participant();
-        $hospital = $this->hospitalOwnedBy($owner);
-        $import = $this->em->find(Import::class, $this->persistImport($owner, $hospital, ImportType::CLOSURE, TestImportStorage::storedPath(self::getContainer(), 'unused.csv')));
-        self::assertInstanceOf(Import::class, $import);
-        $reader = new class implements RowReaderInterface {
-            public function rows(): iterable
-            {
-                return [];
-            }
-
-            public function header(): ?array
-            {
-                return null;
-            }
-
-            public function rowsAssoc(): iterable
-            {
-                throw new \RuntimeException('closure row reader failed');
-            }
-        };
-        $profile = new ClosureHospitalGuard()->profile(
-            (int) $hospital->getId(),
-            [(int) $hospital->getId() => (string) $hospital->getName()],
-            [],
-            new ShortNameRowCheck((int) $hospital->getId(), []),
-        );
-
-        // try/catch instead of expectException: the import state is checked after the rethrow.
-        try {
-            $this->handler->run($import, $reader, $this->createStub(RejectWriterInterface::class), $profile);
-            self::fail('The reader error must be rethrown.');
-        } catch (\RuntimeException $e) {
-            self::assertSame('closure row reader failed', $e->getMessage());
-        }
-
-        self::assertSame(ImportStatus::FAILED, $this->imports->find($import->getId())?->getStatus());
     }
 
     public function testImportWithoutCreatorHasTheMissingCreatorReason(): void
