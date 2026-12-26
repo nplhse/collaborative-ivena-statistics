@@ -74,9 +74,7 @@ export function buildEncounterChartOptions(chart) {
 export function buildBoxPlotOptions(chart) {
     const series = chart.series ?? [];
     const rows = series[0]?.data?.length ?? 0;
-    const unit = chart.unit ? ` ${chart.unit}` : '';
-    const round = (value) =>
-        typeof value === 'number' ? `${Math.round(value * 10) / 10}${unit}` : value;
+    const round = (value) => (typeof value === 'number' ? Math.round(value * 10) / 10 : value);
 
     return {
         chart: {
@@ -98,7 +96,8 @@ export function buildBoxPlotOptions(chart) {
         dataLabels: { enabled: false },
         legend: { show: false },
         xaxis: {
-            title: { text: '' },
+            // The unit is in the title: next to each number the labels overlap in a narrow chart.
+            title: { text: chart.unit ?? '' },
             tickAmount: 4,
             labels: { formatter: round },
             ...(chart.max ? { min: 0, max: chart.max } : {}),

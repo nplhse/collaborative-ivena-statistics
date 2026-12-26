@@ -31,6 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   statistics overview. The tab "Process times" keeps median, IQR and n (#3285).
 - Screen readers can reach the box plots under their translated name. The tooltip of the box plot on the statistics overview
   names the MTS category (#3306).
+- The box plots show the unit once below the time axis, so the labels no longer overlap in a narrow chart (#3307).
 - Every empty list and page offers a next step, for example to change the period or to go back to the overview (#3163).
 
 ### Removed
