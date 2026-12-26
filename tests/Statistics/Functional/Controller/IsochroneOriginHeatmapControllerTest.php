@@ -215,6 +215,32 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
         self::assertStringContainsString('id='.$fixture['indicationId'], $src);
     }
 
+    public function testWidgetCountsNothingForAnUnknownSubject(): void
+    {
+        self::mockTime('2026-05-15 10:00:00');
+        $client = self::createClient();
+        $fixture = $this->seedHospitalFixture($client, writeIsochrones: true);
+
+        try {
+            $crawler = $client->request(Request::METHOD_GET, '/statistics/widgets/isochrone-origin-map', [
+                'scope' => 'hospital',
+                'hospital' => (string) $fixture['hospitalId'],
+                'period' => 'last_12_months',
+                'dimension' => 'indications',
+                'id' => '999999',
+            ]);
+        } finally {
+            $this->removeIsochroneFile($fixture['isochronePath']);
+        }
+
+        $this->assertResponseIsSuccessful();
+        /** @var array{isochrone: array{bands: list<array{minutes: int, count: int}>, unknownCount: int, beyondMaxCount: int}} $payload */
+        $payload = json_decode((string) $crawler->filter('[data-testid="stats-isochrone-origin-map"]')->attr('data-geo-map-payload-value'), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertNotSame([], $payload['isochrone']['bands']);
+        self::assertSame(0, array_sum(array_column($payload['isochrone']['bands'], 'count')));
+        self::assertSame([0, 0], [$payload['isochrone']['unknownCount'], $payload['isochrone']['beyondMaxCount']]);
+    }
+
     public function testGroupDashboardFrameKeepsGroupFilter(): void
     {
         $client = self::createClient();
