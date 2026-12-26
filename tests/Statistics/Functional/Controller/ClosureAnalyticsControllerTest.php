@@ -38,6 +38,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
@@ -730,181 +731,74 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
     /**
      * The timeline frame labels each period, drills down from year to event and keeps the filters in its links.
      */
-    public function testTimelineFrameBreadcrumbsAndGrains(): void
+    /**
+     * The fixture has one source group on 1 May 2026, 10:00 to 12:00, with three closures in two departments.
+     */
+    public function testTimelineLeadsFromTheMonthTableToTheClosure(): void
     {
         $client = self::createClient();
         $this->loginAsSeedOwner($client);
         [, , $departmentId, $specialityId] = self::$groupedClosures;
-
         $filterQuery = $this->closureFilterQuery($departmentId, $specialityId);
 
-        foreach ([
-            ['month', '2026&month=5', '05/2026'],
-            ['quarter', '2026&quarter=2', 'Q2 2026'],
-            ['year', '2026', '2026'],
-        ] as [$period, $periodQuery, $expectedLabel]) {
-            $client->request(Request::METHOD_GET, sprintf(
-                '/statistics/closure-analytics/timeline/frame?scope=public&period=%s&year=%s',
-                $period,
-                $periodQuery,
-            ));
-            $this->assertResponseIsSuccessful();
-            $this->assertSelectorCount(1, '[data-testid="closure-timeline-breadcrumb"] .breadcrumb-item');
-            $this->assertSelectorTextSame(
-                '[data-testid="closure-timeline-breadcrumb"] .breadcrumb-item.active',
-                $expectedLabel,
-            );
-        }
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/closure-analytics/timeline/frame?scope=public&period=month&year=2026&month=5&timeline_grain=year',
-        );
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/closure-analytics/timeline/frame?scope=public&period=year&year=2026&'.$filterQuery);
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextSame(
-            '[data-testid="closure-timeline-breadcrumb"] .breadcrumb-item.active',
-            '05/2026',
-        );
+        $this->assertSelectorTextSame('[data-testid="closure-timeline-total"]', '2 h · 1 event');
+        $this->assertSelectorCount(12, '[data-testid="closure-timeline-month-table"] [data-month]');
+        $may = $crawler->filter('[data-month="2026-05"]');
+        self::assertSame('May 2026: 2 h · 1 event', $may->attr('aria-label'));
 
-        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/timeline/frame?scope=public&period=all&timeline_grain=year');
+        $crawler = $client->request(Request::METHOD_GET, (string) $may->attr('href'));
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('turbo-frame#stats-closure-timeline', '2026');
-        $this->assertSelectorExists('.closure-timeline-scroll--years');
-        $this->assertSelectorExists('[data-testid="closure-timeline-grid"]');
-        $this->assertSelectorExists('.closure-timeline-cell--closed');
-        $this->assertSelectorExists('a[data-turbo-frame="stats-closure-timeline"]');
-        $this->assertSelectorTextContains('.closure-timeline-legend', 'No closure represented');
+        self::assertSame(['Month overview', '2026', 'Q2', 'May'], $crawler->filter('[data-testid="closure-timeline-breadcrumb"] li')->each(static fn (Crawler $item): string => trim($item->text())));
+        $this->assertSelectorTextContains('[data-testid="closure-timeline-legend"]', 'Department closed');
+        // The filter keeps department A with the urgency "emergency".
+        self::assertSame(['Functional Closure Department A SC1'], $this->timelineLanes($crawler));
 
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/closure-analytics/timeline/frame?scope=public&period=last_12_months',
-        );
+        $crawler = $client->request(Request::METHOD_GET, (string) $crawler->filter('[aria-label="CW 18/2026"]')->attr('href'));
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-testid="closure-timeline-grid"]');
-        $this->assertSelectorNotExists('.closure-timeline-scroll--years');
-        $this->assertSelectorCount(1, '[data-testid="closure-timeline-breadcrumb"] .breadcrumb-item');
+        $this->assertSelectorTextContains('[data-testid="closure-timeline-legend"]', 'Source group');
 
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/closure-analytics/timeline/frame?scope=public&period=last_12_months&timeline_grain=month&timeline_from='.$this->currentMonthStart()->format('Y-m-d'),
-        );
+        $crawler = $client->request(Request::METHOD_GET, (string) $crawler->filter('[aria-label="Friday, 01.05.2026"]')->attr('href'));
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorNotExists('.closure-timeline-cell--closed');
-        $this->assertSelectorTextContains('turbo-frame#stats-closure-timeline', 'No closure intervals');
+        self::assertSame(['Month overview', '2026', 'Q2', 'May', 'CW 18', '01.05.'], $crawler->filter('[data-testid="closure-timeline-breadcrumb"] li')->each(static fn (Crawler $item): string => trim($item->text())));
+        $bar = $crawler->filter('.closure-timeline-segment--source_group');
+        self::assertSame('Functional Closure Department A: Source group · 01.05.2026 10:00 – 12:00', $bar->attr('aria-label'));
 
-        // A relative timeline_from would read the wall clock; it is ignored like a missing one (#2181).
+        $client->request(Request::METHOD_GET, (string) $bar->attr('href'));
+        $this->assertResponseIsSuccessful();
+        self::assertStringContainsString('/statistics/closure-analytics/events/', $client->getRequest()->getPathInfo());
+        self::assertSame([(string) $departmentId], $client->getRequest()->query->all('closureDepartments'));
+    }
+
+    public function testTimelineShowsOneLinePerDepartmentAndUrgency(): void
+    {
+        $client = self::createClient();
+        $this->loginAsSeedOwner($client);
+
+        // `event` is the name of the day view in links saved before #3325.
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/closure-analytics/timeline/frame?scope=public&period=month&year=2026&month=5&timeline_grain=event&timeline_from=2026-05-01');
+
+        $this->assertResponseIsSuccessful();
+        self::assertSame(['May 2026', 'CW 18', '01.05.'], $crawler->filter('[data-testid="closure-timeline-breadcrumb"] li')->each(static fn (Crawler $item): string => trim($item->text())));
+        self::assertSame(
+            ['Functional Closure Department A SC1', 'Functional Closure Department A SC2', 'Functional Closure Department B SC2'],
+            $this->timelineLanes($crawler),
+        );
+    }
+
+    /**
+     * A relative timeline_from would read the wall clock; it is ignored like a missing one (#2181).
+     */
+    public function testTimelineIgnoresARelativeDate(): void
+    {
+        $client = self::createClient();
+        $this->loginAsSeedOwner($client);
+
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics/timeline/frame?scope=public&period=all&timeline_grain=month&timeline_from=today');
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('.closure-timeline-cell--closed');
 
-        foreach (['quarter', 'month', 'week', 'day', 'event'] as $grain) {
-            $client->request(Request::METHOD_GET, sprintf(
-                '/statistics/closure-analytics/timeline/frame?scope=public&period=all&timeline_grain=%s&timeline_from=2026-05-01',
-                $grain,
-            ));
-            $this->assertResponseIsSuccessful();
-            $this->assertSelectorExists('turbo-frame#stats-closure-timeline');
-        }
-        $this->assertSelectorExists('[data-testid="closure-timeline-segments"]');
-        $this->assertSelectorExists('.closure-timeline-segment--source_group');
-        $this->assertSelectorTextContains('.closure-timeline-legend', 'Source group');
-        $this->assertSelectorTextContains('.closure-timeline-legend', 'Cluster');
-        $this->assertSelectorTextContains('.closure-timeline-legend', 'Individual closure');
-        $this->assertSelectorCount(6, '[data-testid="closure-timeline-breadcrumb"] .breadcrumb-item');
-        $this->assertSelectorTextSame('[data-testid="closure-timeline-breadcrumb"] .breadcrumb-item.active', 'Events');
-        $this->assertSelectorCount(2, '.closure-timeline-department');
-        $this->assertSelectorTextContains('.closure-timeline-department__label', 'Functional Closure Department A');
-        $this->assertSelectorExists('.closure-timeline-department + .closure-timeline-lane + .closure-timeline-lane');
-        $this->assertSelectorTextContains('[data-testid="closure-timeline-segments"]', 'SC1');
-        $this->assertSelectorTextContains('[data-testid="closure-timeline-segments"]', 'SC2');
-
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/closure-analytics/timeline/frame?scope=public&period=all&timeline_grain=week&timeline_from=2026-04-27',
-        );
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-testid="closure-timeline-period-departments"]');
-        $this->assertSelectorCount(7, '.closure-timeline-week-day');
-        $this->assertSelectorCount(2, '[data-testid="closure-timeline-period-departments"] .closure-timeline-department');
-        $this->assertSelectorCount(3, '.closure-timeline-week-lane');
-        $this->assertSelectorCount(3, '.closure-timeline-week-lane .closure-timeline-segment');
-        $this->assertSelectorExists('.closure-timeline-week-lane .closure-timeline-segment--source_group');
-        $this->assertSelectorTextContains('.closure-timeline-legend', 'Source group');
-        $this->assertSelectorTextContains(
-            '[data-testid="closure-timeline-period-departments"]',
-            'Functional Closure Department A',
-        );
-        $this->assertSelectorTextContains('[data-testid="closure-timeline-period-departments"]', 'SC1');
-        $this->assertSelectorTextContains('[data-testid="closure-timeline-period-departments"]', 'SC2');
-        $this->assertSelectorTextNotContains('[data-testid="closure-timeline-period-departments"]', 'functional-group');
-        $dayJumpUrl = $client->getCrawler()->filter('.closure-timeline-week-day')->first()->attr('href');
-        self::assertNotNull($dayJumpUrl);
-        self::assertStringContainsString('timeline_grain=day', $dayJumpUrl);
-
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/closure-analytics/timeline/frame?scope=public&period=all&timeline_grain=month&timeline_from=2026-05-01',
-        );
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains(
-            '[data-testid="closure-timeline-period-departments"]',
-            'Departments and urgency levels over the month',
-        );
-        $this->assertSelectorCount(31, '.closure-timeline-week-day');
-        $this->assertSelectorCount(3, '.closure-timeline-week-lane');
-
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/closure-analytics/timeline/frame?scope=public&period=all&timeline_grain=quarter&timeline_from=2026-04-01',
-        );
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains(
-            '[data-testid="closure-timeline-period-departments"]',
-            'Departments and urgency levels over the quarter',
-        );
-        self::assertGreaterThanOrEqual(13, $client->getCrawler()->filter('.closure-timeline-week-day')->count());
-        $this->assertSelectorCount(3, '.closure-timeline-week-lane');
-        $weekJumpUrl = null;
-        foreach ($client->getCrawler()->filter('.closure-timeline-week-day')->each(
-            static fn ($node): array => ['label' => trim($node->text()), 'url' => $node->attr('href')],
-        ) as $weekLink) {
-            if ('KW 18' === $weekLink['label']) {
-                $weekJumpUrl = $weekLink['url'];
-                break;
-            }
-        }
-        self::assertNotNull($weekJumpUrl);
-        self::assertStringContainsString('timeline_grain=week', $weekJumpUrl);
-        self::assertStringContainsString('timeline_from=2026-04-27', $weekJumpUrl);
-
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/closure-analytics/timeline/frame?scope=public&period=all&timeline_grain=day&timeline_from=2026-05-01&'.$filterQuery,
-        );
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('.closure-timeline-department__label', 'Functional Closure Department A');
-        $this->assertSelectorTextNotContains('[data-testid="closure-timeline-segments"]', 'Functional Closure Department B');
-        $segmentUrl = $client->getCrawler()->filter('.closure-timeline-segment')->attr('href');
-        self::assertNotNull($segmentUrl);
-        self::assertStringContainsString('/statistics/closure-analytics/events/', $segmentUrl);
-        self::assertStringContainsString('closureDepartments', $segmentUrl);
-        self::assertStringContainsString('closureSpecialities', $segmentUrl);
-        self::assertStringContainsString('closureCareLevels', $segmentUrl);
-        self::assertStringContainsString('closureReasons', $segmentUrl);
-        $breadcrumbUrls = $client->getCrawler()
-            ->filter('[data-testid="closure-timeline-breadcrumb"] a')
-            ->each(static fn ($node): ?string => $node->attr('href'));
-        self::assertCount(4, $breadcrumbUrls);
-        foreach ($breadcrumbUrls as $breadcrumbUrl) {
-            self::assertNotNull($breadcrumbUrl);
-            self::assertStringContainsString('closureDepartments', $breadcrumbUrl);
-            self::assertStringContainsString('closureSpecialities', $breadcrumbUrl);
-            self::assertStringContainsString('closureCareLevels', $breadcrumbUrl);
-            self::assertStringContainsString('closureReasons', $breadcrumbUrl);
-        }
-        self::assertStringContainsString('timeline_grain=quarter', $breadcrumbUrls[1]);
-        self::assertStringContainsString('timeline_from=2026-04-01', $breadcrumbUrls[1]);
-        self::assertStringContainsString('timeline_grain=week', $breadcrumbUrls[3]);
-        self::assertStringContainsString('timeline_from=2026-04-27', $breadcrumbUrls[3]);
+        $this->assertSelectorExists('[data-testid="closure-timeline-month-table"]');
     }
 
     /**
@@ -1371,11 +1265,30 @@ SQL,
         $this->assertSelectorExists('[data-testid="stats-closure-data-coverage-closures-without-period"]');
         $this->assertSelectorNotExists('[data-testid="stats-closure-data-coverage-closures-gaps"]');
 
+        // The timeline limits the coverage to the selected period: March 2026 has no gap.
+        $client->request(Request::METHOD_GET, sprintf('/statistics/closure-analytics/timeline/coverage?scope=hospital&hospital=%d&period=month&year=2026&month=3', $hospital->getId()));
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorCount(1, '[data-testid="stats-closure-data-coverage-allocations"] [data-month]');
+        $this->assertSelectorTextContains('[data-testid="stats-closure-data-coverage-allocations-gaps"]', 'No gaps');
+
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all');
 
         $this->assertResponseIsSuccessful();
         $this->loadLazyFrames($client);
         $this->assertSelectorNotExists('[data-testid="stats-closure-data-coverage"]', 'Two accessible hospitals: no single hospital to describe.');
+
+        $client->request(Request::METHOD_GET, '/statistics/closure-analytics/timeline/coverage?scope=public&period=all');
+        $this->assertSelectorExists('[data-testid="stats-closure-data-coverage-several"]');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function timelineLanes(Crawler $crawler): array
+    {
+        return $crawler->filter('[data-testid="closure-timeline-lane"]')->each(
+            static fn (Crawler $lane): string => $lane->filter('strong')->text().' '.$lane->filter('.closure-timeline-label [aria-hidden="true"]')->text(),
+        );
     }
 
     private function closureFilterQuery(int $departmentId, int $specialityId): string

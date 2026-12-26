@@ -108,9 +108,42 @@ cells and buckets are not percentages and have no inferred open-time denominator
 For the rolling last-12-months period the development chart lists every month
 from the period start through the current month, including months with no
 closures at zero. Hours on that chart are whole numbers.
-The timeline drilldown paints groups, clusters and individual closures in the
-same blue/violet family as the event table. Coarser grid cells still only mark
-closed versus concurrent time.
+
+### Timeline
+
+The timeline uses the period selected on the page, with the same limits as the
+overview. It starts with a table of the months: closure duration (union per
+hospital) and number of events. The whole period has one row per year; every
+other period has one row in chronological order. A month outside the period stays
+empty. The current month is included and has a dashed outline. A selected single
+month starts in the month view.
+
+| View | Opened from | Time axis |
+|---|---|---|
+| Month | a month of the table | calendar weeks and days |
+| Week | a calendar week | days |
+| Day | a day of the month or the week | hours |
+| Year (optional) | the year in the table or in the breadcrumb | quarters and months |
+| Quarter (optional) | a quarter of the year, or the breadcrumb | months and calendar weeks |
+
+All of these views have the same layout: one line per hospital, department and
+urgency, and one bar per closure. Intervals of the same event in one line that
+touch or overlap form one bar. A bar opens the detail page of the event or the
+closure. Its label has the type and the real start and end, also when the closure
+begins before the view or ends after it. Views are limited to the selected period.
+
+The total above the table or the lines counts each event once. An event that
+reaches into two months counts in both months, but once in the year and in the
+total, so the months can add up to more than the total.
+
+Year, quarter and month use one colour. The week and the day show groups (striped),
+clusters and individual closures in the colours of the event table. An empty month
+or line does not prove that the department was open.
+
+Below the timeline, the data coverage of the overview is shown for the selected
+period: only the months of the period, and only the days of a gap inside the period.
+It does not follow the drill-down. It exists for a single hospital; with several
+hospitals in the scope, a sentence says so.
 
 Hospital-local `closure_unit` labels are grouped by hospital id and label. Identical
 labels from different hospitals are not merged. The overview lists them in a

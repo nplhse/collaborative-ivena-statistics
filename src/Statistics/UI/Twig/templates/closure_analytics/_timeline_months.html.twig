@@ -1,0 +1,92 @@
+{# The months of the period: one row in chronological order, for the whole period one row per year. #}
+{% set perYear = period.value == 'all' %}
+{% set yearLevel = enum('App\\Statistics\\ClosureAnalytics\\Application\\Timeline\\ClosureTimelineLevel').from(period.value == 'quarter' ? 'quarter' : 'year') %}
+<div class="closure-timeline-scroll">
+    <table class="closure-timeline-months{{ perYear ? ' closure-timeline-months--years' }}" data-testid="closure-timeline-month-table">
+        <thead>
+            {% if perYear %}
+                <tr>
+                    <td></td>
+                    {% for number in 1..12 %}
+                        <th scope="col">{{ ('2024-' ~ number ~ '-01')|format_date(pattern: 'MMM') }}</th>
+                    {% endfor %}
+                </tr>
+            {% else %}
+                <tr>
+                    {% for year, cells in months.years %}
+                        <th scope="colgroup" colspan="{{ cells|length }}" class="{{ loop.first ? '' : 'closure-timeline-months__new-year' }}">
+                            <span class="closure-timeline-months__year">{{ _self.year(yearLevel, cells|first, query) }}</span>
+                        </th>
+                    {% endfor %}
+                </tr>
+                <tr>
+                    {% for year, cells in months.years %}
+                        {% set firstYear = loop.first %}
+                        {% for cell in cells %}
+                            <th scope="col" class="{{ loop.first and not firstYear ? 'closure-timeline-months__new-year' }}">{{ cell.startsAt|format_date(pattern: 'MMM') }}</th>
+                        {% endfor %}
+                    {% endfor %}
+                </tr>
+            {% endif %}
+        </thead>
+        <tbody>
+            {% if perYear %}
+                {% for year, cells in months.years %}
+                    <tr>
+                        <th scope="row">
+                            {{ _self.year(yearLevel, cells|first, query) }}
+                            {% if months.yearTotals[year] is defined %}
+                                <small>{{ include('@Statistics/closure_analytics/_timeline_total.html.twig', {total: months.yearTotals[year]}, with_context: false) }}</small>
+                            {% endif %}
+                        </th>
+                        {% for number in 1..12 %}
+                            {% if cells[number] is defined %}
+                                {{ _self.month(cells[number], query, false) }}
+                            {% else %}
+                                <td class="closure-timeline-months__outside"></td>
+                            {% endif %}
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    {% for year, cells in months.years %}
+                        {% set firstYear = loop.first %}
+                        {% for cell in cells %}
+                            {{ _self.month(cell, query, loop.first and not firstYear) }}
+                        {% endfor %}
+                    {% endfor %}
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+{% macro year(level, month, query) %}
+    <a href="{{ include('@Statistics/closure_analytics/_timeline_link.html.twig', {level: level, date: month.startsAt, query: query}, with_context: false) }}"
+       data-turbo-frame="stats-closure-timeline">{{ include('@Statistics/closure_analytics/_timeline_label.html.twig', {level: level, date: month.startsAt, full: true}, with_context: false) }}</a>
+{% endmacro %}
+
+{% macro month(month, query, newYear) %}
+    {% set level = enum('App\\Statistics\\ClosureAnalytics\\Application\\Timeline\\ClosureTimelineLevel').Month %}
+    {% set closed = month.total.eventCount > 0 %}
+    {% set label %}
+        {{- include('@Statistics/closure_analytics/_timeline_label.html.twig', {level: level, date: month.startsAt, full: true}, with_context: false) }}: {{ closed
+            ? include('@Statistics/closure_analytics/_timeline_total.html.twig', {total: month.total}, with_context: false)
+            : 'stats.closure.timeline.legend.none'|trans({}, 'statistics') }}
+        {%- if month.running %} ({{ 'stats.closure.timeline.legend.running'|trans({}, 'statistics') }}){% endif -%}
+    {% endset %}
+    <td class="{{ newYear ? 'closure-timeline-months__new-year' }}">
+        <a href="{{ include('@Statistics/closure_analytics/_timeline_link.html.twig', {level: level, date: month.startsAt, query: query}, with_context: false) }}"
+           data-turbo-frame="stats-closure-timeline"
+           data-month="{{ month.startsAt|date('Y-m') }}"
+           class="closure-timeline-month{{ closed ? ' closure-timeline-month--closed' }}{{ month.running ? ' closure-timeline-month--running' }}"
+           title="{{ label }}"
+           aria-label="{{ label }}">
+            {% if closed %}
+                <strong>{{ month.total.closedMinutes|closure_duration }}</strong>
+                <span>{{ month.total.eventCount }}×</span>
+            {% endif %}
+        </a>
+    </td>
+{% endmacro %}

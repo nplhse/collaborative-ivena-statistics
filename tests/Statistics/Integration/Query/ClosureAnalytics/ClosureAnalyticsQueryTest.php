@@ -18,6 +18,8 @@ use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureEventType;
+use App\Statistics\ClosureAnalytics\Application\DTO\ClosureTimelineSegment;
+use App\Statistics\ClosureAnalytics\Application\Timeline\ClosureTimelineTotal;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureEventQuery;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureTemporalQuery;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
@@ -74,16 +76,16 @@ final class ClosureAnalyticsQueryTest extends KernelTestCase
         $temporalSeries = $temporal->fetchTimeSeries($criteria);
         self::assertSame(['2026-01', '2026-02'], array_map(static fn ($row): string => $row->key, $temporalSeries));
         self::assertSame([180, 60], array_map(static fn ($row): int => $row->closedMinutes, $temporalSeries));
-        $timeline = $temporal->fetchTimelineGrid($criteria, 'month');
-        self::assertNotEmpty($timeline);
-        self::assertNotEmpty($timeline[0]->cells);
-        self::assertSame(240, array_sum(array_map(
-            static fn ($row): int => array_sum(array_map(static fn ($cell): int => $cell->closedMinutes, $row->cells)),
-            $timeline,
-        )));
         $segments = $temporal->fetchTimelineSegments($criteria);
-        self::assertCount(3, $segments, 'The interval crossing midnight is split into two exact day segments.');
-        self::assertSame('Closure Hospital', $segments[0]->hospitalName);
+        self::assertSame(
+            [['Closure Hospital', '2025-12-31 23:00', '2026-01-01 02:00'], ['Closure Hospital', '2026-01-31 23:00', '2026-02-01 01:00']],
+            array_map(static fn (ClosureTimelineSegment $segment): array => [
+                $segment->hospitalName,
+                $segment->startsAt->setTimezone(new \DateTimeZone('Europe/Berlin'))->format('Y-m-d H:i'),
+                $segment->endsAt->setTimezone(new \DateTimeZone('Europe/Berlin'))->format('Y-m-d H:i'),
+            ], $segments),
+            'The segments keep their real start and end, also outside the period.',
+        );
         $units = $temporal->fetchBreakdown($criteria, 'closure_unit');
         self::assertCount(1, $units);
         self::assertSame('Local A', $units[0]->name);
@@ -107,6 +109,44 @@ final class ClosureAnalyticsQueryTest extends KernelTestCase
         self::assertNotNull($eventQuery->fetchEvent($criteria, $events[0]->key));
         $children = $eventQuery->fetchChildren($criteria, $events[0]->key);
         self::assertNotEmpty($children);
+    }
+
+    /**
+     * 31 January 23:00 to 1 February 01:00 is one hour in each month and one event of the year. In March, two
+     * closures overlap by one hour: 10:00 to 12:00 and 11:00 to 13:00 are three hours and two events.
+     */
+    public function testMonthTotalsCountAnEventOnceInTheYear(): void
+    {
+        self::bootKernel();
+        $user = UserFactory::createOne(['username' => 'closure-month-totals-test']);
+        $state = StateFactory::createOne();
+        $hospital = HospitalFactory::createOne(['state' => $state, 'dispatchArea' => DispatchAreaFactory::createOne(['state' => $state])]);
+        $speciality = SpecialityFactory::createOne();
+        $import = ImportFactory::createOne(['hospital' => $hospital, 'createdBy' => $user]);
+        $connection = self::getContainer()->get(Connection::class);
+        foreach ([
+            ['2025-12-05 10:00:00', '2025-12-05 11:00:00', 'december'],
+            ['2026-01-31 23:00:00', '2026-02-01 01:00:00', 'turn-of-month'],
+            ['2026-03-10 10:00:00', '2026-03-10 12:00:00', 'march-1'],
+            ['2026-03-10 11:00:00', '2026-03-10 13:00:00', 'march-2'],
+        ] as [$startsAt, $endsAt, $group]) {
+            $this->insertInterval($connection, $hospital->getId(), $import->getId(), $speciality->getId(), DepartmentFactory::createOne()->getId(), $startsAt, $endsAt, $group, 'Unit');
+        }
+
+        $totals = self::getContainer()->get(ClosureTemporalQuery::class)->fetchMonthTotals(new ClosureAnalyticsCriteria(
+            new StatisticsScopeCriteria([$hospital->getId()]),
+            new StatisticsPeriodBounds(null),
+            TimeSeriesGrain::Month,
+            new StatisticsFilter(StatisticsFilterScope::Hospital, $hospital->getId(), null, StatisticsFilterPeriod::AllTime),
+        ));
+
+        self::assertEquals([
+            '2025-12' => new ClosureTimelineTotal(60, 1),
+            '2026-01' => new ClosureTimelineTotal(60, 1),
+            '2026-02' => new ClosureTimelineTotal(60, 1),
+            '2026-03' => new ClosureTimelineTotal(180, 2),
+        ], $totals['months']);
+        self::assertEquals([2025 => new ClosureTimelineTotal(60, 1), 2026 => new ClosureTimelineTotal(300, 3)], $totals['years']);
     }
 
     public function testParallelChildrenOfOneGroupCountAsOneActiveEvent(): void
@@ -279,7 +319,6 @@ final class ClosureAnalyticsQueryTest extends KernelTestCase
         ));
         self::assertCount(2, $clusterSegments);
         self::assertCount(1, array_unique(array_map(static fn ($segment): string => $segment->eventKey, $clusterSegments)));
-        self::assertTrue(array_all($clusterSegments, static fn ($segment): bool => $segment->parallel));
 
         $filteredCriteria = new ClosureAnalyticsCriteria(
             $criteria->scope,
@@ -369,8 +408,7 @@ final class ClosureAnalyticsQueryTest extends KernelTestCase
         self::assertSame(1_380, $dstMetrics->summedMinutes);
         self::assertSame(1_380, $dstMetrics->observedMinutes);
         self::assertSame(1_380, $dstMetrics->calendarMinutes);
-        $springGrid = self::getContainer()->get(ClosureTemporalQuery::class)->fetchTimelineGrid($dstCriteria, 'day');
-        self::assertCount(23, $springGrid[0]->cells);
+        self::assertSame(1_380, self::getContainer()->get(ClosureTemporalQuery::class)->fetchMonthTotals($dstCriteria)['months']['2026-03']->closedMinutes);
 
         $fallImport = ImportFactory::createOne(['hospital' => $hospital, 'createdBy' => $user]);
         $this->insertInterval($connection, $hospital->getId(), $fallImport->getId(), $speciality->getId(), $department->getId(), '2026-10-25 00:00:00', '2026-10-26 00:00:00', 'dst-fall', 'Coverage');
@@ -384,8 +422,7 @@ final class ClosureAnalyticsQueryTest extends KernelTestCase
         self::assertSame(1_500, $fallMetrics->summedMinutes);
         self::assertSame(1_500, $fallMetrics->observedMinutes);
         self::assertSame(1_500, $fallMetrics->calendarMinutes);
-        $fallGrid = self::getContainer()->get(ClosureTemporalQuery::class)->fetchTimelineGrid($fallCriteria, 'day');
-        self::assertCount(25, $fallGrid[0]->cells);
+        self::assertSame(1_500, self::getContainer()->get(ClosureTemporalQuery::class)->fetchMonthTotals($fallCriteria)['months']['2026-10']->closedMinutes);
 
         $heatmap = self::getContainer()->get(ClosureTemporalQuery::class)->fetchHeatmap($criteria);
         self::assertNotEmpty($heatmap);
@@ -571,14 +608,6 @@ final class ClosureAnalyticsQueryTest extends KernelTestCase
             static fn ($segment): string => $segment->hospitalName,
             $segments,
         ))));
-        self::assertTrue(array_any(
-            $segments,
-            static fn ($segment): bool => 'Multi A' === $segment->hospitalName && $segment->parallel,
-        ));
-        self::assertFalse(array_any(
-            $segments,
-            static fn ($segment): bool => 'Multi B' === $segment->hospitalName && $segment->parallel,
-        ));
     }
 
     public function testSameDayDepartmentQueryExcludesTheCurrentEventAndOtherDepartments(): void

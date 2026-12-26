@@ -1,45 +1,60 @@
+{% set showsEventTypes = view.level.showsEventTypes %}
 <turbo-frame id="stats-closure-timeline" target="_top">
-    <div class="card">
+    <div class="card" data-testid="closure-timeline-{{ view.level.value }}">
         <div class="card-header">
-            <div>
-                <h2 class="card-title">{{ 'stats.closure.timeline.title'|trans({}, 'statistics') }}</h2>
-                <nav aria-label="{{ 'stats.closure.timeline.breadcrumb.label'|trans({}, 'statistics') }}"
-                     data-testid="closure-timeline-breadcrumb">
-                    <ol class="breadcrumb breadcrumb-arrows mt-1 mb-0">
-                        {% for item in timelineBreadcrumbs %}
-                            <li class="breadcrumb-item{{ item.url ? '' : ' active' }}"{% if not item.url %} aria-current="page"{% endif %}>
-                                {% set label = item.translate ? item.label|trans({}, 'statistics') : item.label %}
-                                {% if item.url %}
-                                    <a href="{{ item.url }}" data-turbo-frame="stats-closure-timeline">{{ label }}</a>
+            <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 w-100">
+                <div>
+                    <h2 class="card-title">{{ 'stats.closure.timeline.title'|trans({}, 'statistics') }}</h2>
+                    <nav aria-label="{{ 'stats.closure.timeline.breadcrumb.label'|trans({}, 'statistics') }}"
+                         data-testid="closure-timeline-breadcrumb">
+                        <ol class="breadcrumb breadcrumb-arrows mt-1 mb-0">
+                            {% for level in view.path %}
+                                {% set label %}
+                                    {%- if level.value == 'months' -%}
+                                        {{- (period.value in ['last_12_months', 'all'] ? 'stats.filter.period.' ~ period.value : 'stats.closure.timeline.breadcrumb.months')|trans({}, 'statistics') -}}
+                                    {%- else -%}
+                                        {#- The first step below the month table or the period names the year. -#}
+                                        {{- include('@Statistics/closure_analytics/_timeline_label.html.twig', {level: level, date: view.date, full: loop.first or (loop.index == 2 and level.value == 'quarter')}, with_context: false) -}}
+                                    {%- endif -%}
+                                {% endset %}
+                                {% if loop.last %}
+                                    <li class="breadcrumb-item active" aria-current="page">{{ label }}</li>
                                 {% else %}
-                                    {{ label }}
+                                    <li class="breadcrumb-item">
+                                        <a href="{{ include('@Statistics/closure_analytics/_timeline_link.html.twig', {level: level, date: view.date, query: query}, with_context: false) }}" data-turbo-frame="stats-closure-timeline">{{ label }}</a>
+                                    </li>
                                 {% endif %}
-                            </li>
-                        {% endfor %}
-                    </ol>
-                </nav>
+                            {% endfor %}
+                        </ol>
+                    </nav>
+                </div>
+                {% if total.eventCount > 0 %}
+                    <div class="text-secondary" data-testid="closure-timeline-total">{{ include('@Statistics/closure_analytics/_timeline_total.html.twig', {total: total}, with_context: false) }}</div>
+                {% endif %}
             </div>
         </div>
-        {% if timelineGrain in ['day', 'event'] %}
-            {{ include('@Statistics/closure_analytics/_timeline_segments.html.twig') }}
+        {% if total.eventCount == 0 %}
+            <div class="p-3 text-secondary">{{ 'stats.closure.empty'|trans({}, 'statistics') }}</div>
+        {% elseif months %}
+            {{ include('@Statistics/closure_analytics/_timeline_months.html.twig') }}
         {% else %}
-            {{ include('@Statistics/closure_analytics/_timeline_grid.html.twig') }}
-            {% if timelineGrain in ['quarter', 'month', 'week'] %}
-                {{ include('@Statistics/closure_analytics/_timeline_week_events.html.twig') }}
-            {% endif %}
+            {{ include('@Statistics/closure_analytics/_timeline_lanes.html.twig') }}
         {% endif %}
-        <div class="card-footer closure-timeline-legend">
-            {% if timelineGrain in ['day', 'event'] %}
-                {{ include('@Statistics/closure_analytics/_timeline_type_legend.html.twig') }}
-            {% else %}
-                <span><i class="closure-timeline-swatch"></i>{{ 'stats.closure.timeline.legend.none'|trans({}, 'statistics') }}</span>
-                <span><i class="closure-timeline-swatch closure-timeline-swatch--closed"></i>{{ 'stats.closure.timeline.legend.closed'|trans({}, 'statistics') }}</span>
-                <span><i class="closure-timeline-swatch closure-timeline-swatch--multiple"></i>{{ 'stats.closure.timeline.legend.multiple'|trans({}, 'statistics') }}</span>
-                {% if timelineGrain in ['quarter', 'month', 'week'] %}
+        {% if total.eventCount > 0 %}
+            <div class="card-footer closure-timeline-legend" data-testid="closure-timeline-legend">
+                {% if months %}
+                    <span><i class="closure-timeline-swatch" aria-hidden="true"></i>{{ 'stats.closure.timeline.legend.none'|trans({}, 'statistics') }}</span>
+                    <span><i class="closure-timeline-swatch closure-timeline-swatch--closed" aria-hidden="true"></i>{{ 'stats.closure.timeline.legend.closed'|trans({}, 'statistics') }}</span>
+                    {% if months.hasRunningMonth %}
+                        <span><i class="closure-timeline-swatch closure-timeline-swatch--running" aria-hidden="true"></i>{{ 'stats.closure.timeline.legend.running'|trans({}, 'statistics') }}</span>
+                    {% endif %}
+                    <small>{{ 'stats.closure.timeline.legend.note'|trans({}, 'statistics') }}</small>
+                {% elseif showsEventTypes %}
                     {{ include('@Statistics/closure_analytics/_timeline_type_legend.html.twig') }}
+                {% else %}
+                    <span><i class="closure-timeline-swatch closure-timeline-swatch--department" aria-hidden="true"></i>{{ 'stats.closure.timeline.legend.department_closed'|trans({}, 'statistics') }}</span>
                 {% endif %}
-                <small>{{ 'stats.closure.timeline.legend.note'|trans({}, 'statistics') }}</small>
-            {% endif %}
-        </div>
+            </div>
+        {% endif %}
     </div>
 </turbo-frame>

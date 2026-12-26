@@ -20,6 +20,7 @@
             </div>
         </div>
     </turbo-frame>
+    <twig:LazyFrame id="stats-closure-data-coverage" src="{{ timelineCoverageFrameUrl }}" class="d-block" data-testid="stats-closure-data-coverage-frame" />
     {% endif %}
 
     {% if overviewPeriodViewModel is defined and overviewPeriodViewModel.showNavigation %}

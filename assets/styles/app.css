@@ -1188,19 +1188,91 @@
     overscroll-behavior-inline: contain;
 }
 
-.closure-timeline-scroll--years {
-    max-height: min(65vh, 42rem);
-    overflow-y: auto;
+/* The month table: one row of months, or one row per year. */
+.closure-timeline-months {
+    width: 100%;
+    min-width: 60rem;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
 }
 
-.closure-timeline-grid {
-    display: grid;
-    grid-template-columns: minmax(12rem, 16rem) repeat(var(--closure-columns), minmax(7rem, 1fr));
-    min-width: max-content;
+.closure-timeline-months th,
+.closure-timeline-months td {
+    height: 1px;
+    padding: 0;
+    border-right: 1px solid var(--tblr-border-color);
     border-bottom: 1px solid var(--tblr-border-color);
+    text-align: center;
 }
 
-.closure-timeline-grid__label,
+.closure-timeline-months thead > tr > * {
+    padding: 0.4rem 0.25rem;
+    font-size: 0.75rem;
+    background: var(--tblr-bg-surface-secondary);
+}
+
+.closure-timeline-months .closure-timeline-months__new-year {
+    border-left: 3px solid var(--tblr-secondary-color);
+}
+
+.closure-timeline-months__year {
+    position: sticky;
+    left: 0.75rem;
+}
+
+.closure-timeline-months--years {
+    min-width: 68rem;
+}
+
+.closure-timeline-months--years tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    width: 11rem;
+    text-align: left;
+}
+
+.closure-timeline-months--years tbody th {
+    padding: 0.4rem 0.75rem;
+    background: var(--tblr-bg-surface);
+}
+
+.closure-timeline-months small {
+    display: block;
+    color: var(--tblr-secondary-color);
+    font-size: 0.7rem;
+    font-weight: 400;
+}
+
+.closure-timeline-month {
+    display: flex;
+    height: 100%;
+    min-height: 3.5rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    /* The plain primary colour has less contrast than 4.5:1 on the cell, in both colour modes. */
+    color: color-mix(in srgb, var(--tblr-primary) 60%, var(--tblr-body-color));
+    text-decoration: none;
+}
+
+.closure-timeline-month--closed {
+    background: var(--tblr-primary-lt);
+}
+
+.closure-timeline-month--running {
+    outline: 2px dashed var(--tblr-primary);
+    outline-offset: -4px;
+}
+
+.closure-timeline-month:hover,
+.closure-timeline-month:focus-visible {
+    outline: 2px solid var(--tblr-primary);
+    outline-offset: -2px;
+}
+
 .closure-timeline-label {
     position: sticky;
     left: 0;
@@ -1214,7 +1286,6 @@
     border-right: 1px solid var(--tblr-border-color);
 }
 
-.closure-timeline-grid__label small,
 .closure-timeline-label small {
     margin-top: 0.125rem;
     color: var(--tblr-secondary-color);
@@ -1222,55 +1293,10 @@
     line-height: 1.25;
 }
 
-.closure-timeline-cell {
-    display: flex;
-    min-height: 4.5rem;
-    padding: 0.45rem;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    color: var(--tblr-body-color);
-    background: color-mix(in srgb, var(--tblr-bg-surface-secondary) 75%, transparent);
-    border-right: 1px solid var(--tblr-border-color);
-    text-align: center;
-    text-decoration: none;
-}
-
-.closure-timeline-cell > span {
-    color: var(--tblr-body-color);
-    font-weight: 700;
-}
-
-.closure-timeline-cell--closed {
-    color: var(--tblr-primary);
-    background: var(--tblr-primary-lt);
-}
-
-.closure-timeline-cell--multiple {
-    background-color: var(--tblr-primary-lt);
-    background-image: repeating-linear-gradient(
-        135deg,
-        transparent 0,
-        transparent 7px,
-        color-mix(in srgb, var(--tblr-primary) 20%, transparent) 7px,
-        color-mix(in srgb, var(--tblr-primary) 20%, transparent) 12px
-    );
-}
-
-.closure-timeline-cell:hover,
-.closure-timeline-cell:focus-visible {
-    position: relative;
-    z-index: 2;
-    outline: 2px solid var(--tblr-primary);
-    outline-offset: -2px;
-}
-
 .closure-timeline-ruler,
 .closure-timeline-lane,
 .closure-event-ruler,
-.closure-timeline-department,
-.closure-timeline-week-ruler,
-.closure-timeline-week-lane {
+.closure-timeline-row {
     display: grid;
     grid-template-columns: minmax(12rem, 16rem) minmax(48rem, 1fr);
     min-width: 64rem;
@@ -1326,38 +1352,9 @@
     font-weight: 700;
 }
 
-.closure-timeline-department {
-    color: var(--tblr-body-color);
-    background: color-mix(in srgb, var(--tblr-bg-surface-secondary) 75%, var(--tblr-bg-surface));
-    border-bottom: 1px solid var(--tblr-border-color);
-}
-
-.closure-timeline-department__label {
-    position: sticky;
-    left: 0;
-    z-index: 3;
-    display: flex;
-    padding: 0.45rem 0.75rem;
-    flex-direction: column;
-    background: var(--tblr-bg-surface-secondary);
-    border-left: 3px solid var(--tblr-primary);
-    border-right: 1px solid var(--tblr-border-color);
-}
-
-.closure-timeline-department__label small {
-    color: var(--tblr-secondary-color);
-    font-size: 0.7rem;
-    line-height: 1.25;
-}
-
 .closure-timeline-lane {
     min-height: 3.25rem;
     border-bottom: 1px solid var(--tblr-border-color);
-}
-
-.closure-timeline-scroll[data-testid='closure-timeline-segments'] .closure-timeline-lane .closure-timeline-label,
-[data-testid='closure-timeline-period-departments'] .closure-timeline-week-lane .closure-timeline-label {
-    padding-left: 1.5rem;
 }
 
 .closure-timeline-track {
@@ -1372,62 +1369,94 @@
     );
 }
 
-.closure-timeline-week-ruler {
-    position: sticky;
-    top: 0;
-    z-index: 4;
-    min-height: 2.75rem;
-    color: var(--tblr-body-color);
-    background: var(--tblr-bg-surface-secondary);
+/* A line of the timeline: a department with its urgency, and the bars or the time axis. */
+.closure-timeline-row {
     border-bottom: 1px solid var(--tblr-border-color);
 }
 
-.closure-timeline-week-axis,
-.closure-timeline-week-track {
+.closure-timeline-row .closure-timeline-label {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-block: 0.35rem;
+}
+
+.closure-timeline-row .closure-timeline-label > span {
+    flex-shrink: 0;
+    color: var(--tblr-secondary-color);
+}
+
+@media (max-width: 575.98px) {
+    .closure-timeline-row {
+        grid-template-columns: 9.5rem minmax(48rem, 1fr);
+        min-width: 57.5rem;
+    }
+
+    .closure-timeline-row .closure-timeline-label {
+        min-width: 0;
+        padding-inline: 0.5rem;
+    }
+
+    .closure-timeline-row .closure-timeline-label > strong {
+        min-width: 0;
+        hyphens: auto;
+        overflow-wrap: break-word;
+    }
+
+    .closure-timeline-months th[scope='colgroup'] {
+        text-align: left;
+    }
+}
+
+.closure-timeline-row--axis {
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: var(--tblr-bg-surface-secondary);
+}
+
+.closure-timeline-row--axis .closure-timeline-label {
+    min-height: 1.9rem;
+    background: var(--tblr-bg-surface-secondary);
+}
+
+.closure-timeline-axis,
+.closure-timeline-bars {
     position: relative;
 }
 
-.closure-timeline-week-day {
+.closure-timeline-axis__cell {
     position: absolute;
     inset-block: 0;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    padding-inline: 0.25rem;
-    border-right: 1px solid var(--tblr-border-color);
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: var(--tblr-body-color);
-    text-decoration: none;
+    border-left: 1px solid var(--tblr-border-color);
     white-space: nowrap;
 }
 
-.closure-timeline-week-day:hover,
-.closure-timeline-week-day:focus-visible {
+.closure-timeline-axis__cell:first-child {
+    border-left: 0;
+}
+
+a.closure-timeline-axis__cell:hover,
+a.closure-timeline-axis__cell:focus-visible {
     z-index: 1;
-    color: var(--tblr-primary);
     background: var(--tblr-primary-lt);
     outline: 2px solid var(--tblr-primary);
     outline-offset: -2px;
 }
 
-.closure-timeline-week-lane {
-    min-height: 3.5rem;
-    border-bottom: 1px solid var(--tblr-border-color);
-}
-
-.closure-timeline-week-track {
-    margin-block: 0.55rem;
-    background: color-mix(in srgb, var(--tblr-bg-surface-secondary) 75%, transparent);
-}
-
-.closure-timeline-week-gridline {
+.closure-timeline-gridline {
     position: absolute;
     inset-block: 0;
-    width: 1px;
-    background: var(--tblr-border-color);
+    border-left: 1px solid var(--tblr-border-color-translucent);
     pointer-events: none;
+}
+
+.closure-timeline-gridline:first-child {
+    display: none;
 }
 
 .closure-timeline-segment {
@@ -1442,8 +1471,7 @@
     box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
 }
 
-.closure-timeline-segment--grouped,
-.closure-timeline-segment--parallel {
+.closure-timeline-segment--grouped {
     background-image: repeating-linear-gradient(135deg, transparent 0, transparent 6px, rgb(255 255 255 / 22%) 6px, rgb(255 255 255 / 22%) 10px);
 }
 
@@ -1619,14 +1647,23 @@
     background: var(--tblr-primary-lt);
 }
 
-.closure-timeline-swatch--multiple {
+.closure-timeline-swatch--running {
+    border: 2px dashed var(--tblr-primary);
+    background: transparent;
+}
+
+.closure-timeline-swatch--department {
     border-color: var(--tblr-primary);
-    background: repeating-linear-gradient(135deg, var(--tblr-primary-lt) 0, var(--tblr-primary-lt) 5px, color-mix(in srgb, var(--tblr-primary) 25%, transparent) 5px, color-mix(in srgb, var(--tblr-primary) 25%, transparent) 9px);
+    background: var(--tblr-primary);
 }
 
 .closure-timeline-swatch--group {
     border-color: var(--tblr-blue);
     background: var(--tblr-blue);
+}
+
+.closure-timeline-swatch--striped {
+    background-image: repeating-linear-gradient(135deg, transparent 0, transparent 4px, rgb(255 255 255 / 35%) 4px, rgb(255 255 255 / 35%) 7px);
 }
 
 .closure-timeline-swatch--cluster {
