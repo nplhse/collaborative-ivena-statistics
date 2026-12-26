@@ -6,7 +6,7 @@ namespace Cois\Plugin\EdVisit\Tests\Integration\Application\Plausibility;
 
 use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Enum\ImportType;
-use App\Shared\Infrastructure\Audit\AuditContext;
+use App\Shared\Application\Audit\PluginAuditInterface;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalog;
 use Cois\Plugin\EdVisit\Application\Contract\MatchCandidateReaderInterface;
@@ -180,7 +180,7 @@ final class PlausibilityLearnerTest extends KernelTestCase
             new PlausibilityEstimator($settings),
             $settings,
             $container->get(MatchingSettings::class),
-            $container->get(AuditContext::class),
+            $container->get(PluginAuditInterface::class),
             $container->get(ClockInterface::class),
         );
     }

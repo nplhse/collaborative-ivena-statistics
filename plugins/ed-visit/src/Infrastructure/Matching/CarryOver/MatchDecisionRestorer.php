@@ -8,7 +8,7 @@ use App\Allocation\Domain\Entity\Allocation;
 use App\Encounter\Contract\Assignment\EncounterAllocationAssignmentsInterface;
 use App\Encounter\Contract\Assignment\EncounterHospitalLockInterface;
 use App\Encounter\Domain\Entity\Encounter;
-use App\Shared\Infrastructure\Audit\AuditContext;
+use App\Shared\Application\Audit\PluginAuditInterface;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Matching\CarryOverResult;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
@@ -52,7 +52,7 @@ final readonly class MatchDecisionRestorer
         private EncounterMatchRepository $matches,
         private EncounterAllocationAssignmentsInterface $assignments,
         private EncounterHospitalLockInterface $hospitalLock,
-        private AuditContext $auditContext,
+        private PluginAuditInterface $audit,
         private ClockInterface $clock,
         private ValidationItemRestorer $validationItems,
         #[Autowire(param: 'ed_visit.matching.carry_over_retention_days')]
@@ -96,7 +96,7 @@ final readonly class MatchDecisionRestorer
                 validationAmbiguous: $count($validationOutcomes, ValidationItemRestorer::AMBIGUOUS),
             );
 
-            $this->auditContext->beginIntent(self::INTENT_CARRIED_OVER, [
+            $this->audit->run(self::INTENT_CARRIED_OVER, [
                 'hospital_id' => $pending['hospitalId'],
                 'import_id' => $importId,
                 'restored' => $result->restored,
@@ -122,13 +122,10 @@ final readonly class MatchDecisionRestorer
                     'verdict' => $item->verdict?->value,
                     'outcome' => $validationOutcomes[$item->id][0],
                 ], $validationItems),
-            ]);
-            try {
+            ], function () use ($pending, $items, $outcomes, $validationItems, $validationOutcomes): void {
                 $this->write($pending['hospitalId'], $items, $outcomes);
                 $this->validationItems->write($validationItems, $validationOutcomes);
-            } finally {
-                $this->auditContext->endIntent();
-            }
+            });
 
             $this->store->finish($pending['id'], $result, $now);
 

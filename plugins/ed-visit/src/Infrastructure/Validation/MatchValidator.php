@@ -7,7 +7,7 @@ namespace Cois\Plugin\EdVisit\Infrastructure\Validation;
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Entity\Encounter;
-use App\Shared\Infrastructure\Audit\AuditContext;
+use App\Shared\Application\Audit\PluginAuditInterface;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Contract\MatchDeciderInterface;
 use Cois\Plugin\EdVisit\Application\Contract\MatchValidatorInterface;
@@ -57,7 +57,7 @@ final readonly class MatchValidator implements MatchValidatorInterface
         private ValidationLinkPlanner $planner,
         private EncounterMatchRepository $matches,
         private ScoreBands $bands,
-        private AuditContext $auditContext,
+        private PluginAuditInterface $audit,
         private ClockInterface $clock,
     ) {
     }
@@ -108,15 +108,14 @@ final readonly class MatchValidator implements MatchValidatorInterface
             createdAt: $this->clock->now(),
         );
 
-        $this->auditContext->beginIntent(self::INTENT_DRAWN, [
+        $this->audit->run(self::INTENT_DRAWN, [
             'hospital_id' => $hospitalId,
             'from' => $period->from->format('Y-m-d'),
             'to' => $period->to->format('Y-m-d'),
             'sample_size' => $sampleSize,
             'seed' => $seed,
             'items' => \count($drawn),
-        ]);
-        try {
+        ], function () use ($sample, $drawn): void {
             $this->entityManager->wrapInTransaction(function () use ($sample, $drawn): void {
                 $this->entityManager->persist($sample);
                 foreach ($drawn as $index => $row) {
@@ -139,9 +138,7 @@ final readonly class MatchValidator implements MatchValidatorInterface
                 }
                 $this->entityManager->flush();
             });
-        } finally {
-            $this->auditContext->endIntent();
-        }
+        });
 
         return $sample;
     }
@@ -186,7 +183,7 @@ final readonly class MatchValidator implements MatchValidatorInterface
         };
         $replacement = $stratum->isPair() && null !== $link ? $link[1] : null;
 
-        $this->auditContext->beginIntent(self::INTENT_VERDICT, [
+        $this->audit->run(self::INTENT_VERDICT, [
             'hospital_id' => $hospitalId,
             'sample_id' => $item->getSample()->getId(),
             'item_id' => $item->getId(),
@@ -202,8 +199,7 @@ final readonly class MatchValidator implements MatchValidatorInterface
                 'swap' => $swap?->key(),
             ],
             'replacement_encounter_id' => $replacement,
-        ]);
-        try {
+        ], function () use ($item, $verdict, $user, $hospitalId, $allocationId, $encounterId, $reject, $confirm, $link, $linkAction, $swap, $replacement): void {
             $this->entityManager->wrapInTransaction(function () use ($item, $verdict, $user, $hospitalId, $allocationId, $encounterId, $reject, $confirm, $link, $linkAction, $swap, $replacement): void {
                 if ($reject) {
                     $this->decider->reject($hospitalId, (int) $allocationId, (int) $encounterId, $user);
@@ -221,9 +217,7 @@ final readonly class MatchValidator implements MatchValidatorInterface
                 $item->record($verdict, $user, $this->clock->now(), null === $replacement ? null : $this->entityManager->getReference(Encounter::class, $replacement));
                 $this->entityManager->flush();
             });
-        } finally {
-            $this->auditContext->endIntent();
-        }
+        });
 
         return new ValidationRecordResult($outcome);
     }

@@ -15,6 +15,7 @@ use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\Tests\Support\Encounter\Poc\InpatientStayPoc;
 use App\User\Domain\Entity\User;
+use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
 use Cois\Plugin\EdVisit\Tests\Support\EdVisitFileBuilder;
 use Cois\Plugin\EdVisit\Tests\Support\EdVisitImportRunner;
 use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
@@ -151,6 +152,10 @@ final class EdVisitReprocessTest extends KernelTestCase
         self::assertNull($this->encounterOfX(), 'A proposal is no effective link.');
         // [restored (offered again), dropped, ambiguous, replaced]
         self::assertSame([1, 0, 0, 1], $this->carryOverReport($this->edImportId));
+        self::assertSame([(string) $this->edImportId], $this->connection()->fetchFirstColumn(
+            "SELECT metadata->'intent_metadata'->>'import_id' FROM audit_log WHERE intent = 'encounter.match.carried_over' AND action = 'update' AND entity_class = ?",
+            [EncounterMatch::class],
+        ));
     }
 
     public function testARejectedPairOfAReplacedVisitIsDroppedAndCounted(): void

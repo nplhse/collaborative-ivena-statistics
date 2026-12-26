@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit\Infrastructure\Import;
 
 use App\Encounter\Contract\Assignment\EncounterAllocationAssignmentsInterface;
-use App\Shared\Infrastructure\Audit\AuditContext;
+use App\Shared\Application\Audit\PluginAuditInterface;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Doctrine\DBAL\Types\Types;
@@ -34,7 +34,7 @@ final readonly class VisitReplacement
     public function __construct(
         private EntityManagerInterface $entityManager,
         private EncounterAllocationAssignmentsInterface $assignments,
-        private AuditContext $auditContext,
+        private PluginAuditInterface $audit,
         private ClockInterface $clock,
     ) {
     }
@@ -96,15 +96,14 @@ final readonly class VisitReplacement
         }
 
         $encounterIds = array_values($replacements);
-        $reopened = 0;
-        $dropped = 0;
-        $this->auditContext->beginIntent(self::INTENT_CARRIED_OVER, [
+        [$reopened, $dropped] = $this->audit->run(self::INTENT_CARRIED_OVER, [
             'hospital_id' => $hospitalId,
             'import_id' => $importId,
             'replaced_encounter_ids' => $encounterIds,
             'ambiguous_encounter_ids' => $ambiguous,
-        ]);
-        try {
+        ], function () use ($encounterIds): array {
+            $reopened = 0;
+            $dropped = 0;
             $matches = [] === $encounterIds ? [] : $this->entityManager->getRepository(EncounterMatch::class)->findBy(['encounter' => $encounterIds], ['id' => 'ASC']);
             foreach ($matches as $match) {
                 if ($match->isPreviouslyConfirmed()) {
@@ -120,9 +119,9 @@ final readonly class VisitReplacement
                 }
             }
             $this->entityManager->flush();
-        } finally {
-            $this->auditContext->endIntent();
-        }
+
+            return [$reopened, $dropped];
+        });
 
         // Neither the reopened proposals nor the old visits are effective links any more.
         $this->assignments->apply(array_fill_keys([...$encounterIds, ...$ambiguous], null), null);

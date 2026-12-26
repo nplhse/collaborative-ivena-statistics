@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\UI\Console\Command;
 
-use App\Shared\Infrastructure\Audit\AuditContext;
+use App\Shared\Application\Audit\PluginAuditInterface;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Curation\Import\CurationConflict;
 use Cois\Plugin\EdVisit\Application\Curation\Import\CurationImportApplier;
@@ -37,7 +37,7 @@ final readonly class ImportCurationPackageCommand
         private CurationPackageReader $reader,
         private CurationImportPlanner $planner,
         private CurationImportApplier $applier,
-        private AuditContext $auditContext,
+        private PluginAuditInterface $audit,
         private EntityManagerInterface $entityManager,
         #[Autowire(param: 'kernel.project_dir')]
         private string $projectDir,
@@ -120,12 +120,7 @@ final readonly class ImportCurationPackageCommand
             return Command::SUCCESS;
         }
 
-        $this->auditContext->setActorUserId($actor->getId());
-        try {
-            $this->applier->apply($plan, $package);
-        } finally {
-            $this->auditContext->setActorUserId(null);
-        }
+        $this->audit->actAs($actor, fn () => $this->applier->apply($plan, $package));
 
         $io->success(\sprintf('Added %d row(s).%s', $plan->additionCount(), $plan->changesAreas() ? ' Review and activate the seed draft under /tools/encounter-plausibility.' : ''));
 

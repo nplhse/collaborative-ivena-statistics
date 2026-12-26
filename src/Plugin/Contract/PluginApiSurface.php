@@ -56,8 +56,8 @@ final class PluginApiSurface
         'App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface',
         'App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface',
         'App\Shared\Application\AccountRemoval\RemovedAccount',
+        'App\Shared\Application\Audit\PluginAuditInterface',
         'App\Shared\Infrastructure\Audit\Attribute\\',
-        'App\Shared\Infrastructure\Audit\AuditContext',
     ];
 
     /**
@@ -99,6 +99,17 @@ final class PluginApiSurface
     ];
 
     /**
+     * Classes in a listed namespace that are not part of the API. A plugin uses PluginAuditInterface instead (#3265).
+     *
+     * @var list<string>
+     */
+    public const array EXCLUDED_CLASSES = [
+        'App\Shared\Infrastructure\Audit\AuditContext',
+        'App\Shared\Infrastructure\Audit\Entity\AuditEntry',
+        'App\Shared\Infrastructure\Audit\PluginAudit',
+    ];
+
+    /**
      * The fixture API for a plugin's synthetic data (dev, test and demo only, #1300). Experimental: listed so that a
      * plugin may use it, without a compatibility promise.
      *
@@ -131,6 +142,7 @@ final class PluginApiSurface
         'App\Encounter\Infrastructure\HospitalDataRemoval\EncounterHospitalDataRemovalParticipant',
         'App\Encounter\UI\DataPrep\DataPrepToolRenderer',
         'App\Encounter\UI\Http\Controller\Assignment\UnassignEncounterController',
+        'App\Shared\Infrastructure\Audit\Entity\AuditEntry',
         'App\Tests\Support\DataFixtures\LoadsFixtureGroups',
         'App\Tests\Support\Encounter\\',
         'App\Tests\Support\Foundry\DatabaseKernelTestCase',
@@ -203,7 +215,7 @@ final class PluginApiSurface
     ];
 
     /**
-     * Every PHP class or namespace a plugin may import.
+     * Every PHP class or namespace a plugin may import, except EXCLUDED_CLASSES.
      *
      * @return list<string>
      */
