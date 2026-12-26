@@ -8,9 +8,8 @@ coverage:
     project:
       default:
         target: auto
-        # adjust accordingly based on how flaky your tests are
-        # this allows a 10% drop from the previous base commit coverage
-        threshold: 10%
+        # Runs of the same code differ by a few hundredths of a percentage point.
+        threshold: 1%
 
 # CI uploads unit + integration clovers in one unflagged Codecov step
 # (.github/workflows/tests.yml → job "coverage"). Per-flag uploads were
