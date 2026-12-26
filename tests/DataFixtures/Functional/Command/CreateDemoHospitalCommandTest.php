@@ -15,6 +15,7 @@ use App\Allocation\Infrastructure\Http\OpenRouteServiceIsochroneClient;
 use App\DataFixtures\FixtureVolumeResolver;
 use App\DataFixtures\Generator\Application\HospitalMonthGenerator;
 use App\Tests\DataFixtures\Support\GeneratedDataQueries;
+use App\Tests\DataFixtures\Support\SkipsClosureVolumeRebuild;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
 use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Doctrine\ORM\EntityManagerInterface;
@@ -34,7 +35,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * 2026-03 to 2026-08 and leaves 2026-09 for the CSV upload. Background messages are handled at once in tests, so the
  * run is projected and the owner notified when the command returns. Each test loads only the catalog it needs: the
  * reference catalog for a new hospital, the participating hospitals for an existing one. An annual volume of 365
- * keeps the generated dataset small: one allocation a day.
+ * keeps the generated dataset small: one allocation a day. The closure analysis of the six months is skipped.
  */
 #[ResetDatabase]
 #[ShareSetUpBeforeClassChanges]
@@ -43,6 +44,7 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
     use ClockSensitiveTrait;
     use GeneratedDataQueries;
     use LoadsFixtureGroups;
+    use SkipsClosureVolumeRebuild;
 
     private const string NOW = '2026-10-28 10:00:00';
 
@@ -78,6 +80,7 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
 
     public function testTheInteractiveWizardCreatesAParticipantAHospitalAndItsDataset(): void
     {
+        $this->skipClosureVolumeRebuild();
         $users = $this->countRows('"user"');
         $tester = $this->tester();
         $tester->setInputs([
@@ -140,6 +143,7 @@ final class CreateDemoHospitalCommandTest extends KernelTestCase
 
     public function testAnExistingHospitalKeepsItsMasterDataAndTheDemoParticipantGetsAccess(): void
     {
+        $this->skipClosureVolumeRebuild();
         self::loadFixtureGroups(['participation']);
         $id = (int) $this->connection()->fetchOne('SELECT h.id FROM hospital h WHERE h.is_participating AND h.owner_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM import i WHERE i.hospital_id = h.id) ORDER BY h.id LIMIT 1');
         self::assertGreaterThan(0, $id);
