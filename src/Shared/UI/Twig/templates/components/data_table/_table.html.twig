@@ -125,8 +125,8 @@
                 <tr{% if cards %} class="data-table-row--empty" role="row"{% endif %}>
                     <td colspan="{{ this.columnCount }}"{% if cards %} role="cell"{% endif %}>
                         <twig:EmptyState
-                            title="{{ emptyTitle ?? 'label.search_no_results'|trans({}, 'messages') }}"
-                            description="{{ emptyDescription ?? 'help.search_no_results'|trans({}, 'shared') }}"
+                            title="{{ emptyTitle ?? 'empty.catalog.title'|trans({}, 'shared') }}"
+                            description="{{ emptyDescription ?? (emptyTitle is null ? 'empty.catalog.description'|trans({}, 'shared') : '') }}"
                             icon="{{ emptyIcon ?? 'tabler:mood-sad' }}"
                         >
                             <twig:block name="actions">{{ emptyActions|default('')|raw }}</twig:block>

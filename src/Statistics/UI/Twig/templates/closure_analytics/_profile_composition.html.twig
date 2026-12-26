@@ -19,5 +19,9 @@
             { key: 'reason', type: 'custom', label: 'stats.closure.intervals.reason', labelDomain: 'statistics', cellTemplate: '@Statistics/closure_analytics/_profile_composition_reason.html.twig' },
             { key: 'provenance', type: 'custom', label: 'stats.closure.profile.column.provenance', labelDomain: 'statistics', cellTemplate: '@Statistics/closure_analytics/_profile_composition_provenance.html.twig' },
         ]"
-    />
+    >
+        <twig:block name="empty_actions">
+            <a class="btn" href="{{ path('app_stats_closure_analytics', app.request.query.all) }}">{{ 'stats.closure.profile.back'|trans({}, 'statistics') }}</a>
+        </twig:block>
+    </twig:DataTable>
 </div>

@@ -62,9 +62,17 @@
                     :preferenceCsrfToken="recurringProfilePreferencesPersisted ? csrf_token('data_table_preference_' ~ recurringProfilePreferenceKey) : null"
                     :preferenceReturnUrl="recurringProfilePreferencesPersisted ? app.request.requestUri : null"
                     rowTestId="closure-profile-group-item"
-                    emptyTitle="{{ 'stats.closure.profiles.empty'|trans({}, 'statistics') }}"
+                    emptyTitle="{{ recurringProfileTable.profileQ ? 'empty.filtered.title'|trans({}, 'shared') : 'stats.closure.profiles.empty'|trans({}, 'statistics') }}"
                     emptyIcon="tabler:layers-linked"
-                />
+                >
+                    <twig:block name="empty_actions">
+                        {% if recurringProfileTable.profileQ %}
+                            <a class="btn btn-primary" href="{{ path('app_stats_closure_analytics_profiles', app.request.query.all|merge({profileQ: null, profilesPage: null})) }}">{{ 'empty.search.cta'|trans({}, 'shared') }}</a>
+                        {% else %}
+                            {{ include('@Statistics/closure_analytics/_empty_actions.html.twig') }}
+                        {% endif %}
+                    </twig:block>
+                </twig:DataTable>
             </div>
         </div>
     {% endif %}

@@ -91,5 +91,15 @@
             { key: 'department', type: 'text', label: 'stats.closure.event.assignments.column.department', labelDomain: 'statistics', property: 'departmentName' },
             { key: 'urgency', type: 'custom', label: 'label.urgency', labelDomain: 'messages', nowrap: true, cellTemplate: '@Statistics/closure_analytics/_event_assignment_urgency.html.twig' },
         ]"
-    />
+    >
+        <twig:block name="empty_actions">
+            {% if assignmentListFilter.value != 'all' %}
+                <a class="btn btn-primary"
+                   href="{{ path(app.request.attributes.get('_route'), eventParams|merge({assignmentList: null, assignmentPage: null})) }}"
+                   data-turbo-frame="{{ frameId }}">{{ 'stats.closure.event.assignments.list_filter_reset'|trans({}, 'statistics') }}</a>
+            {% else %}
+                <a class="btn" href="{{ path('app_stats_closure_analytics_events', app.request.query.all) }}" target="_top">{{ 'stats.closure.event.overlapping_allocations_empty.cta'|trans({}, 'statistics') }}</a>
+            {% endif %}
+        </twig:block>
+    </twig:DataTable>
 </div>

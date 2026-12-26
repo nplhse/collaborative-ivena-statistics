@@ -27,7 +27,12 @@
             :preferenceCsrfToken="tablePreferencesPersisted ? csrf_token('data_table_preference_' ~ tablePreferenceKey) : null"
             :preferenceReturnUrl="tablePreferencesPersisted ? app.request.requestUri : null"
             rowTestId="stats-closure-event-row"
+            emptyTitle="{{ 'stats.closure.empty'|trans({}, 'statistics') }}"
+            emptyIcon="tabler:calendar-off"
         >
+            <twig:block name="empty_actions">
+                {{ include('@Statistics/closure_analytics/_empty_actions.html.twig') }}
+            </twig:block>
             <twig:block name="toolbar">
                 {% set exportQuery = app.request.query.all|merge({page: null, limit: null}) %}
                 <a

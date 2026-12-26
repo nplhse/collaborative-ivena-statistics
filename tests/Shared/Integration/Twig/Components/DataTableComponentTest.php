@@ -233,10 +233,27 @@ final class DataTableComponentTest extends KernelTestCase
 
         self::assertStringContainsString('class="table card-table"', $html);
         self::assertStringContainsString('empty-title', $html);
-        self::assertStringContainsString('Sorry, no results found.', $html);
+        self::assertStringContainsString('This list has no entries to show.', $html);
         self::assertStringNotContainsString('card-footer', $html);
         self::assertStringNotContainsString('id="result-count"', $html);
         self::assertStringNotContainsString('empty-action', $html);
+    }
+
+    /**
+     * The default description belongs to the default title. It could contradict the title of the page.
+     */
+    public function testAnOwnEmptyTitleHasNoDefaultDescription(): void
+    {
+        $html = (string) $this->renderTwigComponent('DataTable', [
+            'columns' => [
+                ['key' => 'name', 'label' => 'label.name', 'type' => 'text'],
+            ],
+            'rows' => [],
+            'emptyTitle' => 'No imports yet',
+        ]);
+
+        self::assertStringContainsString('No imports yet', $html);
+        self::assertStringNotContainsString('empty-subtitle', $html);
     }
 
     public function testForwardsEmptyActionsIntoEmptyState(): void
@@ -272,7 +289,7 @@ final class DataTableComponentTest extends KernelTestCase
             ],
         ]);
 
-        self::assertStringContainsString('Sorry, no results found.', $html);
+        self::assertStringContainsString('This list has no entries to show.', $html);
         self::assertStringNotContainsString('card-footer', $html);
         self::assertStringContainsString('id="result-count"', $html);
         self::assertStringContainsString('visually-hidden', $html);
@@ -421,7 +438,7 @@ final class DataTableComponentTest extends KernelTestCase
             ],
         ]);
 
-        self::assertStringContainsString('Sorry, no results found.', $html);
+        self::assertStringContainsString('This list has no entries to show.', $html);
         self::assertStringNotContainsString('card-footer', $html);
         self::assertStringContainsString('id="result-count"', $html);
         self::assertStringContainsString('visually-hidden', $html);

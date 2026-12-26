@@ -172,6 +172,23 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         self::assertSame('Functional', $searchValue);
     }
 
+    public function testASearchWithoutResultInTheConstellationsCanBeReset(): void
+    {
+        $client = self::createClient();
+        $this->loginAsSeedOwner($client);
+        [$hospitalId] = self::$groupedClosures;
+
+        $crawler = $client->request(
+            Request::METHOD_GET,
+            sprintf('/statistics/closure-analytics/profiles?scope=hospital&hospital=%d&period=all&profileQ=does-not-exist', $hospitalId),
+        );
+        self::assertSame('No results for the current filters', $crawler->filter('[data-testid="closure-profile-groups"] .empty-title')->text());
+
+        $client->click($crawler->filter('[data-testid="closure-profile-groups"] .empty-action a')->link());
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('[data-testid="closure-profile-group-item"]');
+    }
+
     public function testClosureTablesUseCardsWithTheirBreakpoints(): void
     {
         $client = self::createClient();

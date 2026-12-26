@@ -513,6 +513,8 @@ and no change raises the version, also not an incompatible one.
 
 Changes on `develop` that belong to 1.0.0 until the release.
 
+- `DataTable` (#3296): the default text of an empty table is neutral and no longer mentions search and filters. A table with
+  `emptyTitle` and without `emptyDescription` shows no description (minor).
 - Twig components `CoverageMonthGrid`, `CoverageGaps` and `CoverageLegend` (#3247), with `CoverageState` and `CoverageGap`
   in `App\Shared\Application\DataCoverage`: the [data coverage of a period](../03-development/design-guidelines.md#data-coverage-of-a-period)
   in the same form as on the pages of the application (minor).

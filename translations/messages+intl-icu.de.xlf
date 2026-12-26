@@ -1129,10 +1129,6 @@
         <source>label.search_for</source>
         <target>Suche nach: </target>
       </trans-unit>
-      <trans-unit id="De5c30669e" resname="label.search_no_results">
-        <source>label.search_no_results</source>
-        <target>Leider keine Ergebnisse gefunden.</target>
-      </trans-unit>
       <trans-unit id="De8a7079bd" resname="label.searching_for">
         <source>label.searching_for</source>
         <target>Suche nach: {term}</target>
