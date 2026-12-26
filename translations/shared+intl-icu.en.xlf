@@ -757,6 +757,14 @@
         <source>my_requests.empty</source>
         <target>No requests yet.</target>
       </trans-unit>
+      <trans-unit id="KpiIqrLabelEn" resname="kpi.interquartile_range.label">
+        <source>kpi.interquartile_range.label</source>
+        <target>IQR {from} – {to}</target>
+      </trans-unit>
+      <trans-unit id="KpiIqrHelpEn" resname="kpi.interquartile_range.help">
+        <source>kpi.interquartile_range.help</source>
+        <target>Interquartile range: the middle half of all values lies in this range.</target>
+      </trans-unit>
       <trans-unit id="KpiValWithheldEn" resname="kpi.value.withheld">
         <source>kpi.value.withheld</source>
         <target>not shown</target>

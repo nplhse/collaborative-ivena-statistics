@@ -4,10 +4,14 @@
 {# The table of a ranking reaches the edge of the card, like the top lists. #}
 {% set isFlush = card.widget.form.value == 'ranking' and card.base > 0 %}
 {% if isKpi and not card.failed %}
+    {% set isMedian = card.widget.form.value == 'statistic' %}
+    {# A median of one observation has no quartiles. #}
+    {% set hasQuartiles = isMedian and card.result and card.result.q1 is not null and card.result.q3 is not null %}
     <twig:KpiCard
         :label="card.widget.label|trans"
-        :value="card.isWithheld ? null : card.result.value"
+        :value="card.isWithheld ? null : (isMedian ? card.result.median : card.result.value)"
         :unit="card.widget.unit ? card.widget.unit|trans : null"
+        :interquartileRange="hasQuartiles ? [card.result.q1, card.result.q3] : null"
         :withheld="card.isWithheld"
         :class="cardClass|default(null)"
         data-testid="{{ testId }}"

@@ -346,6 +346,20 @@ final class KpiCardComponentTest extends KernelTestCase
         self::assertDoesNotMatchRegularExpression('/\d/', $crawler->filter('.card')->text());
     }
 
+    public function testTheInterquartileRangeIsABadgeBelowTheValueAndHiddenWithIt(): void
+    {
+        $props = ['label' => 'Medianalter', 'value' => 67.4, 'unit' => 'Jahre', 'interquartileRange' => [51.6, 78.5]];
+
+        $crawler = $this->render($props, 'de');
+        self::assertSame('67 Jahre', $this->text($crawler, '.h1'));
+        self::assertSame(
+            'IQR 52 – 79: Interquartilsabstand: Die mittlere Hälfte aller Werte liegt in diesem Bereich.',
+            $this->text($crawler, '.h1 + div [data-testid="kpi-interquartile-range"]'),
+        );
+
+        self::assertCount(0, $this->render([...$props, 'withheld' => true], 'de')->filter('[data-testid="kpi-interquartile-range"]'));
+    }
+
     /**
      * @param array<string, mixed> $props
      */

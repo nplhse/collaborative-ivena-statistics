@@ -916,6 +916,7 @@ App\Shared\UI\Twig\Components\KpiCard::$format: public ?string = NULL
 App\Shared\UI\Twig\Components\KpiCard::$fractionDigits: public int = 0
 App\Shared\UI\Twig\Components\KpiCard::$href: public ?string = NULL
 App\Shared\UI\Twig\Components\KpiCard::$icon: public ?string = NULL
+App\Shared\UI\Twig\Components\KpiCard::$interquartileRange: public ?array = NULL
 App\Shared\UI\Twig\Components\KpiCard::$invertTrend: public bool = false
 App\Shared\UI\Twig\Components\KpiCard::$label: public string
 App\Shared\UI\Twig\Components\KpiCard::$sparkline: public array = []

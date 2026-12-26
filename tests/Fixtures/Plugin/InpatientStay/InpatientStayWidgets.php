@@ -57,7 +57,6 @@ final readonly class InpatientStayWidgets implements StatisticsWidgetProviderInt
                 form: WidgetForm::Statistic,
                 policy: StatisticsPolicy::Shared,
                 unit: new TranslatableMessage('inpatient_stay_test.widget.years', domain: self::DOMAIN),
-                template: '@InpatientStayTest/widget_age.html.twig',
             ),
         ];
     }

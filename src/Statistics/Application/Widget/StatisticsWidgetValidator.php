@@ -51,7 +51,7 @@ final class StatisticsWidgetValidator
                 if (null !== $widget->template && 1 !== preg_match(self::TEMPLATE, $widget->template)) {
                     $problems[] = \sprintf('%s: the template "%s" is not a namespaced HTML template.', $name, $widget->template);
                 }
-                $problems = [...$problems, ...self::bucketProblems($name, $widget), ...self::limitProblems($name, $widget)];
+                $problems = [...$problems, ...self::formProblems($name, $widget), ...self::limitProblems($name, $widget)];
             }
         }
 
@@ -61,10 +61,15 @@ final class StatisticsWidgetValidator
     /**
      * @return list<string>
      */
-    private static function bucketProblems(string $name, StatisticsWidget $widget): array
+    private static function formProblems(string $name, StatisticsWidget $widget): array
     {
         if (\in_array($widget->form, [WidgetForm::Figure, WidgetForm::Statistic], true)) {
-            return [] === $widget->buckets ? [] : [\sprintf('%s: the form "%s" has no buckets.', $name, $widget->form->value)];
+            $problems = [] === $widget->buckets ? [] : [\sprintf('%s: the form "%s" has no buckets.', $name, $widget->form->value)];
+            if (null !== $widget->template) {
+                $problems[] = \sprintf('%s: the form "%s" takes no template, the application renders its card.', $name, $widget->form->value);
+            }
+
+            return $problems;
         }
 
         $problems = [];

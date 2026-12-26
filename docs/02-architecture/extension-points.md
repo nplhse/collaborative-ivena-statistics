@@ -968,11 +968,15 @@ returns null when it has no data.
 - A ranking is for a list of values that is known only at runtime, for example a catalog in the database. The core sorts
   the values by cases (equal ones by key), keeps the first ones up to `limit` and adds up the others in the row "Other".
   The declared buckets of the widget, for example "not documented", have no rank and follow after it.
-- A widget without a template is a KPI card of the core. A widget with a template is a statistics card, whose body the
-  template renders. Every form except `Figure` and `Statistic` needs a template.
+- The core renders `Figure` and `Statistic` as a KPI card, so that all single numbers look the same. These forms take no
+  template (#3326). Every other form needs one: the core renders a statistics card, and the template renders its body.
+- The KPI card of a `Statistic` shows the median and below it the quartiles as a badge ("IQR 52 – 79"). The card does not
+  say "median", so the label of the widget should. A duration is a `Figure` with the mean (#3285). The container checks
+  neither.
 - The container build stops when a definition is invalid: a key other than `<plugin key>.<name>`, a duplicate key, an
   unregistered plugin key, a second provider of the plugin, missing, invalid or duplicate buckets, a ranking
-  without a limit, a limit on another form, or a template without a namespace.
+  without a limit, a limit on another form, a missing template, a template on a `Figure` or `Statistic`, or a template
+  without a namespace.
 
 `WidgetResultGate` (`src/Statistics/Application/Widget/`) checks every result before display and computes the shares:
 
@@ -1002,16 +1006,14 @@ The overview shows the widgets of each plugin in a section of their own, between
   when the comparison rule withholds the figures of the page, and when the selection has no allocations.
 - The core renders the card, its title and the number of cases ("n = 1,240 from 1 of 3 hospitals"). A ranking and a
   grouped statistic show no number of cases, like the top lists and box plots of the application, and a KPI card shows
-  only its value and unit. A withheld result, a result without cases and an error have a text of the core. An error is logged
-  with the key of the widget and does not affect the other cards.
+  only its value, unit and quartiles. A withheld result, a result without cases and an error have a text of the core.
+  An error is logged with the key of the widget and does not affect the other cards.
 - The template of a widget renders only the body of the card. It receives `widget` (`StatisticsWidget`) and `result`:
 
 | Form | Fields of `result` |
 |---|---|
 | `Distribution`, `Ranking` | `rows` (each with `key`, `label`, `rank`, `cases`, `share` in percent, `hidden`), `cases`, `hospitals` |
-| `Statistic` | `median`, `q1`, `q3`, `percentiles`, `observations`, `hospitals` |
-| `GroupedStatistic` | `groups` (each with `key`, `label`, `statistic`, `hidden`), `observations`, `hospitals` |
-| `Figure` | `value`, `cases`, `hospitals` |
+| `GroupedStatistic` | `groups` (each with `key`, `label`, `statistic`, `hidden`), `observations`, `hospitals`; a `statistic` has `median`, `q1`, `q3`, `percentiles`, `observations`, `hospitals` |
 
 - The numbers of a hidden row or group are null, and the template must show it without a number. The core adds the notice
   about hidden values below the body. The row "Other" has no `key`. A template may
