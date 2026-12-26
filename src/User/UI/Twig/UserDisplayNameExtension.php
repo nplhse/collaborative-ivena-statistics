@@ -23,7 +23,6 @@ final readonly class UserDisplayNameExtension
     ) {
     }
 
-    #[AsTwigFunction('can_see_display_names')]
     public function canSeeDisplayNames(): bool
     {
         return $this->security->isGranted('IS_AUTHENTICATED_REMEMBERED');
