@@ -91,10 +91,14 @@ The import page shows, to everyone who may view the import:
   links to it instead.
 - a notice with the unknown names and their rows, with a link to the alias settings for users who may manage them.
 
-After a run that found unknown names, `RefreshHospitalShortNamesMessage` (queue `async_priority_low`) reads all stored
-files of the import's hospital like the backfill command and stores the names, except that **new names stay
-unassigned**: a file uploaded for the wrong hospital must not give that hospital the other's name. The names then
-appear in the alias settings, ready to be assigned.
+After a run that found unknown names, `StoreUnknownShortNamesMessage` (queue `async_priority_low`) stores the names of
+this run. No stored file is read again (#3264). **New names stay unassigned**: a file uploaded for the wrong hospital
+must not give that hospital the other's name. The names then appear in the alias settings, ready to be assigned.
+
+The counts of where a name was found grow with the first run of an import; a later run only adds what is missing. The
+counts are a hint, not an exact number: names that already belong to a hospital are not counted, an import whose first
+run failed is not added to an existing count, and deleting an import does not lower a count. The backfill command
+counts again from the stored files. No statistic uses these counts.
 
 Each run with rows of other hospitals or unknown names writes the warning log `import.other_hospital_rows`
 (ids, import type and counts only) and counts the rows in the metric `import.rows` with the results `other_hospital` and

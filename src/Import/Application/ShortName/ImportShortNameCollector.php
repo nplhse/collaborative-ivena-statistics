@@ -27,17 +27,14 @@ final readonly class ImportShortNameCollector
     ) {
     }
 
-    /**
-     * @param int|null $hospitalId only the files imported for this hospital
-     */
-    public function collect(?int $hospitalId = null): ImportShortNameCollection
+    public function collect(): ImportShortNameCollection
     {
         /** @var array<int, array<string, array{name: string, imports: int, rows: int}>> $counts */
         $counts = [];
         $filesRead = 0;
         $filesMissing = 0;
 
-        foreach ($this->sourceFiles->sourceFiles([ImportType::ALLOCATION, ImportType::CLOSURE], $hospitalId) as $file) {
+        foreach ($this->sourceFiles->sourceFiles([ImportType::ALLOCATION, ImportType::CLOSURE]) as $file) {
             $path = $this->existingPath($file['file_path']);
             if (null === $path) {
                 ++$filesMissing;

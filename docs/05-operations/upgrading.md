@@ -126,7 +126,7 @@ unassigned keep their rows with the selected hospital, and wrongly assigned name
 - The import page names the other hospitals and offers **Create import for …** to users with the import permission
   for them.
 - After a run with unknown names the worker on `async_priority_low` stores them unassigned
-  (`RefreshHospitalShortNamesMessage`).
+  (`StoreUnknownShortNamesMessage`).
 - Sentry gets the warning log `import.other_hospital_rows` and the `import.rows` results
   `other_hospital` and `unknown_short_name`; add an alert on them if wanted.
 
