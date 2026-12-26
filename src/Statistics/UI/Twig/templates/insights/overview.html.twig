@@ -151,7 +151,7 @@
                                 {% for row in teaser.rows %}
                                     <li class="d-flex justify-content-between gap-2 py-1">
                                         <a href="{{ row.url }}" class="text-truncate">{{ row.label }}</a>
-                                        <span class="text-secondary text-nowrap">{{ row.count|format_count }}</span>
+                                        <span class="text-secondary text-nowrap">{{ row.suppressedLabel ?? row.count|format_count }}</span>
                                     </li>
                                 {% endfor %}
                             </ul>
@@ -161,6 +161,10 @@
             {% endfor %}
         </div>
     </div>
+
+    {% if stats_cells_suppressed() %}
+        {{ include('@Statistics/_cell_suppression_note.html.twig', {noteClass: 'mt-3'}) }}
+    {% endif %}
 
     {% if overviewPeriodViewModel is defined %}
         {{ include('@Statistics/dashboard/_overview_period_navigation.html.twig') }}

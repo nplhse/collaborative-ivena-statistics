@@ -37,7 +37,7 @@ final readonly class ProjectionResultCache
     private const int TTL_SECONDS = 90 * 86400;
 
     /** Raise when the shape of a cached result changes, so a running release does not read old entries. */
-    private const string KEY_VERSION = 'v2';
+    private const string KEY_VERSION = 'v3';
 
     public function __construct(
         private Connection $connection,
