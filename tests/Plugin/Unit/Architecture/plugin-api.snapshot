@@ -416,7 +416,11 @@ App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\User\\Domain\\
 App\Plugin\Contract\PluginApiSurface::const EXCLUDED_CLASSES[] = 'App\\Shared\\Infrastructure\\Audit\\AuditContext'
 App\Plugin\Contract\PluginApiSurface::const EXCLUDED_CLASSES[] = 'App\\Shared\\Infrastructure\\Audit\\Entity\\AuditEntry'
 App\Plugin\Contract\PluginApiSurface::const EXCLUDED_CLASSES[] = 'App\\Shared\\Infrastructure\\Audit\\PluginAudit'
+App\Plugin\Contract\PluginApiSurface::const EXCLUDED_COMPONENTS[] = 'AdminObjectId'
 App\Plugin\Contract\PluginApiSurface::const EXCLUDED_COMPONENTS[] = 'ChoiceSwitch'
+App\Plugin\Contract\PluginApiSurface::const EXCLUDED_COMPONENTS[] = 'LocaleSwitcher'
+App\Plugin\Contract\PluginApiSurface::const EXCLUDED_COMPONENTS[] = 'Navigation:Footer'
+App\Plugin\Contract\PluginApiSurface::const EXCLUDED_COMPONENTS[] = 'Navigation:Primary'
 App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\Allocation\\FixtureHospitals'
 App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\Allocation\\PatternAllocationFixture'
 App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\FixtureVolumeResolver'
@@ -763,8 +767,6 @@ App\Statistics\Contract\Widget\WidgetQuery::__construct(?array $hospitalIds, ?in
 App\Statistics\Contract\Widget\WidgetResultInterface: interface
 App\Shared\UI\Twig\Components\ActiveFilters: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'ActiveFilters', template: '@Shared/components/ActiveFilters.html.twig')]
 App\Shared\UI\Twig\Components\ActiveFilters::$badges: public array = []
-App\Shared\UI\Twig\Components\AdminObjectId: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'AdminObjectId', template: '@Shared/components/AdminObjectId.html.twig')]
-App\Shared\UI\Twig\Components\AdminObjectId::$id: public ?int = NULL
 App\Shared\UI\Twig\Components\Alert: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'Alert', template: '@Shared/components/Alert.html.twig')]
 App\Shared\UI\Twig\Components\Alert::$dismissible: public bool = false
 App\Shared\UI\Twig\Components\Alert::$icon: public string = 'auto'
@@ -925,17 +927,11 @@ App\Shared\UI\Twig\Components\LazyFrame: #[Symfony\UX\TwigComponent\Attribute\As
 App\Shared\UI\Twig\Components\LazyFrame::$id: public string
 App\Shared\UI\Twig\Components\LazyFrame::$src: public string
 App\Shared\UI\Twig\Components\LazyFrame::$target: public ?string = '_top'
-App\Shared\UI\Twig\Components\LocaleSwitcher: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'LocaleSwitcher', template: '@Shared/components/LocaleSwitcher.html.twig')]
-App\Shared\UI\Twig\Components\LocaleSwitcher::$supportedLocales: public array = ['en', 'de']
-App\Shared\UI\Twig\Components\LocaleSwitcher::$variant: public string = 'toolbar'
 App\Shared\UI\Twig\Components\Modal: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'Modal', template: '@Shared/components/Modal.html.twig')]
 App\Shared\UI\Twig\Components\Modal::$id: public string
 App\Shared\UI\Twig\Components\Modal::$scrollable: public bool = true
 App\Shared\UI\Twig\Components\Modal::$size: public string = ''
 App\Shared\UI\Twig\Components\Modal::$title: public string
-App\Shared\UI\Twig\Components\Navigation\Footer: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'Navigation:Footer', template: '@Shared/components/Navigation/Footer.html.twig')]
-App\Shared\UI\Twig\Components\Navigation\Primary: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'Navigation:Primary', template: '@Shared/components/Navigation/Primary.html.twig')]
-App\Shared\UI\Twig\Components\Navigation\Primary::$area: public ?string = NULL
 App\Shared\UI\Twig\Components\Navigation\Sidebar: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'Navigation:Sidebar', template: '@Shared/components/Navigation/Sidebar.html.twig')]
 App\Shared\UI\Twig\Components\Navigation\Sidebar::$menu: public string
 App\Shared\UI\Twig\Components\PageHeader: #[Symfony\UX\TwigComponent\Attribute\AsTwigComponent(name: 'PageHeader', template: '@Shared/components/PageHeader.html.twig')]
