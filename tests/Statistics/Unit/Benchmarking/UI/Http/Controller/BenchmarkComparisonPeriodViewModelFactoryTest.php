@@ -11,6 +11,7 @@ use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\StatisticsPeriodNavigation;
 use App\Statistics\Benchmarking\UI\Http\Controller\BenchmarkComparisonPeriodViewModelFactory;
 use App\Statistics\UI\Http\Controller\OverviewPeriodViewModel;
+use App\Statistics\UI\Http\Controller\PeriodSelectionViewModelFactory;
 use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
@@ -141,12 +142,12 @@ final class BenchmarkComparisonPeriodViewModelFactoryTest extends TestCase
             },
         );
 
-        return new BenchmarkComparisonPeriodViewModelFactory(
+        return new BenchmarkComparisonPeriodViewModelFactory(new PeriodSelectionViewModelFactory(
             new StatisticsPeriodNavigation($earliest, $clock),
             new StatisticsNavigationUrlBuilder($router),
             $translator,
             $clock,
-        )->create(new Request(query: $query), self::ROUTE, $filter);
+        ))->create(new Request(query: $query), self::ROUTE, $filter);
     }
 
     private function filter(StatisticsFilterPeriod $period, ?int $year = null, ?int $month = null, ?int $quarter = null): StatisticsFilter
