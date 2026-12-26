@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Infrastructure\Query\Privacy;
 
 use App\Statistics\Application\Contract\ScopeCasesPerHospitalReaderInterface;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
 
@@ -26,32 +27,32 @@ final readonly class ScopeCasesPerHospitalQuery implements ScopeCasesPerHospital
     #[\Override]
     public function byState(\DateTimeImmutable $from): array
     {
-        return $this->cache->get('scope_cases.state', [$this->cache->periodKey($from, null)], fn (): array => $this->grouped('state_id', $from));
+        return $this->cache->get('scope_cases.state', $this->grouped(...), ['state_id', new StatisticsPeriodBounds($from)]);
     }
 
     #[\Override]
     public function byDispatchArea(\DateTimeImmutable $from): array
     {
-        return $this->cache->get('scope_cases.dispatch_area', [$this->cache->periodKey($from, null)], fn (): array => $this->grouped('dispatch_area_id', $from));
+        return $this->cache->get('scope_cases.dispatch_area', $this->grouped(...), ['dispatch_area_id', new StatisticsPeriodBounds($from)]);
     }
 
     #[\Override]
     public function byLocationAndTier(\DateTimeImmutable $from): array
     {
-        return $this->cache->get('scope_cases.location_tier', [$this->cache->periodKey($from, null)], fn (): array => $this->groupedByLocationAndTier($from));
+        return $this->cache->get('scope_cases.location_tier', $this->groupedByLocationAndTier(...), [new StatisticsPeriodBounds($from)]);
     }
 
     /**
      * @return list<array{location: int, tier: int, hospital: int, cases: int}>
      */
-    private function groupedByLocationAndTier(\DateTimeImmutable $from): array
+    private function groupedByLocationAndTier(StatisticsPeriodBounds $since): array
     {
         $rows = $this->connection->fetchAllNumeric(
             'SELECT hospital_location_code, hospital_tier_code, hospital_id, COUNT(*)
              FROM allocation_stats_projection
              WHERE created_at >= :from AND hospital_location_code IS NOT NULL AND hospital_tier_code IS NOT NULL
              GROUP BY hospital_location_code, hospital_tier_code, hospital_id',
-            ['from' => $from->format('Y-m-d H:i:s')],
+            ['from' => $since->from?->format('Y-m-d H:i:s')],
         );
 
         return array_map(
@@ -70,14 +71,14 @@ final readonly class ScopeCasesPerHospitalQuery implements ScopeCasesPerHospital
      *
      * @return array<int, array<int, int>>
      */
-    private function grouped(string $column, \DateTimeImmutable $from): array
+    private function grouped(string $column, StatisticsPeriodBounds $since): array
     {
         $rows = $this->connection->fetchAllNumeric(
             sprintf(
                 'SELECT %1$s, hospital_id, COUNT(*) FROM allocation_stats_projection WHERE created_at >= :from GROUP BY %1$s, hospital_id',
                 $column,
             ),
-            ['from' => $from->format('Y-m-d H:i:s')],
+            ['from' => $since->from?->format('Y-m-d H:i:s')],
         );
 
         $cases = [];

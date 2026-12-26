@@ -39,7 +39,7 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
     /**
      * Cached until the projection changes, like {@see aggregateForOverview()} (#2316): the comparison side often covers
      * every projection row. Both periods are keyed by their first and last projection row
-     * ({@see ProjectionResultCache::periodKey()}).
+     * ({@see ProjectionResultCache}).
      */
     #[\Override]
     public function aggregate(
@@ -56,15 +56,8 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
 
         return $this->cache->get(
             'benchmark_aggregation',
-            [
-                $primaryScope,
-                $this->cache->periodKey($primaryPeriod->from, $primaryPeriod->toExclusive),
-                $comparisonScope,
-                $this->cache->periodKey($comparisonPeriod->from, $comparisonPeriod->toExclusive),
-                $drawerFilter,
-                $withHospitals,
-            ],
-            fn (): BenchmarkAggregationResult => $this->compute($primaryScope, $primaryPeriod, $comparisonScope, $comparisonPeriod, $drawerFilter, $withHospitals),
+            $this->compute(...),
+            [$primaryScope, $primaryPeriod, $comparisonScope, $comparisonPeriod, $drawerFilter, $withHospitals],
             ['indication_normalized'],
         );
     }
@@ -125,7 +118,7 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
 
     /**
      * Cached until the projection changes (#1196). Both periods end at "now" to the second, so each is keyed by its
-     * first and last projection row ({@see ProjectionResultCache::periodKey()}).
+     * first and last projection row ({@see ProjectionResultCache}).
      */
     #[\Override]
     public function aggregateForOverview(
@@ -142,15 +135,8 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
 
         return $this->cache->get(
             'benchmark_overview_aggregation',
-            [
-                $primaryScope,
-                $this->cache->periodKey($primaryPeriod->from, $primaryPeriod->toExclusive),
-                $comparisonScope,
-                $this->cache->periodKey($comparisonPeriod->from, $comparisonPeriod->toExclusive),
-                $drawerFilter,
-                $withHospitals,
-            ],
-            fn (): BenchmarkAggregationResult => $this->computeForOverview($primaryScope, $primaryPeriod, $comparisonScope, $comparisonPeriod, $drawerFilter, $withHospitals),
+            $this->computeForOverview(...),
+            [$primaryScope, $primaryPeriod, $comparisonScope, $comparisonPeriod, $drawerFilter, $withHospitals],
             ['indication_normalized'],
         );
     }

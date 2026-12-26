@@ -45,8 +45,8 @@ final readonly class TransportTimeProfileSliceQuery implements TransportTimeProf
 
         return $this->cache->get(
             'transport_time_profile',
-            [$this->cache->periodKey($period->from, $period->toExclusive), $scope, $drawerFilter],
-            fn (): TransportTimeProfileSliceData => $this->compute($scope, $period, $drawerFilter),
+            $this->compute(...),
+            [$scope, $period, $drawerFilter],
         );
     }
 
@@ -181,8 +181,8 @@ SQL;
 
         return $this->cache->get(
             'transport_time_profile_hospitals',
-            [$this->cache->periodKey($period->from, $period->toExclusive), $scope, $drawerFilter],
-            fn (): array => $this->computeHospitalsByCell($scope, $period, $drawerFilter),
+            $this->computeHospitalsByCell(...),
+            [$scope, $period, $drawerFilter],
         );
     }
 

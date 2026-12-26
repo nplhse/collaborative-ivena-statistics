@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Infrastructure\Entity\AllocationStatsProjection;
 use App\Statistics\Infrastructure\Query\Privacy\EntityHospitalIds;
 use Doctrine\ORM\EntityManagerInterface;
@@ -44,8 +45,8 @@ final readonly class ProjectionTopEntityQuery
         // #2317: the label comes from the joined entity's table, so its writes also make new keys.
         return $this->cache->get(
             'top_entity_aggregates',
-            [$this->cache->periodKey($from, $toExclusive), $hospitalIds, $limit, $projectionJoinProperty, $entityFqcn, $drawerFilter, $dispatchAreaId, $requireJoinedEntity],
-            fn (): array => $this->computeTopAggregates($from, $toExclusive, $hospitalIds, $limit, $projectionJoinProperty, $entityFqcn, $drawerFilter, $dispatchAreaId, $requireJoinedEntity),
+            $this->computeTopAggregates(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $hospitalIds, $limit, $projectionJoinProperty, $entityFqcn, $drawerFilter, $dispatchAreaId, $requireJoinedEntity],
             [$this->entityManager->getClassMetadata($entityFqcn)->getTableName()],
         );
     }
@@ -57,8 +58,7 @@ final readonly class ProjectionTopEntityQuery
      * @return list<array{label:string,count:int,entityId:?int,publicId:?string,hospitalIds:list<int>}>
      */
     private function computeTopAggregates(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
         ?array $hospitalIds,
         int $limit,
         string $projectionJoinProperty,
@@ -67,7 +67,7 @@ final readonly class ProjectionTopEntityQuery
         ?int $dispatchAreaId,
         bool $requireJoinedEntity,
     ): array {
-        $qb = $this->createBaseQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId);
+        $qb = $this->createBaseQb($period->from, $period->toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId);
         if ($requireJoinedEntity) {
             $this->assertProjectionProperty($projectionJoinProperty);
             $qb->innerJoin($entityFqcn, 'ent', 'ON', sprintf('ent.id = p.%s', $projectionJoinProperty))
@@ -108,7 +108,7 @@ final readonly class ProjectionTopEntityQuery
         );
 
         $hospitalIdsByEntity = EntityHospitalIds::fetch(
-            $this->createBaseQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId),
+            $this->createBaseQb($period->from, $period->toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId),
             $projectionJoinProperty,
             array_column($ranked, 'entityId'),
         );

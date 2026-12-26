@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\CaseFlow\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowDestinationPoolRow;
 use App\Statistics\Infrastructure\Query\ProjectionResultCache;
@@ -78,8 +79,8 @@ final readonly class CaseFlowDestinationStructureQuery
 
         return $this->cache->get(
             'case_flow_destination_structure',
-            [$this->cache->periodKey($from, $toExclusive), $scope, $column, $originStateId, $drawerFilter],
-            fn (): array => $this->computeGrouped($from, $toExclusive, $scope, $column, $joinHospital, $originStateId, $drawerFilter),
+            $this->computeGrouped(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $scope, $column, $joinHospital, $originStateId, $drawerFilter],
             ['hospital'],
         );
     }
@@ -88,8 +89,7 @@ final readonly class CaseFlowDestinationStructureQuery
      * @return list<CaseFlowDestinationPoolRow>
      */
     private function computeGrouped(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
         StatisticsScopeCriteria $scope,
         string $column,
         bool $joinHospital,
@@ -97,8 +97,8 @@ final readonly class CaseFlowDestinationStructureQuery
         ?StatisticsDrawerFilter $drawerFilter,
     ): array {
         [$where, $params, $types] = CaseFlowSqlFilter::buildScopePeriodWhere(
-            $from,
-            $toExclusive,
+            $period->from,
+            $period->toExclusive,
             $scope,
             'asp',
             $originStateId,

@@ -7,6 +7,7 @@ namespace App\Statistics\Infrastructure\Query\IndicationGroup;
 use App\Allocation\Domain\Entity\IndicationGroup;
 use App\Allocation\Domain\Entity\IndicationNormalized;
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Infrastructure\Entity\AllocationStatsProjection;
 use App\Statistics\Infrastructure\Query\ProjectionDrawerFilterApplier;
 use App\Statistics\Infrastructure\Query\ProjectionFilterApplier;
@@ -39,8 +40,8 @@ final readonly class ProjectionTopIndicationGroupsQuery
         // #2317: labels and group membership come from the indication tables, so their writes also make new keys.
         return $this->cache->get(
             'top_indication_group_aggregates',
-            [$this->cache->periodKey($from, $toExclusive), $hospitalIds, $limit, $dispatchAreaId, $drawerFilter],
-            fn (): array => $this->compute($from, $toExclusive, $hospitalIds, $limit, $dispatchAreaId, $drawerFilter),
+            $this->compute(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $hospitalIds, $limit, $dispatchAreaId, $drawerFilter],
             [
                 $this->entityManager->getClassMetadata(IndicationNormalized::class)->getTableName(),
                 $this->entityManager->getClassMetadata(IndicationGroup::class)->getTableName(),
@@ -55,8 +56,7 @@ final readonly class ProjectionTopIndicationGroupsQuery
      * @return list<array{groupId: int, label: string, count: int}>
      */
     private function compute(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
         ?array $hospitalIds,
         int $limit,
         ?int $dispatchAreaId,
@@ -73,7 +73,7 @@ final readonly class ProjectionTopIndicationGroupsQuery
             ->addOrderBy('groupId')
             ->setMaxResults($limit);
 
-        $this->filterApplier->applyCreatedAtRange($qb, 'p.createdAt', $from, $toExclusive);
+        $this->filterApplier->applyCreatedAtRange($qb, 'p.createdAt', $period->from, $period->toExclusive);
         $this->filterApplier->applyHospitalScope($qb, 'p.hospitalId', $hospitalIds);
         $this->filterApplier->applyDispatchAreaScope($qb, 'p.dispatchAreaId', $dispatchAreaId);
         if ($drawerFilter instanceof StatisticsDrawerFilter && $drawerFilter->isActive()) {

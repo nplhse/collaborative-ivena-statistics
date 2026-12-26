@@ -7,6 +7,7 @@ namespace App\Statistics\Infrastructure\Query;
 use App\Shared\Infrastructure\Doctrine\TableWriteVersion;
 use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
 use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
 use Psr\Cache\CacheItemPoolInterface;
@@ -48,29 +49,30 @@ final readonly class ProjectionResultCache
     }
 
     /**
-     * @template T
+     * The arguments are the key and are passed to the computation, so a computation given as a method of the query
+     * (`$this->compute(...)`) cannot use a parameter that is missing in the key. A closure that captures variables
+     * loses this protection.
      *
-     * @param list<mixed>   $keyParts  everything the result depends on besides the rows of the tables; must serialize
-     * @param \Closure(): T $compute
-     * @param list<string>  $alsoReads further tables the query reads (for example `hospital`), whose writes also make
-     *                                 new keys (#2346)
-     *
-     * @return T
+     * @param list<mixed>  $arguments everything the result depends on besides the rows of the tables; must serialize.
+     *                                Pass a period as StatisticsPeriodBounds, so that its rows are the key
+     *                                ({@see periodKey()}) and not its bounds
+     * @param list<string> $alsoReads further tables the query reads (for example `hospital`), whose writes also make
+     *                                new keys (#2346)
      */
-    public function get(string $name, array $keyParts, \Closure $compute, array $alsoReads = []): mixed
+    public function get(string $name, \Closure $compute, array $arguments, array $alsoReads = []): mixed
     {
         $key = $name.'.'.hash('xxh128', serialize([
             self::KEY_VERSION,
             $this->tableWriteVersion->of(['allocation_stats_projection', ...$alsoReads]),
-            $keyParts,
+            array_map(fn (mixed $argument): mixed => $argument instanceof StatisticsPeriodBounds ? $this->periodKey($argument) : $argument, $arguments),
         ]));
 
         $miss = false;
-        $result = $this->cache->get($key, static function (ItemInterface $item) use ($compute, &$miss): mixed {
+        $result = $this->cache->get($key, static function (ItemInterface $item) use ($compute, $arguments, &$miss): mixed {
             $item->expiresAfter(self::TTL_SECONDS);
             $miss = true;
 
-            return $compute();
+            return $compute(...$arguments);
         });
         // Hit rate per query (#974): the part of the name before the first dot, e.g. `scope_cases`.
         $this->metrics?->count(MetricCatalog::STATISTICS_PROJECTION_CACHE, [
@@ -85,19 +87,19 @@ final readonly class ProjectionResultCache
      * The first and the last `created_at` of the projection rows in `[from, toExclusive)`, or `empty` when the period
      * has no rows. Two index lookups on `idx_asp_created_at`.
      */
-    public function periodKey(?\DateTimeImmutable $from, ?\DateTimeImmutable $toExclusive): string
+    private function periodKey(StatisticsPeriodBounds $period): string
     {
         $conditions = [];
         $params = [];
         $types = [];
-        if ($from instanceof \DateTimeImmutable) {
+        if ($period->from instanceof \DateTimeImmutable) {
             $conditions[] = 'created_at >= :from';
-            $params['from'] = $from->format('Y-m-d H:i:s');
+            $params['from'] = $period->from->format('Y-m-d H:i:s');
             $types['from'] = Types::STRING;
         }
-        if ($toExclusive instanceof \DateTimeImmutable) {
+        if ($period->toExclusive instanceof \DateTimeImmutable) {
             $conditions[] = 'created_at < :to_exclusive';
-            $params['to_exclusive'] = $toExclusive->format('Y-m-d H:i:s');
+            $params['to_exclusive'] = $period->toExclusive->format('Y-m-d H:i:s');
             $types['to_exclusive'] = Types::STRING;
         }
         $where = [] === $conditions ? 'TRUE' : implode(' AND ', $conditions);

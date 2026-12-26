@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Infrastructure\Entity\AllocationStatsProjection;
 use App\Statistics\Infrastructure\Query\Privacy\EntityHospitalIds;
 use Doctrine\ORM\EntityManagerInterface;
@@ -38,8 +39,8 @@ final readonly class ProjectionDiagnosisQuery
     ): array {
         return $this->cache->get(
             'top_diagnosis_aggregates',
-            [$this->cache->periodKey($from, $toExclusive), $hospitalIds, $limit, $drawerFilter, $dispatchAreaId],
-            fn (): array => $this->computeTopDiagnosisAggregates($from, $toExclusive, $hospitalIds, $limit, $drawerFilter, $dispatchAreaId),
+            $this->computeTopDiagnosisAggregates(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $hospitalIds, $limit, $drawerFilter, $dispatchAreaId],
             ['indication_normalized'],
         );
     }
@@ -50,14 +51,13 @@ final readonly class ProjectionDiagnosisQuery
      * @return list<array{label:string,count:int,indicationId:?int,publicId:?string,hospitalIds:list<int>}>
      */
     private function computeTopDiagnosisAggregates(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
         ?array $hospitalIds,
         int $limit,
         ?StatisticsDrawerFilter $drawerFilter,
         ?int $dispatchAreaId,
     ): array {
-        $qb = $this->createBaseQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId)
+        $qb = $this->createBaseQb($period->from, $period->toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId)
             ->leftJoin(\App\Allocation\Domain\Entity\IndicationNormalized::class, 'inorm', 'ON', 'inorm.id = p.indicationNormalizedId')
             ->select('inorm.id AS indicationId', 'inorm.publicId AS publicId', 'COALESCE(inorm.name, :unknown) AS label', 'COUNT(p.id) AS cnt')
             ->setParameter('unknown', 'Unknown')
@@ -91,7 +91,7 @@ final readonly class ProjectionDiagnosisQuery
         );
 
         $hospitalIdsByEntity = EntityHospitalIds::fetch(
-            $this->createBaseQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId),
+            $this->createBaseQb($period->from, $period->toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId),
             'indicationNormalizedId',
             array_column($ranked, 'indicationId'),
         );

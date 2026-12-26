@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\CaseFlow\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeBucketSql;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowBucketRow;
@@ -51,8 +52,8 @@ final readonly class CaseFlowTransportDistributionQuery
 
         return $this->cache->get(
             'case_flow_transport_distribution',
-            [$this->cache->periodKey($from, $toExclusive), $scope, $bucketExpression, $originStateId, $drawerFilter],
-            fn (): array => $this->computeBucketed($from, $toExclusive, $scope, $bucketExpression, $originStateId, $drawerFilter),
+            $this->computeBucketed(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $scope, $bucketExpression, $originStateId, $drawerFilter],
             ['hospital'],
         );
     }
@@ -61,16 +62,15 @@ final readonly class CaseFlowTransportDistributionQuery
      * @return list<CaseFlowBucketRow>
      */
     private function computeBucketed(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
         StatisticsScopeCriteria $scope,
         string $bucketExpression,
         ?int $originStateId,
         ?StatisticsDrawerFilter $drawerFilter,
     ): array {
         [$where, $params, $types] = CaseFlowSqlFilter::buildScopePeriodWhere(
-            $from,
-            $toExclusive,
+            $period->from,
+            $period->toExclusive,
             $scope,
             'asp',
             $originStateId,

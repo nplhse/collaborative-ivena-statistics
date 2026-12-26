@@ -103,6 +103,10 @@ Rules:
   leads to new keys, whether it comes from an import, a cleanup, `app:statistics:rebuild-projection` or plain SQL, so
   a cached result never outlives the rows it was computed from. PostgreSQL may publish the counters of another
   connection's write a few seconds after its commit; for that long a page can still show the result before the write.
+- **Parameters are given once.** `ProjectionResultCache::get()` takes the arguments of the computation, uses them as
+  the key and passes them on: `$this->cache->get('name', $this->compute(...), [$period, $scope, $drawerFilter])`. Give
+  the computation as a method, never as a closure that captures variables: a method cannot use a parameter that is
+  missing in the key.
 - **Other tables a query reads.** A query that also reads another table passes it to `ProjectionResultCache::get()`
   (`alsoReads`, #2346), and that table's write version becomes part of the key as well. Case Flow passes `hospital`
   (dispatch area, size, name and coordinates of the destination) and, for the origins, `dispatch_area`, so moving or
@@ -112,9 +116,10 @@ Rules:
   Benchmarking, the self benchmark and the top diagnoses pass `indication_normalized` for the names of the indications.
   The overview top lists and the closed department rankings pass the tables of all their names, and the data status of
   the hospitals passes `import` (#3205).
-- **Periods are keyed by their rows.** Statistic periods end at "now" to the second. `ProjectionResultCache::periodKey()`
-  keys a period by the `created_at` of its first and last projection row (two lookups on `idx_asp_created_at`), so a
-  request a second later hits the same entry exactly when it selects the same rows.
+- **Periods are keyed by their rows.** Statistic periods end at "now" to the second. Pass a period as
+  `StatisticsPeriodBounds`, not as single dates or inside another object: the cache keys it by the `created_at` of its
+  first and last projection row (two lookups on `idx_asp_created_at`), so a request a second later hits the same entry
+  exactly when it selects the same rows.
 - **What stays outside the cache.** Permission checks and the resolved hospital scope come before the cache and are
   part of the key. Privacy rules that depend on the viewer (`CatalogCoverageQuery::forHospital()` without View
   permission) and the current year are applied after it.
