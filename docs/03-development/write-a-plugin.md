@@ -66,7 +66,7 @@ The bundle lists its tables with hospital or personal data with the static metho
 they are deleted: a table before its parent ([Data tables](../02-architecture/plugin-api.md#data-tables)). A table has
 its own hospital column (`PluginDataTable::withHospital()`) or hangs on a parent by a foreign key with
 `ON DELETE CASCADE` (`PluginDataTable::onParent()`). Its `personColumns` name every column with a foreign key to
-`user`. A plugin without such tables returns an empty list. `app:plugin:status --strict` checks the list against the
+`user` and what a row says about the person (`PersonalDataKind`). A plugin without such tables returns an empty list. `app:plugin:status --strict` checks the list against the
 database, and every deploy stores it, so the application knows the plugin's data also after its code was removed.
 
 Foreign keys to core tables follow

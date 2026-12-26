@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Fixtures\Plugin\InpatientStay;
 
 use App\Encounter\Contract\Plugin\EncounterPluginBundleInterface;
+use App\Plugin\Contract\PersonalDataKind;
 use App\Plugin\Contract\PluginDataTable;
 use App\Plugin\Contract\PluginRole;
 use App\Plugin\Contract\PluginRolesInterface;
@@ -33,7 +34,7 @@ final class InpatientStayTestBundle extends AbstractBundle implements EncounterP
     {
         return [
             PluginDataTable::withHospital('test_inpatient_stay'),
-            PluginDataTable::withHospital('test_visit', personColumns: ['decided_by_id' => 'encounter_decisions']),
+            PluginDataTable::withHospital('test_visit', personColumns: ['decided_by_id' => PersonalDataKind::DataPreparationDecision]),
         ];
     }
 

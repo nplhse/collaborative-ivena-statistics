@@ -383,6 +383,9 @@ App\Import\Application\DTO\ImportDetailSection: final readonly class
 App\Import\Application\DTO\ImportDetailSection::$context: public readonly array
 App\Import\Application\DTO\ImportDetailSection::$template: public readonly string
 App\Import\Application\DTO\ImportDetailSection::__construct(string $template, array $context = [])
+App\Plugin\Contract\PersonalDataKind: enum: string
+App\Plugin\Contract\PersonalDataKind::case DataPreparationDecision = 'encounter_decisions'
+App\Plugin\Contract\PersonalDataKind::case PluginEntry = 'plugin_entries'
 App\Plugin\Contract\PluginApiSurface: final class
 App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Allocation\\Application\\'
 App\Plugin\Contract\PluginApiSurface::const APPLICATION[] = 'App\\Allocation\\Domain\\'

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit;
 
 use App\Encounter\Contract\Plugin\EncounterPluginBundleInterface;
+use App\Plugin\Contract\PersonalDataKind;
 use App\Plugin\Contract\PluginDataTable;
 use App\Plugin\Contract\PluginRole;
 use App\Plugin\Contract\PluginRolesInterface;
@@ -42,11 +43,11 @@ final class EdVisitBundle extends AbstractBundle implements EncounterPluginBundl
     #[\Override]
     public static function dataTables(): array
     {
-        $decisions = ['decided_by_id' => 'encounter_decisions'];
+        $decisions = ['decided_by_id' => PersonalDataKind::DataPreparationDecision];
 
         return [
             PluginDataTable::onParent('encounter_validation_item', 'encounter_validation_sample', 'sample_id', $decisions, MatchValidationItem::class),
-            PluginDataTable::withHospital('encounter_validation_sample', personColumns: ['created_by_id' => 'encounter_decisions'], auditedEntity: MatchValidationSample::class),
+            PluginDataTable::withHospital('encounter_validation_sample', personColumns: ['created_by_id' => PersonalDataKind::DataPreparationDecision], auditedEntity: MatchValidationSample::class),
             PluginDataTable::onParent('encounter_match_carry_over_item', 'encounter_match_carry_over', 'carry_over_id', $decisions),
             PluginDataTable::onParent('encounter_match_carry_over_validation_item', 'encounter_match_carry_over', 'carry_over_id', $decisions),
             PluginDataTable::withHospital('encounter_match_carry_over'),

@@ -6,6 +6,7 @@ namespace App\Tests\User\Integration\Infrastructure\PersonalData;
 
 use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Application\PersonalData\PersonalDataCategory;
 use App\User\Application\PersonalData\PersonalDataTreatment;
@@ -21,6 +22,8 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class PersonalDataOverviewQueryTest extends DatabaseKernelTestCase
 {
+    use EncounterDataFixtures;
+
     public function testTheValuesAndRecordsOfTheAccountByCategory(): void
     {
         $other = UserFactory::createOne(['username' => 'other']);
@@ -109,6 +112,32 @@ final class PersonalDataOverviewQueryTest extends DatabaseKernelTestCase
         self::assertSame(['responsible_hospitals' => 1], $categories[2]->records);
         // The factory also creates master data (state, dispatch area) with a random creator, so only this kind is checked.
         self::assertSame(1, $categories[6]->records['hospital_changes'] ?? null, 'created and changed by alice: one hospital');
+    }
+
+    public function testRecordsOfPluginsAreCountedPerPlugin(): void
+    {
+        // Alice wrote two notes in one test plugin, decided one visit in the other and assigned two encounters in the core.
+        $aliceId = (int) UserFactory::createOne()->getId();
+        $hospital = $this->encounterHospital();
+        $import = $this->encounterImport($hospital, 'visits');
+        $encounters = [$this->insertTestVisit($hospital, $import, 'a', 'A'), $this->insertTestVisit($hospital, $import, 'b', 'B')];
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('UPDATE encounter SET allocation_assigned_by_id = ?', [$aliceId]);
+        $connection->executeStatement('UPDATE test_visit SET decided_by_id = ? WHERE encounter_id = ?', [$aliceId, $encounters[0]]);
+        foreach (['First note', 'Second note'] as $note) {
+            $connection->insert('test_hospital_note', ['hospital_id' => $hospital->getId(), 'author_id' => $aliceId, 'note' => $note]);
+        }
+
+        $categories = [];
+        foreach (self::getContainer()->get(PersonalDataOverviewQuery::class)->forAccount($aliceId) as $category) {
+            $categories[$category->key] = $category;
+        }
+
+        self::assertSame(['hospital_notes_test' => ['plugin_entries' => 2]], $categories['contributions']->pluginRecords);
+        self::assertSame(2, $categories['contributions']->records['plugin_entries'] ?? null);
+        self::assertSame(['inpatient_stay' => ['encounter_decisions' => 1]], $categories['decisions']->pluginRecords);
+        self::assertSame(3, $categories['decisions']->records['encounter_decisions'] ?? null, 'the total: two of the core, one of the plugin');
+        self::assertSame(2, $categories['decisions']->applicationRecords()['encounter_decisions'] ?? null);
     }
 
     public function testOwnTextsHoldOnlyWhatThePersonWrote(): void

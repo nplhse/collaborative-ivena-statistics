@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Infrastructure;
 
+use App\Plugin\Contract\PersonalDataKind;
 use App\Plugin\Contract\PluginBundleInterface;
 use App\Plugin\Contract\PluginDataTable;
 use App\Shared\Application\Plugin\PluginDataTablesInterface;
@@ -71,7 +72,7 @@ final readonly class PluginDataTables implements PluginDataTablesInterface
             $references[$key] = [];
             foreach ($pluginTables as $table) {
                 foreach ($table->personColumns as $column => $kind) {
-                    $references[$key][$table->table.'.'.$column] = $kind;
+                    $references[$key][$table->table.'.'.$column] = $kind->value;
                 }
             }
         }
@@ -91,7 +92,7 @@ final readonly class PluginDataTables implements PluginDataTablesInterface
             'hospital_column' => $table->hospitalColumn,
             'parent_table' => $table->parentTable,
             'parent_column' => $table->parentColumn,
-            'person_columns' => $table->personColumns,
+            'person_columns' => array_map(static fn (PersonalDataKind $kind): string => $kind->value, $table->personColumns),
             'audited_entity' => $table->auditedEntity,
         ];
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\User\Functional\Controller;
 
+use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayUiAccess;
 use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
@@ -11,6 +12,7 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
@@ -64,6 +66,23 @@ final class PersonalDataTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, '/settings/personal-data');
 
         self::assertSelectorTextSame('[data-testid="personal-data-value-roles"]', 'View inpatient stays (test), ROLE_REMOVED_PLUGIN, User');
+    }
+
+    public function testRecordsOfAPluginNameThePlugin(): void
+    {
+        $alice = $this->alice();
+        $hospitalId = HospitalFactory::createOne()->getId();
+        self::getContainer()->get(Connection::class)->insert('test_hospital_note', ['hospital_id' => $hospitalId, 'author_id' => $alice->getId(), 'note' => 'A note']);
+        PasswordLogin::loginUser($this->client, $alice);
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/settings/personal-data');
+        $entries = $crawler->filter('[data-testid="personal-data-contributions"] [data-testid^="personal-data-records-plugin_entries"]');
+        self::assertSame(['1 entry in plugins: Hospital notes (test)'], $entries->each(static fn (Crawler $entry): string => $entry->text()));
+
+        $this->client->request(Request::METHOD_GET, '/settings/personal-data/download');
+        /** @var array{categories: list<array{category: string, plugin_records: array<string, array<string, int>>}>} $data */
+        $data = json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame(['hospital_notes_test' => ['plugin_entries' => 1]], array_column($data['categories'], 'plugin_records', 'category')['contributions']);
     }
 
     public function testTheDownloadIsJsonWithoutSecrets(): void

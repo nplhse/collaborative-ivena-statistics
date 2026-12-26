@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Infrastructure;
 
+use App\Plugin\Contract\PersonalDataKind;
 use App\Plugin\Contract\PluginBundleInterface;
 use App\Plugin\Contract\PluginDataTable;
 use App\Plugin\Infrastructure\Repository\RegisteredPluginRepository;
@@ -81,7 +82,10 @@ final readonly class RemovedPluginDataTables
         if (!\is_string($table) || !\is_array($personColumns) || (null !== $auditedEntity && !\is_string($auditedEntity))) {
             return null;
         }
-        $personColumns = array_filter($personColumns, static fn (mixed $kind, int|string $column): bool => \is_string($kind) && \is_string($column), \ARRAY_FILTER_USE_BOTH);
+        $personColumns = array_map(
+            PersonalDataKind::from(...),
+            array_filter($personColumns, static fn (mixed $kind, int|string $column): bool => \is_string($kind) && \is_string($column), \ARRAY_FILTER_USE_BOTH),
+        );
 
         $hospitalColumn = $stored['hospital_column'] ?? null;
         if (\is_string($hospitalColumn)) {

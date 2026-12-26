@@ -15,6 +15,9 @@ use Doctrine\DBAL\Connection;
  */
 final readonly class PersonalDataOverviewQuery
 {
+    /** Stands for the application where records are counted per plugin key. */
+    private const string APPLICATION = '';
+
     public function __construct(
         private Connection $connection,
         private PersonalDataReferences $references,
@@ -32,13 +35,20 @@ final readonly class PersonalDataOverviewQuery
         $categories = [];
         foreach (PersonalDataCatalog::CATEGORIES as $key => $treatment) {
             $categoryRecords = [];
+            $pluginRecords = [];
             foreach (PersonalDataCatalog::TYPES as $type => $category) {
-                if ($category === $key && ($records[$type] ?? 0) > 0) {
-                    $categoryRecords[$type] = $records[$type];
+                if ($category !== $key || !isset($records[$type])) {
+                    continue;
+                }
+                $categoryRecords[$type] = array_sum($records[$type]);
+                foreach ($records[$type] as $plugin => $count) {
+                    if (self::APPLICATION !== $plugin) {
+                        $pluginRecords[$plugin][$type] = $count;
+                    }
                 }
             }
 
-            $categories[] = new PersonalDataCategory($key, $treatment, $values[$key] ?? [], $categoryRecords);
+            $categories[] = new PersonalDataCategory($key, $treatment, $values[$key] ?? [], $categoryRecords, $pluginRecords);
         }
 
         return $categories;
@@ -129,7 +139,7 @@ final readonly class PersonalDataOverviewQuery
      * plugins). A row that refers to the account through several columns of the same kind (created and changed by)
      * counts once.
      *
-     * @return array<string, int>
+     * @return array<string, array<string, int>> kind of record => plugin key or APPLICATION => number above zero
      */
     private function records(int $userId): array
     {
@@ -139,27 +149,29 @@ final readonly class PersonalDataOverviewQuery
             $columns[$type][$table][] = $column;
         }
 
+        $plugins = $this->references->pluginTables();
         $parts = [];
         foreach ($columns as $type => $tables) {
             foreach ($tables as $table => $tableColumns) {
                 $parts[] = \sprintf(
-                    'SELECT %s AS type, COUNT(*) AS records FROM %s WHERE %s',
+                    'SELECT %s AS type, %s AS plugin, COUNT(*) AS records FROM %s WHERE %s',
                     $this->connection->quote($type),
+                    $this->connection->quote($plugins[$table] ?? self::APPLICATION),
                     $this->connection->quoteSingleIdentifier($table),
                     implode(' OR ', array_map(fn (string $column): string => $this->connection->quoteSingleIdentifier($column).' = :id', $tableColumns)),
                 );
             }
         }
 
-        /** @var list<array{type: string, records: int|string}> $rows */
+        /** @var list<array{type: string, plugin: string, records: int|string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT type, SUM(records) AS records FROM ('.implode(' UNION ALL ', $parts).') r GROUP BY type',
+            'SELECT type, plugin, SUM(records) AS records FROM ('.implode(' UNION ALL ', $parts).') r GROUP BY type, plugin HAVING SUM(records) > 0 ORDER BY type, plugin',
             ['id' => $userId],
         );
 
         $records = [];
         foreach ($rows as $row) {
-            $records[$row['type']] = (int) $row['records'];
+            $records[$row['type']][$row['plugin']] = (int) $row['records'];
         }
 
         return $records;

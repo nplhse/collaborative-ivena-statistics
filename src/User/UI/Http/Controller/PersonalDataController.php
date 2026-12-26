@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\User\UI\Http\Controller;
 
+use App\Shared\Application\Plugin\PluginNamesInterface;
 use App\Shared\Application\Plugin\PluginRoleLabelsInterface;
 use App\Shared\Infrastructure\Monitoring\Metrics\ExportMetrics;
 use App\User\Application\PersonalData\PersonalDataCategory;
@@ -35,6 +36,7 @@ final class PersonalDataController extends AbstractController
         private readonly PersonalDataOverviewQuery $overview,
         private readonly ClockInterface $clock,
         private readonly PluginRoleLabelsInterface $pluginRoles,
+        private readonly PluginNamesInterface $pluginNames,
         private readonly ?ExportMetrics $exportMetrics = null,
     ) {
     }
@@ -42,8 +44,17 @@ final class PersonalDataController extends AbstractController
     #[Route('/settings/personal-data', name: 'app_settings_personal_data', methods: ['GET'])]
     public function show(#[CurrentUser] User $user): Response
     {
+        $categories = $this->overview->forAccount((int) $user->getId());
+        $pluginNames = [];
+        foreach ($categories as $category) {
+            foreach (array_keys($category->pluginRecords) as $plugin) {
+                $pluginNames[$plugin] = $this->pluginNames->name($plugin);
+            }
+        }
+
         return $this->render('@User/settings/personal_data.html.twig', [
-            'categories' => $this->overview->forAccount((int) $user->getId()),
+            'categories' => $categories,
+            'pluginNames' => $pluginNames,
             'roleLabels' => $this->roleLabels(),
         ]);
     }
@@ -61,6 +72,7 @@ final class PersonalDataController extends AbstractController
                 'on_account_removal' => $category->treatment->value,
                 'values' => array_map(self::exportValue(...), $category->values),
                 'records' => (object) $category->records,
+                'plugin_records' => (object) $category->pluginRecords,
             ], $this->overview->forAccount($userId)),
         ]);
         $response->setEncodingOptions(\JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);

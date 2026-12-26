@@ -425,8 +425,8 @@ plugin key and checks it with `PluginDataTableCheck` (#2888)
 Lets a plugin list its tables with hospital or personal data
 ([plugin-api.md](plugin-api.md#data-tables)). The person columns of the list are the plugin's foreign keys to `user`:
 the personal data overview (#1576) counts them, and the application names no table of the plugin (ADR 052, amendment
-of #2464). Each person column maps to a kind of record of `PersonalDataCatalog::TYPES`; a duplicate or an unknown kind
-fails when the list is read. Data that the removal must delete or clear goes into an
+of #2464). Each person column maps to a `PersonalDataKind`: a decision in data preparation or an entry in the plugin. The
+overview counts per kind and names the plugin (#3266). A duplicate fails when the list is read. Data that the removal must delete or clear goes into an
 [account removal participant](#account-removal-participants). The plugin also documents these tables and their
 treatment on account removal in a personal data section of its own docs; the
 [personal data inventory](../04-features/user/personal-data-inventory.md) of the application covers only the

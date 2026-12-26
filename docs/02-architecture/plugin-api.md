@@ -172,8 +172,9 @@ such tables returns an empty list.
   `encounter` with `ON DELETE RESTRICT` or no action: with a cascade, the cleanup of encounters without records would
   delete the records ([ADR 057](decisions/057-plugins-as-separate-packages.md), "Foreign keys and database objects on
   core tables").
-- `personColumns` names the columns with a foreign key to `user` and the kind of record of the personal data catalog
-  for each. The personal data overview counts them (#1576).
+- `personColumns` names the columns with a foreign key to `user` and a `PersonalDataKind` for each:
+  `DataPreparationDecision` or `PluginEntry`. The personal data overview counts them per kind and shows the display name
+  of the plugin (#1576, #3266). Both kinds say that the rows stay without the person's name when the account is removed.
 - `auditedEntity` names the plugin's audited entity of the table, so that the application can empty the audit changes
   of removed rows (ADR 052, section 9).
 
@@ -624,6 +625,8 @@ Changes on `develop` that belong to 1.0.0 until the release.
   for a named action, `addToRunning()` for its metadata, `actAs()` for a user and `recordCreation()` for a row written
   with SQL. `AuditContext` and `AuditEntry` are listed in `PluginApiSurface::EXCLUDED_CLASSES` and no longer part of the
   API (major).
+- `PersonalDataKind` (#3266): `PluginDataTable::$personColumns` takes this enum instead of a string, with the cases
+  `DataPreparationDecision` (before: `encounter_decisions`) and `PluginEntry` (major).
 - `FactBucket` (#2844): a bucket key may have 64 characters instead of 63, the length of an MTS code (minor).
 
 ### 1.0.0
