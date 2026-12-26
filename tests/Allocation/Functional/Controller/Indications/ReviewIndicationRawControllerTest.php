@@ -203,7 +203,7 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
         self::assertSame(IndicationRawReviewStatus::Matched, $reloaded->getReviewStatus());
     }
 
-    public function testNotMatchableReviewRendersWithoutFormError(): void
+    public function testANotMatchableItemOffersReopening(): void
     {
         $client = self::createClient();
         $admin = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]);
@@ -214,12 +214,13 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
         ]);
         $client->loginUser($admin);
 
-        $client->request(Request::METHOD_GET, sprintf(
+        $crawler = $client->request(Request::METHOD_GET, sprintf(
             '/tools/indication-review/%s?segment=not_matchable',
             $raw->getPublicIdString(),
         ));
 
         self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="page-header-more-secondary"] button[name="indication_raw_review[reopen]"]'));
     }
 
     public function testRejectMatchResetsToUnreviewed(): void

@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\Unit\Infrastructure;
 use App\Kernel;
 use App\Plugin\Infrastructure\PluginApiCheck;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -87,6 +88,7 @@ final class PluginApiCheckTest extends TestCase
         }
     }
 
+    #[DoesNotPerformAssertions]
     public function testCompatiblePluginsPass(): void
     {
         $file = $this->installedJson([$this->plugin('^1.0')]);
@@ -96,8 +98,6 @@ final class PluginApiCheckTest extends TestCase
         } finally {
             unlink($file);
         }
-
-        $this->addToAssertionCount(1);
     }
 
     public function testMissingMetadataStopsTheBuild(): void

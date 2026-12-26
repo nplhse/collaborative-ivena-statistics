@@ -97,7 +97,7 @@ of them ([statistics widgets](../../../docs/02-architecture/extension-points.md#
   [hospital overview](#hospital-overview). The other visits are left out of the mean and the box plot. Every visit has
   the same weight, so a hospital with many visits counts more.
 - **Mean and median:** the KPI card shows the mean, like the mean transport time of the overview. The hospital overview
-  shows the median of the same interval, so the two numbers differ. The KPI card has no number of visits.
+  shows the same mean on its KPI card, and the median with IQR and number of visits in the tab "Process times".
 - **Box plot:** a category with one valid duration has no box, because one value has no spread. The lines end at
   P10 and P90; the tooltip names the values. The interval exists only on this card, not on the hospital overview. Screen
   readers get the values as a table.
@@ -122,7 +122,7 @@ hospitals of `AggregateHospitalScope` (`EncounterAttribute::VIEW_AGGREGATES`: be
 grant + hospital permission `STATISTICS`; administrators every hospital with stored visits) and no "my
 hospitals" aggregate; any other scope in the URL (public, state, cohort, another hospital) is redirected
 to `scope=hospital&hospital=<id>` of an allowed hospital. Users without such a hospital see a notice;
-without the beta role the page is forbidden. Content tabs (`?tab=`): overview (four KPI cards: visits, admitted, median arrival → physician, median length of stay in the ED; visits over time by arrival route;
+without the beta role the page is forbidden. Content tabs (`?tab=`): overview (four KPI cards: visits, admitted, mean time to physician contact, mean length of stay in the ED; visits over time by arrival route;
 section arrival and initial assessment: arrival route, MTS categories, top 10 presentations; section after the emergency department:
 disposition, care level; last the data coverage of the period and of all stored data), process times (box plots and table), IVENA link (route × link) and distributions (full
 tables). The page carries no explanatory texts; the definitions are documented here. Every figure belongs to exactly one hospital; the page never adds up
@@ -151,7 +151,7 @@ Statistics depends on these Encounter application contracts (documented partners
 | MTS categories | Visits per initial `mts_category`, in MTS order red … blue | All visits of the period | "Not documented" row for visits without category. Retriage not counted. |
 | Top presentations (MTS diagrams) | The 10 most frequent initial `mts_diagram` codes (ties by code), then "other diagrams" (sum of the rest) | All visits of the period | "Not documented" row. Names from the MTS catalog (`MtsNames`); unknown codes shown as code. |
 | Process times | Median, Q1 and Q3 of the valid durations (PostgreSQL `percentile_cont`, linear interpolation), counted visits | – | Per interval: "time missing" (one of the two timestamps empty), "negative" (end before start), "over 24 h" (more than `ProcessInterval::MAX_PLAUSIBLE_MINUTES` = 1440). They are excluded from median and IQR and shown as counts. No valid duration: "no valid durations"; one valid duration: its value as median, no IQR; from two on: median and IQR. The number of valid durations (n) is always shown. |
-| KPIs (overview tab, four cards) | visits; admitted to this hospital (disposition `admitted`) of all visits; median arrival → first physician and median arrival → ED discharge, each with IQR | as stated | a count of 0 shows a dash instead of a share; the process time cards show n and follow the process time rule |
+| KPIs (overview tab, four cards) | visits; admitted to this hospital (disposition `admitted`) of all visits; mean arrival → first physician and mean arrival → ED discharge, in whole minutes, from the valid durations of the process time rule | as stated | a count of 0 shows a dash instead of a share; without a valid duration the process time cards say so |
 | Visits over time | visits per bucket and arrival route with the statistics time axis (`TimeSeriesGrainResolver`, `TimeSeriesAxisFiller`, [statistics-filter-and-scope.md](../../../docs/04-features/statistics/statistics-filter-and-scope.md#periods)): days for a month period, months otherwise; empty buckets as 0; the current month is not drawn until complete; open periods start at the first month with visits | – | – |
 | Process time box plots | per interval and initial MTS category: P10, Q1, median, Q3, P90 of the valid durations (whiskers P10/P90, never minimum or maximum, which describe single visits) | – | every category with at least one valid duration is drawn; one duration is a flat box |
 | Disposition | Visits per `disposition_code` in code order | All visits of the period | "Not documented" row. |

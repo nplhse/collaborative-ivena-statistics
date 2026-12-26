@@ -29,14 +29,12 @@
         />
     </div>
     <div class="col-12 col-md-6 col-xl-3">
-        {# #2869: a mean from too few values shows its text; a shown mean gives the number of its values. #}
+        {# #2869: a mean from too few values shows its text. #}
         {% set transportHiddenLabel = kpis.meanTransportSuppressionLabel ?? null %}
-        {% set transportObservationCount = kpis.meanTransportObservations ?? null %}
         <twig:KpiCard
             :label="'stats.closed_department.kpi.mean_transport'|trans({}, 'statistics')"
             :value="transportHiddenLabel ?? kpis.meanTransportMinutes"
             :unit="transportHiddenLabel ? null : 'stats.closed_department.kpi.minutes'|trans({}, 'statistics')"
-            :description="transportObservationCount is not null ? 'stats.benchmark.kpi.observations'|trans({count: transportObservationCount}, 'statistics') : null"
             :fractionDigits="1"
             data-testid="stats-closed-department-kpi-mean-transport"
         />

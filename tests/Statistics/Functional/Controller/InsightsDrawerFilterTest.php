@@ -104,6 +104,26 @@ final class InsightsDrawerFilterTest extends DashboardControllerTestCase
         self::assertSelectorTextNotContains('[data-testid="stats-insights-teasers"]', 'Kardio');
     }
 
+    /** #3288: Kardio has 3 cases in 2 hospitals, Neuro 4 cases in 3 hospitals; which cells hide is InsightValueDirectoryServiceTest. */
+    public function testTheListAndTheOverviewShowTextsInsteadOfSmallCells(): void
+    {
+        $client = $this->createClientAsRoleUser();
+        $this->arrangeCases();
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/insights/specialities?'.self::PERIOD);
+        self::assertResponseIsSuccessful();
+        $rows = $crawler->filter('[data-testid="stats-insights-directory"] tbody tr')->each(
+            static fn ($row): string => (string) preg_replace('/\s+/', ' ', trim($row->text())),
+        );
+        self::assertSame(['1 Neuro < 10 —', '2 Kardio < 3 hospitals —'], $rows);
+        self::assertSelectorExists('[data-testid="stats-insights-directory"] [data-testid="stats-cell-suppression-note"]');
+
+        $client->request(Request::METHOD_GET, '/statistics/insights?'.self::PERIOD);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-testid="stats-insights-teaser-specialities"] ul', 'Kardio < 3 hospitals');
+        self::assertSelectorExists('[data-testid="stats-cell-suppression-note"]');
+    }
+
     /**
      * @return array{int, int} Kardio and Neuro speciality ids
      */

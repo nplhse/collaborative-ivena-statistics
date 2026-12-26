@@ -15,7 +15,8 @@ use Symfony\Component\Translation\LocaleSwitcher;
 use Twig\Environment;
 
 /**
- * #2869: a mean from too few values shows its text instead of a number; a shown mean names its number of values.
+ * #2869: a mean from too few values shows its text instead of a number; in the comparison of the closed departments, a shown
+ * mean names its number of values.
  */
 final class MeanTransportObservationsTemplateTest extends KernelTestCase
 {
@@ -41,14 +42,6 @@ final class MeanTransportObservationsTemplateTest extends KernelTestCase
 
         self::assertStringContainsString('< 3 hospitals with values', $tile->text());
         self::assertStringNotContainsString('min', $tile->text());
-    }
-
-    public function testCaseFlowTileNamesTheValuesOfAShownMean(): void
-    {
-        $tile = $this->caseFlowTile(new CaseFlowKpiSet(50, 40.0, 18.4, meanTransportObservations: 37));
-
-        self::assertStringContainsString('18.4', $tile->text());
-        self::assertStringContainsString('from 37 values', $tile->text());
     }
 
     public function testClosedDepartmentTransportShowsTextAndValuesPerSide(): void

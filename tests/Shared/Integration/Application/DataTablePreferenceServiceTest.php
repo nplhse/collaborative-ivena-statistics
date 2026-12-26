@@ -82,17 +82,6 @@ final class DataTablePreferenceServiceTest extends KernelTestCase
         self::assertSame(25, $state->pageSize);
     }
 
-    public function testSaveStoresThePreferenceOfTheRegisteredDefinition(): void
-    {
-        self::bootKernel();
-        $user = UserFactory::createOne(['username' => 'table-pref-save']);
-        $schema = $this->registeredSchema();
-
-        $this->service()->save($user, $schema->key, self::UNRECONCILED_INPUT);
-
-        self::assertNotNull(self::getContainer()->get(DataTablePreferenceRepository::class)->findForUserAndTable($user, $schema->key));
-    }
-
     public function testASavedPreferenceIsReconciledWithTheRegisteredDefinition(): void
     {
         self::bootKernel();

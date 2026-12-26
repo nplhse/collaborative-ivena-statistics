@@ -3325,10 +3325,6 @@
         <source>stats.encounter.process.no_data</source>
         <target>keine gültigen Dauern</target>
       </trans-unit>
-      <trans-unit id="EdV915C1F43" resname="stats.encounter.kpi.n">
-        <source>stats.encounter.kpi.n</source>
-        <target>n = {n, number}</target>
-      </trans-unit>
       <trans-unit id="EdV4E5B75AE" resname="stats.encounter.section.arrival">
         <source>stats.encounter.section.arrival</source>
         <target>Ankunft und Ersteinschätzung</target>
@@ -3375,19 +3371,15 @@
       </trans-unit>
       <trans-unit id="EdVFD22BFBD" resname="stats.encounter.kpi.physician">
         <source>stats.encounter.kpi.physician</source>
-        <target>Median Ankunft → Arzt</target>
+        <target>Mittlere Zeit bis zum Arztkontakt</target>
       </trans-unit>
       <trans-unit id="EdV05DC8C38" resname="stats.encounter.kpi.length_of_stay">
         <source>stats.encounter.kpi.length_of_stay</source>
-        <target>Median Verweildauer ZNA</target>
+        <target>Mittlere Verweildauer ZNA</target>
       </trans-unit>
       <trans-unit id="EdV759CC0E1" resname="stats.encounter.kpi.admitted">
         <source>stats.encounter.kpi.admitted</source>
         <target>Stationäre Aufnahme im Haus</target>
-      </trans-unit>
-      <trans-unit id="EdVCC6C49F0" resname="stats.encounter.kpi.iqr">
-        <source>stats.encounter.kpi.iqr</source>
-        <target>IQR {q1, number} – {q3, number} min</target>
       </trans-unit>
       <trans-unit id="EdVC55F030B" resname="stats.encounter.show_all">
         <source>stats.encounter.show_all</source>

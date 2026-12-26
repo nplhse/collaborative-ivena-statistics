@@ -117,6 +117,7 @@ final class EncounterOverviewQueryTest extends KernelTestCase
      * assessment 5, 10, 15, 20, 25, 30 → Q1 10 + 0.25 × 5 = 11.25, median (15 + 20) / 2 = 17.5, Q3 20 + 0.75 × 5 = 23.75;
      * physician 20, 40, 45, 60, 120 (V5 −10 negative) → 40, 45, 60;
      * discharge 0, 120, 180, 240, 1440 (V4 1560 implausible) → 120, 180, 240.
+     * Means of the same durations: 105 / 6 = 17.5; 285 / 5 = 57; 1980 / 5 = 396.
      * V6, B2 and B3 have no ED admission and are missing in all three.
      */
     public function testProcessTimesRecomputedFromTimestamps(): void
@@ -126,14 +127,17 @@ final class EncounterOverviewQueryTest extends KernelTestCase
         $assessment = $query->processTime($this->hospitalId(), $this->period(), ProcessInterval::AdmissionToAssessment);
         self::assertSame([6, 3, 0, 0], [$assessment->valid, $assessment->missing, $assessment->negative, $assessment->implausible]);
         self::assertSame([11.25, 17.5, 23.75], [$assessment->q1, $assessment->median, $assessment->q3]);
+        self::assertSame(17.5, $assessment->mean);
 
         $physician = $query->processTime($this->hospitalId(), $this->period(), ProcessInterval::AdmissionToPhysician);
         self::assertSame([5, 3, 1, 0], [$physician->valid, $physician->missing, $physician->negative, $physician->implausible]);
         self::assertSame([40.0, 45.0, 60.0], [$physician->q1, $physician->median, $physician->q3]);
+        self::assertSame(57.0, $physician->mean);
 
         $discharge = $query->processTime($this->hospitalId(), $this->period(), ProcessInterval::AdmissionToDischarge);
         self::assertSame([5, 3, 0, 1], [$discharge->valid, $discharge->missing, $discharge->negative, $discharge->implausible], '0 and exactly 1440 minutes count, 1560 does not.');
         self::assertSame([120.0, 180.0, 240.0], [$discharge->q1, $discharge->median, $discharge->q3]);
+        self::assertSame(396.0, $discharge->mean);
     }
 
     /**

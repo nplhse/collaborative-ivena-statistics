@@ -13,6 +13,7 @@ use App\User\Infrastructure\Security\LoginFormAuthenticator;
 use App\User\Infrastructure\Security\RejectedSignInTimingListener;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
@@ -94,6 +95,7 @@ final class RejectedSignInTimingListenerTest extends TestCase
         self::assertSame(0, $this->hashes);
     }
 
+    #[DoesNotPerformAssertions]
     public function testAPasswordTheHasherRefusesStillLeadsToTheUsualRefusal(): void
     {
         $hasher = $this->createStub(PasswordHasherInterface::class);
@@ -103,8 +105,6 @@ final class RejectedSignInTimingListenerTest extends TestCase
         $listener = new RejectedSignInTimingListener($factory, $this->accountLock);
 
         $listener->onCheckPassport($this->event($this->user()->setIsEnabled(false), str_repeat('x', 5000)));
-
-        $this->addToAssertionCount(1);
     }
 
     public function testOtherAuthenticatorsAreLeftAlone(): void

@@ -12,9 +12,8 @@ final readonly class CaseFlowKpiSet
         public ?float $meanTransportMinutes,
         public ?float $inflowSharePercent = null,
         public ?float $outflowSharePercent = null,
-        /** The mean transport time's text when its values fail the cell rule, and its number of values (#2869). */
+        /** The mean transport time's text when its values fail the cell rule (#2869). */
         public ?string $meanTransportSuppressionLabel = null,
-        public ?int $meanTransportObservations = null,
     ) {
     }
 }

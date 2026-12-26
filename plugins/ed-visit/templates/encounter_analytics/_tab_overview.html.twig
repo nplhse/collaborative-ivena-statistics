@@ -4,9 +4,8 @@
 {% set physician = overview.processTimes[1] %}
 {% set discharge = overview.processTimes[2] %}
 {% import _self as fmt %}
-{# Detail of a process time KPI: IQR from two valid durations on, and always n. #}
-{% macro spread(row) %}{{ row.valid == 0 ? 'stats.encounter.process.no_data'|trans({}, 'EdVisit') : (row.q1 is not null ? 'stats.encounter.kpi.iqr'|trans({q1: row.q1|round(1), q3: row.q3|round(1)}, 'EdVisit') ~ ' · ' : '') ~ 'stats.encounter.kpi.n'|trans({n: row.valid}, 'EdVisit') }}{% endmacro %}
-{% macro minutes(value) %}{{ value is null ? '–' : 'encounter.unit.minutes_decimal'|trans({minutes: value|round(1)}, 'EdVisit') }}{% endmacro %}
+{# Whole minutes, as on the KPI card of the statistics overview. #}
+{% macro minutes(value) %}{{ value is null ? '–' : 'encounter.unit.minutes_decimal'|trans({minutes: value|round}, 'EdVisit') }}{% endmacro %}
 
 <div class="row row-deck g-3 mb-3" data-testid="encounter-overview-kpis">
     <div class="col-12 col-md-6 col-lg-3">
@@ -28,16 +27,16 @@
         {{ include('@EdVisit/encounter_analytics/_kpi.html.twig', {
             key: 'physician',
             title: 'stats.encounter.kpi.physician'|trans({}, 'EdVisit'),
-            value: fmt.minutes(physician.median),
-            detail: fmt.spread(physician),
+            value: fmt.minutes(physician.mean),
+            detail: physician.mean is null ? 'stats.encounter.process.no_data'|trans({}, 'EdVisit') : null,
         }) }}
     </div>
     <div class="col-12 col-md-6 col-lg-3">
         {{ include('@EdVisit/encounter_analytics/_kpi.html.twig', {
             key: 'length_of_stay',
             title: 'stats.encounter.kpi.length_of_stay'|trans({}, 'EdVisit'),
-            value: fmt.minutes(discharge.median),
-            detail: fmt.spread(discharge),
+            value: fmt.minutes(discharge.mean),
+            detail: discharge.mean is null ? 'stats.encounter.process.no_data'|trans({}, 'EdVisit') : null,
         }) }}
     </div>
 </div>

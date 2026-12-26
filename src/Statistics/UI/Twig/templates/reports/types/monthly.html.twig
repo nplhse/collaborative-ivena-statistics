@@ -21,10 +21,6 @@
     {% set resusValue = resusHiddenLabel ?? report.resusPercent %}
     {# #2790: the mean transport time follows the hidden allocation count; #2869: it also needs enough values. #}
     {% set transportHiddenLabel = report.meanTransportSuppressionLabel ?? null %}
-    {% set transportObservationCount = report.meanTransportObservations ?? null %}
-    {% set transportObservations = transportObservationCount is not null
-        ? 'stats.benchmark.kpi.observations'|trans({count: transportObservationCount}, 'statistics')
-        : null %}
     {% set transportValue = transportHiddenLabel ?? report.meanTransportMinutes %}
     {% set transportUnit = transportHiddenLabel ? null : 'stats.reports.monthly.kpi.minutes'|trans({}, 'statistics') %}
     {% set closedHiddenLabel = report.closedDepartment.closedCountSuppressionLabel ?? null %}
@@ -148,7 +144,6 @@
                 :label="'stats.reports.monthly.kpi.mean_transport'|trans({}, 'statistics')"
                 :value="transportValue"
                 :unit="transportUnit"
-                :description="transportObservations"
                 :delta="report.meanTransportMomMinutes"
                 :comparisonLabel="'stats.reports.monthly.kpi.mom'|trans({}, 'statistics')"
                 :colorizeTrend="true"

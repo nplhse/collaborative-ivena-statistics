@@ -62,17 +62,17 @@ final class MonthlyReportBuilderMeanTransportTest extends DatabaseKernelTestCase
         $view = $this->build(2024, 3, new CellSuppressionContext([999_999]));
 
         self::assertNull($view->allocationCountSuppressionLabel);
-        self::assertSame([null, null, '< 10 values', null], [$view->meanTransportMinutes, $view->meanTransportMomMinutes, $view->meanTransportSuppressionLabel, $view->meanTransportObservations]);
+        self::assertSame([null, null, '< 10 values'], [$view->meanTransportMinutes, $view->meanTransportMomMinutes, $view->meanTransportSuppressionLabel]);
     }
 
-    public function testAShownMeanGivesTheNumberOfItsValues(): void
+    public function testAMeanWithEnoughValuesIsShown(): void
     {
         $this->seed(['2024-02-15' => 5, '2024-03-15' => 5], ['2024-03-15' => 1]);
 
         $view = $this->build(2024, 3, new CellSuppressionContext([999_999]));
 
         // 15 allocations, 12 with a valid transport time of 20 minutes.
-        self::assertSame([20.0, 0.0, null, 12], [$view->meanTransportMinutes, $view->meanTransportMomMinutes, $view->meanTransportSuppressionLabel, $view->meanTransportObservations]);
+        self::assertSame([20.0, 0.0, null], [$view->meanTransportMinutes, $view->meanTransportMomMinutes, $view->meanTransportSuppressionLabel]);
     }
 
     public function testAdministratorsSeeTheMeanTransportTimeOfASmallMonth(): void

@@ -128,6 +128,15 @@ final class RankingTableRowsTest extends TestCase
         self::assertNull($rows[0]->action);
     }
 
+    public function testFromInsightValuesShowsTheTextOfAHiddenCellInsteadOfItsFigures(): void
+    {
+        $row = new InsightValueRow(id: 1, label: 'Rare', count: null, url: '/statistics/insights/indications/1', rank: 9, suppressedLabel: '< 10');
+
+        $mapped = $this->rows()->fromInsightValues([$row], 'explore')[0];
+
+        self::assertSame(['9', '< 10', '—'], [$mapped->rank, $mapped->count, $mapped->share]);
+    }
+
     public function testFromTableWidgetIgnoresNonTargetsAndNonNumericShares(): void
     {
         $rows = RankingTableRows::fromTableWidget([

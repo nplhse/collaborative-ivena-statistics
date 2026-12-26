@@ -707,16 +707,13 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
     public static function invalidClosureValues(): iterable
     {
         yield 'department beyond the integer range' => ['details', 'closureDepartments[]=99999999999'];
-        yield 'hospital beyond the integer range' => ['details', 'closureHospitals[]=99999999999'];
-        yield 'profile beyond the integer range' => ['details', 'closureProfile=speciality:0:99999999999'];
-        yield 'year zero' => ['details', 'closureFrom=0000-01-01'];
-        yield 'unit that is not UTF-8' => ['details', 'closureUnits[]=%FF'];
         yield 'timeline from year zero' => ['timeline/frame', 'timeline_grain=month&timeline_from=0000-01-01'];
         yield 'profile search that is not UTF-8' => ['profiles', 'profileQ=%FF'];
     }
 
     /**
-     * #1796, #2699: an invalid value sets no filter instead of failing.
+     * #1796, #2699: an invalid value sets no filter instead of failing. One case per page; the other invalid
+     * values are checked in `ClosureAnalyticsFilterRequestResolverTest` and `ClosureProfileRefTest`.
      */
     #[DataProvider('invalidClosureValues')]
     public function testInvalidClosureValuesFallBackSilently(string $path, string $query): void

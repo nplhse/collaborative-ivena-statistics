@@ -85,18 +85,27 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
 
     public function testWidgetAppliesDepartmentWasClosedQuery(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
-        $fixture = $this->seedHospitalFixture($client, writeIsochrones: false);
+        $fixture = $this->seedHospitalFixture($client, writeIsochrones: true);
 
-        foreach (['1', 'true', '0', 'false'] as $value) {
-            $client->request(Request::METHOD_GET, '/statistics/widgets/isochrone-origin-map', [
+        try {
+            $crawler = $client->request(Request::METHOD_GET, '/statistics/widgets/isochrone-origin-map', [
                 'scope' => 'hospital',
                 'hospital' => (string) $fixture['hospitalId'],
                 'period' => 'last_12_months',
-                'departmentWasClosed' => $value,
+                'departmentWasClosed' => '1',
             ]);
-            $this->assertResponseIsSuccessful();
+        } finally {
+            $this->removeIsochroneFile($fixture['isochronePath']);
         }
+
+        $this->assertResponseIsSuccessful();
+        /** @var array{isochrone: array{bands: list<array{minutes: int, count: int}>, unknownCount: int, beyondMaxCount: int}} $payload */
+        $payload = json_decode((string) $crawler->filter('[data-testid="stats-isochrone-origin-map"]')->attr('data-geo-map-payload-value'), true, flags: \JSON_THROW_ON_ERROR);
+        // Of the four allocations only the one with 6 minutes went to a closed department.
+        self::assertSame([10 => 1], array_filter(array_column($payload['isochrone']['bands'], 'count', 'minutes')));
+        self::assertSame([0, 0], [$payload['isochrone']['unknownCount'], $payload['isochrone']['beyondMaxCount']]);
     }
 
     public function testWidgetIgnoresAnUnknownDimension(): void
@@ -340,6 +349,7 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
             'urgency' => AllocationUrgency::EMERGENCY,
             'age' => 40,
             'indicationNormalized' => $indication,
+            'departmentWasClosed' => false,
             'createdAt' => $created,
             'arrivalAt' => $created->modify('+8 minutes'),
         ]);
@@ -353,6 +363,7 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
             'urgency' => AllocationUrgency::EMERGENCY,
             'age' => 41,
             'indicationNormalized' => $indication,
+            'departmentWasClosed' => false,
             'createdAt' => $created,
             'arrivalAt' => $created,
         ]);
@@ -366,6 +377,7 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
             'urgency' => AllocationUrgency::EMERGENCY,
             'age' => 42,
             'indicationNormalized' => $indication,
+            'departmentWasClosed' => false,
             'createdAt' => $created,
             'arrivalAt' => $created->modify('+55 minutes'),
         ]);
@@ -379,6 +391,7 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
             'urgency' => AllocationUrgency::EMERGENCY,
             'age' => 43,
             'indicationNormalized' => $indication,
+            'departmentWasClosed' => true,
             'createdAt' => $created,
             'arrivalAt' => $created->modify('+6 minutes'),
         ]);

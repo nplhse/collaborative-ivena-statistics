@@ -353,7 +353,6 @@ final readonly class MonthlyReportBuilder
             withPhysicianSuppressionLabel: $this->label($physicianHidden),
             resusSuppressionLabel: $this->label($resusHidden),
             meanTransportSuppressionLabel: $this->label($totalHidden) ?? $this->observationsLabel($transportValuesHidden),
-            meanTransportObservations: $hasData && !$totalHidden instanceof CellSuppressionReason && !$transportValuesHidden instanceof CellSuppressionReason && null !== $overviewMetrics->meanTransportMinutes ? $overviewMetrics->transportValid : null,
         );
     }
 
