@@ -72,7 +72,7 @@ The request adds no permission of its own. See [hospital-assignment-requests.md]
 | `VehicleReviewVoter` | `VIEW`, `DECIDE`, `CORRECT` | (none) or `Vehicle` |
 | `EncounterVoter` | `EncounterAttribute::*` (see [Encounter grants](#encounter-grants)) | `Hospital` |
 
-`ImportVoter::DOWNLOAD_SOURCE` grants the source file of an allocation or closure import only to administrators and the hospital owner (`HospitalPermissionAccess::isOwner()`, #1569), not to the creator or other grantees. Source files contain the IVENA free text and the case number in clear. Encounter imports decide this through their type extension (ADR 028).
+`ImportVoter::DOWNLOAD_SOURCE` grants the source file of an allocation or closure import only to administrators and the hospital owner (`HospitalPermissionAccess::isOwner()`, #1569), not to the creator or other grantees. Source files contain the IVENA free text and the case number in clear. An import copied from another hospital ("import for another hospital", `Import::$copiedFromOtherHospital`) grants its file only to administrators, because the file also holds the rows of that hospital (#3287). Encounter imports decide this through their type extension (ADR 028).
 
 `AllocationVoter::VIEW` requires `ROLE_PARTICIPANT` (not merely `ROLE_USER`) and applies to **any** allocation — it does **not** check `HospitalPermission::View`. Path `access_control` on `/explore` also requires `ROLE_PARTICIPANT`.
 
