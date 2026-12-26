@@ -368,7 +368,8 @@ faded. The track shares the 64rem minimum width of the day header. Each time the
 page is opened, the timeline scrolls sideways once, so that the first current
 segment starts 16 px after the sticky label. When the overview tab is hidden at
 first, this happens when the tab is shown. The timeline then stays where the
-reader scrolls it. “Zum Ereignis” repeats the positioning.
+reader scrolls it. “Zum Ereignis” repeats the positioning. The date of each day
+and the department names stay at the left edge while the timeline scrolls.
 Opening the course tab resizes the charts, because ApexCharts otherwise measures
 a hidden pane as width 0.
 

@@ -1352,6 +1352,11 @@
     font-weight: 700;
 }
 
+.closure-timeline-day span {
+    position: sticky;
+    left: 0.75rem;
+}
+
 .closure-timeline-lane {
     min-height: 3.25rem;
     border-bottom: 1px solid var(--tblr-border-color);
