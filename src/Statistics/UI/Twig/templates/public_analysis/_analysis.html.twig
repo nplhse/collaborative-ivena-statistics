@@ -25,6 +25,9 @@
             {{ include('@Statistics/_heatmap_hidden_legend.html.twig', {label: 'stats.heatmap.legend.hidden_or_absent'|trans({}, 'statistics')}, with_context: false) }}
         {% endif %}
     {% endif %}
+    {% if analysis.table.hasSuppressedCells|default(false) and not allHidden %}
+        <p class="mt-2 mb-0" data-testid="public-analysis-hidden-values">{{ 'stats.public_analysis.hidden_values'|trans({}, 'statistics') }}</p>
+    {% endif %}
     {% if analysis.coversWholePeriod %}
         <p class="text-secondary small mt-2 mb-0" data-testid="public-analysis-whole-period">{{ 'stats.public_analysis.whole_period'|trans({}, 'statistics') }}</p>
     {% endif %}

@@ -44,6 +44,26 @@ final class StatisticBlockTest extends KernelTestCase
         self::assertStringContainsString('30', $block->filter('details table')->text());
         self::assertCount(0, $block->filter('[data-testid="public-analysis-explorer-link"]'));
         self::assertCount(0, $block->filter('[data-testid="public-analysis-whole-period"]'));
+        self::assertCount(0, $block->filter('[data-testid="public-analysis-hidden-values"]'));
+    }
+
+    public function testAGuestReadsNextToTheChartThatValuesAreHidden(): void
+    {
+        $this->insertCases(hospitals: 3, urgency: 1);
+        $this->insertCases(hospitals: 3, urgency: 2);
+        // 3 cases are too few to show. A second value is hidden with them, so one bar is left.
+        for ($hospitalId = 1; $hospitalId <= 3; ++$hospitalId) {
+            $this->insertProjectionRow('2024-03-10 08:00:00', ['hospital_id' => $hospitalId, 'urgency_code' => 3]);
+        }
+
+        $block = $this->render($this->savePublicView());
+
+        self::assertCount(1, $block->filter('[data-controller="generic-analysis-chart"]'));
+        self::assertSame(
+            'Some values are hidden to protect individual hospitals. A gap in the chart therefore does not mean zero.',
+            $block->filter('[data-testid="public-analysis-hidden-values"]')->text(),
+        );
+        self::assertCount(0, $block->filter('details [data-testid="public-analysis-hidden-values"]'));
     }
 
     public function testTheWholePeriodCarriesItsNote(): void
@@ -87,10 +107,10 @@ final class StatisticBlockTest extends KernelTestCase
     }
 
     /** Ten cases of each hospital. */
-    private function insertCases(int $hospitals): void
+    private function insertCases(int $hospitals, int $urgency = 1): void
     {
         for ($i = 0; $i < 10 * $hospitals; ++$i) {
-            $this->insertProjectionRow('2024-03-10 08:00:00', ['hospital_id' => 1 + $i % $hospitals]);
+            $this->insertProjectionRow('2024-03-10 08:00:00', ['hospital_id' => 1 + $i % $hospitals, 'urgency_code' => $urgency]);
         }
     }
 
