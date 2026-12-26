@@ -14,9 +14,11 @@ use App\Allocation\Application\Hospital\HospitalGeoScope;
 use App\Allocation\Application\Hospital\HospitalGeoScopeResolver;
 use App\Allocation\Application\Hospital\HospitalIsochroneFetchService;
 use App\Allocation\Application\Hospital\IsochroneOrigin;
+use App\Allocation\Application\Hospital\OpenRouteServiceCallPacer;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\State;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
 
 final class HospitalIsochroneFetchServiceTest extends TestCase
 {
@@ -97,6 +99,7 @@ final class HospitalIsochroneFetchServiceTest extends TestCase
             ),
             $this->createStub(HospitalIsochroneClientInterface::class),
             $this->createStub(HospitalIsochroneStoreInterface::class),
+            new OpenRouteServiceCallPacer(new MockClock()),
         );
 
         $report = $service->run($this->scope(), apply: false, force: false, delayMs: 0);
@@ -253,6 +256,7 @@ final class HospitalIsochroneFetchServiceTest extends TestCase
             ),
             $client,
             $store,
+            new OpenRouteServiceCallPacer(new MockClock()),
         );
     }
 

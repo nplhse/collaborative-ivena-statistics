@@ -8,11 +8,15 @@ use App\Statistics\AnalysisExplorer\Application\SavedExplorerViewLoader;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
+use App\Tests\Statistics\Support\InsertsProjectionRowsTrait;
 use App\Tests\Statistics\Support\SeedsExplorerSystemViewsTrait;
 use App\User\Domain\Factory\UserFactory;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class AnalysisExplorerShellHappyPathTest extends AnalysisExplorerShellTestCase
 {
+    use ClockSensitiveTrait;
+    use InsertsProjectionRowsTrait;
     use SeedsExplorerSystemViewsTrait;
 
     public function testMountRendersNaturalLanguageSummary(): void
@@ -172,6 +176,7 @@ final class AnalysisExplorerShellHappyPathTest extends AnalysisExplorerShellTest
 
     public function testApplyEditChangesChartType(): void
     {
+        $this->seedCasesOfThreeHospitals();
         $testComponent = $this->createShellComponent();
         $testComponent->render();
         $testComponent->call('openEdit');
@@ -183,14 +188,8 @@ final class AnalysisExplorerShellHappyPathTest extends AnalysisExplorerShellTest
             ->render();
 
         $chart = $updatedRender->crawler()->filter('[data-controller="generic-analysis-chart"]');
-        if ($chart->count() > 0) {
-            $specsRaw = $chart->attr('data-generic-analysis-chart-specs-value');
-            self::assertNotNull($specsRaw);
-            self::assertStringContainsString('"line"', $specsRaw);
-            self::assertSame('line', $chart->attr('data-generic-analysis-chart-default-type-value'));
-        } else {
-            self::assertSame('line', $testComponent->component()->appliedConfigState['presentation']['chartType'] ?? null);
-        }
+        self::assertStringContainsString('"line"', (string) $chart->attr('data-generic-analysis-chart-specs-value'));
+        self::assertSame('line', $chart->attr('data-generic-analysis-chart-default-type-value'));
     }
 
     public function testApplyEditChangesTimeGrainInAppliedState(): void
@@ -233,6 +232,7 @@ final class AnalysisExplorerShellHappyPathTest extends AnalysisExplorerShellTest
 
     public function testApplyEditGenderMonthUsesGroupedBarChart(): void
     {
+        $this->seedCasesOfThreeHospitals();
         $testComponent = $this->createShellComponent();
         $testComponent->render();
         $testComponent->call('openEdit');
@@ -251,11 +251,7 @@ final class AnalysisExplorerShellHappyPathTest extends AnalysisExplorerShellTest
 
         self::assertSame('grouped_bar', $testComponent->component()->appliedConfigState['presentation']['chartType'] ?? null);
         $chart = $updatedRender->crawler()->filter('[data-controller="generic-analysis-chart"]');
-        if ($chart->count() > 0) {
-            $specsRaw = $chart->attr('data-generic-analysis-chart-specs-value');
-            self::assertNotNull($specsRaw);
-            self::assertStringContainsString('"grouped_bar"', $specsRaw);
-        }
+        self::assertStringContainsString('"grouped_bar"', (string) $chart->attr('data-generic-analysis-chart-specs-value'));
     }
 
     public function testDimensionChangeShowsTimeGrainField(): void
@@ -419,5 +415,14 @@ final class AnalysisExplorerShellHappyPathTest extends AnalysisExplorerShellTest
 
         self::assertSame('gender', $testComponent->component()->appliedConfigState['query']['rows']['dimension'] ?? null);
         self::assertSame('5', $testComponent->component()->appliedConfigState['presentation']['chartRowLimit'] ?? null);
+    }
+
+    /** Ten men in April 2026 at each of three hospitals: enough for a chart that hides nothing. */
+    private function seedCasesOfThreeHospitals(): void
+    {
+        self::mockTime('2026-05-15 10:00:00');
+        for ($i = 0; $i < 30; ++$i) {
+            $this->insertProjectionRow('2026-04-15 08:00:00', ['hospital_id' => $i % 3 + 1, 'gender_code' => 1]);
+        }
     }
 }

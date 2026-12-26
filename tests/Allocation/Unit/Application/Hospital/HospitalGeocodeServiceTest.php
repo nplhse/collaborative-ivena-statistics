@@ -13,10 +13,12 @@ use App\Allocation\Application\Hospital\DTO\HospitalGeocodeOutcome;
 use App\Allocation\Application\Hospital\HospitalGeocodeService;
 use App\Allocation\Application\Hospital\HospitalGeoScope;
 use App\Allocation\Application\Hospital\HospitalGeoScopeResolver;
+use App\Allocation\Application\Hospital\OpenRouteServiceCallPacer;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\State;
 use App\Tests\Allocation\Doubles\InMemoryHospitalLocationWriter;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
 
 final class HospitalGeocodeServiceTest extends TestCase
 {
@@ -215,6 +217,7 @@ final class HospitalGeocodeServiceTest extends TestCase
             ),
             $client ?? $this->createStub(HospitalGeocodeClientInterface::class),
             $writer ?? new InMemoryHospitalLocationWriter(),
+            new OpenRouteServiceCallPacer(new MockClock()),
         );
     }
 

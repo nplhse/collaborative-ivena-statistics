@@ -186,6 +186,7 @@ final class OwnHospitalAllocationsExporterTest extends KernelTestCase
         self::assertStringContainsString('Holiday occasion', $csv);
 
         $row = $this->csvAssocRows($csv)[0];
+        self::assertSame('2026-01-15 10:00:00', $row['Arrival at']);
         self::assertSame('True', $row['Department was closed']);
         self::assertSame('45', $row['Age']);
     }

@@ -6,6 +6,7 @@ namespace App\Tests\Allocation\Functional\Command;
 
 use App\Allocation\Application\Contracts\HospitalLocationWriterInterface;
 use App\Allocation\Application\Contracts\HospitalLookupInterface;
+use App\Allocation\Application\Hospital\OpenRouteServiceCallPacer;
 use App\Allocation\Application\Hospital\PreparedLocation\PreparedLocationApplier;
 use App\Allocation\Application\Hospital\PreparedLocation\PreparedLocationPreparer;
 use App\Allocation\Domain\Entity\Hospital;
@@ -302,6 +303,7 @@ final class PreparedLocationCommandsTest extends KernelTestCase
             $this->isochroneStore(),
             $this->locationStore(),
             new MockClock('2026-10-28 12:00:00'),
+            new OpenRouteServiceCallPacer(new MockClock()),
         )));
     }
 

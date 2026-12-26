@@ -17,7 +17,7 @@ final readonly class HospitalGeocodeService
         private HospitalGeoScopeResolver $scopeResolver,
         private HospitalGeocodeClientInterface $geocodeClient,
         private HospitalLocationWriterInterface $locationWriter,
-        private OpenRouteServiceCallPacer $pacer = new OpenRouteServiceCallPacer(),
+        private OpenRouteServiceCallPacer $pacer,
     ) {
     }
 
