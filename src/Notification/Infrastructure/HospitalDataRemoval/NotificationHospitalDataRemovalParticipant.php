@@ -6,6 +6,8 @@ namespace App\Notification\Infrastructure\HospitalDataRemoval;
 
 use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface;
 use Doctrine\DBAL\Connection;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Deletes the notifications about a hospital (#1539, ADR 052 section 9): those scoped to it (import runs, first
@@ -27,6 +29,12 @@ final readonly class NotificationHospitalDataRemovalParticipant implements Hospi
     public function key(): string
     {
         return 'notifications';
+    }
+
+    #[\Override]
+    public function label(): TranslatableInterface
+    {
+        return new TranslatableMessage('hospital_data_removal.step.notifications', [], 'allocation');
     }
 
     #[\Override]

@@ -15,6 +15,8 @@ use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInt
 use App\Shared\Infrastructure\Audit\AuditPersonalValueEraser;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Removes the Allocation context's data of a hospital (#1539, ADR 052 section 9) after its imports went: allocations
@@ -57,6 +59,12 @@ final readonly class AllocationHospitalDataRemovalParticipant implements Hospita
     public function key(): string
     {
         return 'allocation';
+    }
+
+    #[\Override]
+    public function label(): TranslatableInterface
+    {
+        return new TranslatableMessage('hospital_data_removal.step.allocation', [], 'allocation');
     }
 
     #[\Override]

@@ -8,6 +8,8 @@ use App\Allocation\Application\HospitalDataRemoval\RemoveHospitalDataMessage;
 use App\Allocation\Infrastructure\HospitalDataRemoval\RemoveHospitalDataMessageHandler;
 use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * A failed step of a hospital data removal (#2693): only the step is marked; the run, the audit entry and the
@@ -100,6 +102,11 @@ final class RemoveHospitalDataMessageHandlerTest extends TestCase
             public function key(): string
             {
                 return $this->key;
+            }
+
+            public function label(): TranslatableInterface
+            {
+                return new TranslatableMessage($this->key);
             }
 
             public function countForHospital(int $hospitalId): array

@@ -14,6 +14,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Starts the removal of a hospital's data (#1539, ADR 052 section 9) and previews what it takes.
@@ -114,5 +115,21 @@ final readonly class HospitalDataRemover
         }
 
         return $keys;
+    }
+
+    /**
+     * The step names by step key. A stored run can hold a key that is missing here, because the plugin of the step was
+     * removed.
+     *
+     * @return array<string, TranslatableInterface>
+     */
+    public function stepLabels(): array
+    {
+        $labels = [];
+        foreach ($this->participants as $participant) {
+            $labels[$participant->key()] = $participant->label();
+        }
+
+        return $labels;
     }
 }

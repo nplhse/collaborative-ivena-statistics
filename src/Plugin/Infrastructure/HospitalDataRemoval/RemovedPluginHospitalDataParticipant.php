@@ -10,6 +10,8 @@ use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInt
 use App\Shared\Infrastructure\Audit\AuditPersonalValueEraser;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Removes the data of a hospital in the tables of plugins that were removed with their data kept, from the stored data
@@ -35,6 +37,12 @@ final readonly class RemovedPluginHospitalDataParticipant implements HospitalDat
     public function key(): string
     {
         return 'removed_plugins';
+    }
+
+    #[\Override]
+    public function label(): TranslatableInterface
+    {
+        return new TranslatableMessage('hospital_data_removal.step.removed_plugins', [], 'allocation');
     }
 
     #[\Override]

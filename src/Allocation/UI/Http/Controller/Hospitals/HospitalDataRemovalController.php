@@ -74,6 +74,7 @@ final class HospitalDataRemovalController extends AbstractController
         return $this->render('@Allocation/hospitals/data_removal/index.html.twig', [
             'hospital' => $hospital,
             'preview' => $hospital->isDataRemovalPending() ? [] : $this->remover->preview($hospital),
+            'stepLabels' => $this->remover->stepLabels(),
             'lastRun' => $this->entityManager->getRepository(HospitalDataRemovalRun::class)->findOneBy(['hospital' => $hospital], ['id' => 'DESC']),
             'form' => $form,
         ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
@@ -121,7 +122,7 @@ final class HospitalDataRemovalController extends AbstractController
     {
         $this->denyAccessUnlessGranted(HospitalDataRemovalAttribute::VIEW_RUN, $run);
 
-        return $this->render('@Allocation/hospitals/data_removal/run.html.twig', ['run' => $run]);
+        return $this->render('@Allocation/hospitals/data_removal/run.html.twig', ['run' => $run, 'stepLabels' => $this->remover->stepLabels()]);
     }
 
     /** The step list alone, which the run page reloads until the run is finished. */
@@ -130,6 +131,6 @@ final class HospitalDataRemovalController extends AbstractController
     {
         $this->denyAccessUnlessGranted(HospitalDataRemovalAttribute::VIEW_RUN, $run);
 
-        return $this->render('@Allocation/hospitals/data_removal/_progress.html.twig', ['run' => $run]);
+        return $this->render('@Allocation/hospitals/data_removal/_progress.html.twig', ['run' => $run, 'stepLabels' => $this->remover->stepLabels()]);
     }
 }

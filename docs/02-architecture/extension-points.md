@@ -483,9 +483,9 @@ that go with others (an import's rows, `ON DELETE CASCADE`). A new table with a 
 A plugin without encounter schema whose `dataTables()` lists tables removes them with a participant of its own
 (#2894). It uses its plugin key as `key()` and the default priority `0`, or a priority above `200` when its tables
 refer to `import` or `encounter` without `ON DELETE CASCADE`. It empties the audit `changes` of its audited rows
-before it deletes them, and it finds nothing left when it runs again. The removal page names the step with the text
-`hospital_data_removal.step.<key>` of the domain `allocation`; the plugin adds it to an `allocation+intl-icu` file of
-its own `translations/` folder, in English and German, and Symfony merges it with the domain of the application.
+before it deletes them, and it finds nothing left when it runs again. The removal pages name the step with its
+`label()`, a text of the plugin's own translation domain in English and German (#3267). A stored run shows the key of a
+step whose plugin was removed.
 `app:plugin:status --strict` (`EncounterHospitalDataRemoverCheck`) fails for such a plugin without a participant in
 the namespace of its bundle. `HospitalNotesTestBundle` is the example in the test environment.
 

@@ -6,9 +6,11 @@ namespace App\Tests\Fixtures\Plugin\HospitalNotes;
 
 use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface;
 use Doctrine\DBAL\Connection;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
- * Removes the notes of a hospital (#2894). Its step label comes from the plugin's file of the `allocation` domain.
+ * Removes the notes of a hospital (#2894). Its step label comes from the plugin's own translation domain.
  */
 final readonly class HospitalNotesHospitalDataRemover implements HospitalDataRemovalParticipantInterface
 {
@@ -21,6 +23,12 @@ final readonly class HospitalNotesHospitalDataRemover implements HospitalDataRem
     public function key(): string
     {
         return 'hospital_notes_test';
+    }
+
+    #[\Override]
+    public function label(): TranslatableInterface
+    {
+        return new TranslatableMessage('hospital_notes_test.removal_step', [], 'hospital_notes_test');
     }
 
     #[\Override]

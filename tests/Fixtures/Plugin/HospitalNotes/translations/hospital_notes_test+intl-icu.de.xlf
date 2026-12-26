@@ -9,6 +9,10 @@
         <source>hospital_notes_test.plugin.name</source>
         <target>Klinik-Notizen (Test)</target>
       </trans-unit>
+      <trans-unit id="HospitalNotesTestRemovalStep" resname="hospital_notes_test.removal_step">
+        <source>hospital_notes_test.removal_step</source>
+        <target>Notizen (Test)</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
