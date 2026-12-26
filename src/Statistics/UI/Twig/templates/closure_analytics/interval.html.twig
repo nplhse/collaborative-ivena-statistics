@@ -40,7 +40,7 @@
     <div class="row g-3" data-testid="stats-closure-interval-detail">
         <div class="col-lg-8">
             <twig:Card class="mb-3" title="{{ 'stats.closure.event.timeline'|trans({}, 'statistics') }}" :body="false">
-                {{ include('@Statistics/closure_analytics/_day_timeline.html.twig', {timelineEventKey: interval.eventKey}) }}
+                {{ include('@Statistics/closure_analytics/_day_timeline.html.twig') }}
             </twig:Card>
 
             <twig:Card>

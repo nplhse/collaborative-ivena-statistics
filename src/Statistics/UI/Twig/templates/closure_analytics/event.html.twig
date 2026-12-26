@@ -121,7 +121,7 @@
                          aria-labelledby="closure-event-overview-tab"
                          data-testid="closure-event-pane-overview">
                         <twig:Card class="mb-3" title="{{ 'stats.closure.event.timeline'|trans({}, 'statistics') }}" :body="false">
-                            {{ include('@Statistics/closure_analytics/_day_timeline.html.twig', {grouped: event.hasChildren, timelineEventKey: event.key}) }}
+                            {{ include('@Statistics/closure_analytics/_day_timeline.html.twig', {grouped: event.hasChildren}) }}
                         </twig:Card>
                         <twig:Card class="mb-3" :body="false">
                             <div class="table-responsive" data-testid="closure-event-members">
