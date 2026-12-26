@@ -269,6 +269,11 @@ Pages that apply it so far:
 - The value lists of Insights and the lists of its overview (#3288): the values of a dimension are one partition,
   indication groups overlap and are single cells. The rule is applied to the complete list before search, sorting and
   paging, so a search shows the same cells as the whole list. Ranks and the order by frequency stay.
+  **Limit (#3324):** the total of an indication group and the counts of its indications are checked separately. A signed-in
+  user can sometimes work out a hidden count from them: a group with 25 cases and two indications, one with 20 cases and
+  one hidden, gives 5. This is accepted. To close it, group totals would have to be hidden as well, together with all
+  breakdowns on the group page that add up to them. This would affect many groups, because rare indications are common,
+  and groups that share indications would still leave a gap.
 - Overview and Insights dashboards: case count, gender and urgency segments, resources and clinical features (each a
   single cell, they overlap), transport type, transport time and age groups (partitions), the time series (a
   partition: hidden points are gaps, and a moving-average window with a hidden point has no value, see
