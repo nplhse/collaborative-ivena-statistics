@@ -23,6 +23,7 @@ use App\Statistics\ClosureAnalytics\Application\ClosureOverviewCache;
 use App\Statistics\ClosureAnalytics\Application\ClosureUnitTableRows;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsFilter;
+use App\Statistics\ClosureAnalytics\Application\DTO\ClosureDevelopmentSeries;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureEventRow;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureImportCoverage;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureIntervalRow;
@@ -49,6 +50,7 @@ use App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver;
 use App\Statistics\UI\Http\Controller\StatisticsPageViewModelFactory;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -95,6 +97,7 @@ final class ClosureAnalyticsController extends AbstractController
         private readonly ClosureTemporalQuery $temporalQuery,
         private readonly ClosureVolumeBurdenCache $burdenCache,
         private readonly TranslatorInterface $translator,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -160,6 +163,13 @@ final class ClosureAnalyticsController extends AbstractController
         }
         $criteria = $this->criteriaFactory->create($user, $filter, $closureFilter);
         $dashboard = $this->overviewCache->overview($criteria);
+        $scopeHospitalIds = $criteria->scope->hospitalIds ?? [];
+        $development = ClosureDevelopmentSeries::create(
+            $this->overviewCache->timeSeries($criteria),
+            $criteria,
+            $this->coverage->closureMonths([] === $criteria->hospitalIds ? $scopeHospitalIds : array_values(array_intersect($scopeHospitalIds, $criteria->hospitalIds))),
+            $this->clock->now(),
+        );
         $unitSchema = $this->unitTableColumns->preferenceSchema();
         $unitQueryPreferences = DataTablePreferenceQueryState::fromRequest(
             $request,
@@ -189,7 +199,8 @@ final class ClosureAnalyticsController extends AbstractController
 
         return $this->render('@Statistics/closure_analytics/_overview_analysis_frame.html.twig', [
             'dashboard' => $dashboard,
-            'chartPayload' => $this->chartPayloadFactory->dashboard($dashboard->timeSeries, $dashboard->heatmap),
+            'development' => $development,
+            'chartPayload' => $this->chartPayloadFactory->dashboard($development, $dashboard->heatmap),
             'closureMissingHospitalAccess' => [] === $this->hospitalScope->allowedHospitalIds($user),
             'closureUnits' => $this->paginator
                 ->fromCallbacks(

@@ -7082,6 +7082,7 @@
       <trans-unit id="statsClosure03" resname="stats.closure.empty"><source>stats.closure.empty</source><target>No closure intervals are available for this scope and period.</target></trans-unit>
       <trans-unit id="statsClosure03b" resname="stats.closure.no_hospital_access"><source>stats.closure.no_hospital_access</source><target>Your account has no hospital with statistics permission. No closure data is shown.</target></trans-unit>
       <trans-unit id="statsClosure04" resname="stats.closure.development"><source>stats.closure.development</source><target>Development over time</target></trans-unit>
+      <trans-unit id="statsClosureDevelopmentEmpty" resname="stats.closure.development_empty"><source>stats.closure.development_empty</source><target>The selected period has no completed month with data yet.</target></trans-unit>
       <trans-unit id="statsClosure05" resname="stats.closure.kpi.intervals"><source>stats.closure.kpi.intervals</source><target>Intervals</target></trans-unit>
       <trans-unit id="statsClosure06" resname="stats.closure.kpi.actions"><source>stats.closure.kpi.actions</source><target>IVENA closure actions</target></trans-unit>
       <trans-unit id="statsClosure07" resname="stats.closure.kpi.actions_missing"><source>stats.closure.kpi.actions_missing</source><target>{count, plural, one {# interval without group ID} other {# intervals without group ID}}</target></trans-unit>

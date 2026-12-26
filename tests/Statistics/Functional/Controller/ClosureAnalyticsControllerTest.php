@@ -406,6 +406,16 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
     {
         $client = self::createClient();
         $this->loginAsSeedOwner($client);
+        // The imports of the seed have no export period, so without this import no month counts as covered.
+        $currentMonth = self::currentMonthStart();
+        ImportFactory::createOne([
+            'hospital' => HospitalFactory::find(self::$groupedClosures[0]),
+            'type' => ImportType::CLOSURE,
+            'status' => ImportStatus::COMPLETED,
+            'exportStartsAt' => $currentMonth->modify('-1 month'),
+            'exportEndsAt' => $currentMonth->modify('+1 day'),
+            'exportPeriodSource' => ImportExportPeriodSource::DERIVED,
+        ]);
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=all');
         $this->assertResponseIsSuccessful();
@@ -474,10 +484,12 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=public&period=last_12_months');
         $this->assertResponseIsSuccessful();
-        $rollingChart = $this->loadLazyFrames($client)->html();
-        $currentMonth = $this->currentMonthStart();
-        self::assertStringContainsString($currentMonth->modify('-11 months')->format('Y-m'), $rollingChart);
-        self::assertStringContainsString($currentMonth->format('Y-m'), $rollingChart);
+        $rollingChart = $this->loadLazyFrames($client)->filter('[data-closure-analytics-charts-payload-value]')->attr('data-closure-analytics-charts-payload-value');
+        $development = json_decode((string) $rollingChart, true, flags: \JSON_THROW_ON_ERROR)['timeSeries'];
+        // The running month is left out, and only the month before it has an import: one closure of 2 hours.
+        self::assertSame($currentMonth->modify('-11 months')->format('Y-m'), $development['labels'][0]);
+        self::assertSame($currentMonth->modify('-1 month')->format('Y-m'), array_last($development['labels']));
+        self::assertSame([...array_fill(0, 10, null), 2], $development['closedHours']);
 
         $client->request(
             Request::METHOD_GET,

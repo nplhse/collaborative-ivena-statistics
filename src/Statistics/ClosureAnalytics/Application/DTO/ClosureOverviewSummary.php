@@ -9,17 +9,10 @@ namespace App\Statistics\ClosureAnalytics\Application\DTO;
  */
 final readonly class ClosureOverviewSummary
 {
-    /**
-     * @param list<string>   $labels        `YYYY-MM` or `YYYY-MM-DD`
-     * @param list<int|null> $closedMinutes null for a point without closure data
-     * @param list<string>   $levels        data level of each point
-     */
     public function __construct(
         public int $closureCount,
         public int $totalClosedMinutes,
-        public array $labels,
-        public array $closedMinutes,
-        public array $levels,
+        public ClosureDevelopmentSeries $development,
         /** Months of the axis; null for a series of days. */
         public ?int $monthCount,
         public ?int $monthsWithData,

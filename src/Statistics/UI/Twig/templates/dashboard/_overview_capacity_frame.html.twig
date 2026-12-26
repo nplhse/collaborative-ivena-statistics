@@ -78,7 +78,7 @@
                 {% if forcedChart|trim is not empty %}
                     <div class="col-lg-6">{{ forcedChart }}</div>
                 {% endif %}
-                {% if closures.labels is not empty %}
+                {% if closures.development.labels is not empty %}
                     <div class="{{ forcedChart|trim is empty ? 'col-12' : 'col-lg-6' }}">
                         <twig:ChartCard
                             chart="line"

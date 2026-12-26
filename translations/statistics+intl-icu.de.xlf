@@ -7082,6 +7082,7 @@
       <trans-unit id="statsClosure03" resname="stats.closure.empty"><source>stats.closure.empty</source><target>Für diesen Umfang und Zeitraum liegen keine Schließungsintervalle vor.</target></trans-unit>
       <trans-unit id="statsClosure03b" resname="stats.closure.no_hospital_access"><source>stats.closure.no_hospital_access</source><target>Für Ihr Benutzerkonto ist kein Krankenhaus mit Statistikberechtigung hinterlegt. Es werden keine Schließungsdaten angezeigt.</target></trans-unit>
       <trans-unit id="statsClosure04" resname="stats.closure.development"><source>stats.closure.development</source><target>Entwicklung über die Zeit</target></trans-unit>
+      <trans-unit id="statsClosureDevelopmentEmpty" resname="stats.closure.development_empty"><source>stats.closure.development_empty</source><target>Im gewählten Zeitraum gibt es noch keinen abgeschlossenen Monat mit Daten.</target></trans-unit>
       <trans-unit id="statsClosure05" resname="stats.closure.kpi.intervals"><source>stats.closure.kpi.intervals</source><target>Intervalle</target></trans-unit>
       <trans-unit id="statsClosure06" resname="stats.closure.kpi.actions"><source>stats.closure.kpi.actions</source><target>IVENA-Schließungsaktionen</target></trans-unit>
       <trans-unit id="statsClosure07" resname="stats.closure.kpi.actions_missing"><source>stats.closure.kpi.actions_missing</source><target>{count, plural, one {# Intervall ohne Gruppen-ID} other {# Intervalle ohne Gruppen-ID}}</target></trans-unit>

@@ -7,14 +7,12 @@ namespace App\Statistics\ClosureAnalytics\Application\DTO;
 final readonly class ClosureAnalyticsResult
 {
     /**
-     * @param list<ClosureTimeBucket>                  $timeSeries
      * @param array<string, list<ClosureBreakdownRow>> $breakdowns
      * @param list<ClosureEventRow>                    $events
      * @param list<ClosureHeatmapCell>                 $heatmap
      */
     public function __construct(
         public ClosureTimeMetrics $metrics,
-        public array $timeSeries,
         public array $breakdowns,
         public array $events,
         public array $heatmap,
