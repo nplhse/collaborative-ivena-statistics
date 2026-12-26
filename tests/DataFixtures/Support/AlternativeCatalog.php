@@ -22,8 +22,8 @@ use App\DataFixtures\Reference\ComposedReferenceCatalog;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * A second synthetic catalog that a private one could look like: other labels, other public ids,
- * another insert order and two normalized indications for one code. Every change is listed here,
+ * A second synthetic catalog that a private one could look like: other labels, other public ids
+ * and two normalized indications for one code. Every change is listed here,
  * so the expected results of the tests can be followed by hand.
  *
  * Only the catalog types are included; geography and hospitals come from the synthetic package when
@@ -72,13 +72,8 @@ final readonly class AlternativeCatalog
     ) {
     }
 
-    /**
-     * @param bool $reversed insert every section in reverse order, so the rows get other database ids
-     */
-    public function from(ReferenceCatalogPackage $synthetic, bool $reversed = false): ReferenceCatalogPackage
+    public function from(ReferenceCatalogPackage $synthetic): ReferenceCatalogPackage
     {
-        $order = static fn (array $entries): array => $reversed ? array_reverse($entries) : $entries;
-
         $normalized = array_map(fn (NormalizedIndicationEntry $entry): NormalizedIndicationEntry => new NormalizedIndicationEntry($this->id($entry->id), $entry->code, $entry->name, $entry->note), $synthetic->indicationsNormalized);
         $second = new NormalizedIndicationEntry($this->id('second-'.self::SECOND_CODE), self::SECOND_CODE, self::SECOND_NAME);
         $normalized[] = $second;
@@ -109,22 +104,22 @@ final readonly class AlternativeCatalog
             ),
             [],
             [],
-            $order($this->departments($synthetic->departments)),
-            $order($this->renamed($synthetic->specialities, self::RENAMED_SPECIALITIES)),
-            $order($this->named($synthetic->assignments, self::RENAMED_ASSIGNMENTS)),
-            $order($this->named($synthetic->occasions)),
-            $order($this->named($synthetic->infections)),
-            $order($this->named($synthetic->secondaryTransports)),
-            $order($normalized),
-            $order($raw),
-            $order(array_map(fn (IndicationGroupEntry $group): IndicationGroupEntry => new IndicationGroupEntry(
+            $this->departments($synthetic->departments),
+            $this->renamed($synthetic->specialities, self::RENAMED_SPECIALITIES),
+            $this->named($synthetic->assignments, self::RENAMED_ASSIGNMENTS),
+            $this->named($synthetic->occasions),
+            $this->named($synthetic->infections),
+            $this->named($synthetic->secondaryTransports),
+            $normalized,
+            $raw,
+            array_map(fn (IndicationGroupEntry $group): IndicationGroupEntry => new IndicationGroupEntry(
                 $this->id($group->id),
                 $group->name,
                 array_map($this->id(...), $group->members),
                 $group->category,
                 $group->description,
                 $group->sortOrder,
-            ), $synthetic->indicationGroups)),
+            ), $synthetic->indicationGroups),
             [],
         ));
     }
