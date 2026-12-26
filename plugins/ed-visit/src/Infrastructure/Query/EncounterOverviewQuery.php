@@ -134,7 +134,7 @@ final readonly class EncounterOverviewQuery implements EncounterOverviewReaderIn
         [$where, $parameters, $types] = $this->where($hospitalId, $period);
         $valid = 'd BETWEEN 0 AND :max_minutes';
 
-        /** @var array{valid: int|string, missing: int|string, negative: int|string, implausible: int|string, q1: float|string|null, median: float|string|null, q3: float|string|null}|false $row */
+        /** @var array{valid: int|string, missing: int|string, negative: int|string, implausible: int|string, q1: float|string|null, median: float|string|null, q3: float|string|null, mean: float|string|null}|false $row */
         $row = $this->connection->fetchAssociative(
             'SELECT'
             .' COUNT(*) FILTER (WHERE '.$valid.') AS valid,'
@@ -143,14 +143,15 @@ final readonly class EncounterOverviewQuery implements EncounterOverviewReaderIn
             .' COUNT(*) FILTER (WHERE d > :max_minutes) AS implausible,'
             .' percentile_cont(0.25) WITHIN GROUP (ORDER BY d) FILTER (WHERE '.$valid.') AS q1,'
             .' percentile_cont(0.5) WITHIN GROUP (ORDER BY d) FILTER (WHERE '.$valid.') AS median,'
-            .' percentile_cont(0.75) WITHIN GROUP (ORDER BY d) FILTER (WHERE '.$valid.') AS q3'
+            .' percentile_cont(0.75) WITHIN GROUP (ORDER BY d) FILTER (WHERE '.$valid.') AS q3,'
+            .' AVG(d) FILTER (WHERE '.$valid.') AS mean'
             .sprintf(' FROM (SELECT FLOOR(EXTRACT(EPOCH FROM (v.%2$s - v.%1$s)) / 60) AS d FROM encounter e JOIN ed_visit v ON v.encounter_id = e.id WHERE %3$s) durations', $start, $end, $where),
             $parameters + ['max_minutes' => ProcessInterval::MAX_PLAUSIBLE_MINUTES],
             $types,
         );
 
         if (false === $row) {
-            return new ProcessTimeStatistics($interval, 0, 0, 0, 0, null, null, null);
+            return new ProcessTimeStatistics($interval, 0, 0, 0, 0, null, null, null, null);
         }
 
         $float = static fn (float|string|null $value): ?float => null === $value ? null : (float) $value;
@@ -164,6 +165,7 @@ final readonly class EncounterOverviewQuery implements EncounterOverviewReaderIn
             $float($row['q1']),
             $float($row['median']),
             $float($row['q3']),
+            $float($row['mean']),
         );
     }
 

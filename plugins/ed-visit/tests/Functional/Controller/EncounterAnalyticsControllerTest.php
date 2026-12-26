@@ -28,7 +28,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * October 2026 (`period=month&year=2026&month=10`) holds all 11 visits of hospital A: V1–V7, B1–B4.
  * B1 and B4 are EMS arrivals without link and without ED admission, so compared with the 10–12 October
  * figures of EncounterOverviewQueryTest: EMS 7 (automatic 3, confirmed 1, not linked 3), not linked 7
- * of 11, and 5 visits instead of 3 miss the admission time; medians stay 17.5 / 45 / 180 minutes.
+ * of 11, and 5 visits instead of 3 miss the admission time; medians stay 17.5 / 45 / 180 minutes, means 17.5 / 57 / 396.
  */
 #[ResetDatabase]
 final class EncounterAnalyticsControllerTest extends WebTestCase
@@ -68,9 +68,8 @@ final class EncounterAnalyticsControllerTest extends WebTestCase
         self::assertSame('11', $this->text($crawler, '[data-kpi="visits"] [data-testid="encounter-kpi-value"]'));
         self::assertSame('7', $this->text($crawler, '[data-testid="encounter-routes-segment"][data-key="ems"] [data-testid="encounter-count"]'));
         self::assertSame('2', $this->text($crawler, '[data-testid="encounter-routes-segment"][data-key="self"] [data-testid="encounter-count"]'), 'V5, V6.');
-        self::assertSame('45 min', $this->text($crawler, '[data-kpi="physician"] [data-testid="encounter-kpi-value"]'));
-        self::assertStringContainsString('n = 5', $this->text($crawler, '[data-kpi="physician"]'));
-        self::assertSame('180 min', $this->text($crawler, '[data-kpi="length_of_stay"] [data-testid="encounter-kpi-value"]'));
+        self::assertSame('57 min', $this->text($crawler, '[data-kpi="physician"] [data-testid="encounter-kpi-value"]'), 'The mean, as on the KPI card of the statistics overview.');
+        self::assertSame('396 min', $this->text($crawler, '[data-kpi="length_of_stay"] [data-testid="encounter-kpi-value"]'));
         self::assertSame('27.3%', $this->text($crawler, '[data-kpi="admitted"] [data-testid="encounter-kpi-value"]'), 'V1, V2, V4 admitted: 3 × 100 / 11.');
         self::assertCount(4, $crawler->filter('[data-testid="encounter-kpi"]'));
         self::assertSame('3', $this->text($crawler, '[data-testid="encounter-categories-bar-segment"][data-key="red"] [data-testid="encounter-count"]'), 'V1, B1, B4.');

@@ -235,7 +235,6 @@ final class CaseFlowComparisonCheckTest extends DatabaseKernelTestCase
 
         $administrator = $service->build($criteria, null)->kpis;
         self::assertSame(20.0, $administrator->meanTransportMinutes);
-        self::assertSame(20, $administrator->meanTransportObservations);
         self::assertNull($administrator->meanTransportSuppressionLabel);
     }
 

@@ -437,8 +437,9 @@ can describe a single hospital.
   from the viewer's own hospitals pass. Administrators and viewers who see every cell see every statistic.
 - **Text:** a statistic hidden by its values shows "< 10 values" or "< 3 hospitals with values", not the case text,
   because the case count next to it can be shown. A statistic of a hidden case count shows the case text.
-- **n:** a shown mean or median gives the number of its values ("from 37 values"). Insights built from a mean or
-  median are left out when its values are hidden on either side.
+- **n:** a shown mean or median gives the number of its values ("from 37 values"), except on KPI cards, which
+  show only the mean ([design guidelines](../../03-development/design-guidelines.md#figures-and-charts)). Insights built
+  from a mean or median are left out when its values are hidden on either side.
 - **Distribution cards (#2996):** the age and transport-time cards of the overview name the number of values behind
   their bars, and the transport-type cards of the overview and the Insights dashboard name the cases with a transport
   type ("Angabe bei n Fällen"), because their shares refer to all cases. As soon as one bar of the card is hidden, the

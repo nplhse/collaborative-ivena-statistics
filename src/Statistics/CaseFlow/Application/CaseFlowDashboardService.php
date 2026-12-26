@@ -209,7 +209,6 @@ final readonly class CaseFlowDashboardService
         $total = $metrics->totalCases;
         $meanTransport = $transportHidden instanceof CellSuppressionReason ? null : $metrics->meanTransportMinutes;
         $transportLabel = $transportHidden instanceof CellSuppressionReason ? $this->cellSuppressionLabel->observationsLabel($transportHidden) : null;
-        $transportObservations = null === $meanTransport ? null : $metrics->transportValidCases;
         $regionalShare = $total > 0 ? ((float) $metrics->regionalCases / (float) $total) * 100.0 : null;
         $inflowShare = $total > 0 ? ((float) $metrics->inflowCases / (float) $total) * 100.0 : null;
         $outflowShare = $total > 0 ? ((float) $metrics->outflowCases / (float) $total) * 100.0 : null;
@@ -220,7 +219,6 @@ final readonly class CaseFlowDashboardService
                 $regionalShare,
                 $meanTransport,
                 meanTransportSuppressionLabel: $transportLabel,
-                meanTransportObservations: $transportObservations,
             );
         }
 
@@ -231,7 +229,6 @@ final readonly class CaseFlowDashboardService
             $inflowShare,
             $outflowShare,
             $transportLabel,
-            $transportObservations,
         );
     }
 
