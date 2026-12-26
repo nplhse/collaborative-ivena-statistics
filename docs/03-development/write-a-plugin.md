@@ -76,9 +76,9 @@ tables"). A table of clinical records refers to `import` with `ON DELETE CASCADE
 records would delete them, and no check reports it. Only derived rows, such as a matching history, cascade with their
 encounter or allocation.
 
-The plugin reads core tables with SQL only in its query classes
-(`Infrastructure/Query/`) and writes them only through services of the application, for encounters through
-`EncounterWriterInterface`.
+The plugin reads core tables with SQL only in its `Infrastructure`
+layer, analytical reads in query classes (`Infrastructure/Query/`). It writes them only through services of the
+application, for encounters through `EncounterWriterInterface`.
 
 ## 4. The hooks
 
