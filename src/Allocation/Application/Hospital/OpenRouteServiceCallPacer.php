@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace App\Allocation\Application\Hospital;
 
+use Symfony\Component\Clock\ClockInterface;
+
 final readonly class OpenRouteServiceCallPacer
 {
     private const int RETRY_AFTER_CAP_SECONDS = 60;
+
+    public function __construct(
+        private ClockInterface $clock,
+    ) {
+    }
 
     public function pauseBetweenCalls(bool $delayBeforeNextFetch, int $delayMs): void
     {
@@ -14,7 +21,7 @@ final readonly class OpenRouteServiceCallPacer
             return;
         }
 
-        usleep($delayMs * 1000);
+        $this->clock->sleep($delayMs / 1000);
     }
 
     public function pauseForRetryAfter(?int $retryAfterSeconds, int $delayMs): void
@@ -31,7 +38,7 @@ final readonly class OpenRouteServiceCallPacer
             return;
         }
 
-        usleep($milliseconds * 1000);
+        $this->clock->sleep($milliseconds / 1000);
     }
 
     /**
