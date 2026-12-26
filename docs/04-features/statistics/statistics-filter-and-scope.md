@@ -433,6 +433,17 @@ compares the scope with itself in the previous period of the same length.
 The comparison period must pass the [comparison rule](#comparison-rule-after-all-filters-1857) itself (#3292). When it fails, the frame
 shows only the values of the selected period, as for `all`, and the caption says that too few hospitals contribute.
 
+**Missing data (#3297):** when data is missing in the comparison period, the frame and the tiles of the forced allocations
+also show only the values of the selected period, and the insights card stays hidden (`OverviewComparisonCoverage`).
+
+| Scope | Data is missing when |
+|---|---|
+| one hospital, "My hospitals" | a hospital with data in one of the two periods has not delivered every day of the comparison period, also when it joined later. Short gaps do not count, by the rule of the [time series](#time-series-data-levels-2997) |
+| all other scopes | no hospital of the scope delivered in one of the months. New hospitals can therefore still raise the numbers |
+
+Only administrators and viewers whose scope contains only their own hospitals read that data is missing. Others read
+that there is no comparison. Missing data in the selected period does not remove the comparison.
+
 Cases per day divide by the days of each side, so a running period is not diluted by the days still to come.
 The insights card needs at least 100 allocations in the period **and** in the comparison period; the general
 benchmark minimum of 500 comparison cases does not apply here. The tiles keep their own minimum of 20 cases for

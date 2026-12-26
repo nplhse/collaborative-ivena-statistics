@@ -87,17 +87,34 @@ final class OverviewCapacityControllerTest extends WebTestCase
      */
     public function testWithoutAClosureImportForcedAllocationsAreComparedWithTheSameSpanOfThePreviousYear(): void
     {
-        $this->insertAllocations('2025-03-10', 36, false);
-        $this->insertAllocations('2025-03-11', 4, true);
-        $this->insertAllocations('2025-08-10', 1, true);
-        $this->insertAllocations('2026-03-11', 15, false);
-        $this->insertAllocations('2026-03-12', 5, true);
+        $importId = $this->allocationImport('2025-01-01', '2026-07-15');
+        $this->insertAllocations('2025-03-10', 36, false, $importId);
+        $this->insertAllocations('2025-03-11', 4, true, $importId);
+        $this->insertAllocations('2025-08-10', 1, true, $importId);
+        $this->insertAllocations('2026-03-11', 15, false, $importId);
+        $this->insertAllocations('2026-03-12', 5, true, $importId);
 
         $this->request('scope=hospital&hospital='.$this->hospital->getId());
 
         self::assertSelectorNotExists(self::CLOSURES);
         self::assertSelectorTextContains('[data-testid="stats-overview-capacity-forced_allocations"] .h2', '+2');
         self::assertSelectorTextContains('[data-testid="stats-overview-capacity-forced_allocation_share"] .h2', '+15.0 pp');
+    }
+
+    /**
+     * The import starts in March 2025, so January and February 2025 are missing (#3297).
+     */
+    public function testForcedAllocationsAreNotComparedWithAPreviousYearThatLacksMonths(): void
+    {
+        $importId = $this->allocationImport('2025-03-01', '2026-07-15');
+        $this->insertAllocations('2025-03-10', 36, false, $importId);
+        $this->insertAllocations('2025-03-11', 4, true, $importId);
+        $this->insertAllocations('2026-03-11', 20, false, $importId);
+
+        $this->request('scope=hospital&hospital='.$this->hospital->getId());
+
+        self::assertSelectorTextSame('[data-testid="stats-overview-capacity-forced_allocations"] .h2', '1');
+        self::assertSelectorTextNotContains('[data-testid="stats-overview-capacity-forced_allocations"]', '4');
     }
 
     public function testAllTimeHasNoPreviousPeriodToCompareWith(): void
@@ -142,7 +159,7 @@ final class OverviewCapacityControllerTest extends WebTestCase
         return $crawler;
     }
 
-    private function insertAllocations(string $day, int $count, bool $forced): void
+    private function insertAllocations(string $day, int $count, bool $forced, ?int $importId = null): void
     {
         for ($i = 0; $i < $count; ++$i) {
             $this->insertProjectionRow($day.' 10:00:00', [
@@ -150,8 +167,21 @@ final class OverviewCapacityControllerTest extends WebTestCase
                 'dispatch_area_id' => (int) $this->hospital->getDispatchArea()?->getId(),
                 'state_id' => (int) $this->hospital->getState()?->getId(),
                 'department_was_closed' => $forced,
+                ...(null === $importId ? [] : ['import_id' => $importId]),
             ]);
         }
+    }
+
+    private function allocationImport(string $from, string $toExclusive): int
+    {
+        return (int) ImportFactory::createOne([
+            'hospital' => $this->hospital,
+            'createdBy' => $this->hospital->getOwner(),
+            'type' => ImportType::ALLOCATION,
+            'status' => ImportStatus::COMPLETED,
+            'exportStartsAt' => new \DateTimeImmutable($from),
+            'exportEndsAt' => new \DateTimeImmutable($toExclusive),
+        ])->getId();
     }
 
     private function hospital(User $owner): Hospital

@@ -13,7 +13,7 @@ final readonly class OverviewForcedAllocationComparison
      */
     public function __construct(
         public array $metrics,
-        /** False without a previous period (all time) or when the comparison rule withholds it. */
+        /** False without a previous period (all time) when the comparison rule withholds it or when it lacks data. */
         public bool $hasComparison,
         public bool $suppressRatios,
     ) {

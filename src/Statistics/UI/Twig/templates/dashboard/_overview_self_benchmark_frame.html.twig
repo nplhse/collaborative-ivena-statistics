@@ -24,6 +24,8 @@
                                 }, 'statistics') }}
                             {% elseif selfBenchmarkFrame.comparisonWithheld %}
                                 {{ 'stats.overview.kpi.comparison_withheld'|trans({}, 'statistics') }}
+                            {% elseif selfBenchmarkFrame.comparisonLacksData %}
+                                {{ (selfBenchmarkFrame.namesMissingData ? 'stats.overview.kpi.comparison_lacks_data' : 'stats.overview.kpi.comparison_unavailable')|trans({}, 'statistics') }}
                             {% else %}
                                 {{ 'stats.overview.kpi.no_comparison'|trans({}, 'statistics') }}
                             {% endif %}

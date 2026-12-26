@@ -20,6 +20,7 @@ final readonly class DeliveredPeriods
         public \DateTimeImmutable $firstDay,
         public \DateTimeImmutable $lastDay,
         private array $periods,
+        private float $recordsPerDay,
     ) {
     }
 
@@ -49,7 +50,7 @@ final readonly class DeliveredPeriods
         $last = max($lasts);
         $recordsPerDay = $snapshot->allocationCount / ((int) $first->diff($last)->days + 1);
 
-        return new self($first, $last, self::bridged($periods, $recordsPerDay));
+        return new self($first, $last, self::bridged($periods, $recordsPerDay), $recordsPerDay);
     }
 
     /**
@@ -67,6 +68,30 @@ final readonly class DeliveredPeriods
         }
 
         return $days;
+    }
+
+    /**
+     * Whether imports cover all days from $from to $to, both inclusive. Days before the first and after the last import
+     * count as missing by the same rule as the gaps between two imports, see {@see bridged()}.
+     */
+    public function covers(\DateTimeImmutable $from, \DateTimeImmutable $to): bool
+    {
+        foreach ($this->periods as $period) {
+            if ($period->lastDay < $from || $period->firstDay > $to) {
+                continue;
+            }
+            $before = $period->firstDay > $from ? (int) $from->diff($period->firstDay)->days : 0;
+            $after = $period->lastDay < $to ? (int) $period->lastDay->diff($to)->days : 0;
+
+            return $this->isShortGap($before) && $this->isShortGap($after);
+        }
+
+        return false;
+    }
+
+    private function isShortGap(int $days): bool
+    {
+        return $this->recordsPerDay * (float) $days < DataStatusFindingRules::DAY_GAP_MIN_EXPECTED_RECORDS;
     }
 
     /**

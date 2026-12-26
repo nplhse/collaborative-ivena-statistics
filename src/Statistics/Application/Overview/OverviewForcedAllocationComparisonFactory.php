@@ -25,6 +25,7 @@ final readonly class OverviewForcedAllocationComparisonFactory
     public function __construct(
         private OverviewComparisonPeriodResolver $comparisonPeriodResolver,
         private ClosedDepartmentComparisonCheck $comparisonCheck,
+        private OverviewComparisonCoverage $comparisonCoverage,
         private ClosedDepartmentAssignmentsService $forcedAllocations,
     ) {
     }
@@ -73,7 +74,13 @@ final readonly class OverviewForcedAllocationComparisonFactory
 
         $previous = $criteria->withPeriod($period->comparison);
 
-        return $this->comparisonCheck->isWithheld($viewer, $previous) ? null : $this->forcedAllocations->buildKpis($previous, $cells);
+        if ($this->comparisonCheck->isWithheld($viewer, $previous)
+            || $this->comparisonCoverage->lacksData($criteria->filter->scope, $criteria->scope, $period)
+        ) {
+            return null;
+        }
+
+        return $this->forcedAllocations->buildKpis($previous, $cells);
     }
 
     /**

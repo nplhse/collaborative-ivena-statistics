@@ -15,6 +15,8 @@ use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Import\Domain\Enum\ImportStatus;
+use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
 use App\Statistics\Application\DTO\StatisticsContext;
@@ -42,14 +44,14 @@ use function Zenstruck\Foundry\Persistence\flush_after;
  * "Now" is 2026-11-13 10:00. Fixture for one hospital:
  * - 100 allocations on 5 October (inside 1–13 October),
  * - 40 allocations on 20 October (after the 13th, so outside the running-month comparison),
- * - 125 allocations on 5 November.
+ * - 125 allocations on 5 November,
+ * - one import, which covers 1 October to 13 November.
  *
  * Expected by hand for the running month November:
  * - comparison period 1 October 00:00 – 13 October 10:00 → 100 allocations,
  * - volume +25.0% (125 against 100),
  * - cases per day over 12 days on both sides: 125 / 12 = 10.4 and 100 / 12 = 8.3.
- * For the complete month October (140) the comparison is September (0 allocations): below the minimum of 100
- * cases on either side, so no insights. For all time there is no comparison and no insight.
+ * For the complete month October (140) no data was delivered for September, so there is no comparison (#3297). For all time there is no comparison and no insight.
  * The fixture is created once for the class (#2817).
  */
 #[ShareSetUpBeforeClassChanges]
@@ -92,16 +94,29 @@ final class OverviewSelfBenchmarkFrameFactoryTest extends DatabaseKernelTestCase
         self::assertSame('+25.0% allocations over the same days of the previous month.', $frame->hospitalInsights[0]->body);
     }
 
-    public function testCompleteMonthIsComparedWithTheWholePreviousMonth(): void
+    public function testAPreviousPeriodWithoutDataIsLeftOut(): void
     {
         [$user, $hospitalId] = $this->fixture();
 
         $frame = $this->frame($user, $hospitalId, StatisticsFilterPeriod::Month, 10);
 
-        self::assertSame('2026-09-01', $frame->comparisonFirstDay()?->format('Y-m-d'));
-        self::assertSame('2026-09-30', $frame->comparisonLastDay()?->format('Y-m-d'));
-        // 140 allocations in October, none in September: below 100 cases in the comparison period.
+        self::assertFalse($frame->hasComparison());
+        self::assertTrue($frame->comparisonLacksData);
+        self::assertTrue($frame->namesMissingData);
         self::assertSame([], $frame->hospitalInsights);
+    }
+
+    /**
+     * 2026 runs since 316 days and has 265 allocations: 265 / 316 = 0.8. The whole year would give 265 / 365 = 0.7.
+     */
+    public function testARunningPeriodWithoutComparisonDividesByTheDaysSoFar(): void
+    {
+        [$user, $hospitalId] = $this->fixture();
+
+        $frame = $this->frame($user, $hospitalId, StatisticsFilterPeriod::Year, null);
+
+        self::assertFalse($frame->hasComparison());
+        self::assertSame(0.8, $this->metric($frame, BenchmarkMetricKey::CasesPerDay)->primaryValue);
     }
 
     public function testAllTimeHasNoComparisonAndNoInsights(): void
@@ -141,7 +156,7 @@ final class OverviewSelfBenchmarkFrameFactoryTest extends DatabaseKernelTestCase
             $hospitalId,
             null,
             $period,
-            null === $month ? null : 2026,
+            StatisticsFilterPeriod::AllTime === $period ? null : 2026,
             $month,
         );
 
@@ -203,7 +218,15 @@ final class OverviewSelfBenchmarkFrameFactoryTest extends DatabaseKernelTestCase
         ];
         $indication = IndicationNormalizedFactory::createOne(['name' => 'OverviewCmpNorm']);
 
-        $import = ImportFactory::createOne(['name' => 'OverviewCmpImport', 'hospital' => $hospital, 'createdBy' => $user]);
+        $import = ImportFactory::createOne([
+            'name' => 'OverviewCmpImport',
+            'hospital' => $hospital,
+            'createdBy' => $user,
+            'type' => ImportType::ALLOCATION,
+            'status' => ImportStatus::COMPLETED,
+            'exportStartsAt' => new \DateTimeImmutable('2026-10-01 00:00:00'),
+            'exportEndsAt' => new \DateTimeImmutable('2026-11-14 00:00:00'),
+        ]);
 
         flush_after(static function () use ($related, $import, $hospital, $state, $dispatchArea, $indication): void {
             foreach (['2026-10-05 10:00:00' => 100, '2026-10-20 10:00:00' => 40, '2026-11-05 10:00:00' => 125] as $createdAt => $count) {
