@@ -8,6 +8,7 @@ use App\Import\Application\Exception\ImportFilePathOutsideBaseException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\Target;
+use Symfony\Component\Filesystem\Exception\FileNotFoundException;
 use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
@@ -67,6 +68,22 @@ final readonly class ImportFileStorage
         $relative = Path::makeRelative($absolutePath, $this->projectDir);
 
         return str_replace('\\', '/', $relative);
+    }
+
+    /**
+     * Copies a stored file under a new name into the same folder.
+     *
+     * @return string the stored path of the copy
+     *
+     * @throws FileNotFoundException when the stored file is gone
+     */
+    public function copy(string $storedPath): string
+    {
+        $source = $this->resolve($storedPath);
+        $target = Path::join(\dirname($source), \sprintf('import_%s.%s', bin2hex(random_bytes(16)), pathinfo($source, PATHINFO_EXTENSION)));
+        $this->filesystem->copy($source, $target);
+
+        return $this->toRelative($target);
     }
 
     public function delete(?string $storedPath, string $logEvent, int $importId): void

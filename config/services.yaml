@@ -82,6 +82,9 @@ services:
 
     app.lock.store:
         class: Symfony\Component\Lock\Store\PdoStore
+        # Building the PDO service connects to the database. Services with a lock are also created without one, for
+        # example when cache:clear loads the admin routes.
+        lazy: true
         arguments:
             - '@app.lock.pdo'
             - { useAdvisoryLocks: true }

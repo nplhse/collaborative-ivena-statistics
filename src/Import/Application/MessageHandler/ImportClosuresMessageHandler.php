@@ -22,6 +22,7 @@ use App\Import\Application\Mapping\ClosureHospitalProfile;
 use App\Import\Application\Message\ImportClosuresMessage;
 use App\Import\Application\Service\ImportDataCoverageCalculator;
 use App\Import\Application\Service\ImportExportPeriodDeriver;
+use App\Import\Application\Service\ImportFileSharing;
 use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Application\Service\ImportHospitalOverride;
 use App\Import\Application\Service\ImportPreviousRunCleanupService;
@@ -66,6 +67,7 @@ final readonly class ImportClosuresMessageHandler
         private AuditContext $auditContext,
         private ManagerRegistry $managerRegistry,
         private ImportFileStorage $fileStorage,
+        private ImportFileSharing $fileSharing,
         private HospitalRepository $hospitalRepository,
         private ClosureHospitalGuard $hospitalGuard,
         private ClosureRebuildRequestInterface $closureRebuildScheduler,
@@ -150,6 +152,7 @@ final readonly class ImportClosuresMessageHandler
         }
 
         $this->telemetry->begin($context, $import);
+        $this->fileSharing->useFileOfOlderImport($import);
         $source = $this->resolveSourceFile($import, $context->runId);
         if ($source instanceof ImportRunReasonCode) {
             $failed = $this->runLifecycle->fail($context, $source);

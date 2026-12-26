@@ -10,7 +10,6 @@ use App\Import\Application\Contracts\ImportTypeExtensionInterface;
 use App\Import\Application\Service\FileChecksumCalculator;
 use App\Import\Application\Service\FileUploader;
 use App\Import\Application\Service\ImportCreator;
-use App\Import\Application\Service\ImportFileSharing;
 use App\Import\Application\Service\ImportTypeExtensionRegistry;
 use App\Import\Application\Service\ImportUploadGuard;
 use App\Import\Application\Service\ImportUploadTargets;
@@ -53,7 +52,6 @@ final class NewImportController extends AbstractController
         private readonly ImportCreator $importCreator,
         private readonly PendingImportUploadStore $pendingUploads,
         private readonly UploadAuthority $uploadAuthority,
-        private readonly ImportFileSharing $fileSharing,
     ) {
     }
 
@@ -199,10 +197,7 @@ final class NewImportController extends AbstractController
             $this->pendingUploads->delete($uploadToken, $userId);
         }
 
-        $checksum = $this->checksumCalculator->forPath($targetPath);
-        $import->setFileChecksum($checksum);
-        // A file with the same content that is already stored is used instead of the upload (#2648).
-        $import->setFilePath($this->fileSharing->storedPathFor($importType, $targetPath, $checksum));
+        $import->setFileChecksum($this->checksumCalculator->forPath($targetPath));
 
         if ($confirmsAuthority) {
             $this->uploadAuthority->confirm($createdBy, $managedHospital, $request->getLocale());

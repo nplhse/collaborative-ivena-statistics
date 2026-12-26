@@ -19,6 +19,7 @@ use App\Import\Application\Message\ImportAllocationsMessage;
 use App\Import\Application\Service\ImportAllocationDeduplicationService;
 use App\Import\Application\Service\ImportDataCoverageCalculator;
 use App\Import\Application\Service\ImportExportPeriodDeriver;
+use App\Import\Application\Service\ImportFileSharing;
 use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Application\Service\ImportPreviousRunCleanupService;
 use App\Import\Application\Service\ImportRunCommitGuard;
@@ -61,6 +62,7 @@ final readonly class ImportAllocationsMessageHandler
         private AuditContext $auditContext,
         private ManagerRegistry $managerRegistry,
         private ImportFileStorage $fileStorage,
+        private ImportFileSharing $fileSharing,
         private ImportRunLifecycle $runLifecycle,
         private ImportFileStructureGuard $structureGuard,
         private ImportRunCommitGuard $commitGuard,
@@ -99,6 +101,7 @@ final readonly class ImportAllocationsMessageHandler
         }
 
         $this->telemetry->begin($context, $import);
+        $this->fileSharing->useFileOfOlderImport($import);
         $source = $this->resolveSourceFile($import, $context->runId);
         if ($source instanceof ImportRunReasonCode) {
             $failed = $this->runLifecycle->fail($context, $source);

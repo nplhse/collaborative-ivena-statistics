@@ -23,6 +23,8 @@ use App\User\Domain\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Filesystem\Exception\FileNotFoundException;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
@@ -86,9 +88,7 @@ final class ImportForOtherHospitalController extends AbstractController
         }
 
         if (!$this->fileStorage->exists($import->getFilePath())) {
-            $this->addFlash('warning', new TranslatableMessage('flash.import.for_other_hospital.file_missing', domain: 'import'));
-
-            return $this->redirectToRoute('app_import_show', ['id' => $import->getId()]);
+            return $this->redirectWithoutFile($import);
         }
 
         $confirmsAuthority = $this->uploadAuthority->isRequired($user, $target);
@@ -115,7 +115,14 @@ final class ImportForOtherHospitalController extends AbstractController
 
         /** @var User $createdBy */
         $createdBy = $this->em->getReference(User::class, $userId);
-        $copy = $this->createCopy($import, $type, $target, $createdBy, (string) $form->get('name')->getData());
+        try {
+            // A file of its own, so nobody waits here; the worker lets both imports share one again (#3275).
+            $filePath = $this->fileStorage->copy((string) $import->getFilePath());
+        } catch (FileNotFoundException) {
+            // The file was deleted after the check above.
+            return $this->redirectWithoutFile($import);
+        }
+        $copy = $this->createCopy($import, $type, $target, $createdBy, (string) $form->get('name')->getData(), $filePath);
         if ($confirmsAuthority) {
             $this->uploadAuthority->confirm($createdBy, $target, $request->getLocale());
         }
@@ -126,7 +133,14 @@ final class ImportForOtherHospitalController extends AbstractController
         return $this->redirectToRoute('app_import_processing', ['id' => $copyId]);
     }
 
-    private function createCopy(Import $source, ImportType $type, Hospital $target, User $user, string $name): Import
+    private function redirectWithoutFile(Import $import): RedirectResponse
+    {
+        $this->addFlash('warning', new TranslatableMessage('flash.import.for_other_hospital.file_missing', domain: 'import'));
+
+        return $this->redirectToRoute('app_import_show', ['id' => $import->getId()]);
+    }
+
+    private function createCopy(Import $source, ImportType $type, Hospital $target, User $user, string $name, string $filePath): Import
     {
         return new Import()
             ->setName($name)
@@ -134,7 +148,7 @@ final class ImportForOtherHospitalController extends AbstractController
             ->setCreatedBy($user)
             ->setType($type)
             ->setStatus(ImportStatus::PENDING)
-            ->setFilePath((string) $source->getFilePath())
+            ->setFilePath($filePath)
             ->setFileExtension($source->getFileExtension() ?? 'csv')
             ->setFileMimeType((string) $source->getFileMimeType())
             ->setFileSize((int) $source->getFileSize())

@@ -66,9 +66,9 @@ clash with catalog entries; weighting rare words higher assigned none of them ei
   same stored file can be imported for the other hospital as an import of its own. Unknown names are added to the
   list unassigned. Closure imports check their rows the same way since #2669; their former check against the catalog
   names (`HOSPITAL_CONFLICT`, `HOSPITAL_MISMATCH`) is gone.
-- Imports with the same file content share one stored file (#2648): an allocation or closure upload whose content
-  (SHA-256) is already stored for an import of the same type refers to that file and the upload is discarded, and the
-  import for another hospital refers to the source import's file. A shared file is deleted only with the last import
+- Imports with the same file content share one stored file (#2648): when an allocation or closure import whose
+  content (SHA-256) is already stored for an older import of the same type is processed, it refers to that file and its
+  own copy is discarded. This includes the import for another hospital. A shared file is deleted only with the last import
   that still has its raw data, so after the retention period it can outlive the upload it came from. The import for
   another hospital does not give its owner access to the shared file, which holds the rows of all hospitals (#3287).
 - Rows already stored for a wrong hospital are not moved by this decision; correcting them is a separate data
