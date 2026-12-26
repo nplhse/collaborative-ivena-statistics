@@ -29,10 +29,12 @@
                     &nbsp;·&nbsp;{{ (row.percent ?? 0)|format_share(short: true) }}
                     {% endif %}
                     </span>
+                    {% set regularLabel = row.regularPercent is not null
+                        ? ('stats.closed_department.compare.regular'|trans({}, 'statistics') ~ ': ' ~ row.regularPercent|format_share(short: true))
+                        : null %}
+                    {# The regular share is only visible as a bar, which screen readers skip. #}
+                    {% if regularLabel %}<span class="visually-hidden">{{ regularLabel }}</span>{% endif %}
                     {% if row.deltaPp is not null and row.deltaPp != 0 %}
-                        {% set regularLabel = row.regularPercent is not null
-                            ? ('stats.closed_department.compare.regular'|trans({}, 'statistics') ~ ': ' ~ row.regularPercent|format_share(short: true))
-                            : null %}
                         <span class="small ms-1 fw-medium text-nowrap d-inline-block">
                             <twig:Statistics:DeltaIndicator
                                 :value="row.deltaPp"
@@ -48,24 +50,16 @@
             </div>
             {% set showReference = row.regularPercent is not null %}
             <div{% if showReference %} class="overflow-hidden rounded"{% endif %}>
-                <div class="progress progress-sm mb-0{% if showReference %} rounded-0{% endif %}">
+                <div class="progress progress-sm mb-0{% if showReference %} rounded-0{% endif %}" aria-hidden="true">
                     <div class="progress-bar {{ row.barClass }}"
                          style="width: {{ row.percent ?? 0 }}%"
-                         role="progressbar"
-                         title="{{ 'stats.closed_department.compare.closed'|trans({}, 'statistics') }}"
-                         aria-valuenow="{{ (row.percent ?? 0)|round(1) }}"
-                         aria-valuemin="0"
-                         aria-valuemax="100"></div>
+                         title="{{ 'stats.closed_department.compare.closed'|trans({}, 'statistics') }}"></div>
                 </div>
                 {% if showReference %}
-                    <div class="progress progress-sm mb-0 rounded-0">
+                    <div class="progress progress-sm mb-0 rounded-0" aria-hidden="true">
                         <div class="progress-bar bg-secondary"
                              style="width: {{ row.regularPercent }}%"
-                             role="progressbar"
-                             title="{{ 'stats.closed_department.compare.regular'|trans({}, 'statistics') }}"
-                             aria-valuenow="{{ row.regularPercent|round(1) }}"
-                             aria-valuemin="0"
-                             aria-valuemax="100"></div>
+                             title="{{ 'stats.closed_department.compare.regular'|trans({}, 'statistics') }}"></div>
                     </div>
                 {% endif %}
             </div>

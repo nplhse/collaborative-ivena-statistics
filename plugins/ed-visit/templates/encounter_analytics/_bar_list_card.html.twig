@@ -12,9 +12,8 @@
                         {% if row.share is not null %}&nbsp;&nbsp;{{ row.share|format_share(short: true) }}{% endif %}
                     </span>
                 </div>
-                <div class="progress progress-sm">
-                    <div class="progress-bar {{ colors[row.key] ?? '' }}" style="width: {{ row.share ?? 0 }}%" role="progressbar"
-                         aria-valuenow="{{ row.share ?? 0 }}" aria-valuemin="0" aria-valuemax="100"></div>
+                <div class="progress progress-sm" aria-hidden="true">
+                    <div class="progress-bar {{ colors[row.key] ?? '' }}" style="width: {{ row.share ?? 0 }}%"></div>
                 </div>
             </div>
         {% else %}
