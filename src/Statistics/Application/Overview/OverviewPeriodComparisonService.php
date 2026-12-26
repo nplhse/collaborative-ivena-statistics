@@ -30,9 +30,16 @@ final readonly class OverviewPeriodComparisonService
         return round(100.0 * (((float) $current - (float) $previous) / (float) $previous), 1);
     }
 
+    /**
+     * The days of the period; a running period counts only the days so far (#3297).
+     */
     public function periodDayCount(StatisticsFilter $filter): ?int
     {
         $bounds = StatisticsPeriodResolver::resolve($filter);
+        $now = Clock::get()->now();
+        if ($bounds->from < $now && $bounds->toExclusive > $now) {
+            $bounds = new StatisticsPeriodBounds($bounds->from, $now);
+        }
         $fallbackFrom = null;
         if (!$bounds->from instanceof \DateTimeImmutable) {
             $fallbackFrom = $this->earliestDateProvider->getEarliestCreatedAt();

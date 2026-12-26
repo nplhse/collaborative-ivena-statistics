@@ -17,6 +17,8 @@ use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Import\Domain\Enum\ImportStatus;
+use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Tests\Support\Content\HelpPages;
 use App\User\Domain\Factory\UserFactory;
@@ -393,6 +395,10 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
             'name' => 'OverviewInsightsImport',
             'hospital' => $hospital,
             'createdBy' => $user,
+            'type' => ImportType::ALLOCATION,
+            'status' => ImportStatus::COMPLETED,
+            'exportStartsAt' => new \DateTimeImmutable('2026-02-01 00:00:00'),
+            'exportEndsAt' => new \DateTimeImmutable('2026-07-01 00:00:00'),
         ]);
 
         $allocationDefaults = [

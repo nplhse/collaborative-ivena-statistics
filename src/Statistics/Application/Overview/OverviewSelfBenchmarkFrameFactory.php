@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\Overview;
 
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsContext;
+use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Overview\Dto\OverviewSelfBenchmarkFrameViewModel;
 use App\Statistics\Application\StatisticsScopeResolver;
 use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
@@ -21,6 +23,8 @@ final readonly class OverviewSelfBenchmarkFrameFactory
         private StatisticsNavigationUrlBuilder $navigationUrlBuilder,
         private StatisticsScopeResolver $scopeResolver,
         private ComparisonPrivacyGate $comparisonPrivacyGate,
+        private OverviewComparisonCoverage $comparisonCoverage,
+        private CellSuppressionViewer $viewer,
     ) {
     }
 
@@ -30,9 +34,12 @@ final readonly class OverviewSelfBenchmarkFrameFactory
         string $reportingPeriodLabel,
     ): OverviewSelfBenchmarkFrameViewModel {
         $comparison = $this->comparisonPeriodResolver->resolve($context->filter);
+        $scope = $this->scopeResolver->resolveCriteria($context);
         // #3292: the figures of the previous period must pass the comparison rule themselves.
-        $comparisonWithheld = $comparison instanceof OverviewComparisonPeriod && $this->isWithheld($context, $comparison);
-        if ($comparisonWithheld) {
+        $comparisonWithheld = $comparison instanceof OverviewComparisonPeriod && $this->isWithheld($context, $scope, $comparison);
+        $comparisonLacksData = !$comparisonWithheld && $comparison instanceof OverviewComparisonPeriod
+            && $this->comparisonCoverage->lacksData($context->filter->scope, $scope, $comparison);
+        if ($comparisonWithheld || $comparisonLacksData) {
             $comparison = null;
         }
 
@@ -51,14 +58,16 @@ final readonly class OverviewSelfBenchmarkFrameFactory
             $benchmarkingUrl,
             $comparison,
             $comparisonWithheld,
+            $comparisonLacksData,
+            $comparisonLacksData && $this->comparisonCoverage->mayNameMissingData($scope, $this->viewer->ownHospitalIds($context->user)),
         );
     }
 
-    private function isWithheld(StatisticsContext $context, OverviewComparisonPeriod $period): bool
+    private function isWithheld(StatisticsContext $context, StatisticsScopeCriteria $scope, OverviewComparisonPeriod $period): bool
     {
         return $this->comparisonPrivacyGate->isWithheld(
             $context->user,
-            $this->scopeResolver->resolveCriteria($context),
+            $scope,
             $period->comparison,
             $context->drawerFilter,
         );

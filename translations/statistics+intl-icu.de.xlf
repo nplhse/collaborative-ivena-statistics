@@ -4817,6 +4817,14 @@
         <source>stats.overview.kpi.comparison_withheld</source>
         <target>Der vorherige Zeitraum wird nicht zum Vergleich gezeigt, weil dort zu wenige Krankenhäuser beitragen.</target>
       </trans-unit>
+      <trans-unit id="statsOvCmpKpiLacksDataDe" resname="stats.overview.kpi.comparison_lacks_data">
+        <source>stats.overview.kpi.comparison_lacks_data</source>
+        <target>Kein Vergleich mit dem Zeitraum davor, weil dort Daten fehlen.</target>
+      </trans-unit>
+      <trans-unit id="statsOvCmpKpiUnavailableDe" resname="stats.overview.kpi.comparison_unavailable">
+        <source>stats.overview.kpi.comparison_unavailable</source>
+        <target>Für den Zeitraum davor gibt es keinen Vergleich.</target>
+      </trans-unit>
       <trans-unit id="statsOvCmpKpiNoComparisonDe" resname="stats.overview.kpi.no_comparison">
         <source>stats.overview.kpi.no_comparison</source>
         <target>Für den gesamten Zeitraum gibt es keinen früheren Zeitraum zum Vergleich.</target>

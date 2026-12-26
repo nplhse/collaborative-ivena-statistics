@@ -1621,6 +1621,14 @@
         <source>stats.overview.kpi.comparison_withheld</source>
         <target>The previous period is not shown for comparison, because too few hospitals contribute to it.</target>
       </trans-unit>
+      <trans-unit id="statsOvCmpKpiLacksDataEn" resname="stats.overview.kpi.comparison_lacks_data">
+        <source>stats.overview.kpi.comparison_lacks_data</source>
+        <target>No comparison with the previous period, because data is missing there.</target>
+      </trans-unit>
+      <trans-unit id="statsOvCmpKpiUnavailableEn" resname="stats.overview.kpi.comparison_unavailable">
+        <source>stats.overview.kpi.comparison_unavailable</source>
+        <target>There is no comparison with the previous period.</target>
+      </trans-unit>
       <trans-unit id="statsOvCmpKpiNoComparison" resname="stats.overview.kpi.no_comparison">
         <source>stats.overview.kpi.no_comparison</source>
         <target>There is no earlier period to compare the whole history with.</target>

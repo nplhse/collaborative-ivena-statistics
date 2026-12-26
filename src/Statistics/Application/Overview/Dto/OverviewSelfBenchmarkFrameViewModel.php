@@ -21,6 +21,10 @@ final readonly class OverviewSelfBenchmarkFrameViewModel
         public string $benchmarkingUrl,
         public ?OverviewComparisonPeriod $comparison = null,
         public bool $comparisonWithheld = false,
+        /** Data is missing in the previous period (#3297). */
+        public bool $comparisonLacksData = false,
+        /** Whether the viewer may read that data is missing. */
+        public bool $namesMissingData = false,
     ) {
     }
 
