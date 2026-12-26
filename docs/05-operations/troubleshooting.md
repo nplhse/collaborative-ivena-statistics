@@ -52,7 +52,7 @@ it.
 | `/health` shows `messenger_stalled` or `messenger_backlog` | Worker stopped, or one long job blocks a queue | [messenger-monitoring.md](messenger-monitoring.md#messenger_stalled-or-messenger_backlog) |
 | `/health` shows `scheduled_jobs: overdue` | Worker does not consume `scheduler_default`, or the job fails | [messenger-monitoring.md](messenger-monitoring.md#scheduled_jobs) |
 | Excel upload rejected on import form | `.xls` / `.xlsx` not supported (CSV-only importer) | Export as CSV (`.csv` or `.txt`); see [import-pipeline.md](../04-features/import/import-pipeline.md#upload-validation) |
-| `import.failed.precondition` | Missing CSV or invalid path | Verify import file path and file availability |
+| `import.run.failed` with reason `file_not_found`, `missing_file_path` or `invalid_file_path` | Missing CSV or invalid path | Verify import file path and file availability |
 | Requeue exits with code `2` | Critical error / retry limit | Fix affected import, retry |
 | Statistics look outdated | Messenger worker not processing projection rebuild, manual projection SQL, hospital metadata changed, or a failed view refresh (`statistics_materialized_view.refresh_deferred`, `RefreshOverviewMaterializedViews` in the `failed` transport) | Check worker queue and the last `statistics_mv_consistency` run (`views_drifted`, status); run `app:statistics:refresh-mviews --overview --apply` to repair at once |
 | Hospital STEMIs missing after May 2025 while NSTEMI looks fine | Mixed-quote IVENA CSV stored `STEMI / \OMI\""` as an unreviewed raw; stats join `indication_normalized_id` | Match the garbled raw in the indication review; see [repair-indication-corruption.md](../04-features/import/repair-indication-corruption.md#a-garbled-raw-that-is-matched-later) |

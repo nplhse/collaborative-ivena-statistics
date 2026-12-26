@@ -48,7 +48,14 @@ final class ImportAllocationsMessageHandlerFailedDeduplicationTest extends Impor
         $newer = $this->imports->find($newerId);
         self::assertNotNull($newer);
         self::assertSame(ImportStatus::COMPLETED, $newer->getStatus());
+        self::assertSame(1, $newer->getRowsPassed());
+        self::assertSame(1, $newer->getRowsDeduplicated());
         self::assertSame(1, $newer->getRowsDeduplicatedReplaced());
+        self::assertSame(0, $newer->getRowsDeduplicatedDiscarded());
+        $coverage = $newer->getDataCoverage();
+        self::assertNotNull($coverage);
+        self::assertSame(1, $coverage->records);
+        self::assertSame(['2025-01-07' => 1], $coverage->dailyCounts);
         self::assertSame(0, $this->countAllocationsForImport($olderId));
         self::assertSame(1, $this->countAllocationsForImport($newerId));
     }

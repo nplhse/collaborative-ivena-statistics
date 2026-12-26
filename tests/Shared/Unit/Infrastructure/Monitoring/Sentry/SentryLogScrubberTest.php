@@ -75,7 +75,7 @@ final class SentryLogScrubberTest extends TestCase
 
     public function testScrubsSensitiveAttributes(): void
     {
-        $log = $this->createLog('import.failed.precondition', [
+        $log = $this->createLog('import.failed', [
             'import_id' => 7,
             'reason' => '/var/imports/secret.csv missing',
             'path' => '/var/imports/secret.csv',
