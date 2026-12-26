@@ -136,6 +136,47 @@ final class SplCsvRowReaderQuoteParsingTest extends TestCase
         self::assertSame(['a' => '6', 'b' => '7', 'c' => '8'], $rows[2]);
     }
 
+    /**
+     * 20,000 short lines after a quote that never closes. Parsing the whole record again after each of them takes
+     * many seconds, so this test would exceed the time budget.
+     *
+     * @param string $suffix has no quote, or an even number of quotes, so the field stays open
+     */
+    #[DataProvider('provideLinesThatKeepTheFieldOpen')]
+    public function testManyShortLinesAfterAnOpenQuoteStaySeparateRecordsInOrder(string $suffix): void
+    {
+        $lines = array_map(static fn (int $i): string => $i.$suffix, range(1, 20_000));
+        $path = $this->writeRaw("a;b;c\n0;\"open\n".implode("\n", $lines)."\n");
+
+        $rows = iterator_to_array($this->createReader($path)->rows(), false);
+
+        self::assertCount(20_001, $rows);
+        self::assertSame(['0', 'open'], $rows[0]);
+        self::assertSame($lines, array_merge(...\array_slice($rows, 1)));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideLinesThatKeepTheFieldOpen(): iterable
+    {
+        yield 'no quote' => [''];
+        yield 'two quotes' => ['""'];
+    }
+
+    /**
+     * The second cell has an unescaped quote in its last line. The quotes of the record stay unbalanced, but that
+     * line completes the three columns.
+     */
+    public function testAnUnescapedQuoteInAMultiLineFieldDoesNotSwallowTheNextRow(): void
+    {
+        $path = $this->writeRaw("a;b;c\n\"1\";\"first line\n5\" wide\";\"2\"\n\"3\";\"4\";\"5\"\n");
+
+        $rows = iterator_to_array($this->createReader($path)->rows(), false);
+
+        self::assertSame([['1', "first line\n5\" wide", '2'], ['3', '4', '5']], $rows);
+    }
+
     public function testIso88591MultiLineFieldIsConverted(): void
     {
         $path = $this->writeRaw(
