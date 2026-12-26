@@ -96,6 +96,13 @@ final class EncounterAnalyticsControllerTest extends WebTestCase
         self::assertSame('5', $this->text($crawler, $assessment.' [data-testid="encounter-process-missing"]'), 'V6, B1–B4 without ED admission.');
         self::assertCount(3, $crawler->filter('[data-testid="encounter-process-box"]'));
         self::assertCount(3, $crawler->filter('[data-testid="encounter-process-box"] [data-controller="encounter-overview-chart"]'), 'Every interval has valid durations, so every card draws its boxes.');
+        $chart = json_decode((string) $crawler->filter('[data-testid="encounter-process-box"][data-interval="admission_to_assessment"] [data-controller="encounter-overview-chart"]')->attr('data-encounter-overview-chart-chart-value'), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($chart);
+        self::assertSame(
+            ['Very urgent', '10th percentile (min): 10.5', 'First quartile (min): 11.3', 'Median (min): 12.5', 'Third quartile (min): 13.8', '90th percentile (min): 14.5'],
+            $chart['tooltips'][1],
+            'V2 and V3 with 10 and 15 minutes: P10 = 10 + 0.1 × 5, P90 = 10 + 0.9 × 5.',
+        );
 
         $crawler = $this->page($this->hospitalA, self::OCTOBER + ['tab' => 'distributions']);
         self::assertSame('3', $this->text($crawler, '[data-testid="encounter-categories-row"][data-key="red"] [data-testid="encounter-count"]'), 'V1, B1, B4.');

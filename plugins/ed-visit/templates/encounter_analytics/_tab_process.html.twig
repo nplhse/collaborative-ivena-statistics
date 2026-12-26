@@ -1,4 +1,14 @@
 {# Process times tab: one box plot per interval (MTS categories, whiskers P10/P90), then the full table. #}
+{% macro value(minutes) %}{{ minutes|round(1)|format_number({max_fraction_digit: 1}) }}{% endmacro %}
+{% import _self as fmt %}
+{# In the order of the box values. Without own tooltips ApexCharts calls P10 and P90 minimum and maximum. #}
+{% set box_columns = [
+    'ed_visit.widget.box_plot.p10'|trans({}, 'EdVisit'),
+    'ed_visit.widget.box_plot.q1'|trans({}, 'EdVisit'),
+    'ed_visit.widget.box_plot.median'|trans({}, 'EdVisit'),
+    'ed_visit.widget.box_plot.q3'|trans({}, 'EdVisit'),
+    'ed_visit.widget.box_plot.p90'|trans({}, 'EdVisit'),
+] %}
 <div class="row g-3 mb-3">
     {% for row in overview.processTimes %}
         {% set boxes = (overview.processBoxes[row.interval.value] ?? [])|filter(b => b.values is not null) %}
@@ -19,6 +29,7 @@
                                 name: ('encounter.process.' ~ row.interval.value ~ '.label')|trans({}, d),
                                 data: boxes|map(b => {x: category_labels[b.category], y: b.values}),
                             }],
+                            tooltips: boxes|map(b => [category_labels[b.category]]|merge(box_columns|map((column, position) => column ~ ': ' ~ fmt.value(b.values[position])))),
                         }|json_encode|e('html_attr') }}"></div>
                     {% endif %}
                 </div>
