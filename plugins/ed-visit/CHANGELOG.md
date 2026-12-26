@@ -29,6 +29,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   of `< 5`. Median and box plot need one valid duration, the IQR two (#2876).
 - The process time cards on the ED visit page show the mean instead of the median with IQR and n, like the card on the
   statistics overview. The tab "Process times" keeps median, IQR and n (#3285).
+- Screen readers can reach the box plots under their translated name. The tooltip of the box plot on the statistics overview
+  names the MTS category (#3306).
 - Every empty list and page offers a next step, for example to change the period or to go back to the overview (#3163).
 
 ### Removed

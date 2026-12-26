@@ -99,8 +99,8 @@ of them ([statistics widgets](../../../docs/02-architecture/extension-points.md#
 - **Mean and median:** the KPI card shows the mean, like the mean transport time of the overview. The hospital overview
   shows the same mean on its KPI card, and the median with IQR and number of visits in the tab "Process times".
 - **Box plot:** a category with one valid duration has no box, because one value has no spread. The lines end at
-  P10 and P90; the tooltip names the values. The interval exists only on this card, not on the hospital overview. Screen
-  readers get the values as a table.
+  P10 and P90; the tooltip names the category and the values, also with the arrow keys. The interval exists
+  only on this card, not on the hospital overview. Screen readers get the values as a table.
 - **Links decided by the bonus:** they do not matter here, because the cards do not compare MTS with the allocation.
   Such visits keep their values, unlike in the [Explorer](#dimensions-in-the-analysis-explorer).
 - **Hospitals without ED data:** the MTS categories and the arrival mode name the visits and how many hospitals of the

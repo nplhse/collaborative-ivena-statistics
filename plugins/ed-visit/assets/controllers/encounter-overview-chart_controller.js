@@ -81,6 +81,8 @@ export function buildBoxPlotOptions(chart) {
     return {
         chart: {
             type: 'boxPlot',
+            // The accessible name; ApexCharts builds an English one otherwise.
+            accessibility: { description: series[0]?.name },
             height: Math.max(180, 44 * rows + 70),
             toolbar: { show: false },
             zoom: { enabled: false },
