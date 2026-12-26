@@ -8,6 +8,7 @@ use App\Statistics\CaseFlow\Application\CaseFlowInsightEngine;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowMode;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowOriginRow;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowRegionalMetricsRow;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class CaseFlowInsightEngineTest extends TestCase
@@ -170,9 +171,13 @@ final class CaseFlowInsightEngineTest extends TestCase
         self::assertSame(['predominantly_regional'], $ids($this->engine->build(CaseFlowMode::SystemFlow, $metrics, [], null)));
     }
 
+    /**
+     * Five insights apply: 60 % full tier (score 90), 80 % regional (80), 48 instead of 30 minutes (80), half of the
+     * emergencies from Frankfurt (60) and 20 % inflow (30). The one with the lowest score is left out.
+     */
     public function testBuildLimitsInsightsToFourCandidates(): void
     {
-        $metrics = new CaseFlowRegionalMetricsRow(200, 160, 120, 100, 48.0, 45.0);
+        $metrics = new CaseFlowRegionalMetricsRow(200, 160, 120, 100, 48.0, 45.0, inflowCases: 40);
         $origins = [
             new CaseFlowOriginRow(1, 'Frankfurt', 120, 50),
         ];
@@ -184,19 +189,34 @@ final class CaseFlowInsightEngineTest extends TestCase
             ['meanTransport' => 30.0, 'fullTierPercent' => 30.0],
         );
 
-        self::assertLessThanOrEqual(4, \count($insights));
+        self::assertSame(
+            ['high_centralization', 'predominantly_regional', 'elevated_transport_time', 'urgency_concentration_origin'],
+            array_column($insights, 'id'),
+        );
     }
 
-    public function testBuildUsesLowerMinimumForHospitalOriginMode(): void
+    /**
+     * 40 cases are above the minimum for one hospital (30) and below the one for the whole system (100).
+     *
+     * @param list<string> $expected
+     */
+    #[DataProvider('minimumCases')]
+    public function testTheMinimumOfCasesDependsOnTheMode(CaseFlowMode $mode, array $expected): void
     {
+        // 30 of 40 cases are regional, 20 of 40 go to a full-tier hospital.
         $metrics = new CaseFlowRegionalMetricsRow(40, 30, 20, 10, 25.0, 24.0);
-        $insights = $this->engine->build(
-            CaseFlowMode::HospitalOrigin,
-            $metrics,
-            [],
-            ['meanTransport' => 30.0, 'fullTierPercent' => 30.0],
-        );
 
-        self::assertNotEmpty($insights);
+        $insights = $this->engine->build($mode, $metrics, [], ['meanTransport' => 30.0, 'fullTierPercent' => 30.0]);
+
+        self::assertSame($expected, array_column($insights, 'id'));
+    }
+
+    /**
+     * @return iterable<string, array{CaseFlowMode, list<string>}>
+     */
+    public static function minimumCases(): iterable
+    {
+        yield 'one hospital' => [CaseFlowMode::HospitalOrigin, ['predominantly_regional', 'high_centralization']];
+        yield 'whole system' => [CaseFlowMode::SystemFlow, []];
     }
 }
