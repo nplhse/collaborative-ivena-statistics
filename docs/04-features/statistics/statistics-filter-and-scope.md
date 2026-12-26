@@ -425,6 +425,9 @@ compares the scope with itself in the previous period of the same length.
 | `year` / `quarter` / `month`, running | from the start until now | the same span from the start of the previous period, e.g. 1–13 November against 1–13 October; never past the start of the primary period |
 | `all` | the whole history | none: the tiles show only the value, the insights card stays hidden |
 
+The comparison period must pass the [comparison rule](#comparison-rule-after-all-filters-1857) itself (#3292). When it fails, the frame
+shows only the values of the selected period, as for `all`, and the caption says that too few hospitals contribute.
+
 Cases per day divide by the days of each side, so a running period is not diluted by the days still to come.
 The insights card needs at least 100 allocations in the period **and** in the comparison period; the general
 benchmark minimum of 500 comparison cases does not apply here. The tiles keep their own minimum of 20 cases for

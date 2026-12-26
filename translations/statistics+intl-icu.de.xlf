@@ -4809,6 +4809,10 @@
         <source>stats.overview.kpi.comparison_period</source>
         <target>Vergleichszeitraum: {from} – {to}</target>
       </trans-unit>
+      <trans-unit id="statsOvCmpKpiWithheldDe" resname="stats.overview.kpi.comparison_withheld">
+        <source>stats.overview.kpi.comparison_withheld</source>
+        <target>Der vorherige Zeitraum wird nicht zum Vergleich gezeigt, weil dort zu wenige Krankenhäuser beitragen.</target>
+      </trans-unit>
       <trans-unit id="statsOvCmpKpiNoComparisonDe" resname="stats.overview.kpi.no_comparison">
         <source>stats.overview.kpi.no_comparison</source>
         <target>Für den gesamten Zeitraum gibt es keinen früheren Zeitraum zum Vergleich.</target>

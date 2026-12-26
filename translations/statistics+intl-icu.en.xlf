@@ -1617,6 +1617,10 @@
         <source>stats.overview.kpi.comparison_period</source>
         <target>Comparison period: {from} – {to}</target>
       </trans-unit>
+      <trans-unit id="statsOvCmpKpiWithheld" resname="stats.overview.kpi.comparison_withheld">
+        <source>stats.overview.kpi.comparison_withheld</source>
+        <target>The previous period is not shown for comparison, because too few hospitals contribute to it.</target>
+      </trans-unit>
       <trans-unit id="statsOvCmpKpiNoComparison" resname="stats.overview.kpi.no_comparison">
         <source>stats.overview.kpi.no_comparison</source>
         <target>There is no earlier period to compare the whole history with.</target>

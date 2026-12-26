@@ -20,6 +20,7 @@ final readonly class OverviewSelfBenchmarkFrameViewModel
         public bool $benchmarkSuppressRatios,
         public string $benchmarkingUrl,
         public ?OverviewComparisonPeriod $comparison = null,
+        public bool $comparisonWithheld = false,
     ) {
     }
 

@@ -115,6 +115,25 @@ final class OverviewSelfBenchmarkFrameFactoryTest extends DatabaseKernelTestCase
         self::assertSame([], $frame->hospitalInsights);
     }
 
+    /**
+     * #3292: only one hospital contributes to 1-13 October, so its figures fail the comparison rule for a viewer
+     * without own hospitals.
+     */
+    public function testAPreviousPeriodThatFailsTheComparisonRuleIsLeftOut(): void
+    {
+        $filter = new StatisticsFilter(StatisticsFilterScope::Public, null, null, StatisticsFilterPeriod::Month, 2026, 11);
+
+        $frame = self::getContainer()->get(OverviewSelfBenchmarkFrameFactory::class)->build(
+            Request::create('/statistics/'),
+            new StatisticsContext(null, $filter),
+            'November 2026',
+        );
+
+        self::assertTrue($frame->comparisonWithheld);
+        self::assertFalse($frame->hasComparison());
+        self::assertSame([], $frame->hospitalInsights);
+    }
+
     private function frame(User $user, int $hospitalId, StatisticsFilterPeriod $period, ?int $month): OverviewSelfBenchmarkFrameViewModel
     {
         $filter = new StatisticsFilter(
