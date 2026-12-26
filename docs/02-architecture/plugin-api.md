@@ -625,6 +625,7 @@ Changes on `develop` that belong to 1.0.0 until the release.
   for a named action, `addToRunning()` for its metadata, `actAs()` for a user and `recordCreation()` for a row written
   with SQL. `AuditContext` and `AuditEntry` are listed in `PluginApiSurface::EXCLUDED_CLASSES` and no longer part of the
   API (major).
+- `ImportDetailSectionProviderInterface::section()` (#3268) takes the import id instead of the `Import` entity (major).
 - `HospitalDataRemovalParticipantInterface::label()` (#3267): a participant returns the name of its step (major). The
   application no longer reads `hospital_data_removal.step.<key>` of the domain `allocation` for a plugin.
 - `PersonalDataKind` (#3266): `PluginDataTable::$personColumns` takes this enum instead of a string, with the cases
