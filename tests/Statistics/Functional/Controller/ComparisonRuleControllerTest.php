@@ -37,6 +37,7 @@ final class ComparisonRuleControllerTest extends DashboardControllerTestCase
         yield 'dashboard' => ['/statistics/?scope=public&period=all', '[data-testid="stats-comparison-withheld"]'];
         yield 'self benchmark frame' => ['/statistics/overview/self-benchmark?scope=public&period=all', '[data-testid="stats-overview-self-benchmark-withheld"]'];
         yield 'top reports frame' => ['/statistics/overview/top-reports?scope=public&period=all', '[data-testid="stats-overview-top-reports-withheld"]'];
+        yield 'capacity frame' => ['/statistics/overview/capacity?scope=public&period=all', '[data-testid="stats-overview-capacity-withheld"]'];
         yield 'monthly report' => ['/statistics/reports/monthly?scope=public&year=2026&month=3', '[data-testid="stats-comparison-withheld"]'];
         yield 'transport time profile' => ['/statistics/reports/transport_time_profile?scope=public&period=all', '[data-testid="stats-comparison-withheld"]'];
         yield 'top list' => ['/statistics/top-lists/top_departments?scope=public&period=all', '[data-testid="stats-top-lists-withheld"]'];
@@ -45,6 +46,7 @@ final class ComparisonRuleControllerTest extends DashboardControllerTestCase
         yield 'closed department assignments' => ['/statistics/closed-department-assignments?scope=public&period=all', '[data-testid="stats-closed-department-withheld"]'];
         yield 'closed department rankings frame' => ['/statistics/closed-department-assignments/rankings?scope=public&period=all', '[data-testid="stats-closed-department-rankings-withheld"]'];
         yield 'closed department details frame' => ['/statistics/closed-department-assignments/details?scope=public&period=all', '[data-testid="stats-closed-department-details-withheld"]'];
+        yield 'closed department card frame' => ['/statistics/closed-department-assignments/cards/department?scope=public&period=all', '[data-testid="stats-closed-department-departments-withheld"]'];
     }
 
     #[DataProvider('pages')]
