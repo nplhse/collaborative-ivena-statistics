@@ -39,6 +39,14 @@ final class ReferenceComparisonModifierTest extends TestCase
         self::assertSame([7, 3], $prepared->referenceHospitalIds);
     }
 
+    /** #3273: without the measure key, the box plot shows transport times instead of the values of the measure. */
+    public function testKeepsTheMeasure(): void
+    {
+        $prepared = $this->modifier->prepareForExecution($this->query([7])->withMeasure('stay.minutes'));
+
+        self::assertSame('stay.minutes', $prepared->measureKey);
+    }
+
     public function testRejectsAManualSeriesDimension(): void
     {
         $this->expectException(InvalidAnalysisConfigurationException::class);

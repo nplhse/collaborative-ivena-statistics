@@ -8,6 +8,7 @@ use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisDataSource;
 use App\Statistics\GenericAnalysis\Domain\Enum\HospitalPopulationMode;
+use App\Statistics\GenericAnalysis\Domain\ReferenceComparison;
 
 final readonly class AnalysisQuery
 {
@@ -50,6 +51,21 @@ final readonly class AnalysisQuery
     public function withMeasure(string $measureKey): self
     {
         return clone($this, ['measureKey' => $measureKey]);
+    }
+
+    public function withScopeCriteria(StatisticsScopeCriteria $scopeCriteria): self
+    {
+        return clone($this, ['scopeCriteria' => $scopeCriteria]);
+    }
+
+    /**
+     * The reference comparison takes the series slot (#1346).
+     *
+     * @param list<int> $referenceHospitalIds
+     */
+    public function withReferenceSeries(array $referenceHospitalIds): self
+    {
+        return clone($this, ['seriesDimensionKey' => ReferenceComparison::DIMENSION_KEY, 'referenceHospitalIds' => $referenceHospitalIds]);
     }
 
     /**
