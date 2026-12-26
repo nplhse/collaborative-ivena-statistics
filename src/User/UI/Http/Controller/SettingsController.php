@@ -384,6 +384,10 @@ final class SettingsController extends AbstractController
         Request $request,
     ): Response {
         $user = $this->requireUser();
+        // This form does not ask for the current password, so it is only for passwords marked as expired (#3290).
+        if (!$user->isCredentialsExpired()) {
+            return $this->redirectToRoute('app_settings_password');
+        }
 
         $form = $this->createForm(ForceChangePasswordType::class);
         $form->handleRequest($request);

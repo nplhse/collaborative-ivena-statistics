@@ -222,6 +222,24 @@ final class SettingsControllerTest extends WebTestCase
         $browser
             ->assertOn('/settings/force-password-change')
             ->assertSee('Set a new password')
+            ->fillField('force_change_password[plainPassword][first]', 'Correct-Horse-Battery-42')
+            ->fillField('force_change_password[plainPassword][second]', 'Correct-Horse-Battery-42')
+            ->click('Save new password')
+            ->assertSee('Password updated')
+        ;
+        self::assertFalse($this->user()->isCredentialsExpired());
+    }
+
+    /** #3290: the forced password change does not ask for the current password. */
+    public function testWithoutExpiredCredentialsTheForcedPasswordChangeLeadsToTheRegularOne(): void
+    {
+        $browser = $this->signedIn();
+
+        $browser->visit('/settings/force-password-change');
+
+        $browser
+            ->assertOn('/settings/password')
+            ->assertSeeElement('input[name="settings_password[currentPassword]"]')
         ;
     }
 
