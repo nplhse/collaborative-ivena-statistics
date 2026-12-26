@@ -9,7 +9,7 @@ use App\Statistics\Infrastructure\Query\IndicationGroup\ProjectionTopIndicationG
 use App\Statistics\Infrastructure\Query\ProjectionTimeSeriesQuery;
 
 /**
- * @phpstan-type Row array{groupId: int, label: string, count: int}
+ * @phpstan-type Row array{groupId: int, label: string, count: int, hospitalIds: list<int>}
  */
 final readonly class TopIndicationGroupsQuery
 {

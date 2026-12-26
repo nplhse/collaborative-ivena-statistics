@@ -262,6 +262,9 @@ projection. A cell with cases but no known hospitals is hidden (fail closed).
 Pages that apply it so far:
 
 - Top lists (table, comparison mode, CSV export) and the top-list cards of the overview.
+- The value lists of Insights and the lists of its overview (#3288): the values of a dimension are one partition,
+  indication groups overlap and are single cells. The rule is applied to the complete list before search, sorting and
+  paging, so a search shows the same cells as the whole list. Ranks and the order by frequency stay.
 - Overview and Insights dashboards: case count, gender and urgency segments, resources and clinical features (each a
   single cell, they overlap), transport type, transport time and age groups (partitions), the time series (a
   partition: hidden points are gaps, and a moving-average window with a hidden point has no value, see

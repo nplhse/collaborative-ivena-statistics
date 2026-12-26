@@ -61,8 +61,8 @@ final readonly class RankingTableRows
             $mapped[] = new RankingTableRow(
                 rank: null === $row->rank ? '' : (string) $row->rank,
                 label: $row->label,
-                count: LocaleNumberFormat::decimal($row->count, 0, $this->locale()),
-                share: $row->shareDisplay ?? '',
+                count: $row->suppressedLabel ?? LocaleNumberFormat::decimal((int) $row->count, 0, $this->locale()),
+                share: null !== $row->suppressedLabel ? '—' : $row->shareDisplay ?? '',
                 labelHref: $row->url,
                 labelContext: $row->contextLabel,
                 action: null === $exploreUrl || '' === $exploreUrl
