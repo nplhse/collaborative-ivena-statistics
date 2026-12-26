@@ -147,8 +147,10 @@ final class ImportDetailViewFactoryTest extends TestCase
             }
 
             #[\Override]
-            public function section(Import $import): ?ImportDetailSection
+            public function section(int $importId): ?ImportDetailSection
             {
+                TestCase::assertSame(9, $importId);
+
                 return $this->section;
             }
         };

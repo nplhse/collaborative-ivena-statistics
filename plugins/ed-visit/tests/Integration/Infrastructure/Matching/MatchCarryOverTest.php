@@ -369,15 +369,11 @@ final class MatchCarryOverTest extends KernelTestCase
     public function testTheImportPageShowsTheCountsToReviewersOnly(): void
     {
         ['ivena' => $ivena] = $this->arrange();
-        $import = $this->encounterEntityManager()->find(Import::class, $ivena->getId());
-        self::assertInstanceOf(Import::class, $import);
-        self::assertNull($this->section(true)->section($import), 'No carry-over yet.');
+        self::assertNull($this->section(true)->section((int) $ivena->getId()), 'No carry-over yet.');
 
         $this->rerun($ivena);
-        $import = $this->encounterEntityManager()->find(Import::class, $ivena->getId());
-        self::assertInstanceOf(Import::class, $import);
 
-        $section = $this->section(true)->section($import);
+        $section = $this->section(true)->section((int) $ivena->getId());
         self::assertNotNull($section);
         self::assertSame('@EdVisit/import/_match_carry_over.html.twig', $section->template);
         self::assertEquals([
@@ -390,7 +386,7 @@ final class MatchCarryOverTest extends KernelTestCase
             'validationAmbiguous' => 0,
             'replacedVisits' => 0,
         ], $section->context['carry_over']);
-        self::assertNull($this->section(false)->section($import));
+        self::assertNull($this->section(false)->section((int) $ivena->getId()));
 
         $twig = self::getContainer()->get('twig');
         self::assertInstanceOf(\Twig\Environment::class, $twig);
@@ -410,10 +406,8 @@ final class MatchCarryOverTest extends KernelTestCase
              VALUES (?, ?, '[]', '2026-11-20 08:00:00', '2026-11-20 08:00:00', 1, 1, 1, 2)",
             [$ed->getId(), $hospital->getId()],
         );
-        $import = $this->encounterEntityManager()->find(Import::class, $ed->getId());
-        self::assertInstanceOf(Import::class, $import);
 
-        $section = $this->section(true)->section($import);
+        $section = $this->section(true)->section((int) $ed->getId());
         self::assertNotNull($section);
         self::assertTrue($section->context['ed_visit']);
         $twig = self::getContainer()->get('twig');
@@ -702,7 +696,7 @@ final class MatchCarryOverTest extends KernelTestCase
         $query = self::getContainer()->get(MatchCarryOverReportQuery::class);
         self::assertInstanceOf(MatchCarryOverReportQuery::class, $query);
 
-        return new MatchCarryOverImportSection($query, $authorization);
+        return new MatchCarryOverImportSection($query, $authorization, $this->encounterEntityManager());
     }
 
     private function deletionService(): ImportDeletionService

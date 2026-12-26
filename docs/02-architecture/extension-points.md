@@ -537,8 +537,8 @@ when the import is not its concern.
 
 **Tag:** `import.detail_section`
 
-**Interface:** `ImportDetailSectionProviderInterface` (`src/Import/Application/Contracts/`), returns an
-`ImportDetailSection` (template and context) or null
+**Interface:** `ImportDetailSectionProviderInterface` (`src/Import/Application/Contracts/`), takes the import id and
+returns an `ImportDetailSection` (template and context) or null
 
 **Consumer:** `ImportDetailViewFactory` (import detail page, imports of every type)
 

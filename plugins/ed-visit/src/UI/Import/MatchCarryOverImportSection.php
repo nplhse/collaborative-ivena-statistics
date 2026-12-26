@@ -13,6 +13,7 @@ use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
 use Cois\Plugin\EdVisit\EdVisitBundle;
 use Cois\Plugin\EdVisit\Infrastructure\Query\MatchCarryOverReportQuery;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
@@ -26,15 +27,16 @@ final readonly class MatchCarryOverImportSection implements ImportDetailSectionP
     public function __construct(
         private MatchCarryOverReportQuery $reports,
         private AuthorizationCheckerInterface $authorization,
+        private EntityManagerInterface $entityManager,
     ) {
     }
 
     #[\Override]
-    public function section(Import $import): ?ImportDetailSection
+    public function section(int $importId): ?ImportDetailSection
     {
-        $hospital = $import->getHospital();
-        $importId = $import->getId();
-        if (!\in_array($import->getType(), [ImportType::ALLOCATION, ImportType::ENCOUNTER], true) || !$hospital instanceof Hospital || null === $importId
+        $import = $this->entityManager->find(Import::class, $importId);
+        $hospital = $import?->getHospital();
+        if (null === $import || !\in_array($import->getType(), [ImportType::ALLOCATION, ImportType::ENCOUNTER], true) || !$hospital instanceof Hospital
             || !$this->authorization->isGranted(EncounterAttribute::REVIEW, new EncounterGrantSubject($hospital, EdVisitBundle::pluginKey()))) {
             return null;
         }

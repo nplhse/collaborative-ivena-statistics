@@ -52,7 +52,7 @@ final readonly class ImportDetailViewFactory
         $importedCount = $import->getRowsPassed() ?? 0;
         $coverage = $this->coverageViewFactory->create($import);
         $typeSection = ImportType::ENCOUNTER === $type ? $this->typeExtensions->for($type)?->detailSection($import) : null;
-        $sections = $this->sections($import);
+        $sections = $this->sections($id);
 
         return match ($type) {
             ImportType::ALLOCATION => new ImportDetailView(
@@ -115,11 +115,11 @@ final readonly class ImportDetailViewFactory
     /**
      * @return list<ImportDetailSection>
      */
-    private function sections(Import $import): array
+    private function sections(int $importId): array
     {
         $sections = [];
         foreach ($this->sectionProviders as $provider) {
-            $section = $provider->section($import);
+            $section = $provider->section($importId);
             if ($section instanceof ImportDetailSection) {
                 $sections[] = $section;
             }

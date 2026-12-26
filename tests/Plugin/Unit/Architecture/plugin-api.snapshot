@@ -373,7 +373,7 @@ App\Import\Application\Contracts\ImportDataRemoverInterface::removeForImport(int
 App\Import\Application\Contracts\ImportDetailSectionProviderInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('import.detail_section')]
 App\Import\Application\Contracts\ImportDetailSectionProviderInterface: interface
 App\Import\Application\Contracts\ImportDetailSectionProviderInterface::const TAG = 'import.detail_section'
-App\Import\Application\Contracts\ImportDetailSectionProviderInterface::section(App\Import\Domain\Entity\Import $import): ?App\Import\Application\DTO\ImportDetailSection
+App\Import\Application\Contracts\ImportDetailSectionProviderInterface::section(int $importId): ?App\Import\Application\DTO\ImportDetailSection
 App\Import\Application\Contracts\ImportRerunParticipantInterface: #[Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('import.rerun_participant')]
 App\Import\Application\Contracts\ImportRerunParticipantInterface: interface
 App\Import\Application\Contracts\ImportRerunParticipantInterface::beforeDuplicatesRemoved(int $importId, array $allocationIds): void
