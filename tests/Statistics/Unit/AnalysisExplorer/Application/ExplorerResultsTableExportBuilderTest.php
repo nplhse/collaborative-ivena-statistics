@@ -560,7 +560,7 @@ final class ExplorerResultsTableExportBuilderTest extends TestCase
             ['stats.comparison_withheld.export_notice', [], 'statistics', null, 'Result withheld'],
         ]);
         $metricRegistry = new MetricRegistry();
-        $metricValueFormatter = new MetricValueFormatter($metricRegistry, new Translator('de'));
+        $metricValueFormatter = new MetricValueFormatter(new Translator('de'));
 
         return new ExplorerResultsTableExportBuilder(
             $this->explorerDimensionLabels($translator),

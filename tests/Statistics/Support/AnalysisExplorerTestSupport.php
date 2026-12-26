@@ -219,7 +219,7 @@ trait AnalysisExplorerTestSupport
     protected function createExplorerResultsTablePresenter(TranslatorInterface $translator): ExplorerResultsTablePresenter
     {
         $metricRegistry = $this->createMetricRegistry();
-        $metricValueFormatter = new MetricValueFormatter($metricRegistry, new Translator('de'));
+        $metricValueFormatter = new MetricValueFormatter(new Translator('de'));
 
         return new ExplorerResultsTablePresenter(
             $this->explorerDimensionLabels($translator),

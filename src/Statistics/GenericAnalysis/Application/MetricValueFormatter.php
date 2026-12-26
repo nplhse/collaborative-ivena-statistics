@@ -7,36 +7,13 @@ namespace App\Statistics\GenericAnalysis\Application;
 use App\Shared\Application\Locale\LocaleNumberFormat;
 use App\Statistics\GenericAnalysis\Domain\DTO\MetricDefinition;
 use App\Statistics\GenericAnalysis\Domain\Enum\MetricFormat;
-use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class MetricValueFormatter
 {
     public function __construct(
-        private MetricRegistry $metricRegistry,
         private TranslatorInterface $translator,
     ) {
-    }
-
-    /**
-     * @param array<string, int|float|null> $metrics
-     *
-     * @return array<string, string>
-     */
-    public function formatMany(array $metrics): array
-    {
-        $formatted = [];
-        foreach ($metrics as $key => $value) {
-            if (!$this->metricRegistry->has($key)) {
-                $formatted[$key] = $this->formatRaw($value);
-
-                continue;
-            }
-
-            $formatted[$key] = $this->format($this->metricRegistry->get($key), $value);
-        }
-
-        return $formatted;
     }
 
     public function format(MetricDefinition $metric, int|float|null $value): string
@@ -76,14 +53,5 @@ final readonly class MetricValueFormatter
     private function isWholeNumber(float $value): bool
     {
         return abs($value - round($value)) < 1e-9;
-    }
-
-    private function formatRaw(int|float|null $value): string
-    {
-        if (null === $value) {
-            return '—';
-        }
-
-        return $this->formatAdaptiveNumber((float) $value, 2);
     }
 }

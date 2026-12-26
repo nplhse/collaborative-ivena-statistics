@@ -21,18 +21,6 @@ final class InsightDimensionRegistryTest extends TestCase
         self::assertSame(InsightDimensionKey::Indications, $featured->key());
     }
 
-    public function testPrimaryNavHoldsThePrimaryProvidersInTheirOrder(): void
-    {
-        $registry = $this->registry();
-
-        $primaryNav = $registry->primaryNav();
-
-        self::assertSame(
-            [InsightDimensionKey::Indications, InsightDimensionKey::Assignments, InsightDimensionKey::Infections],
-            array_map(static fn (InsightDimensionProviderInterface $provider): InsightDimensionKey => $provider->key(), $primaryNav),
-        );
-    }
-
     public function testOverviewTeasersLeaveOutTheFeaturedAndNestedProviders(): void
     {
         $registry = $this->registry();
@@ -43,24 +31,6 @@ final class InsightDimensionRegistryTest extends TestCase
             [InsightDimensionKey::Assignments, InsightDimensionKey::Infections],
             array_map(static fn (InsightDimensionProviderInterface $provider): InsightDimensionKey => $provider->key(), $teasers),
         );
-    }
-
-    public function testGetBySlugFindsTheProvider(): void
-    {
-        $registry = $this->registry();
-
-        $provider = $registry->getBySlug('indications');
-
-        self::assertSame(InsightDimensionKey::Indications, $provider?->key());
-    }
-
-    public function testGetBySlugReturnsNullForAnUnknownSlug(): void
-    {
-        $registry = $this->registry();
-
-        $provider = $registry->getBySlug('unknown');
-
-        self::assertNull($provider);
     }
 
     public function testUnknownDimensionThrows(): void

@@ -4,20 +4,15 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\IndicationDashboard;
 
-use App\Allocation\Domain\Entity\IndicationNormalized;
-use App\Allocation\Infrastructure\Repository\IndicationNormalizedRepository;
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
-use App\Statistics\Application\IndicationDashboard\DTO\IndicationDashboardCriteria;
 use App\Statistics\Application\IndicationDashboard\DTO\IndicationDashboardHeader;
 use App\Statistics\Application\IndicationDashboard\DTO\IndicationDashboardResult;
 use App\Statistics\Application\IndicationDashboard\DTO\IndicationDistributionRow;
-use App\Statistics\Application\Insights\InsightDimensionKey;
-use App\Statistics\Application\Insights\InsightPopulationFilter;
 use App\Statistics\Application\Insights\InsightSubject;
 use App\Statistics\Application\TimeSeries\TimeSeriesDataLevels;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
@@ -27,7 +22,6 @@ use App\Statistics\Infrastructure\Query\IndicationDashboard\IndicationDashboardS
 final readonly class IndicationDashboardService
 {
     public function __construct(
-        private IndicationNormalizedRepository $indicationRepository,
         private IndicationDashboardMetricsQuery $metricsQuery,
         private IndicationDashboardSliceQuery $sliceQuery,
         private IndicationInsightEngine $insightEngine,
@@ -35,53 +29,6 @@ final readonly class IndicationDashboardService
         private CellSuppressionLabel $cellSuppressionLabel,
         private TimeSeriesDataLevels $dataLevels,
     ) {
-    }
-
-    public function build(IndicationDashboardCriteria $criteria): ?IndicationDashboardResult
-    {
-        $indication = $this->indicationRepository->find($criteria->indicationId);
-        if (!$indication instanceof IndicationNormalized) {
-            return null;
-        }
-
-        $subject = new InsightSubject(
-            InsightDimensionKey::Indications,
-            $criteria->indicationId,
-            $indication->getName() ?? '',
-            InsightPopulationFilter::indications([$criteria->indicationId]),
-            $indication->getCode(),
-            $indication->getPublicId()?->toRfc4122(),
-        );
-
-        return $this->buildForInsight($subject, $criteria->scope, $criteria->period, $criteria->timeSeriesGrain);
-    }
-
-    public function buildForSubject(
-        IndicationSubject $subject,
-        StatisticsScopeCriteria $scope,
-        StatisticsPeriodBounds $period,
-        TimeSeriesGrain $timeSeriesGrain = TimeSeriesGrain::Month,
-    ): ?IndicationDashboardResult {
-        $dimension = IndicationSubjectType::Group === $subject->type
-            ? InsightDimensionKey::IndicationGroups
-            : InsightDimensionKey::Indications;
-
-        $code = IndicationSubjectType::Single === $subject->type && 1 === \count($subject->indicationIds)
-            ? $this->indicationRepository->find($subject->indicationIds[0])?->getCode()
-            : null;
-
-        return $this->buildForInsight(
-            new InsightSubject(
-                $dimension,
-                $subject->id,
-                $subject->label,
-                InsightPopulationFilter::indications($subject->indicationIds),
-                $code,
-            ),
-            $scope,
-            $period,
-            $timeSeriesGrain,
-        );
     }
 
     /**

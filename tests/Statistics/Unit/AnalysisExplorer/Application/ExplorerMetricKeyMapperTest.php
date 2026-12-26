@@ -52,12 +52,4 @@ final class ExplorerMetricKeyMapperTest extends TestCase
     {
         self::assertNull($this->mapper->toExplorerKey('unknown_metric'));
     }
-
-    public function testToExplorerKeysSkipsUnknownRegistryKeys(): void
-    {
-        self::assertSame(
-            [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::PercentOfTotal],
-            $this->mapper->toExplorerKeys(['count', 'unknown_metric', 'percent_of_total']),
-        );
-    }
 }

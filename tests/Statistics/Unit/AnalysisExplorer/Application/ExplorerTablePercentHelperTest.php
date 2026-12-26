@@ -19,7 +19,7 @@ final class ExplorerTablePercentHelperTest extends TestCase
         $metricRegistry = new MetricRegistry();
         $this->helper = new ExplorerTablePercentHelper(
             $metricRegistry,
-            new MetricValueFormatter($metricRegistry, new Translator('de')),
+            new MetricValueFormatter(new Translator('de')),
         );
     }
 
