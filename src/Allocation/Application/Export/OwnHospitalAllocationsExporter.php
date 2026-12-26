@@ -198,12 +198,7 @@ final readonly class OwnHospitalAllocationsExporter implements ExporterInterface
 
     private function translateHeader(string $columnKey, ?string $locale): string
     {
-        $mapping = self::CSV_HEADER_TRANSLATIONS[$columnKey] ?? null;
-        if (null === $mapping) {
-            return $columnKey;
-        }
-
-        [$translationKey, $domain] = $mapping;
+        [$translationKey, $domain] = self::CSV_HEADER_TRANSLATIONS[$columnKey];
 
         return $this->translator->trans($translationKey, [], $domain, $locale);
     }
@@ -211,11 +206,11 @@ final readonly class OwnHospitalAllocationsExporter implements ExporterInterface
     /**
      * @param array<string, mixed> $row
      *
-     * @return list<string|int|float|null>
+     * @return list<string|int|null>
      */
     private function formatRow(int $rowNumber, array $row, OwnHospitalAllocationsExportFilter $filter, ?string $locale): array
     {
-        /** @var list<string|int|float|null> $values */
+        /** @var list<string|int|null> $values */
         $values = [
             $rowNumber,
             $this->formatDateTime($row['arrivalAt'] ?? null),
@@ -261,44 +256,16 @@ final readonly class OwnHospitalAllocationsExporter implements ExporterInterface
 
     private function formatDateTime(mixed $value): ?string
     {
-        if ($value instanceof \DateTimeInterface) {
-            return $value->format('Y-m-d H:i:s');
-        }
-
-        if (null === $value) {
-            return null;
-        }
-
-        if (\is_string($value) || \is_int($value) || \is_float($value)) {
-            return (string) $value;
-        }
-
-        return null;
+        return $value instanceof \DateTimeInterface ? $value->format('Y-m-d H:i:s') : null;
     }
 
-    private function scalarCell(mixed $value): string|int|float|null
+    private function scalarCell(mixed $value): string|int|null
     {
-        if (null === $value || \is_string($value) || \is_int($value) || \is_float($value)) {
-            return $value;
-        }
-
-        if ($value instanceof \Stringable) {
-            return (string) $value;
-        }
-
-        return null;
+        return \is_string($value) || \is_int($value) ? $value : null;
     }
 
-    private function formatBool(mixed $value, ?string $locale): ?string
+    private function formatBool(mixed $value, ?string $locale): string
     {
-        if (null === $value) {
-            return null;
-        }
-
-        $key = filter_var($value, FILTER_VALIDATE_BOOLEAN)
-            ? 'export.boolean.true'
-            : 'export.boolean.false';
-
-        return $this->translator->trans($key, [], 'allocation', $locale);
+        return $this->translator->trans(true === $value ? 'export.boolean.true' : 'export.boolean.false', [], 'allocation', $locale);
     }
 }
