@@ -1,4 +1,6 @@
 {# Volume burden KPIs, loaded by the overview in the stats-closure-volume-burden frame. #}
+{# Without a closure in a period with data there is nothing to compare, so the figures are not defined. #}
+{% set emptyValue = include('@Statistics/_data_state.html.twig', {state: volume is null and hasClosureData ? 'not_applicable' : 'missing'}, with_context: false) %}
 <div class="row row-deck g-3 h-100">
     <div class="col-12 col-lg-6">
         <div class="card h-100" data-testid="stats-closure-kpi-deviation"><div class="card-body">
@@ -6,7 +8,7 @@
             <div class="d-flex align-items-baseline gap-2 mt-2 mb-0">
                 <div class="h1 mb-0">
                     {% if volume is null or not volume.built or volume.absoluteDeviation is null %}
-                        —
+                        {{ emptyValue }}
                     {% else %}
                         {{ volume.absoluteDeviation > 0 ? '+' : '' }}{{ (volume.absoluteDeviation|round(1) + 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}
                     {% endif %}
@@ -35,7 +37,7 @@
             <div class="subheader">{{ 'stats.closure.volume.share'|trans({}, 'statistics') }}</div>
             <div class="h1 mt-2 mb-0">
                 {% if volume is null or not volume.built or volume.share is null %}
-                    —
+                    {{ emptyValue }}
                 {% else %}
                     {{ (volume.share * 100)|format_share(dropZeroFraction: true) }}
                 {% endif %}

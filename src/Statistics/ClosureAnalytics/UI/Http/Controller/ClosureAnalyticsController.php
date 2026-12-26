@@ -18,6 +18,7 @@ use App\Statistics\ClosureAnalytics\Application\ClosureDurationLoadService;
 use App\Statistics\ClosureAnalytics\Application\ClosureEventAssignmentPhase;
 use App\Statistics\ClosureAnalytics\Application\ClosureEventAssignmentPopulation;
 use App\Statistics\ClosureAnalytics\Application\ClosureEventLocalGroupResolver;
+use App\Statistics\ClosureAnalytics\Application\ClosureMonthCoverage;
 use App\Statistics\ClosureAnalytics\Application\ClosureOverlappingAllocationsFinder;
 use App\Statistics\ClosureAnalytics\Application\ClosureOverviewCache;
 use App\Statistics\ClosureAnalytics\Application\ClosureUnitTableRows;
@@ -147,6 +148,7 @@ final class ClosureAnalyticsController extends AbstractController
 
         return $this->render('@Statistics/closure_analytics/_overview_duration_frame.html.twig', [
             'metrics' => $this->overviewCache->metrics($criteria),
+            'hasClosureData' => $this->closureMonths($criteria)->reachesInto($criteria->period),
         ]);
     }
 
@@ -163,11 +165,10 @@ final class ClosureAnalyticsController extends AbstractController
         }
         $criteria = $this->criteriaFactory->create($user, $filter, $closureFilter);
         $dashboard = $this->overviewCache->overview($criteria);
-        $scopeHospitalIds = $criteria->scope->hospitalIds ?? [];
         $development = ClosureDevelopmentSeries::create(
             $this->overviewCache->timeSeries($criteria),
             $criteria,
-            $this->coverage->closureMonths([] === $criteria->hospitalIds ? $scopeHospitalIds : array_values(array_intersect($scopeHospitalIds, $criteria->hospitalIds))),
+            $this->closureMonths($criteria),
             $this->clock->now(),
         );
         $unitSchema = $this->unitTableColumns->preferenceSchema();
@@ -294,7 +295,16 @@ final class ClosureAnalyticsController extends AbstractController
             'volumeBurden' => $this->temporalQuery->hasClosures($criteria)
                 ? $this->burdenCache->burden($criteria, ClosureVolumeStratum::All)
                 : null,
+            'hasClosureData' => $this->closureMonths($criteria)->reachesInto($criteria->period),
         ]);
+    }
+
+    /**
+     * Months with closure data of the hospitals in scope. The scope already follows the hospital filter.
+     */
+    private function closureMonths(ClosureAnalyticsCriteria $criteria): ClosureMonthCoverage
+    {
+        return $this->coverage->closureMonths($criteria->scope->hospitalIds ?? []);
     }
 
     #[Route('/statistics/closure-analytics/profiles', name: 'app_stats_closure_analytics_profiles', methods: ['GET'])]
