@@ -2899,7 +2899,7 @@
       </trans-unit>
       <trans-unit id="statsPf24" resname="stats.case_flow.map.legend_hint">
         <source>stats.case_flow.map.legend_hint</source>
-        <target>Gray areas: no or fewer than {min} allocations.</target>
+        <target>Gray areas: no allocations, or the number is not shown for data protection (fewer than {min} allocations, or allocations to fewer than {hospitals} hospitals; the latter does not apply to your own hospitals).</target>
       </trans-unit>
       <trans-unit id="statsPf25" resname="stats.case_flow.tier.basic">
         <source>stats.case_flow.tier.basic</source>
@@ -6179,7 +6179,7 @@
       </trans-unit>
       <trans-unit id="statsIsoMap12" resname="stats.isochrone_origin_map.few_cases">
         <source>stats.isochrone_origin_map.few_cases</source>
-        <target>no or fewer than {min} allocations</target>
+        <target>no allocations or value not shown</target>
       </trans-unit>
       <trans-unit id="statsIsoMap06" resname="stats.isochrone_origin_map.legend.fewer">
         <source>stats.isochrone_origin_map.legend.fewer</source>

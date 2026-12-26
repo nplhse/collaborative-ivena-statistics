@@ -90,8 +90,8 @@ export function choroplethStyleForFeature(
 }
 
 /**
- * Areas with fewer than 10 cases are not in the payload (#1767), so an area without an entry may have no cases or a
- * few: both get the same text, which must not tell them apart.
+ * Areas that fail the cell rule are not in the payload (#1767, #3292), so an area without an entry may have no cases or
+ * a hidden number: both get the same text, which must not tell them apart.
  */
 export function choroplethTooltip(feature, valueByKey, casesLabel, shareLabel, fewCasesLabel) {
     const key = feature.properties?.key ?? '';

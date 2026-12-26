@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Statistics\CaseFlow\Application;
 
+use App\Statistics\Application\CellSuppression\CellSuppression;
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowDestinationPoolSlice;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowMapFeature;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowOriginSlice;
@@ -17,11 +19,14 @@ use App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospi
 final class CaseFlowPrivacySuppressor
 {
     /**
+     * The bars of the origins the viewer may see ({@see self::isOriginShown()}); all others are summed up as "Other".
+     *
      * @param list<CaseFlowOriginRow> $rows
+     * @param list<int>|null          $ownHospitalIds the viewer's own hospitals; null for administrators
      *
      * @return list<CaseFlowOriginSlice>
      */
-    public function suppressOriginDistribution(array $rows, int $totalCases): array
+    public function suppressOriginDistribution(array $rows, int $totalCases, ?array $ownHospitalIds): array
     {
         if ($totalCases <= 0) {
             return [];
@@ -33,7 +38,7 @@ final class CaseFlowPrivacySuppressor
         $otherId = 0;
 
         foreach ($rows as $row) {
-            if ($row->caseCount < CaseFlowPrivacyPolicy::MIN_CASES_PER_ORIGIN_BAR) {
+            if (!$this->isOriginShown($row, $ownHospitalIds)) {
                 $otherCount += $row->caseCount;
                 $otherEmergency += $row->emergencyCount;
 
@@ -70,16 +75,17 @@ final class CaseFlowPrivacySuppressor
     }
 
     /**
-     * Map cells for origins with at least MIN_CASES_PER_CELL cases. Smaller origins are left out, so the map shows
-     * them like an area without cases: naming them would let the "Other" bar of the origin distribution, or the
+     * Map cells for the origins the viewer may see ({@see self::isOriginShown()}). The others are left out, so the map
+     * shows them like an area without cases: naming them would let the "Other" bar of the origin distribution, or the
      * share missing from 100 %, be traced back to a single origin (#1767). Shares stay against the total of all
      * origin rows.
      *
      * @param list<CaseFlowOriginRow> $rows
+     * @param list<int>|null          $ownHospitalIds the viewer's own hospitals; null for administrators
      *
      * @return list<CaseFlowMapFeature>
      */
-    public function buildMapFeatures(array $rows, int $totalCases, callable $geoKeyResolver): array
+    public function buildMapFeatures(array $rows, int $totalCases, callable $geoKeyResolver, ?array $ownHospitalIds): array
     {
         if ($totalCases <= 0) {
             return [];
@@ -87,7 +93,7 @@ final class CaseFlowPrivacySuppressor
 
         $features = [];
         foreach ($rows as $row) {
-            if ($row->caseCount < CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL) {
+            if (!$this->isOriginShown($row, $ownHospitalIds)) {
                 continue;
             }
 
@@ -102,6 +108,36 @@ final class CaseFlowPrivacySuppressor
         }
 
         return $features;
+    }
+
+    /**
+     * Origins an insight may name with their share of the emergencies: the emergencies are a cell of their own, so they
+     * pass the cell rule as well (#3292).
+     *
+     * @param list<CaseFlowOriginRow> $rows
+     * @param list<int>|null          $ownHospitalIds the viewer's own hospitals; null for administrators
+     *
+     * @return list<CaseFlowOriginRow>
+     */
+    public function originsWithShownEmergencies(array $rows, ?array $ownHospitalIds): array
+    {
+        return array_values(array_filter($rows, fn (CaseFlowOriginRow $row): bool => $this->isOriginShown($row, $ownHospitalIds)
+            && (null === $ownHospitalIds || !CellSuppression::reason($row->emergencyCount, $row->emergencyHospitalIds, $ownHospitalIds) instanceof CellSuppressionReason)));
+    }
+
+    /**
+     * An origin needs MIN_CASES_PER_CELL cases for every viewer. For viewers who are not administrators it follows the
+     * cell rule as well, like the profile of the same origin (#3292): at least three hospitals, unless all are their own.
+     *
+     * @param list<int>|null $ownHospitalIds
+     */
+    private function isOriginShown(CaseFlowOriginRow $row, ?array $ownHospitalIds): bool
+    {
+        if ($row->caseCount < CaseFlowPrivacyPolicy::MIN_CASES_PER_CELL) {
+            return false;
+        }
+
+        return null === $ownHospitalIds || !CellSuppression::reason($row->caseCount, $row->hospitalIds, $ownHospitalIds) instanceof CellSuppressionReason;
     }
 
     /**

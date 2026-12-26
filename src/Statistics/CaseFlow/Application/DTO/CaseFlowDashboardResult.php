@@ -15,7 +15,6 @@ final readonly class CaseFlowDashboardResult
      * @param list<CaseFlowDestinationPoolSlice> $destinationTierSlices
      * @param list<CaseFlowDestinationPoolSlice> $destinationLocationSlices
      * @param list<CaseFlowDestinationPoolSlice> $destinationSizeSlices
-     * @param list<CaseFlowDistributionSlice>    $transportTimeDistribution
      * @param list<CaseFlowMapFeature>           $mapFeatures
      * @param list<GeographicHospitalPin>        $destinationHospitals
      */
@@ -30,7 +29,6 @@ final readonly class CaseFlowDashboardResult
         public ?CaseFlowStructureDistributionCard $destinationTierCard,
         public ?CaseFlowStructureDistributionCard $destinationLocationCard,
         public ?CaseFlowStructureDistributionCard $destinationSizeCard,
-        public array $transportTimeDistribution,
         public array $mapFeatures,
         public array $destinationHospitals = [],
         public ?IsochroneOriginHeatmapView $isochrone = null,

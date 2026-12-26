@@ -87,7 +87,7 @@ Some aggregates read many projection rows on every request and are cached until 
 | Benchmarking page (`aggregate`, #2316) | `BenchmarkAggregationProvider` | `cache.statistics.projection_results` |
 | Catalog coverage (indication, group, other dimensions, hospital) | `CatalogCoverageQuery` (Allocation) | `cache.allocation.catalog_coverage` |
 | Case Flow public baseline (#581) | `CaseFlowBaselineQuery` | `cache.statistics.projection_results` |
-| Case Flow regional metrics, destination structure, origins, transport times and destination hospitals (#2346) | `CaseFlowRegionalMetricsQuery`, `CaseFlowDestinationStructureQuery`, `CaseFlowOriginDistributionQuery`, `CaseFlowTransportDistributionQuery`, `GeographicDestinationHospitalQuery` | `cache.statistics.projection_results` |
+| Case Flow regional metrics, destination structure, origins and destination hospitals (#2346) | `CaseFlowRegionalMetricsQuery`, `CaseFlowDestinationStructureQuery`, `CaseFlowOriginDistributionQuery`, `GeographicDestinationHospitalQuery` | `cache.statistics.projection_results` |
 | Top lists per dimension, case counts, top indication groups and cases per hospital of the privacy gate (Insights overview and every other page that uses them, #2317) | `ProjectionTopEntityQuery`, `ProjectionTimeSeriesQuery::countCreatedInPeriod()`, `ProjectionTopIndicationGroupsQuery`, `CasesPerHospitalQuery` | `cache.statistics.projection_results` |
 | Overview charts, top lists and top diagnoses (#3205) | `OverviewSliceQuery`, `OverviewTopEntitiesBatchQuery`, `ProjectionDiagnosisQuery` | `cache.statistics.projection_results` |
 | Closed department assignments, also in the monthly report (#3205) | `ClosedDepartmentMetricsQuery`, `ClosedDepartmentSliceQuery` | `cache.statistics.projection_results` |

@@ -21,7 +21,6 @@ use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowDestinationStructureQue
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowDispatchAreaMatch;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowOriginDistributionQuery;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowRegionalMetricsQuery;
-use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowTransportDistributionQuery;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowOriginRow;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowRegionalMetricsRow;
 use App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationCandidateQuery;
@@ -33,7 +32,6 @@ final readonly class CaseFlowDashboardService
         private CaseFlowRegionalMetricsQuery $regionalMetricsQuery,
         private CaseFlowOriginDistributionQuery $originDistributionQuery,
         private CaseFlowDestinationStructureQuery $destinationStructureQuery,
-        private CaseFlowTransportDistributionQuery $transportDistributionQuery,
         private CaseFlowBaselineQuery $baselineQuery,
         private CaseFlowComparisonCheck $comparisonCheck,
         private CaseFlowPrivacySuppressor $privacySuppressor,
@@ -51,7 +49,7 @@ final readonly class CaseFlowDashboardService
 
     /**
      * @param list<int>|null $ownHospitalIds the viewer's own hospitals ({@see \App\Statistics\Application\CellSuppression\CellSuppressionViewer}),
-     *                                       null for administrators; destination pins and the public baseline depend on it
+     *                                       null for administrators; origins, destination pins and the public baseline depend on it
      */
     public function build(CaseFlowCriteria $criteria, ?array $ownHospitalIds): CaseFlowDashboardResult
     {
@@ -82,11 +80,12 @@ final readonly class CaseFlowDashboardService
             static fn (CaseFlowOriginRow $row): int => $row->caseCount,
             $originRows,
         ));
-        $originSlices = $this->privacySuppressor->suppressOriginDistribution($originRows, $originTotal);
+        $originSlices = $this->privacySuppressor->suppressOriginDistribution($originRows, $originTotal, $ownHospitalIds);
         $mapFeatures = $this->privacySuppressor->buildMapFeatures(
             $originRows,
             $originTotal,
             static fn (int $id): string => DispatchAreaGeoSnapshot::keyFor($id),
+            $ownHospitalIds,
         );
         $unshapedOrigins = $this->privacySuppressor->summarizeUnshapedOrigins(
             $originRows,
@@ -94,8 +93,6 @@ final readonly class CaseFlowDashboardService
             static fn (int $id): string => DispatchAreaGeoSnapshot::keyFor($id),
             $this->geoIndex->snapshot()->hasShape(...),
         );
-
-        $transportRows = $this->transportDistributionQuery->fetchTransportTime($from, $toExclusive, $scope, $originStateId, $drawerFilter);
 
         $destinationTierSlices = [];
         $destinationLocationSlices = [];
@@ -165,7 +162,7 @@ final readonly class CaseFlowDashboardService
         return new CaseFlowDashboardResult(
             $criteria->mode,
             $kpis,
-            $this->insightEngine->build($criteria->mode, $metrics, $originRows, $baseline, !$transportHidden instanceof CellSuppressionReason),
+            $this->insightEngine->build($criteria->mode, $metrics, $this->privacySuppressor->originsWithShownEmergencies($originRows, $ownHospitalIds), $baseline, !$transportHidden instanceof CellSuppressionReason),
             $originSlices,
             $destinationTierSlices,
             $destinationLocationSlices,
@@ -173,7 +170,6 @@ final readonly class CaseFlowDashboardService
             $destinationTierCard,
             $destinationLocationCard,
             $destinationSizeCard,
-            $this->distributionBuilder->buildTransportTime($transportRows, $metrics->totalCases),
             $mapFeatures,
             $destinationHospitals,
             $isochrone,

@@ -92,10 +92,9 @@ final class CaseFlowControllerTest extends WebTestCase
         $payloadJson = (string) $crawler->filter('[data-controller="case-flow-charts"]')->attr('data-case-flow-charts-payload-value');
         $payload = json_decode(html_entity_decode($payloadJson, ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR);
 
-        self::assertSame('Cases', $crawler->filter('[data-controller="case-flow-charts"]')->attr('data-case-flow-charts-cases-label-value'));
         self::assertSame('system_flow', $payload['mode']);
         // The charts get only what they read; the map data is in the map's own attribute, once (#2334).
-        self::assertSame(['mode', 'originBar', 'transportTime'], array_keys($payload));
+        self::assertSame(['mode', 'originBar'], array_keys($payload));
         $map = $this->mapPayload($crawler);
         self::assertNotEmpty($map['mapFeatures']);
         self::assertSame((string) $dispatchArea->getId(), $map['mapFeatures'][0]['geoKey']);
@@ -698,7 +697,7 @@ final class CaseFlowControllerTest extends WebTestCase
             self::assertArrayHasKey('isochrone', $map);
             // The isochrones are in the page once, in the map's payload; the charts do not carry them (#2334).
             $chartsJson = (string) $crawler->filter('[data-controller="case-flow-charts"]')->attr('data-case-flow-charts-payload-value');
-            self::assertSame(['mode', 'originBar', 'transportTime'], array_keys(json_decode(html_entity_decode($chartsJson, ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR)));
+            self::assertSame(['mode', 'originBar'], array_keys(json_decode(html_entity_decode($chartsJson, ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR)));
             $this->assertSelectorExists('[data-testid="stats-geo-map-layer-origin"][checked]');
             $this->assertSelectorExists('[data-testid="stats-geo-map-layer-isochrones"][checked]');
             $this->assertSelectorNotExists('[data-testid="stats-geo-map-layer-destinations"]');

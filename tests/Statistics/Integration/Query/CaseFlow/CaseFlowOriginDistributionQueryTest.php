@@ -82,6 +82,7 @@ final class CaseFlowOriginDistributionQueryTest extends KernelTestCase
         $all = $query->fetch(null, null, $scope);
         self::assertCount(1, $all);
         self::assertSame(7, $all[0]->caseCount);
+        self::assertSame([[$hospital->getId()], [$hospital->getId()]], [$all[0]->hospitalIds, $all[0]->emergencyHospitalIds]);
 
         $filtered = $query->fetch(
             null,

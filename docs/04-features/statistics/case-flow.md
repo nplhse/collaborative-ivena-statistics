@@ -74,6 +74,7 @@ Layers (selected per mode):
 
 - **Service:** `CaseFlowDashboardService` orchestrates queries, destination pins, and isochrone assembly
 - **Queries:** `CaseFlowRegionalMetricsQuery`, `CaseFlowDestinationStructureQuery`, `GeographicDestinationHospitalQuery`, …
+- **Origins (#3292):** the map, the origin bar, the segment picker and the urgency insight name an origin only when it has at least 10 cases (for every viewer) and, for viewers who are not administrators, passes the [small-cell rule](statistics-filter-and-scope.md#small-cells-1858): at least 3 hospitals, unless all are the viewer's own. The insight also needs emergencies that pass the rule. Hidden origins look like areas without cases on the map and are summed up as "Other" in the bar; they stay in the totals and shares
 - **Privacy:** `CaseFlowPrivacySuppressor` suppresses small-N cells and omits destination pins with n < 10 or without coordinates (grouped by hospital). A pin names a single hospital, so it shows count and share only for the viewer's own hospitals (Statistics permission, as in `CellSuppressionViewer`) and to administrators; pins of other hospitals keep name and location only, all in one size, and the map notes say so. The n < 10 rule applies only to pins with figures. Pins without figures do not come from the filtered cases at all: every participating hospital with coordinates that can be a destination in the scope gets one (`GeographicDestinationCandidateQuery`, read from `hospital` without period, drawer filter or cases), so a pin tells neither that a hospital reached 10 cases nor that it had any case in the selection. Public, state (origin on this page) and dispatch-area scope can send cases to any hospital, so all participating hospitals are candidates; a cohort has its own hospitals. These pins come after the others ordered by name, so their order does not rank them, and the omitted-destination counts of a restricted viewer only count own hospitals (#2516; individual figures stay with the hospitals they belong to, as decided in [ADR 044](../../02-architecture/decisions/044-explore-restricted-to-own-hospitals.md), which superseded ADR 011). Dispatch-area maps count omitted inside/outside destinations in the legend without naming them. Origins with n < 10 are left out of the map payload (#1767): their area looks like one without cases, and the tooltip of both reads "no or fewer than 10 allocations". Naming them as suppressed would let the unnamed "Other" bar of the origin distribution, or the share missing from 100 %, be traced back to a single origin. The chip for origins without a map shape is one sum without origin names; below `MIN_CASES_PER_CELL` it reads "fewer than 10 cases" without count or share.
 - **Filters:** Scope, period, and the statistics drawer (`ProjectionDrawerFilterSql`) apply to map and charts together
 
@@ -115,7 +116,7 @@ The picker splits options into **Dispatch area** and **Travel time** `<optgroup>
 |---|---|---|
 | Single hospital | Origins from map features | Exclusive 10-min rings of the map |
 | Dispatch area | Catchment origins | No |
-| Public / state / cohort / my hospitals | Origins with n ≥ 10 | No |
+| Public / state / cohort / my hospitals | Origins that pass the origin rule | No |
 
 MVP bands: `under_10`, `10_20`, `20_30`, `30_40`, `40_50`, `beyond_max`. Optional `unknown` only when n ≥ 10, without a map highlight. No destination-pin segments and no invented intervals such as 30–45.
 
@@ -134,7 +135,7 @@ Not in MVP: department, indication, assignment, transport type, segment-vs-segme
 
 ### Filter chain and privacy
 
-Population is always Scope **AND** Period **AND** Drawer. A selected segment is an extra AND for the profile counts; the reference shares stay on that parent population. There is no all-data fallback. If the drawer already sets `urgency=1`, the overview urgency table is correspondingly degenerate. The picker lists unsuppressed origins (n ≥ 10) and travel bands with count > 0; an area without map data (no cases or n < 10) cannot be clicked, and a `geo_segment` for such an origin in the URL shows the suppressed empty state.
+Population is always Scope **AND** Period **AND** Drawer. A selected segment is an extra AND for the profile counts; the reference shares stay on that parent population. There is no all-data fallback. If the drawer already sets `urgency=1`, the overview urgency table is correspondingly degenerate. The picker lists unsuppressed origins (see Origins above) and travel bands with count > 0; an area without map data (no cases or a hidden origin) cannot be clicked, and a `geo_segment` for such an origin in the URL shows the suppressed empty state.
 
 For viewers who are not administrators the cells of the profile follow the small-cell rule (#2516, see
 [statistics-filter-and-scope.md](statistics-filter-and-scope.md#small-cells-1858)): a segment total with fewer than
