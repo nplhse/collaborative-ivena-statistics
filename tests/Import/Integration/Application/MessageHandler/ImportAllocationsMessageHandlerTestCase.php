@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Import\Integration\Application\MessageHandler;
 
 use App\Allocation\Domain\Entity\Allocation;
-use App\Allocation\Domain\Entity\Assessment;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Factory\AssignmentFactory;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
@@ -272,31 +271,11 @@ abstract class ImportAllocationsMessageHandlerTestCase extends DatabaseKernelTes
         return implode("\n", $lines)."\n";
     }
 
-    protected function createInMemoryImport(User $owner, Hospital $hospital): Import
-    {
-        $import = $this->pendingImport('in-memory://allocations.csv', null)
-            ->setHospital($this->em->getReference(Hospital::class, $hospital->getId()))
-            ->setCreatedBy($this->em->getReference(User::class, $owner->getId()));
-        $this->em->persist($import);
-        $this->em->flush();
-
-        return $import;
-    }
-
     protected function processInNewRun(int $importId): void
     {
         $run = self::getContainer()->get(ImportRunLifecycle::class)->register($importId, ImportRunTrigger::Console);
 
         $this->handler()->__invoke(new ImportAllocationsMessage($importId, $run->getId()->toRfc4122()));
-    }
-
-    protected function countAssessments(): int
-    {
-        return (int) $this->em->createQueryBuilder()
-            ->select('COUNT(a.id)')
-            ->from(Assessment::class, 'a')
-            ->getQuery()
-            ->getSingleScalarResult();
     }
 
     protected function countAssessmentsForImport(int $importId): int
@@ -382,7 +361,7 @@ abstract class ImportAllocationsMessageHandlerTestCase extends DatabaseKernelTes
         return ['absolutePath' => $absolutePath, 'storedPath' => $storedPath];
     }
 
-    private function pendingImport(string $storedPath, ?string $absolutePath): Import
+    private function pendingImport(string $storedPath, string $absolutePath): Import
     {
         return new Import()
             ->setName('Allocation import')
@@ -391,7 +370,7 @@ abstract class ImportAllocationsMessageHandlerTestCase extends DatabaseKernelTes
             ->setFilePath($storedPath)
             ->setFileExtension('csv')
             ->setFileMimeType('text/csv')
-            ->setFileSize(null === $absolutePath ? 0 : (int) filesize($absolutePath))
+            ->setFileSize((int) filesize($absolutePath))
             ->setRunCount(0)
             ->setRunTime(0)
             ->setRowCount(0);

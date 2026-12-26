@@ -7,7 +7,6 @@ namespace App\Import\Application\MessageHandler;
 use App\Import\Application\Audit\ImportRunSuppressedAuditClasses;
 use App\Import\Application\Contracts\ImportRunTelemetryInterface;
 use App\Import\Application\Contracts\RejectWriterInterface;
-use App\Import\Application\Contracts\RowReaderInterface;
 use App\Import\Application\DTO\ImportRunContext;
 use App\Import\Application\DTO\ImportRunOutcome;
 use App\Import\Application\DTO\ImportSummary;
@@ -38,7 +37,6 @@ use App\Import\Domain\Service\ImportEvaluation;
 use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Audit\AuditContext;
-use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
@@ -83,52 +81,6 @@ final readonly class ImportAllocationsMessageHandler
         }
 
         $this->processRun($context);
-    }
-
-    public function run(Import $import, RowReaderInterface $reader, RejectWriterInterface $writer): ImportSummary
-    {
-        $started = $this->durations->start();
-        $summary = ImportSummary::empty();
-
-        try {
-            $importer = $this->importFactory->create($reader, $writer, $this->shortNameRowCheck($import));
-            $summary = $importer->import($import);
-
-            $this->entityManager()->clear();
-            $fresh = $this->importRepository->find($import->getId());
-            if (!$fresh instanceof Import) {
-                throw new \RuntimeException('Import not found after refresh');
-            }
-
-            $summary = $this->applyResult($fresh, $summary, $writer, $this->runtimeSince($started));
-
-            $this->flushWithImportIntent('import.run.finished', $fresh);
-
-            return $summary;
-        } catch (\Throwable $e) {
-            $runtimeMs = $this->runtimeSince($started);
-
-            $importId = $import->getId();
-            if (null !== $importId) {
-                $this->entityManager();
-                $import = $this->importRepository->find($importId) ?? $import;
-            }
-
-            $import->markAsFailed(
-                $runtimeMs,
-                $summary->total,
-                $summary->ok,
-                $summary->rejected,
-            );
-            $this->flushWithImportIntent(AuditEntry::INTENT_IMPORT_RUN_FAILED, $import, ['reason' => $e->getMessage()]);
-
-            $this->importLogger->error('import.failed.precondition', [
-                'id' => $import->getId(),
-                'reason' => $e->getMessage(),
-            ]);
-
-            throw $e;
-        }
     }
 
     /**
@@ -259,7 +211,7 @@ final readonly class ImportAllocationsMessageHandler
     /**
      * Applies reject file, deduplication and evaluation to the freshly loaded import.
      */
-    private function applyResult(Import $fresh, ImportSummary $summary, RejectWriterInterface $writer, int $runtimeMs): ImportSummary
+    private function applyResult(Import $fresh, ImportSummary $summary, RejectWriterInterface $writer, int $runtimeMs): void
     {
         $absRejectPath = $writer->getPath();
         if ($summary->rejected > 0 && \is_string($absRejectPath) && '' !== $absRejectPath) {
@@ -283,8 +235,6 @@ final readonly class ImportAllocationsMessageHandler
         }
 
         ImportEvaluation::apply($fresh, $summary, $runtimeMs);
-
-        return $summary;
     }
 
     /**
@@ -316,13 +266,11 @@ final readonly class ImportAllocationsMessageHandler
         return \is_file($filePath) ? $filePath : ImportRunReasonCode::FileNotFound;
     }
 
-    /** @param array<string, mixed> $metadata */
-    private function flushWithImportIntent(string $intent, Import $import, array $metadata = []): void
+    private function flushWithImportIntent(string $intent, Import $import): void
     {
         $em = $this->entityManager();
 
-        $meta = array_merge(['import_id' => $import->getId()], $metadata);
-        $this->auditContext->beginIntent($intent, $meta);
+        $this->auditContext->beginIntent($intent, ['import_id' => $import->getId()]);
         try {
             $this->commitGuard->flush($em);
         } finally {

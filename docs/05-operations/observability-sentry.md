@@ -278,7 +278,6 @@ Unexpected errors inside voters, permission services, or other authorization log
 | `import.summary` | yes |
 | `import.not_found` | yes |
 | `import.failed` | yes |
-| `import.failed.precondition` | yes |
 | `import.abort.unexpected` | yes |
 | `import.abort.flush_failed` | yes |
 | `import.rejects.cleared` | yes |

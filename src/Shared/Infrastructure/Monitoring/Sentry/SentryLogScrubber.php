@@ -13,7 +13,6 @@ final readonly class SentryLogScrubber
         'import.summary',
         'import.not_found',
         'import.failed',
-        'import.failed.precondition',
         'import.abort.unexpected',
         'import.abort.flush_failed',
         'import.rejects.cleared',
