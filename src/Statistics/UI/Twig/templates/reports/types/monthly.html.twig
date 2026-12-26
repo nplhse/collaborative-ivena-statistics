@@ -43,11 +43,10 @@
                     {% if withheld %}
                         {{ include('@Statistics/_distribution_withheld.html.twig', {placeholderRows: 2}) }}
                     {% else %}
-                    <div class="progress progress-separated mb-3">
+                    <div class="progress progress-separated mb-3" aria-hidden="true">
                         {% for segment in report.genderSegments %}
                             <div class="progress-bar {{ segment.barClass }}"
-                                 style="width: {{ segment.percent }}%"
-                                 aria-label="{{ segment.label }}"></div>
+                                 style="width: {{ segment.percent }}%"></div>
                         {% endfor %}
                     </div>
                     {{ include('@Statistics/reports/types/_distribution_legend.html.twig', {segments: report.genderSegments}) }}
@@ -62,11 +61,10 @@
                     {% if withheld %}
                         {{ include('@Statistics/_distribution_withheld.html.twig', {placeholderRows: 2}) }}
                     {% else %}
-                    <div class="progress progress-separated mb-3">
+                    <div class="progress progress-separated mb-3" aria-hidden="true">
                         {% for segment in report.urgencySegments %}
                             <div class="progress-bar {{ segment.barClass }}"
-                                 style="width: {{ segment.percent }}%"
-                                 aria-label="{{ segment.label }}"></div>
+                                 style="width: {{ segment.percent }}%"></div>
                         {% endfor %}
                     </div>
                     {{ include('@Statistics/reports/types/_distribution_legend.html.twig', {segments: report.urgencySegments}) }}
@@ -222,11 +220,10 @@
                                 {{ 'stats.reports.monthly.closed_department.empty'|trans({}, 'statistics') }}
                             </p>
                         {% else %}
-                            <div class="progress progress-separated my-3">
+                            <div class="progress progress-separated my-3" aria-hidden="true">
                                 {% for segment in report.closedDepartment.urgencySegments %}
                                     <div class="progress-bar {{ segment.barClass }}"
-                                         style="width: {{ segment.percent }}%"
-                                         aria-label="{{ segment.label }}"></div>
+                                         style="width: {{ segment.percent }}%"></div>
                                 {% endfor %}
                             </div>
                             {{ include('@Statistics/reports/types/_distribution_legend.html.twig', {segments: report.closedDepartment.urgencySegments}) }}

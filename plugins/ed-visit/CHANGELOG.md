@@ -38,6 +38,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The tooltips of the box plots in the tab "Process times" name the 10th and the 90th percentile. They called them minimum
   and maximum before. They also name the MTS category and the unit (#3339).
+- Screen readers skip the share bars on the ED visit page. The category and the share are next to the bars as text (#3333).
 
 ### Removed
 

@@ -43,7 +43,7 @@ Period uses `created_at` in `[from, toExclusive)` via the shared `StatisticsPeri
 
 ## Comparison
 
-Closed vs regular uses the **same** `StatisticsScopeCriteria` and `StatisticsPeriodBounds`. Gender, urgency, resources, and clinical features show the closed share plus a signed `%` delta (closed share minus regular share) versus the regular group in the same scope and period. Zero deltas are omitted. Each row has a coloured closed bar and a grey regular-share bar directly underneath, as on Benchmarking. Gender and urgency each render every legend item on its own row; gender "other" is omitted when both closed and regular counts are 0. Transport uses the difference of means in minutes and grouped percentage bars (closed vs all assignments) per duration bucket. There is no matching, weighting, or significance test.
+Closed vs regular uses the **same** `StatisticsScopeCriteria` and `StatisticsPeriodBounds`. Gender, urgency, resources, and clinical features show the closed share plus a signed `%` delta (closed share minus regular share) versus the regular group in the same scope and period. Zero deltas are omitted. Each row has a coloured closed bar and a grey regular-share bar directly underneath, as on Benchmarking. Screen readers skip the bars and read the regular share as text. Gender and urgency each render every legend item on its own row; gender "other" is omitted when both closed and regular counts are 0. Transport uses the difference of means in minutes and grouped percentage bars (closed vs all assignments) per duration bucket. There is no matching, weighting, or significance test.
 
 ## Drilldown
 
