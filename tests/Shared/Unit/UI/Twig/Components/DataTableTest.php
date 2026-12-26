@@ -628,11 +628,12 @@ final class DataTableTest extends TestCase
 
     public function testTheSecondNativeCursorPageHasAPreviousUrl(): void
     {
-        $table = $this->nativeCursorTable($this->nativeCursorPage($this->nativeCursorPage(null)->getNextCursor()));
+        $secondPage = $this->nativeCursorPage($this->nativeCursorPage(null)->getNextCursor());
+        $table = $this->nativeCursorTable($secondPage);
 
-        $url = $table->cursorPreviousUrl();
+        $url = (string) $table->cursorPreviousUrl();
 
-        self::assertNotNull($url);
+        self::assertStringContainsString('cursor='.urlencode((string) $secondPage->getPreviousCursor()), $url);
     }
 
     public function testChangingThePageSizeOfACursorTableStartsOver(): void

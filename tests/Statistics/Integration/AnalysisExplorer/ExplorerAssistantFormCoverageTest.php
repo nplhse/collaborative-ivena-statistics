@@ -131,9 +131,10 @@ final class ExplorerAssistantFormCoverageTest extends DatabaseKernelTestCase
         $form = $this->formFactory->create(ExplorerAssistantFiltersType::class, null, [
             'draft' => $draft,
         ]);
-        $form->submit([]);
+        $form->submit(['filterUrgency' => '1']);
 
-        self::assertIsArray($form->getData());
+        self::assertSame(1, $form->get('filterUrgency')->getData());
+        self::assertNull($draft->filterUrgency);
     }
 
     public function testQuestionsWithoutAGoalStayEmptyAndIgnoreANonDraftSubmission(): void
