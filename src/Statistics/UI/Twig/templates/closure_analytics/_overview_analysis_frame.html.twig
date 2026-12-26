@@ -13,10 +13,16 @@
                     <div class="card"{{ chartDownload.attributes('stats.closure.development'|trans({}, 'statistics')) }}>
                         <div class="card-header">
                             <h2 class="card-title">{{ 'stats.closure.development'|trans({}, 'statistics') }}</h2>
-                            <div class="card-actions">{{ chartDownload.button() }}</div>
+                            {% if development.pointsWithData > 0 %}
+                                <div class="card-actions">{{ chartDownload.button() }}</div>
+                            {% endif %}
                         </div>
                         <div class="card-body">
-                            <div data-closure-analytics-charts-target="timeSeriesChart" style="min-height: 280px"></div>
+                            {% if development.pointsWithData > 0 %}
+                                <div data-closure-analytics-charts-target="timeSeriesChart" style="min-height: 280px"></div>
+                            {% else %}
+                                <p class="text-secondary mb-0" data-testid="stats-closure-development-empty">{{ 'stats.closure.development_empty'|trans({}, 'statistics') }}</p>
+                            {% endif %}
                         </div>
                     </div>
                 </div>

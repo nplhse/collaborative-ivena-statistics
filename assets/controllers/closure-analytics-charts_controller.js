@@ -109,9 +109,9 @@ export default class extends Controller {
     }
 
     async renderTimeSeries(ApexCharts, payload) {
-        // #3199: the statistics overview sends the data level of each point and shows the chart next to another one.
         const levels = payload.levels ?? [];
-        const onOverview = levels.length > 0;
+        // #3199: on the statistics overview the chart stands next to another one.
+        const compact = payload.compact ?? false;
         const labels = payload.labels ?? [];
         const colors = ['#206bc4'];
         const series = [
@@ -123,33 +123,31 @@ export default class extends Controller {
         const chart = new ApexCharts(this.timeSeriesChartTarget, {
             chart: {
                 type: 'line',
-                height: onOverview ? 240 : 280,
+                height: compact ? 240 : 280,
                 toolbar: { show: false },
                 fontFamily: 'inherit',
-                ...(onOverview ? { zoom: { enabled: false } } : {}),
+                ...(compact ? { zoom: { enabled: false } } : {}),
             },
             series,
             colors,
             xaxis: {
                 categories: labels,
-                ...(onOverview ? { tickAmount: Math.min(6, labels.length) } : {}),
+                ...(compact ? { tickAmount: Math.min(6, labels.length) } : {}),
                 labels: {
-                    ...(onOverview ? { rotate: 0, hideOverlappingLabels: true } : {}),
+                    ...(compact ? { rotate: 0, hideOverlappingLabels: true } : {}),
                     formatter: (value) => formatChartMonthLabel(value),
                 },
             },
             yaxis: {
                 min: 0,
-                ...(onOverview ? { forceNiceScale: true } : {}),
+                ...(compact ? { forceNiceScale: true } : {}),
                 labels: {
                     formatter: (value) =>
-                        formatWholeHours(value, onOverview ? 'h' : payload.tooltipSuffix),
+                        formatWholeHours(value, compact ? 'h' : payload.tooltipSuffix),
                 },
             },
             tooltip: {
-                ...(onOverview
-                    ? { x: { formatter: categoryTooltipTitle(labels, formatChartMonthLabel) } }
-                    : {}),
+                x: { formatter: categoryTooltipTitle(labels, formatChartMonthLabel) },
                 y: {
                     formatter: (value, { dataPointIndex } = {}) =>
                         levelTooltip(
@@ -159,17 +157,13 @@ export default class extends Controller {
                         ),
                 },
             },
-            stroke: { width: 3, curve: onOverview ? 'straight' : 'smooth' },
-            ...(onOverview
-                ? {
-                      markers: lineMarkers(labels.length, {
-                          discrete: [
-                              ...isolatedPointMarkers(series, colors),
-                              ...partialPointMarkers(levels, 0, colors[0]),
-                          ],
-                      }),
-                  }
-                : {}),
+            stroke: { width: 3, curve: 'straight' },
+            markers: lineMarkers(labels.length, {
+                discrete: [
+                    ...isolatedPointMarkers(series, colors),
+                    ...partialPointMarkers(levels, 0, colors[0]),
+                ],
+            }),
             dataLabels: { enabled: false },
             legend: { show: false },
         });

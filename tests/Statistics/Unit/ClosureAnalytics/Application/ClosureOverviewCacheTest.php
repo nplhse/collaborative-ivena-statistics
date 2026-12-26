@@ -55,7 +55,7 @@ final class ClosureOverviewCacheTest extends TestCase
             return [];
         });
         $query = new ClosureTemporalQuery($closures);
-        $cache = new ClosureOverviewCache(new ClosureAnalyticsService($query, $clock), $query, $clock, new TableWriteVersion($names), new ArrayAdapter(clock: $clock));
+        $cache = new ClosureOverviewCache(new ClosureAnalyticsService($query), $query, $clock, new TableWriteVersion($names), new ArrayAdapter(clock: $clock));
 
         $cache->metrics($this->criteria());
         $perCalculation = $calculations;
@@ -91,7 +91,7 @@ final class ClosureOverviewCacheTest extends TestCase
         $clock = new MockClock('2026-12-17 12:00:00');
         $query = new ClosureTemporalQuery($this->createStub(Connection::class));
 
-        return new ClosureOverviewCache(new ClosureAnalyticsService($query, $clock), $query, $clock, new TableWriteVersion($this->createStub(Connection::class)), $pool);
+        return new ClosureOverviewCache(new ClosureAnalyticsService($query), $query, $clock, new TableWriteVersion($this->createStub(Connection::class)), $pool);
     }
 
     private function criteria(): ClosureAnalyticsCriteria

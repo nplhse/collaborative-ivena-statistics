@@ -105,9 +105,15 @@ intentionally not shortened to the selected dimensions.
 
 The development chart and heatmap show absolute, united closure duration. Their
 cells and buckets are not percentages and have no inferred open-time denominator.
-For the rolling last-12-months period the development chart lists every month
-from the period start through the current month, including months with no
-closures at zero. Hours on that chart are whole numbers.
+The development chart shows the same series as the tile on the
+[statistics overview](#closures-on-the-statistics-overview) (`ClosureDevelopmentSeries`):
+one point per month without the running month, or one point per day through today
+when the period is one month. A month without a closure has the value zero. A month
+without closure data has no value, so the line has a gap, and a month that one of
+several hospitals lacks is marked as incomplete. The hospital filter also limits the
+hospitals this rule looks at. The key figures include the running month. Without a
+completed month with data, a sentence replaces the chart. Hours on the chart are
+whole numbers.
 
 ### Timeline
 

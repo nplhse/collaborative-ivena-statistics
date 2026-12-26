@@ -66,7 +66,7 @@ final readonly class ClosureOverviewCache
     }
 
     /**
-     * The development series alone, for the statistics overview (#3199).
+     * The closure duration per month or day, before {@see DTO\ClosureDevelopmentSeries} completes the axis.
      *
      * @return list<ClosureTimeBucket>
      */
