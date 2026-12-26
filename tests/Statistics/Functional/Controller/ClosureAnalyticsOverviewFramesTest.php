@@ -9,6 +9,9 @@ use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Import\Domain\Enum\ImportExportPeriodSource;
+use App\Import\Domain\Enum\ImportStatus;
+use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
 use App\User\Domain\Entity\User;
@@ -19,6 +22,7 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
@@ -156,6 +160,41 @@ final class ClosureAnalyticsOverviewFramesTest extends WebTestCase
     private function loginWithoutOwnHospital(): void
     {
         $this->client->loginUser(UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT], 'locale' => 'en']));
+    }
+
+    /**
+     * The hospital has a closure of 2 hours in May 2026 from an import without an export period, and a closure import that
+     * covers April 2026 without a closure. Nothing covers 2020.
+     */
+    public function testTheKeyFiguresTellMissingDataFromAPeriodWithoutAClosure(): void
+    {
+        ImportFactory::createOne([
+            'hospital' => HospitalFactory::find($this->ownId),
+            'type' => ImportType::CLOSURE,
+            'status' => ImportStatus::COMPLETED,
+            'exportStartsAt' => new \DateTimeImmutable('2026-04-01'),
+            'exportEndsAt' => new \DateTimeImmutable('2026-05-01'),
+            'exportPeriodSource' => ImportExportPeriodSource::DERIVED,
+        ]);
+
+        self::assertSame(['–not available', '–not available', '–not available'], $this->keyFigures('period=year&year=2020'));
+        self::assertSame(['0 min', 'n/anot applicable', 'n/anot applicable'], $this->keyFigures('period=month&year=2026&month=4'));
+        self::assertSame('2 h', $this->keyFigures('period=month&year=2026&month=5')[0]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function keyFigures(string $period): array
+    {
+        $values = [];
+        foreach (['overview/duration', 'volume-burden'] as $frame) {
+            $crawler = $this->client->request(Request::METHOD_GET, '/statistics/closure-analytics/'.$frame.'?scope=hospital&hospital='.$this->ownId.'&'.$period);
+            self::assertResponseIsSuccessful();
+            $values = [...$values, ...$crawler->filter('.h1')->each(static fn (Crawler $value): string => $value->text())];
+        }
+
+        return $values;
     }
 
     private function ownPageUrl(): string

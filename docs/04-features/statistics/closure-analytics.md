@@ -509,6 +509,11 @@ it applies the same hospital access. Links inside the frames leave the frame (`t
 A failing block shows a notice in its place; the rest of the page stays. The filter drawer of all closure tabs still
 reads closure events for its choices on the page itself.
 
+The three key figures tell missing data from a period without a closure (`_data_state.html.twig`). When no closure
+import of the selected hospitals reaches into the period (`ClosureMonthCoverage::reachesInto()`), all three show "–"
+(not available). When an import does, but no closure matches, the duration is "0 min", and the deviation and the share are
+"n/a" (not applicable). A period with closures always shows its duration, also when the imports have no export period.
+
 The analysis frame and the duration frame keep their results per criteria in the pool
 `cache.statistics.closure_volume` (`ClosureOverviewCache`, #2589), next to the volume burden below: the analysis frame
 runs the base CTEs of `ClosureTemporalSql` about ten times, which took several seconds per request. The key also holds
