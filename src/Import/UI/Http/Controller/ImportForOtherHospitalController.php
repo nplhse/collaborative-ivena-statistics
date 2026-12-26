@@ -8,7 +8,6 @@ use App\Allocation\Application\Hospital\UploadAuthority\UploadAuthority;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Allocation\Infrastructure\Repository\HospitalShortNameRepository;
-use App\Import\Application\Exception\ImportSourceFileNotFoundException;
 use App\Import\Application\Service\ImportCreator;
 use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Application\Service\ImportUploadTargets;
@@ -24,6 +23,7 @@ use App\User\Domain\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Filesystem\Exception\FileNotFoundException;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -115,16 +115,18 @@ final class ImportForOtherHospitalController extends AbstractController
 
         /** @var User $createdBy */
         $createdBy = $this->em->getReference(User::class, $userId);
-        $copy = $this->createCopy($import, $type, $target, $createdBy, (string) $form->get('name')->getData());
-        if ($confirmsAuthority) {
-            $this->uploadAuthority->confirm($createdBy, $target, $request->getLocale());
-        }
         try {
-            $copyId = $this->importCreator->createFromStoredFile($copy, (int) $import->getId());
-        } catch (ImportSourceFileNotFoundException) {
+            // A file of its own, so nobody waits here; the worker lets both imports share one again (#3275).
+            $filePath = $this->fileStorage->copy((string) $import->getFilePath());
+        } catch (FileNotFoundException) {
             // The file was deleted after the check above.
             return $this->redirectWithoutFile($import);
         }
+        $copy = $this->createCopy($import, $type, $target, $createdBy, (string) $form->get('name')->getData(), $filePath);
+        if ($confirmsAuthority) {
+            $this->uploadAuthority->confirm($createdBy, $target, $request->getLocale());
+        }
+        $copyId = $this->importCreator->create($copy, ['source_import_id' => $import->getId()]);
 
         $this->addFlash('success', new TranslatableMessage('flash.import.created', domain: 'import'));
 
@@ -138,7 +140,7 @@ final class ImportForOtherHospitalController extends AbstractController
         return $this->redirectToRoute('app_import_show', ['id' => $import->getId()]);
     }
 
-    private function createCopy(Import $source, ImportType $type, Hospital $target, User $user, string $name): Import
+    private function createCopy(Import $source, ImportType $type, Hospital $target, User $user, string $name, string $filePath): Import
     {
         return new Import()
             ->setName($name)
@@ -146,7 +148,7 @@ final class ImportForOtherHospitalController extends AbstractController
             ->setCreatedBy($user)
             ->setType($type)
             ->setStatus(ImportStatus::PENDING)
-            ->setFilePath((string) $source->getFilePath())
+            ->setFilePath($filePath)
             ->setFileExtension($source->getFileExtension() ?? 'csv')
             ->setFileMimeType((string) $source->getFileMimeType())
             ->setFileSize((int) $source->getFileSize())

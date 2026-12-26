@@ -68,14 +68,17 @@ User-facing messages are in the `validators` domain (`validation.import.*`); hel
 
 ## Shared source files
 
-An allocation or closure upload whose content is already stored is not stored again (#2648, ADR 055).
-`ImportFileSharing::findStoredFile()` compares the SHA-256 checksum (`import.file_checksum`) with the imports of the
-same type whose raw data is still there; when one of their files still exists, the new import refers to it
-(`import.file_path`). The upload is deleted after the new import is saved (log `import.upload.duplicate_discarded`, with the id of the import
-whose file is used). There is no time window: any such stored file counts. The import itself is created as before, so
-the same file uploaded twice for the same hospital still gives two imports. Encounter uploads are never shared; their
-files follow their own deletion rules ([encounter README](../encounter/README.md#upload-file-retention)). Files stored
-twice before #2648 stay as they are.
+Allocation and closure imports with the same content share one stored file (#2648, ADR 055). Every upload is stored
+first, and the submission leads to the processing page without waiting for other imports (#3275). When the worker
+starts to process the import, `ImportFileSharing::useFileOfOlderImport()` compares the SHA-256 checksum
+(`import.file_checksum`) with the older imports of the same type whose raw data is still there. When one of their files
+still exists, the import refers to it from then on (`import.file_path`), and its own file is deleted (log
+`import.upload.duplicate_discarded`, with the id of this import) unless another import uses it. So the first file
+stays, and the later copy goes. There is no time window: any such stored file counts. The import itself stays, so the
+same file uploaded twice for the same hospital still gives two imports. An import for another hospital starts with a
+copy of the source file and is treated the same way. Encounter uploads are never shared; their files follow their own
+deletion rules ([encounter README](../encounter/README.md#upload-file-retention)). Files stored twice before #2648 stay
+until the newer import is processed again.
 
 A stored file is used by every import with its path whose raw data has not been removed. It is deleted only when the
 last of them goes: [deleting an import](#deletion-cleanup) (also through hospital data removal) and the
@@ -83,11 +86,11 @@ last of them goes: [deleting an import](#deletion-cleanup) (also through hospita
 import page names the other imports of the file (linked when the user may view them, otherwise counted), and the
 delete dialog says that the file stays.
 
-Creating an import, deleting an import and the raw data retention check for other users of a file, change the database
+The worker, the deletion of an import and the raw data retention check for other users of a file, change the database
 and delete the file under one application-wide lock (`ImportFileSharing::whileLocked()`, #3275). Otherwise a file
-could be deleted while a new import starts to use it. A request that finds the lock taken waits and then continues;
-after the submission both import forms say that this can take a moment. The lock covers neither the upload nor the
-processing. It is a PostgreSQL advisory lock (`app.lock.store`), so it applies to the web application and all workers.
+could be deleted while another import starts to use it. Whoever finds the lock taken waits and then continues; creating
+an import does not need the lock. It is a PostgreSQL advisory lock (`app.lock.store`), so it applies to the web
+application and all workers.
 
 ## Background upload
 

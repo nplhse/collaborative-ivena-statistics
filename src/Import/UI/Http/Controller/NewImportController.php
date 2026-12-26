@@ -203,7 +203,7 @@ final class NewImportController extends AbstractController
             $this->uploadAuthority->confirm($createdBy, $managedHospital, $request->getLocale());
         }
         $extension?->onImportCreated($import, $form, $user);
-        $importId = $this->importCreator->createFromUpload($import);
+        $importId = $this->importCreator->create($import);
 
         $this->addFlash('success', new TranslatableMessage('flash.import.created', domain: 'import'));
 

@@ -10,9 +10,9 @@ use App\Import\Infrastructure\Repository\ImportRepository;
 use Symfony\Component\Lock\LockFactory;
 
 /**
- * Imports with the same file content share one stored file (#2648, ADR 055). An allocation or closure upload whose
- * content (SHA-256) is already stored for an import of the same type refers to that file, and the new upload is
- * discarded. A stored file is used by every import with its path whose raw data has not been removed; it is deleted
+ * Imports with the same file content share one stored file (#2648, ADR 055). When the worker processes an allocation or
+ * closure import whose content (SHA-256) is already stored for an older import of the same type, the import refers to
+ * that file from then on, and its own file is deleted. A stored file is used by every import with its path whose raw data has not been removed; it is deleted
  * only when none of them is left.
  */
 final readonly class ImportFileSharing
@@ -52,20 +52,38 @@ final readonly class ImportFileSharing
     }
 
     /**
-     * The stored file with this content that a new import of this type uses instead of its upload, with the import it
-     * belongs to; null when there is none.
-     *
-     * @return array{importId: int, path: string}|null
+     * Lets the import use the stored file of an older import with the same content and deletes its own copy. The worker
+     * calls it, not the upload: a user must not wait for the lock (#3275). Only older imports count, so of two equal
+     * uploads the first file stays.
      */
-    public function findStoredFile(ImportType $type, string $checksum): ?array
+    public function useFileOfOlderImport(Import $import): void
     {
-        if (!\in_array($type, self::SHARED_TYPES, true)) {
-            return null;
+        $type = $import->getType();
+        $checksum = $import->getFileChecksum();
+        if (!\in_array($type, self::SHARED_TYPES, true) || null === $checksum) {
+            return;
         }
 
-        foreach ($this->imports->findStoredFilesWithChecksum($type, $checksum) as $importId => $path) {
+        $this->whileLocked(function () use ($import, $type, $checksum): void {
+            $importId = (int) $import->getId();
+            $ownPath = $import->getFilePath();
+            $sharedPath = $this->findFileOfOlderImport($type, $checksum, $importId);
+            if (null === $sharedPath || $sharedPath === $ownPath) {
+                return;
+            }
+
+            $this->imports->updateFilePath($import, $sharedPath);
+            if (!$this->isUsedByOthers($ownPath, $importId)) {
+                $this->fileStorage->delete($ownPath, 'import.upload.duplicate_discarded', $importId);
+            }
+        });
+    }
+
+    private function findFileOfOlderImport(ImportType $type, string $checksum, int $importId): ?string
+    {
+        foreach ($this->imports->findStoredFilesWithChecksum($type, $checksum, $importId) as $path) {
             if ($this->fileStorage->exists($path)) {
-                return ['importId' => $importId, 'path' => $path];
+                return $path;
             }
         }
 

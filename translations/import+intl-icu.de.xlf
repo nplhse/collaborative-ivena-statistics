@@ -301,10 +301,6 @@
         <source>label.import.upload.waiting</source>
         <target>Die Datei wird noch hochgeladen. Der Import startet, sobald sie da ist.</target>
       </trans-unit>
-      <trans-unit id="impSubmitDeWaiting" resname="label.import.submit.waiting">
-        <source>label.import.submit.waiting</source>
-        <target>Der Import wird angelegt. Das kann einen Moment dauern.</target>
-      </trans-unit>
       <trans-unit id="impUploadDeFailed" resname="label.import.upload.failed">
         <source>label.import.upload.failed</source>
         <target>Das Hochladen ist fehlgeschlagen. Prüfen Sie die Verbindung und versuchen Sie es erneut.</target>

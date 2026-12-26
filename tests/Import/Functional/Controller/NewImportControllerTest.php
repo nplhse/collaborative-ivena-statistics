@@ -16,6 +16,7 @@ use App\Allocation\Infrastructure\Factory\SecondaryTransportFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Application\Service\FileUploader;
+use App\Import\Application\Service\ImportFileSharing;
 use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Application\Service\ImportHospitalOverride;
 use App\Import\Domain\Entity\Import;
@@ -23,8 +24,10 @@ use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Import\Infrastructure\Repository\ImportRunRepository;
 use App\Tests\Support\Browser\CookieConsentTestHelper;
+use App\Tests\Support\Import\ObservedLockStore;
 use App\Tests\Support\RateLimit\DeniesRateLimiter;
 use App\User\Domain\Entity\TermsAcceptance;
 use App\User\Domain\Entity\User;
@@ -41,6 +44,7 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Lock\LockFactory;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
@@ -190,6 +194,27 @@ final class NewImportControllerTest extends WebTestCase
         self::assertNotSame($first->getId(), $again->getId(), 'The upload still creates an import of its own.');
         self::assertSame($first->getFilePath(), $again->getFilePath(), 'Both imports use the stored file (#2648).');
         self::assertSame($first->getFileChecksum(), $again->getFileChecksum());
+    }
+
+    /** Messenger is synchronous in tests, so the run of the worker follows within the request. */
+    public function testTheImportIsSavedBeforeItsRunWaitsForTheLockOfTheSourceFiles(): void
+    {
+        $client = self::createClient();
+        [$owner, $hospitalId] = $this->ownerWithHospital();
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/import/new');
+        $client->disableReboot();
+        $container = self::getContainer();
+        $imports = $container->get(ImportRepository::class);
+        $savedImports = [];
+        $store = new ObservedLockStore(static function () use ($imports, &$savedImports): void {
+            $savedImports[] = $imports->count(['name' => 'Saved at once']);
+        });
+        $container->set(ImportFileSharing::class, new ImportFileSharing($imports, $container->get(ImportFileStorage::class), new LockFactory($store)));
+
+        $this->postAllocationUpload($client, $crawler, 'Saved at once', $hospitalId);
+
+        self::assertSame(1, $savedImports[0] ?? null);
     }
 
     /**

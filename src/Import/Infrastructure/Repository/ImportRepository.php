@@ -167,27 +167,43 @@ SQL;
     }
 
     /**
-     * Stored files with this content: the path per import of the type whose raw data is still there, oldest first
-     * (#2648).
+     * Stored files with this content of the imports of this type that are older than the given one and whose raw data
+     * is still there, oldest first (#2648).
      *
-     * @return array<int, string> path by import id
+     * @return list<string>
      */
-    public function findStoredFilesWithChecksum(ImportType $type, string $checksum): array
+    public function findStoredFilesWithChecksum(ImportType $type, string $checksum, int $olderThanImportId): array
     {
-        /** @var list<array{id: int, filePath: string}> $rows */
-        $rows = $this->createQueryBuilder('i')
-            ->select('i.id', 'i.filePath')
+        /** @var list<string> $paths */
+        $paths = $this->createQueryBuilder('i')
+            ->select('i.filePath')
             ->where('i.type = :type')
             ->andWhere('i.fileChecksum = :checksum')
             ->andWhere('i.rawDataRemovedAt IS NULL')
             ->andWhere('i.filePath IS NOT NULL')
+            ->andWhere('i.id < :importId')
+            ->setParameter('importId', $olderThanImportId)
             ->setParameter('type', $type->value)
             ->setParameter('checksum', $checksum)
             ->orderBy('i.id', \SortDirection::Ascending)
             ->getQuery()
-            ->getArrayResult();
+            ->getSingleColumnResult();
 
-        return array_column($rows, 'filePath', 'id');
+        return $paths;
+    }
+
+    /** Lets the import use another stored file. This is storage housekeeping, so it writes no audit entry. */
+    public function updateFilePath(Import $import, string $filePath): void
+    {
+        $this->createQueryBuilder('i')
+            ->update()
+            ->set('i.filePath', ':filePath')
+            ->where('i.id = :id')
+            ->setParameter('filePath', $filePath)
+            ->setParameter('id', $import->getId())
+            ->getQuery()
+            ->execute();
+        $this->getEntityManager()->refresh($import);
     }
 
     /**

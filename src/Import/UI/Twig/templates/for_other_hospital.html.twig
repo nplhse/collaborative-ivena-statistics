@@ -19,11 +19,7 @@
 {% block page_content %}
     {# Laid out like the upload form (new.html.twig); hospital, type and file are fixed (#2647). #}
     <twig:Card>
-        {{ form_start(form, {attr: {
-            'data-turbo': 'false',
-            'data-controller': 'submit-notice',
-            'data-action': 'submit->submit-notice#show pageshow@window->submit-notice#reset',
-        }}) }}
+        {{ form_start(form, {attr: {'data-turbo': 'false'}}) }}
             {{ form_row(form.name) }}
             <div class="mb-3">
                 <label class="form-label required" for="import-for-other-hospital-hospital">{{ 'label.import.hospital'|trans({}, 'import') }}</label>
@@ -48,8 +44,7 @@
             {% if form.uploadAuthority is defined %}
                 {{ form_row(form.uploadAuthority) }}
             {% endif %}
-            <button type="submit" class="btn btn-primary" data-submit-notice-target="button">{{ 'label.btn.import'|trans({}, 'import') }}</button>
-            {{ include('@Import/_submit_notice.html.twig') }}
+            <button type="submit" class="btn btn-primary">{{ 'label.btn.import'|trans({}, 'import') }}</button>
         {{ form_end(form) }}
     </twig:Card>
 {% endblock %}

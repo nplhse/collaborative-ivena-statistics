@@ -165,10 +165,6 @@
         <source>label.import.upload.waiting</source>
         <target>The file is still uploading. The import starts as soon as it is done.</target>
       </trans-unit>
-      <trans-unit id="impSubmitEnWaiting" resname="label.import.submit.waiting">
-        <source>label.import.submit.waiting</source>
-        <target>The import is being created. This can take a moment.</target>
-      </trans-unit>
       <trans-unit id="impUploadEnFailed" resname="label.import.upload.failed">
         <source>label.import.upload.failed</source>
         <target>The upload failed. Check your connection and try again.</target>
