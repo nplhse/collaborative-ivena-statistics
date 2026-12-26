@@ -26,7 +26,8 @@
         top: calc(var(--site-banner-height, 0px) + var(--site-header-height, 3.5rem));
     }
 
-    /* The site footer is outside .page-wrapper, so Tabler's content offset does not reach it. */
+    /* The flash messages and the site footer are outside .page-wrapper, so Tabler's content offset does not reach them. */
+    .page > .site-sidebar ~ .site-messages,
     .page > .site-sidebar ~ .site-footer {
         margin-inline-start: var(--tblr-sidebar-width);
     }
