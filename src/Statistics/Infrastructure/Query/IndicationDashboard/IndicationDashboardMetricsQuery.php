@@ -14,7 +14,6 @@ use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
 use App\Statistics\Infrastructure\Query\IndicationDashboard\Dto\IndicationDashboardMetricsRow;
 use App\Statistics\Infrastructure\Query\Privacy\HospitalBreakdown;
-use App\Statistics\Infrastructure\Query\ProjectionFeatureQuery;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
@@ -29,7 +28,6 @@ final readonly class IndicationDashboardMetricsQuery
 {
     public function __construct(
         private Connection $connection,
-        private ProjectionFeatureQuery $projectionFeatureQuery,
     ) {
     }
 
@@ -55,20 +53,11 @@ final readonly class IndicationDashboardMetricsQuery
             return $this->emptyRow();
         }
 
-        $hasExtended = $this->projectionFeatureQuery->hasExtendedClinicalFeatureColumns();
-        $shockFilter = $hasExtended ? 'is_shock = true' : 'false';
-        $pregnantFilter = $hasExtended ? 'is_pregnant = true' : 'false';
-        $workAccidentFilter = $hasExtended ? 'is_work_accident = true' : 'false';
-
         [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, drawerFilter: $drawerFilter);
         $types['subject_ids'] = ArrayParameterType::INTEGER;
         $params['subject_ids'] = $population->ids;
 
-        $countSelect = $this->countMetricSelectSql(
-            $shockFilter,
-            $pregnantFilter,
-            $workAccidentFilter,
-        );
+        $countSelect = $this->countMetricSelectSql();
 
         $baselineMeanFilter = $population->sqlBaselinePredicate();
         $subjectPredicate = $population->sqlInPredicate();
@@ -133,12 +122,7 @@ SQL;
             return ['subject' => [], 'baseline' => []];
         }
 
-        $hasExtended = $this->projectionFeatureQuery->hasExtendedClinicalFeatureColumns();
-        $expressions = $this->countExpressions(
-            $hasExtended ? 'is_shock = true' : 'false',
-            $hasExtended ? 'is_pregnant = true' : 'false',
-            $hasExtended ? 'is_work_accident = true' : 'false',
-        );
+        $expressions = $this->countExpressions();
 
         [$where, $params, $types] = IndicationDashboardSqlFilter::buildScopePeriodWhere($from, $toExclusive, $scope, drawerFilter: $drawerFilter);
         $types['subject_ids'] = ArrayParameterType::INTEGER;
@@ -170,13 +154,10 @@ SQL;
         ];
     }
 
-    private function countMetricSelectSql(
-        string $shockFilter,
-        string $pregnantFilter,
-        string $workAccidentFilter,
-    ): string {
+    private function countMetricSelectSql(): string
+    {
         $selects = [];
-        foreach ($this->countExpressions($shockFilter, $pregnantFilter, $workAccidentFilter) as $alias => $expression) {
+        foreach ($this->countExpressions() as $alias => $expression) {
             $selects[] = sprintf('    %s::int AS %s', $expression, $alias);
         }
 
@@ -186,11 +167,8 @@ SQL;
     /**
      * @return array<string, string> count alias => SQL count expression
      */
-    private function countExpressions(
-        string $shockFilter,
-        string $pregnantFilter,
-        string $workAccidentFilter,
-    ): array {
+    private function countExpressions(): array
+    {
         $nightCode = AllocationStatsDayTimeBucketProjectionCode::Night->value;
         $maleCode = AllocationStatsGenderProjectionCode::Male->value;
         $femaleCode = AllocationStatsGenderProjectionCode::Female->value;
@@ -209,9 +187,9 @@ SQL;
             'infectious' => 'COUNT(*) FILTER (WHERE infection_id IS NOT NULL)',
             'cpr' => 'COUNT(*) FILTER (WHERE is_cpr = true)',
             'ventilated' => 'COUNT(*) FILTER (WHERE is_ventilated = true)',
-            'shock' => "COUNT(*) FILTER (WHERE {$shockFilter})",
-            'pregnant' => "COUNT(*) FILTER (WHERE {$pregnantFilter})",
-            'work_accident' => "COUNT(*) FILTER (WHERE {$workAccidentFilter})",
+            'shock' => 'COUNT(*) FILTER (WHERE is_shock = true)',
+            'pregnant' => 'COUNT(*) FILTER (WHERE is_pregnant = true)',
+            'work_accident' => 'COUNT(*) FILTER (WHERE is_work_accident = true)',
             'night_daytime' => "COUNT(*) FILTER (WHERE day_time_bucket_code = {$nightCode})",
             'weekend' => 'COUNT(*) FILTER (WHERE created_weekday IN (6, 7))',
             'age_80_plus' => 'COUNT(*) FILTER (WHERE age >= 80)',

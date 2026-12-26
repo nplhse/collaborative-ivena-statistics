@@ -20,7 +20,6 @@ use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkSideCounts;
 use App\Statistics\Infrastructure\Query\GroupingSetMask;
 use App\Statistics\Infrastructure\Query\Privacy\DualSideHospitals;
 use App\Statistics\Infrastructure\Query\ProjectionDrawerFilterSql;
-use App\Statistics\Infrastructure\Query\ProjectionFeatureQuery;
 use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
 
@@ -31,7 +30,6 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
 {
     public function __construct(
         private Connection $connection,
-        private ProjectionFeatureQuery $projectionFeatureQuery,
         private ProjectionResultCache $cache,
     ) {
     }
@@ -576,8 +574,6 @@ SQL;
      */
     private function coreMetricConditions(): array
     {
-        $hasExtended = $this->projectionFeatureQuery->hasExtendedClinicalFeatureColumns();
-
         return [
             'total' => 'true',
             'with_physician' => 'is_with_physician = true',
@@ -585,9 +581,9 @@ SQL;
             'cathlab' => 'requires_cathlab = true',
             'cpr' => 'is_cpr = true',
             'ventilated' => 'is_ventilated = true',
-            'shock' => $hasExtended ? 'is_shock = true' : 'false',
-            'pregnant' => $hasExtended ? 'is_pregnant = true' : 'false',
-            'work_accident' => $hasExtended ? 'is_work_accident = true' : 'false',
+            'shock' => 'is_shock = true',
+            'pregnant' => 'is_pregnant = true',
+            'work_accident' => 'is_work_accident = true',
             'infectious' => 'infection_id IS NOT NULL',
             'urgency_emergency' => sprintf('urgency_code = %d', AllocationStatsUrgencyProjectionCode::Emergency->value),
             'urgency_inpatient' => sprintf('urgency_code = %d', AllocationStatsUrgencyProjectionCode::Inpatient->value),

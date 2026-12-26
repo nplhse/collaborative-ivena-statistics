@@ -64,11 +64,14 @@ final class GetOverviewDashboardMetricsQueryTest extends KernelTestCase
         // A1, A2 and A3; A4 is before the period, B1 belongs to another hospital.
         self::assertSame(3, $result->scopedTotal);
         self::assertSame(
-            ['with_physician' => 1, 'cpr' => 1, 'ventilated' => 1, 'infectious' => 1, 'cathlab' => 1, 'resus' => 1],
+            ['with_physician' => 1, 'cpr' => 1, 'ventilated' => 1, 'shock' => 3, 'pregnant' => 1, 'work_accident' => 2, 'infectious' => 1, 'cathlab' => 1, 'resus' => 1],
             [
                 'with_physician' => $result->withPhysician,
                 'cpr' => $result->cpr,
                 'ventilated' => $result->ventilated,
+                'shock' => $result->shock,
+                'pregnant' => $result->pregnant,
+                'work_accident' => $result->workAccident,
                 'infectious' => $result->infectious,
                 'cathlab' => $result->cathlab,
                 'resus' => $result->resus,
@@ -169,9 +172,9 @@ final class GetOverviewDashboardMetricsQueryTest extends KernelTestCase
         IndicationRawFactory::createOne(['name' => 'DashboardMetricsRaw', 'code' => 912_350]);
         $infection = InfectionFactory::createOne(['name' => 'DashboardMetricsInf']);
 
-        $this->allocation($hospitalA, '2025-04-01 08:00:00', 30, AllocationGender::FEMALE, AllocationUrgency::INPATIENT, 40, ['isWithPhysician' => true, 'isVentilated' => true, 'requiresResus' => true]);
-        $this->allocation($hospitalA, '2025-03-15 10:00:00', 10, AllocationGender::MALE, AllocationUrgency::EMERGENCY, 60, ['isCPR' => true, 'requiresCathlab' => true]);
-        $this->allocation($hospitalA, '2025-02-04 14:00:00', 20, AllocationGender::OTHER, AllocationUrgency::OUTPATIENT, 70, ['infection' => $infection]);
+        $this->allocation($hospitalA, '2025-04-01 08:00:00', 30, AllocationGender::FEMALE, AllocationUrgency::INPATIENT, 40, ['isWithPhysician' => true, 'isVentilated' => true, 'requiresResus' => true, 'isShock' => true, 'isPregnant' => true]);
+        $this->allocation($hospitalA, '2025-03-15 10:00:00', 10, AllocationGender::MALE, AllocationUrgency::EMERGENCY, 60, ['isCPR' => true, 'requiresCathlab' => true, 'isShock' => true, 'isWorkAccident' => true]);
+        $this->allocation($hospitalA, '2025-02-04 14:00:00', 20, AllocationGender::OTHER, AllocationUrgency::OUTPATIENT, 70, ['infection' => $infection, 'isShock' => true, 'isWorkAccident' => true]);
         $this->allocation($hospitalA, '2024-06-15 10:00:00', 15, AllocationGender::MALE, AllocationUrgency::EMERGENCY, 50);
         $this->allocation($hospitalB, '2025-04-01 09:00:00', 5, AllocationGender::MALE, AllocationUrgency::EMERGENCY, 30);
 
