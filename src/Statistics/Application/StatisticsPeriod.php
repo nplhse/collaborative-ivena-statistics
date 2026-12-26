@@ -9,7 +9,7 @@ use Symfony\Component\Clock\Clock;
 /**
  * Shared time window for the statistics overview (charts, hospital summary):
  * from the first day of the month, 12 months back, at 00:00:00 — aligned with
- * {@see \App\Allocation\Infrastructure\Repository\AllocationRepository::countByMonthLast12Months}.
+ * {@see \App\Import\Infrastructure\Repository\ImportRepository::countByMonthLast12Months}.
  */
 final class StatisticsPeriod
 {
