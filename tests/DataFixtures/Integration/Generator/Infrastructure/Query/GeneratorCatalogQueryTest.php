@@ -38,14 +38,25 @@ final class GeneratorCatalogQueryTest extends KernelTestCase
 
     public function testReadsIndicationsAndOnlyTheMappedRawOnes(): void
     {
+        // Inserted against the order of code and name, so the database ids do not give the expected order.
+        $syncope = IndicationNormalizedFactory::createOne(['code' => 322, 'name' => 'Syncope']);
+        $collapse = IndicationNormalizedFactory::createOne(['code' => 322, 'name' => 'Collapse']);
         $normalized = IndicationNormalizedFactory::createOne(['code' => 123, 'name' => 'Chest pain']);
+        $mappedSyncope = IndicationRawFactory::createOne(['code' => 322, 'name' => 'Syncope raw', 'normalized' => $syncope]);
         $mapped = IndicationRawFactory::createOne(['code' => 123, 'name' => 'Chest pain raw', 'normalized' => $normalized]);
         IndicationRawFactory::createOne(['code' => 456, 'name' => 'Unmapped']);
 
         $query = $this->query();
 
-        self::assertSame([['id' => (int) $normalized->getId(), 'code' => '123', 'name' => 'Chest pain']], $query->normalizedIndications());
-        self::assertSame([['id' => (int) $mapped->getId(), 'normalized_id' => (int) $normalized->getId(), 'name' => 'Chest pain raw']], $query->mappedRawIndications());
+        self::assertSame([
+            ['id' => (int) $normalized->getId(), 'code' => '123', 'name' => 'Chest pain'],
+            ['id' => (int) $collapse->getId(), 'code' => '322', 'name' => 'Collapse'],
+            ['id' => (int) $syncope->getId(), 'code' => '322', 'name' => 'Syncope'],
+        ], $query->normalizedIndications());
+        self::assertSame([
+            ['id' => (int) $mapped->getId(), 'normalized_id' => (int) $normalized->getId(), 'name' => 'Chest pain raw'],
+            ['id' => (int) $mappedSyncope->getId(), 'normalized_id' => (int) $syncope->getId(), 'name' => 'Syncope raw'],
+        ], $query->mappedRawIndications());
     }
 
     private function query(): GeneratorCatalogQuery
