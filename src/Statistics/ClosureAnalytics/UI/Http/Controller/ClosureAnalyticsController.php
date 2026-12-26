@@ -300,16 +300,11 @@ final class ClosureAnalyticsController extends AbstractController
     }
 
     /**
-     * Months with closure data of the hospitals in scope, limited by the hospital filter.
+     * Months with closure data of the hospitals in scope. The scope already follows the hospital filter.
      */
     private function closureMonths(ClosureAnalyticsCriteria $criteria): ClosureMonthCoverage
     {
-        $hospitalIds = $criteria->scope->hospitalIds ?? [];
-        if ([] !== $criteria->hospitalIds) {
-            $hospitalIds = array_values(array_intersect($hospitalIds, $criteria->hospitalIds));
-        }
-
-        return $this->coverage->closureMonths($hospitalIds);
+        return $this->coverage->closureMonths($criteria->scope->hospitalIds ?? []);
     }
 
     #[Route('/statistics/closure-analytics/profiles', name: 'app_stats_closure_analytics_profiles', methods: ['GET'])]
