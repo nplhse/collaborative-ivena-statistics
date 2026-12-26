@@ -302,7 +302,7 @@ background bars (SK1–SK3, resuscitation room, cath lab) use the same toggles a
 volume charts. Profile pages expose `assignmentPhaseBreakdown`: per-event totals
 and means across the profile’s events in ±6 hour windows and the same
 speciality/department population as the course analysis. For a constellation
-that is the affected specialities, the “Fachgebiet (Diagramm-Logik)” population
+that is the affected specialities, the “Fachrichtung (Diagramm-Logik)” population
 of the event page, so a profile with one event shows the event page's numbers.
 Allocation times and event bounds are both Berlin wall-clock values and are
 compared as they are (#1020). Summed totals may count an allocation more than

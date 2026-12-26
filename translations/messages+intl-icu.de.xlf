@@ -87,7 +87,7 @@
       </trans-unit>
       <trans-unit id="ExpFldDe02" resname="field.departmentWasClosed">
         <source>field.departmentWasClosed</source>
-        <target>Fachbereich war abgemeldet</target>
+        <target>Abteilung war abgemeldet</target>
       </trans-unit>
       <trans-unit id="fldFalseDe" resname="field.false">
         <source>field.false</source>
@@ -871,7 +871,7 @@
       </trans-unit>
       <trans-unit id="De5fea063b" resname="label.link.departments">
         <source>label.link.departments</source>
-        <target>Spezialisierte klinische Einheiten innerhalb eines Fachgebiets, z.B. Kardiologie.</target>
+        <target>Spezialisierte klinische Einheiten innerhalb einer Fachrichtung, z.B. Kardiologie.</target>
       </trans-unit>
       <trans-unit id="Dedf0e9ef1" resname="label.link.dispatch_areas">
         <source>label.link.dispatch_areas</source>
@@ -919,7 +919,7 @@
       </trans-unit>
       <trans-unit id="Decf535046" resname="label.link.specialities">
         <source>label.link.specialities</source>
-        <target>Übergreifende medizinische Fachgebiete wie Innere Medizin oder Chirurgie.</target>
+        <target>Übergreifende medizinische Fachrichtungen wie Innere Medizin oder Chirurgie.</target>
       </trans-unit>
       <trans-unit id="lblLocationDe" resname="label.location">
         <source>label.location</source>

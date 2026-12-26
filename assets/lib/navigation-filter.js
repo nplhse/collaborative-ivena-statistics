@@ -8,7 +8,7 @@
  * - Matching ignores case and accents ("Anlässe" matches "anlasse", "ß" matches "ss").
  * - Every word of the term must occur in the node's own label or in a label on its path (section, groups);
  *   at least one word must occur in the node's own label. A single word therefore only has to occur in the
- *   node's name: "Fachbereich" finds Insights › Dimensions › Specialities.
+ *   node's name: "Fachrichtung" finds Insights › Dimensions › Specialities.
  * - A matching node stays visible with all its ancestors, and the groups on the path open.
  * - A matching group keeps all its descendants visible and open.
  * - A section whose title matches keeps all its entries; other sections are visible only with a visible entry.

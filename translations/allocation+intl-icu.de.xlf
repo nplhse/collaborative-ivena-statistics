@@ -227,7 +227,7 @@
       </trans-unit>
       <trans-unit id="ExpHlpDe05" resname="help.export.department_was_closed_filter">
         <source>help.export.department_was_closed_filter</source>
-        <target>Nur Zuweisungen exportieren, bei denen der Fachbereich abgemeldet war.</target>
+        <target>Nur Zuweisungen exportieren, bei denen die Abteilung abgemeldet war.</target>
       </trans-unit>
       <trans-unit id="caaDe01" resname="label.closure_at_assignment">
         <source>label.closure_at_assignment</source>
@@ -635,7 +635,7 @@
       </trans-unit>
       <trans-unit id="CatTypeSpeDe" resname="catalog.type.speciality">
         <source>catalog.type.speciality</source>
-        <target>Fachgebiet</target>
+        <target>Fachrichtung</target>
       </trans-unit>
       <trans-unit id="CatTypeAsgDe" resname="catalog.type.assignment">
         <source>catalog.type.assignment</source>
@@ -755,7 +755,7 @@
       </trans-unit>
       <trans-unit id="CatTitSpeDe" resname="title.speciality.show">
         <source>title.speciality.show</source>
-        <target>Fachgebiet</target>
+        <target>Fachrichtung</target>
       </trans-unit>
       <trans-unit id="CatTitSpeLDe" resname="title.speciality.list">
         <source>title.speciality.list</source>
@@ -1959,27 +1959,27 @@
       </trans-unit>
       <trans-unit id="dcDe085" resname="data_catalog.variable.allocation.speciality.label">
         <source>data_catalog.variable.allocation.speciality.label</source>
-        <target>Fachgebiet</target>
+        <target>Fachrichtung</target>
       </trans-unit>
       <trans-unit id="dcDe086" resname="data_catalog.variable.allocation.speciality.description">
         <source>data_catalog.variable.allocation.speciality.description</source>
-        <target>Fachgebiet, dem zugewiesen wurde.</target>
+        <target>Fachrichtung, der zugewiesen wurde.</target>
       </trans-unit>
       <trans-unit id="dcDe087" resname="data_catalog.variable.allocation.department.label">
         <source>data_catalog.variable.allocation.department.label</source>
-        <target>Fachbereich</target>
+        <target>Abteilung</target>
       </trans-unit>
       <trans-unit id="dcDe088" resname="data_catalog.variable.allocation.department.description">
         <source>data_catalog.variable.allocation.department.description</source>
-        <target>Fachbereich, dem zugewiesen wurde.</target>
+        <target>Abteilung, der zugewiesen wurde.</target>
       </trans-unit>
       <trans-unit id="dcDe089" resname="data_catalog.variable.allocation.department_was_closed.label">
         <source>data_catalog.variable.allocation.department_was_closed.label</source>
-        <target>Fachbereich war abgemeldet</target>
+        <target>Abteilung war abgemeldet</target>
       </trans-unit>
       <trans-unit id="dcDe090" resname="data_catalog.variable.allocation.department_was_closed.description">
         <source>data_catalog.variable.allocation.department_was_closed.description</source>
-        <target>IVENA-Angabe, ob der Fachbereich bei der Zuweisung abgemeldet war.</target>
+        <target>IVENA-Angabe, ob die Abteilung bei der Zuweisung abgemeldet war.</target>
       </trans-unit>
       <trans-unit id="dcDe091" resname="data_catalog.variable.allocation.assignment.label">
         <source>data_catalog.variable.allocation.assignment.label</source>
@@ -2203,27 +2203,27 @@
       </trans-unit>
       <trans-unit id="dcDe146" resname="data_catalog.variable.mci_case.speciality.label">
         <source>data_catalog.variable.mci_case.speciality.label</source>
-        <target>Fachgebiet</target>
+        <target>Fachrichtung</target>
       </trans-unit>
       <trans-unit id="dcDe147" resname="data_catalog.variable.mci_case.speciality.description">
         <source>data_catalog.variable.mci_case.speciality.description</source>
-        <target>Fachgebiet, dem zugewiesen wurde.</target>
+        <target>Fachrichtung, der zugewiesen wurde.</target>
       </trans-unit>
       <trans-unit id="dcDe148" resname="data_catalog.variable.mci_case.department.label">
         <source>data_catalog.variable.mci_case.department.label</source>
-        <target>Fachbereich</target>
+        <target>Abteilung</target>
       </trans-unit>
       <trans-unit id="dcDe149" resname="data_catalog.variable.mci_case.department.description">
         <source>data_catalog.variable.mci_case.department.description</source>
-        <target>Fachbereich, dem zugewiesen wurde.</target>
+        <target>Abteilung, der zugewiesen wurde.</target>
       </trans-unit>
       <trans-unit id="dcDe150" resname="data_catalog.variable.mci_case.department_was_closed.label">
         <source>data_catalog.variable.mci_case.department_was_closed.label</source>
-        <target>Fachbereich war abgemeldet</target>
+        <target>Abteilung war abgemeldet</target>
       </trans-unit>
       <trans-unit id="dcDe151" resname="data_catalog.variable.mci_case.department_was_closed.description">
         <source>data_catalog.variable.mci_case.department_was_closed.description</source>
-        <target>IVENA-Angabe, ob der Fachbereich bei der Zuweisung abgemeldet war.</target>
+        <target>IVENA-Angabe, ob die Abteilung bei der Zuweisung abgemeldet war.</target>
       </trans-unit>
       <trans-unit id="dcDe152" resname="data_catalog.variable.mci_case.occasion.label">
         <source>data_catalog.variable.mci_case.occasion.label</source>
@@ -2395,11 +2395,11 @@
       </trans-unit>
       <trans-unit id="dcDe196" resname="data_catalog.object.speciality.title">
         <source>data_catalog.object.speciality.title</source>
-        <target>Fachgebiet</target>
+        <target>Fachrichtung</target>
       </trans-unit>
       <trans-unit id="dcDe197" resname="data_catalog.object.speciality.description">
         <source>data_catalog.object.speciality.description</source>
-        <target>Übergreifendes medizinisches Fachgebiet des Ziels, z. B. Innere Medizin oder Chirurgie.</target>
+        <target>Übergreifende medizinische Fachrichtung des Ziels, z. B. Innere Medizin oder Chirurgie. In IVENA: Fachgebiet.</target>
       </trans-unit>
       <trans-unit id="dcDe198" resname="data_catalog.variable.speciality.name.label">
         <source>data_catalog.variable.speciality.name.label</source>
@@ -2407,15 +2407,15 @@
       </trans-unit>
       <trans-unit id="dcDe199" resname="data_catalog.variable.speciality.name.description">
         <source>data_catalog.variable.speciality.name.description</source>
-        <target>Name des Fachgebiets, wie er im IVENA-Export verwendet wird.</target>
+        <target>Name der Fachrichtung, wie er im IVENA-Export verwendet wird.</target>
       </trans-unit>
       <trans-unit id="dcDe200" resname="data_catalog.object.department.title">
         <source>data_catalog.object.department.title</source>
-        <target>Fachbereich</target>
+        <target>Abteilung</target>
       </trans-unit>
       <trans-unit id="dcDe201" resname="data_catalog.object.department.description">
         <source>data_catalog.object.department.description</source>
-        <target>Spezialisierte klinische Einheit innerhalb eines Fachgebiets, z. B. Kardiologie.</target>
+        <target>Spezialisierte klinische Einheit innerhalb einer Fachrichtung, z. B. Kardiologie. In IVENA: Fachbereich.</target>
       </trans-unit>
       <trans-unit id="dcDe202" resname="data_catalog.variable.department.name.label">
         <source>data_catalog.variable.department.name.label</source>
@@ -2423,7 +2423,7 @@
       </trans-unit>
       <trans-unit id="dcDe203" resname="data_catalog.variable.department.name.description">
         <source>data_catalog.variable.department.name.description</source>
-        <target>Name des Fachbereichs, wie er im IVENA-Export verwendet wird.</target>
+        <target>Name der Abteilung, wie er im IVENA-Export verwendet wird.</target>
       </trans-unit>
       <trans-unit id="dcDe204" resname="data_catalog.object.indication_normalized.title">
         <source>data_catalog.object.indication_normalized.title</source>
@@ -2683,7 +2683,7 @@
       </trans-unit>
       <trans-unit id="dcDe268" resname="data_catalog.variable.speciality.id.description">
         <source>data_catalog.variable.speciality.id.description</source>
-        <target>Eindeutiger numerischer Schlüssel des Fachgebiets in der Datenbank; andere Tabellen verweisen darauf.</target>
+        <target>Eindeutiger numerischer Schlüssel der Fachrichtung in der Datenbank; andere Tabellen verweisen darauf.</target>
       </trans-unit>
       <trans-unit id="dcDe269" resname="data_catalog.variable.speciality.created_at.label">
         <source>data_catalog.variable.speciality.created_at.label</source>
@@ -2691,7 +2691,7 @@
       </trans-unit>
       <trans-unit id="dcDe270" resname="data_catalog.variable.speciality.created_at.description">
         <source>data_catalog.variable.speciality.created_at.description</source>
-        <target>Zeitpunkt, zu dem der Datensatz des Fachgebiets in der Datenbank gespeichert wurde.</target>
+        <target>Zeitpunkt, zu dem der Datensatz der Fachrichtung in der Datenbank gespeichert wurde.</target>
       </trans-unit>
       <trans-unit id="dcDe271" resname="data_catalog.variable.speciality.updated_at.label">
         <source>data_catalog.variable.speciality.updated_at.label</source>
@@ -2699,7 +2699,7 @@
       </trans-unit>
       <trans-unit id="dcDe272" resname="data_catalog.variable.speciality.updated_at.description">
         <source>data_catalog.variable.speciality.updated_at.description</source>
-        <target>Zeitpunkt der letzten Änderung des Datensatzes des Fachgebiets; leer, wenn er nie geändert wurde.</target>
+        <target>Zeitpunkt der letzten Änderung des Datensatzes der Fachrichtung; leer, wenn er nie geändert wurde.</target>
       </trans-unit>
       <trans-unit id="dcDe273" resname="data_catalog.variable.department.id.label">
         <source>data_catalog.variable.department.id.label</source>
@@ -2707,7 +2707,7 @@
       </trans-unit>
       <trans-unit id="dcDe274" resname="data_catalog.variable.department.id.description">
         <source>data_catalog.variable.department.id.description</source>
-        <target>Eindeutiger numerischer Schlüssel des Fachbereichs in der Datenbank; andere Tabellen verweisen darauf.</target>
+        <target>Eindeutiger numerischer Schlüssel der Abteilung in der Datenbank; andere Tabellen verweisen darauf.</target>
       </trans-unit>
       <trans-unit id="dcDe275" resname="data_catalog.variable.department.created_at.label">
         <source>data_catalog.variable.department.created_at.label</source>
@@ -2715,7 +2715,7 @@
       </trans-unit>
       <trans-unit id="dcDe276" resname="data_catalog.variable.department.created_at.description">
         <source>data_catalog.variable.department.created_at.description</source>
-        <target>Zeitpunkt, zu dem der Datensatz des Fachbereichs in der Datenbank gespeichert wurde.</target>
+        <target>Zeitpunkt, zu dem der Datensatz der Abteilung in der Datenbank gespeichert wurde.</target>
       </trans-unit>
       <trans-unit id="dcDe277" resname="data_catalog.variable.department.updated_at.label">
         <source>data_catalog.variable.department.updated_at.label</source>
@@ -2723,7 +2723,7 @@
       </trans-unit>
       <trans-unit id="dcDe278" resname="data_catalog.variable.department.updated_at.description">
         <source>data_catalog.variable.department.updated_at.description</source>
-        <target>Zeitpunkt der letzten Änderung des Datensatzes des Fachbereichs; leer, wenn er nie geändert wurde.</target>
+        <target>Zeitpunkt der letzten Änderung des Datensatzes der Abteilung; leer, wenn er nie geändert wurde.</target>
       </trans-unit>
       <trans-unit id="dcDe279" resname="data_catalog.variable.assignment.id.label">
         <source>data_catalog.variable.assignment.id.label</source>

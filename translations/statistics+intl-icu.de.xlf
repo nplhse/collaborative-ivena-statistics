@@ -2963,7 +2963,7 @@
       </trans-unit>
       <trans-unit id="CdaDe02" resname="stats.closed_department.pretitle">
         <source>stats.closed_department.pretitle</source>
-        <target>Zuweisungen trotz Abmeldung eines Fachbereiches</target>
+        <target>Zuweisungen trotz Abmeldung einer Abteilung</target>
       </trans-unit>
       <trans-unit id="CdaDe03" resname="stats.closed_department.empty">
         <source>stats.closed_department.empty</source>
@@ -2987,11 +2987,11 @@
       </trans-unit>
       <trans-unit id="CdaDe08" resname="stats.closed_department.kpi.departments">
         <source>stats.closed_department.kpi.departments</source>
-        <target>Betroffene Fachbereiche</target>
+        <target>Betroffene Abteilungen</target>
       </trans-unit>
       <trans-unit id="CdaDe08b" resname="stats.closed_department.kpi.departments_hint">
         <source>stats.closed_department.kpi.departments_hint</source>
-        <target>von {total} Fachbereichen</target>
+        <target>von {total} Abteilungen</target>
       </trans-unit>
       <trans-unit id="CdaDe10" resname="stats.closed_department.kpi.mean_transport">
         <source>stats.closed_department.kpi.mean_transport</source>
@@ -3031,11 +3031,11 @@
       </trans-unit>
       <trans-unit id="CdaDe20" resname="stats.closed_department.section.who">
         <source>stats.closed_department.section.who</source>
-        <target>Betroffene Fachbereiche</target>
+        <target>Betroffene Abteilungen</target>
       </trans-unit>
       <trans-unit id="CdaDe22" resname="stats.closed_department.table.department">
         <source>stats.closed_department.table.department</source>
-        <target>Fachbereich</target>
+        <target>Abteilung</target>
       </trans-unit>
       <trans-unit id="statsChartSeriesCasesDe" resname="stats.chart.series.cases">
         <source>stats.chart.series.cases</source>
@@ -3123,7 +3123,7 @@
       </trans-unit>
       <trans-unit id="CdaDe38b" resname="stats.closed_department.section.specialities">
         <source>stats.closed_department.section.specialities</source>
-        <target>Betroffene Fachabteilungen</target>
+        <target>Betroffene Fachrichtungen</target>
       </trans-unit>
       <trans-unit id="CdaDe38d" resname="stats.closed_department.section.assignments">
         <source>stats.closed_department.section.assignments</source>
@@ -5147,11 +5147,11 @@
       </trans-unit>
       <trans-unit id="statsMonthlyCdaDepts" resname="stats.reports.monthly.closed_department.departments">
         <source>stats.reports.monthly.closed_department.departments</source>
-        <target>Betroffene Fachbereiche</target>
+        <target>Betroffene Abteilungen</target>
       </trans-unit>
       <trans-unit id="statsMonthlyCdaDeptsHint" resname="stats.reports.monthly.closed_department.departments_hint">
         <source>stats.reports.monthly.closed_department.departments_hint</source>
-        <target>von {total} Fachbereichen</target>
+        <target>von {total} Abteilungen</target>
       </trans-unit>
       <trans-unit id="statsMonthlyCdaUrgency" resname="stats.reports.monthly.closed_department.urgency">
         <source>stats.reports.monthly.closed_department.urgency</source>
@@ -5835,7 +5835,7 @@
       </trans-unit>
       <trans-unit id="statsTtp23" resname="stats.reports.transport_time_profile.section.specialities">
         <source>stats.reports.transport_time_profile.section.specialities</source>
-        <target>Häufigste Fachgebiete</target>
+        <target>Häufigste Fachrichtungen</target>
       </trans-unit>
       <trans-unit id="statsTtp24" resname="stats.reports.transport_time_profile.section.indications">
         <source>stats.reports.transport_time_profile.section.indications</source>
@@ -5951,7 +5951,7 @@
       </trans-unit>
       <trans-unit id="statsTtp52" resname="stats.reports.transport_time_profile.ranked.title">
         <source>stats.reports.transport_time_profile.ranked.title</source>
-        <target>Häufigste Abteilungen, Fachgebiete und Indikationen</target>
+        <target>Häufigste Abteilungen, Fachrichtungen und Indikationen</target>
       </trans-unit>
       <trans-unit id="statsTtp54" resname="stats.reports.transport_time_profile.insight.cathlab.title">
         <source>stats.reports.transport_time_profile.insight.cathlab.title</source>
@@ -6519,15 +6519,15 @@
       </trans-unit>
       <trans-unit id="StatsInsDe16" resname="stats.insights.dimension.specialities.label">
         <source>stats.insights.dimension.specialities.label</source>
-        <target>Fachbereiche</target>
+        <target>Fachrichtungen</target>
       </trans-unit>
       <trans-unit id="StatsInsDe17" resname="stats.insights.dimension.specialities.description">
         <source>stats.insights.dimension.specialities.description</source>
-        <target>Analysieren Sie Zuweisungen nach aufnehmendem Fachbereich.</target>
+        <target>Analysieren Sie Zuweisungen nach aufnehmender Fachrichtung.</target>
       </trans-unit>
       <trans-unit id="StatsInsDe18" resname="stats.insights.dimension.specialities.all">
         <source>stats.insights.dimension.specialities.all</source>
-        <target>Alle Fachbereiche</target>
+        <target>Alle Fachrichtungen</target>
       </trans-unit>
       <trans-unit id="StatsInsDe19" resname="stats.insights.dimension.assignments.label">
         <source>stats.insights.dimension.assignments.label</source>
@@ -6627,7 +6627,7 @@
       </trans-unit>
       <trans-unit id="StatsInsDe43" resname="stats.insights.search.placeholder">
         <source>stats.insights.search.placeholder</source>
-        <target>Indikation, Fachbereich, Abteilung…</target>
+        <target>Indikation, Fachrichtung, Abteilung…</target>
       </trans-unit>
       <trans-unit id="StatsInsDe44" resname="stats.insights.search.help">
         <source>stats.insights.search.help</source>
@@ -7078,19 +7078,19 @@
       <trans-unit id="statsClosure06" resname="stats.closure.kpi.actions"><source>stats.closure.kpi.actions</source><target>IVENA-Schließungsaktionen</target></trans-unit>
       <trans-unit id="statsClosure07" resname="stats.closure.kpi.actions_missing"><source>stats.closure.kpi.actions_missing</source><target>{count, plural, one {# Intervall ohne Gruppen-ID} other {# Intervalle ohne Gruppen-ID}}</target></trans-unit>
       <trans-unit id="statsClosure08" resname="stats.closure.kpi.duration"><source>stats.closure.kpi.duration</source><target>Gesamtdauer</target></trans-unit>
-      <trans-unit id="statsClosure09" resname="stats.closure.kpi.departments"><source>stats.closure.kpi.departments</source><target>Betroffene Fachbereiche</target></trans-unit>
+      <trans-unit id="statsClosure09" resname="stats.closure.kpi.departments"><source>stats.closure.kpi.departments</source><target>Betroffene Abteilungen</target></trans-unit>
       <trans-unit id="statsClosure10" resname="stats.closure.breakdown.hospital"><source>stats.closure.breakdown.hospital</source><target>Krankenhäuser</target></trans-unit>
-      <trans-unit id="statsClosure11" resname="stats.closure.breakdown.speciality"><source>stats.closure.breakdown.speciality</source><target>Fachgebiete</target></trans-unit>
-      <trans-unit id="statsClosure12" resname="stats.closure.breakdown.department"><source>stats.closure.breakdown.department</source><target>Fachbereiche</target></trans-unit>
+      <trans-unit id="statsClosure11" resname="stats.closure.breakdown.speciality"><source>stats.closure.breakdown.speciality</source><target>Fachrichtungen</target></trans-unit>
+      <trans-unit id="statsClosure12" resname="stats.closure.breakdown.department"><source>stats.closure.breakdown.department</source><target>Abteilungen</target></trans-unit>
       <trans-unit id="statsClosure13" resname="stats.closure.breakdown.care_level"><source>stats.closure.breakdown.care_level</source><target>Dringlichkeiten</target></trans-unit>
       <trans-unit id="statsClosure14" resname="stats.closure.breakdown.reason"><source>stats.closure.breakdown.reason</source><target>Gründe</target></trans-unit>
       <trans-unit id="statsClosure15" resname="stats.closure.breakdown.closure_unit"><source>stats.closure.breakdown.closure_unit</source><target>Lokale Schließungseinheiten</target></trans-unit>
       <trans-unit id="deClSecType" resname="stats.closure.section.type_and_reason"><source>stats.closure.section.type_and_reason</source><target>Art und Grund der Schließungen</target></trans-unit>
-      <trans-unit id="deClSecAffected" resname="stats.closure.section.affected"><source>stats.closure.section.affected</source><target>Betroffene Krankenhäuser und Fachbereiche</target></trans-unit>
+      <trans-unit id="deClSecAffected" resname="stats.closure.section.affected"><source>stats.closure.section.affected</source><target>Betroffene Krankenhäuser und Abteilungen</target></trans-unit>
       <trans-unit id="statsClosure16" resname="stats.closure.intervals.title"><source>stats.closure.intervals.title</source><target>Schließungsintervalle</target></trans-unit>
       <trans-unit id="statsClosure17" resname="stats.closure.intervals.start"><source>stats.closure.intervals.start</source><target>Beginn</target></trans-unit>
       <trans-unit id="statsClosure18" resname="stats.closure.intervals.hospital"><source>stats.closure.intervals.hospital</source><target>Krankenhaus</target></trans-unit>
-      <trans-unit id="statsClosure19" resname="stats.closure.intervals.department"><source>stats.closure.intervals.department</source><target>Fachbereich</target></trans-unit>
+      <trans-unit id="statsClosure19" resname="stats.closure.intervals.department"><source>stats.closure.intervals.department</source><target>Abteilung</target></trans-unit>
       <trans-unit id="statsClosure20" resname="stats.closure.intervals.reason"><source>stats.closure.intervals.reason</source><target>Grund</target></trans-unit>
       <trans-unit id="statsClosure21" resname="stats.closure.intervals.duration"><source>stats.closure.intervals.duration</source><target>Dauer</target></trans-unit>
       <trans-unit id="statsClosure22" resname="stats.closure.interval.title"><source>stats.closure.interval.title</source><target>Intervall-Details</target></trans-unit>
@@ -7186,9 +7186,9 @@
       <trans-unit id="statsClosureEventTimelineMarkDe" resname="stats.closure.event.timeline.current"><source>stats.closure.event.timeline.current</source><target>Aktuell</target></trans-unit>
       <trans-unit id="statsClosureEventTimelineJumpDe" resname="stats.closure.event.timeline.jump"><source>stats.closure.event.timeline.jump</source><target>Zum Ereignis</target></trans-unit>
       <trans-unit id="statsClosureEventEmergenciesTitleDe" resname="stats.closure.event.emergencies.title"><source>stats.closure.event.emergencies.title</source><target>Notzuweisungen</target></trans-unit>
-      <trans-unit id="statsClosureEventEmergenciesHintDe" resname="stats.closure.event.emergencies.hint"><source>stats.closure.event.emergencies.hint</source><target>Zuweisungen, die während der Schließung einer betroffenen Fachabteilung dieses Ereignisses eingingen (alle Dringlichkeiten, höchstens zehn Einträge).</target></trans-unit>
+      <trans-unit id="statsClosureEventEmergenciesHintDe" resname="stats.closure.event.emergencies.hint"><source>stats.closure.event.emergencies.hint</source><target>Zuweisungen, die während der Schließung einer betroffenen Abteilung dieses Ereignisses eingingen (alle Dringlichkeiten, höchstens zehn Einträge).</target></trans-unit>
       <trans-unit id="statsClosureEventEmergenciesEmptyDe" resname="stats.closure.event.emergencies.empty"><source>stats.closure.event.emergencies.empty</source><target>Keine Notzuweisungen in diesem Ereigniszeitraum</target></trans-unit>
-      <trans-unit id="statsClosureEventEmergenciesEmptyHelpDe" resname="stats.closure.event.emergencies.empty_help"><source>stats.closure.event.emergencies.empty_help</source><target>Im Zeitraum dieses Ereignisses gab es keine Zuweisung an eine Fachabteilung während deren Schließung.</target></trans-unit>
+      <trans-unit id="statsClosureEventEmergenciesEmptyHelpDe" resname="stats.closure.event.emergencies.empty_help"><source>stats.closure.event.emergencies.empty_help</source><target>Im Zeitraum dieses Ereignisses gab es keine Zuweisung an eine Abteilung während deren Schließung.</target></trans-unit>
       <trans-unit id="statsClosureEventEmergenciesOpenDe" resname="stats.closure.event.emergencies.open"><source>stats.closure.event.emergencies.open</source><target>Notzuweisungen ansehen</target></trans-unit>
       <trans-unit id="statsClosureEventAllocationsOpenDe" resname="stats.closure.event.allocations.open"><source>stats.closure.event.allocations.open</source><target>Zuweisungen im Zeitraum ansehen</target></trans-unit>
       <trans-unit id="statsClosureEventAssignmentsTitleDe" resname="stats.closure.event.assignments.title"><source>stats.closure.event.assignments.title</source><target>Beobachtete Zuweisungen</target></trans-unit>
@@ -7201,19 +7201,19 @@
       <trans-unit id="statsClosureEventAssignmentsPhaseGroupDe" resname="stats.closure.event.assignments.phase.group"><source>stats.closure.event.assignments.phase.group</source><target>Zeitphase</target></trans-unit>
       <trans-unit id="statsClosureEventAssignmentsListFilterDe" resname="stats.closure.event.assignments.list_filter"><source>stats.closure.event.assignments.list_filter</source><target>Listenfilter</target></trans-unit>
       <trans-unit id="statsClosureEventAssignmentsListFilterResetDe" resname="stats.closure.event.assignments.list_filter_reset"><source>stats.closure.event.assignments.list_filter_reset</source><target>Filter zurücksetzen</target></trans-unit>
-      <trans-unit id="statsClosureEventAssignmentsListScopeHintDe" resname="stats.closure.event.assignments.list_scope_hint"><source>stats.closure.event.assignments.list_scope_hint</source><target>Diagramme nutzen den Fachbereich; diese Liste kann gefiltert werden.</target></trans-unit>
+      <trans-unit id="statsClosureEventAssignmentsListScopeHintDe" resname="stats.closure.event.assignments.list_scope_hint"><source>stats.closure.event.assignments.list_scope_hint</source><target>Diagramme nutzen die Fachrichtung; diese Liste kann gefiltert werden.</target></trans-unit>
       <trans-unit id="statsClosureEventAssignmentsColumnContextDe" resname="stats.closure.event.assignments.column.context"><source>stats.closure.event.assignments.column.context</source><target>Einordnung</target></trans-unit>
       <trans-unit id="statsClosureEventAssignmentsContextClosedDe" resname="stats.closure.event.assignments.context.closed_at_time"><source>stats.closure.event.assignments.context.closed_at_time</source><target>Zum Zeitpunkt geschlossen</target></trans-unit>
-      <trans-unit id="statsClosureEventAssignmentsContextMemberDe" resname="stats.closure.event.assignments.context.event_member"><source>stats.closure.event.assignments.context.event_member</source><target>Betroffene Fachabteilung</target></trans-unit>
-      <trans-unit id="statsClosureEventAssignmentsContextSpecialityDe" resname="stats.closure.event.assignments.context.speciality_only"><source>stats.closure.event.assignments.context.speciality_only</source><target>Weitere Fachabteilung</target></trans-unit>
-      <trans-unit id="statsClosureEventAssignmentsListLeadDe" resname="stats.closure.event.assignments.list_lead"><source>stats.closure.event.assignments.list_lead</source><target>Entspricht standardmäßig den Diagrammen (geschlossene Fachabteilungen). Der Umschalter Fachgebiet in der Zuweisungsliste filtert breiter – wie die Chart-Option am Zuweisungsdiagramm.</target></trans-unit>
-      <trans-unit id="statsClosureEventAssignmentsPopulationSpecialityDe" resname="stats.closure.event.assignments.population.speciality"><source>stats.closure.event.assignments.population.speciality</source><target>Fachgebiet (Diagramm-Logik)</target></trans-unit>
-      <trans-unit id="statsClosureEventAssignmentsPopulationClosedDe" resname="stats.closure.event.assignments.population.closed"><source>stats.closure.event.assignments.population.closed</source><target>Geschlossene Fachabteilungen</target></trans-unit>
+      <trans-unit id="statsClosureEventAssignmentsContextMemberDe" resname="stats.closure.event.assignments.context.event_member"><source>stats.closure.event.assignments.context.event_member</source><target>Betroffene Abteilung</target></trans-unit>
+      <trans-unit id="statsClosureEventAssignmentsContextSpecialityDe" resname="stats.closure.event.assignments.context.speciality_only"><source>stats.closure.event.assignments.context.speciality_only</source><target>Weitere Abteilung</target></trans-unit>
+      <trans-unit id="statsClosureEventAssignmentsListLeadDe" resname="stats.closure.event.assignments.list_lead"><source>stats.closure.event.assignments.list_lead</source><target>Entspricht standardmäßig den Diagrammen (geschlossene Abteilungen). Der Umschalter Fachrichtung in der Zuweisungsliste filtert breiter – wie die Chart-Option am Zuweisungsdiagramm.</target></trans-unit>
+      <trans-unit id="statsClosureEventAssignmentsPopulationSpecialityDe" resname="stats.closure.event.assignments.population.speciality"><source>stats.closure.event.assignments.population.speciality</source><target>Fachrichtung (Diagramm-Logik)</target></trans-unit>
+      <trans-unit id="statsClosureEventAssignmentsPopulationClosedDe" resname="stats.closure.event.assignments.population.closed"><source>stats.closure.event.assignments.population.closed</source><target>Geschlossene Abteilungen</target></trans-unit>
       <trans-unit id="statsClosureEventAssignmentsEmptyDe" resname="stats.closure.event.assignments.empty"><source>stats.closure.event.assignments.empty</source><target>Keine Zuweisungen in dieser Phase</target></trans-unit>
-      <trans-unit id="statsClosureEventAssignmentsColumnSpecialityDe" resname="stats.closure.event.assignments.column.speciality"><source>stats.closure.event.assignments.column.speciality</source><target>Fachbereich</target></trans-unit>
-      <trans-unit id="statsClosureEventAssignmentsColumnDepartmentDe" resname="stats.closure.event.assignments.column.department"><source>stats.closure.event.assignments.column.department</source><target>Fachabteilung</target></trans-unit>
-      <trans-unit id="statsClosureEventSideSpecialitiesDe" resname="stats.closure.event.side.specialities"><source>stats.closure.event.side.specialities</source><target>Fachbereiche</target></trans-unit>
-      <trans-unit id="statsClosureEventSideDepartmentsDe" resname="stats.closure.event.side.departments"><source>stats.closure.event.side.departments</source><target>Fachabteilungen</target></trans-unit>
+      <trans-unit id="statsClosureEventAssignmentsColumnSpecialityDe" resname="stats.closure.event.assignments.column.speciality"><source>stats.closure.event.assignments.column.speciality</source><target>Fachrichtung</target></trans-unit>
+      <trans-unit id="statsClosureEventAssignmentsColumnDepartmentDe" resname="stats.closure.event.assignments.column.department"><source>stats.closure.event.assignments.column.department</source><target>Abteilung</target></trans-unit>
+      <trans-unit id="statsClosureEventSideSpecialitiesDe" resname="stats.closure.event.side.specialities"><source>stats.closure.event.side.specialities</source><target>Fachrichtungen</target></trans-unit>
+      <trans-unit id="statsClosureEventSideDepartmentsDe" resname="stats.closure.event.side.departments"><source>stats.closure.event.side.departments</source><target>Abteilungen</target></trans-unit>
       <trans-unit id="statsClosureEventSideCareLevelsDe" resname="stats.closure.event.side.care_levels"><source>stats.closure.event.side.care_levels</source><target>Versorgungsstufen</target></trans-unit>
       <trans-unit id="statsClosure59" resname="stats.closure.timeline.title"><source>stats.closure.timeline.title</source><target>Zeitstreifen und Drilldown</target></trans-unit>
       <trans-unit id="statsClosure60" resname="stats.closure.timeline.back"><source>stats.closure.timeline.back</source><target>Ebene zurück</target></trans-unit>
@@ -7239,12 +7239,12 @@
       <trans-unit id="statsClosureTabsDurationDe" resname="stats.closure.tabs.duration"><source>stats.closure.tabs.duration</source><target>Dauer und zeitliche Belastung</target></trans-unit>
       <trans-unit id="statsClosureTabs03" resname="stats.closure.tabs.timeline"><source>stats.closure.tabs.timeline</source><target>Zeitlicher Drilldown</target></trans-unit>
       <trans-unit id="statsClosureTabs04" resname="stats.closure.tabs.events"><source>stats.closure.tabs.events</source><target>Gruppen und Ereignisse</target></trans-unit>
-      <trans-unit id="statsClosureWeek01" resname="stats.closure.timeline.period_departments.title.week"><source>stats.closure.timeline.period_departments.title.week</source><target>Fachbereiche und Dringlichkeiten im Wochenverlauf</target></trans-unit>
-      <trans-unit id="statsClosureWeek02" resname="stats.closure.timeline.period_departments.help.week"><source>stats.closure.timeline.period_departments.help.week</source><target>Die Dringlichkeiten sind je Fachbereich gruppiert. Das Raster unterteilt die Woche in Tage und Sechs-Stunden-Abschnitte. Die Balkenfarbe zeigt Gruppe, Cluster oder Einzelschließung.</target></trans-unit>
-      <trans-unit id="statsClosurePeriod01" resname="stats.closure.timeline.period_departments.title.month"><source>stats.closure.timeline.period_departments.title.month</source><target>Fachbereiche und Dringlichkeiten im Monatsverlauf</target></trans-unit>
-      <trans-unit id="statsClosurePeriod02" resname="stats.closure.timeline.period_departments.help.month"><source>stats.closure.timeline.period_departments.help.month</source><target>Die Dringlichkeiten sind je Fachbereich gruppiert. Das Raster ist nach Kalendertagen aufgeteilt; die Balkenfarbe zeigt Gruppe, Cluster oder Einzelschließung.</target></trans-unit>
-      <trans-unit id="statsClosurePeriod03" resname="stats.closure.timeline.period_departments.title.quarter"><source>stats.closure.timeline.period_departments.title.quarter</source><target>Fachbereiche und Dringlichkeiten im Quartalsverlauf</target></trans-unit>
-      <trans-unit id="statsClosurePeriod04" resname="stats.closure.timeline.period_departments.help.quarter"><source>stats.closure.timeline.period_departments.help.quarter</source><target>Die Dringlichkeiten sind je Fachbereich gruppiert. Der Kopf ist nach Kalenderwochen und das feinere Raster nach Tagen aufgeteilt.</target></trans-unit>
+      <trans-unit id="statsClosureWeek01" resname="stats.closure.timeline.period_departments.title.week"><source>stats.closure.timeline.period_departments.title.week</source><target>Abteilungen und Dringlichkeiten im Wochenverlauf</target></trans-unit>
+      <trans-unit id="statsClosureWeek02" resname="stats.closure.timeline.period_departments.help.week"><source>stats.closure.timeline.period_departments.help.week</source><target>Die Dringlichkeiten sind je Abteilung gruppiert. Das Raster unterteilt die Woche in Tage und Sechs-Stunden-Abschnitte. Die Balkenfarbe zeigt Gruppe, Cluster oder Einzelschließung.</target></trans-unit>
+      <trans-unit id="statsClosurePeriod01" resname="stats.closure.timeline.period_departments.title.month"><source>stats.closure.timeline.period_departments.title.month</source><target>Abteilungen und Dringlichkeiten im Monatsverlauf</target></trans-unit>
+      <trans-unit id="statsClosurePeriod02" resname="stats.closure.timeline.period_departments.help.month"><source>stats.closure.timeline.period_departments.help.month</source><target>Die Dringlichkeiten sind je Abteilung gruppiert. Das Raster ist nach Kalendertagen aufgeteilt; die Balkenfarbe zeigt Gruppe, Cluster oder Einzelschließung.</target></trans-unit>
+      <trans-unit id="statsClosurePeriod03" resname="stats.closure.timeline.period_departments.title.quarter"><source>stats.closure.timeline.period_departments.title.quarter</source><target>Abteilungen und Dringlichkeiten im Quartalsverlauf</target></trans-unit>
+      <trans-unit id="statsClosurePeriod04" resname="stats.closure.timeline.period_departments.help.quarter"><source>stats.closure.timeline.period_departments.help.quarter</source><target>Die Dringlichkeiten sind je Abteilung gruppiert. Der Kopf ist nach Kalenderwochen und das feinere Raster nach Tagen aufgeteilt.</target></trans-unit>
       <trans-unit id="statsClosurePeriod05" resname="stats.closure.timeline.period_departments.jump"><source>stats.closure.timeline.period_departments.jump</source><target>Direkt zu {period} wechseln</target></trans-unit>
       <trans-unit id="statsClosureFilterReason" resname="stats.closure.filter.reasons"><source>stats.closure.filter.reasons</source><target>Schließungsgründe</target></trans-unit>
       <trans-unit id="statsClosureFilterUnit" resname="stats.closure.filter.closure_units"><source>stats.closure.filter.closure_units</source><target>Lokale Schließungseinheiten</target></trans-unit>
@@ -7262,7 +7262,7 @@
       <trans-unit id="statsClosure61" resname="stats.closure.chart.share"><source>stats.closure.chart.share</source><target>Schließungsanteil</target></trans-unit>
       <trans-unit id="statsClosure62" resname="stats.closure.chart.observed_suffix"><source>stats.closure.chart.observed_suffix</source><target>der beobachteten Zeit</target></trans-unit>
       <trans-unit id="statsClosure63" resname="stats.closure.chart.observed_hours"><source>stats.closure.chart.observed_hours</source><target>beobachtete Stunden</target></trans-unit>
-      <trans-unit id="statsClosure64" resname="stats.closure.filter.departments"><source>stats.closure.filter.departments</source><target>Fachbereiche</target></trans-unit>
+      <trans-unit id="statsClosure64" resname="stats.closure.filter.departments"><source>stats.closure.filter.departments</source><target>Abteilungen</target></trans-unit>
       <trans-unit id="statsClosure65" resname="stats.closure.filter.departments_hint"><source>stats.closure.filter.departments_hint</source><target>Mehrfachauswahl möglich. Der Filter gilt für Kennzahlen, Entwicklung, Heatmap und Details.</target></trans-unit>
       <trans-unit id="statsClosure66" resname="stats.closure.filter.apply"><source>stats.closure.filter.apply</source><target>Anwenden</target></trans-unit>
       <trans-unit id="statsClosure67" resname="stats.closure.filter.reset"><source>stats.closure.filter.reset</source><target>Zurücksetzen</target></trans-unit>
@@ -7289,9 +7289,9 @@
       <trans-unit id="statsClosureDuration10" resname="stats.closure.duration_load.longest"><source>stats.closure.duration_load.longest</source><target>Längste Dauer</target></trans-unit>
       <trans-unit id="statsClosureDuration11" resname="stats.closure.duration_load.longest_phase"><source>stats.closure.duration_load.longest_phase</source><target>Längste zusammenhängende Phase</target></trans-unit>
       <trans-unit id="statsClosureDuration12" resname="stats.closure.duration_load.shares_title"><source>stats.closure.duration_load.shares_title</source><target>Zeitanteile und Gleichzeitigkeit</target></trans-unit>
-      <trans-unit id="statsClosureDuration13" resname="stats.closure.duration_load.share_none"><source>stats.closure.duration_load.share_none</source><target>Keine Fachabteilung geschlossen</target></trans-unit>
-      <trans-unit id="statsClosureDuration14" resname="stats.closure.duration_load.share_single"><source>stats.closure.duration_load.share_single</source><target>Genau eine Fachabteilung geschlossen</target></trans-unit>
-      <trans-unit id="statsClosureDuration15" resname="stats.closure.duration_load.share_multiple"><source>stats.closure.duration_load.share_multiple</source><target>Mehrere Fachabteilungen gleichzeitig geschlossen</target></trans-unit>
+      <trans-unit id="statsClosureDuration13" resname="stats.closure.duration_load.share_none"><source>stats.closure.duration_load.share_none</source><target>Keine Abteilung geschlossen</target></trans-unit>
+      <trans-unit id="statsClosureDuration14" resname="stats.closure.duration_load.share_single"><source>stats.closure.duration_load.share_single</source><target>Genau eine Abteilung geschlossen</target></trans-unit>
+      <trans-unit id="statsClosureDuration15" resname="stats.closure.duration_load.share_multiple"><source>stats.closure.duration_load.share_multiple</source><target>Mehrere Abteilungen gleichzeitig geschlossen</target></trans-unit>
       <trans-unit id="statsClosureDuration17" resname="stats.closure.duration_load.normalized_none"><source>stats.closure.duration_load.normalized_none</source><target>Je 24 h ohne Schließung</target></trans-unit>
       <trans-unit id="statsClosureDuration18" resname="stats.closure.duration_load.normalized_any"><source>stats.closure.duration_load.normalized_any</source><target>Je 24 h mit mindestens einer Schließung</target></trans-unit>
       <trans-unit id="statsClosureDuration20" resname="stats.closure.duration_load.no_evaluable"><source>stats.closure.duration_load.no_evaluable</source><target>In dieser Auswahl gibt es keine auswertbare Krankenhauszeit.</target></trans-unit>
@@ -7321,7 +7321,7 @@
       <trans-unit id="statsClosureDuration51" resname="stats.closure.duration_load.outliers"><source>stats.closure.duration_load.outliers</source><target>Ausreißer</target></trans-unit>
       <trans-unit id="statsClosureDuration52" resname="stats.closure.duration_load.individual_values"><source>stats.closure.duration_load.individual_values</source><target>Einzelwerte</target></trans-unit>
       <trans-unit id="statsClosureVolume01" resname="stats.closure.volume.title"><source>stats.closure.volume.title</source><target>Erwartetes Zuweisungsvolumen</target></trans-unit>
-      <trans-unit id="statsClosureVolume02" resname="stats.closure.volume.lead"><source>stats.closure.volume.lead</source><target>Vergleich der Zuweisungen an die geschlossenen Fachabteilungen mit dem üblichen Volumen derselben Wochentage und Uhrzeiten aus {before} Wochen vor dem Beginn und {after} Wochen nach dem Ende der Schließung. Mindestens {slots} vergleichbare Stunden. Das ist keine Aussage über Patientenverlust oder Umleitung.</target></trans-unit>
+      <trans-unit id="statsClosureVolume02" resname="stats.closure.volume.lead"><source>stats.closure.volume.lead</source><target>Vergleich der Zuweisungen an die geschlossenen Abteilungen mit dem üblichen Volumen derselben Wochentage und Uhrzeiten aus {before} Wochen vor dem Beginn und {after} Wochen nach dem Ende der Schließung. Mindestens {slots} vergleichbare Stunden. Das ist keine Aussage über Patientenverlust oder Umleitung.</target></trans-unit>
       <trans-unit id="statsClosureVolume03" resname="stats.closure.volume.sign"><source>stats.closure.volume.sign</source><target>Abweichung = beobachtet − erwartet. Ein negatives Vorzeichen bedeutet weniger Zuweisungen als in der Referenz.</target></trans-unit>
       <trans-unit id="statsClosureVolume04" resname="stats.closure.volume.coverage"><source>stats.closure.volume.coverage</source><target>Tage ohne jede Zuweisung des Krankenhauses gelten als nicht abgedeckt und werden nicht als Null gezählt. Ein echter krankenhausweiter Nulltag ist davon nicht unterscheidbar.</target></trans-unit>
       <trans-unit id="statsClosureVolume05" resname="stats.closure.volume.abcd"><source>stats.closure.volume.abcd</source><target>Ein auffälliger ABCD-Score ist in den Daten nicht definiert. Schockraum und Herzkatheter sind getrennte Betrachtungen und dürfen nicht addiert werden.</target></trans-unit>
@@ -7341,17 +7341,17 @@
       <trans-unit id="statsClosureVolume16" resname="stats.closure.volume.detail_lead"><source>stats.closure.volume.detail_lead</source><target>Die Fenster sind kumulativ. Die Referenz nutzt {before} Wochen vor dem Beginn und {after} Wochen nach dem Ende der Schließung, die Schließung selbst nie, und mindestens {slots} vergleichbare Stunden. 100 % im unteren Diagramm bedeutet, dass die Beobachtung dem Erwartungswert entspricht.</target></trans-unit>
       <trans-unit id="statsClosureVolumeMetricsClosedDe" resname="stats.closure.volume.metrics_closed"><source>stats.closure.volume.metrics_closed</source><target>Vom Ereignis geschlossen: {metrics}.</target></trans-unit>
       <trans-unit id="statsClosureVolumeMetricsComparisonDe" resname="stats.closure.volume.metrics_comparison"><source>stats.closure.volume.metrics_comparison</source><target>Nicht geschlossen und nur zum Vergleich berechnet: {metrics}. Die Kennzahlen zählen nur die geschlossenen Versorgungsstufen SK1 bis SK3.</target></trans-unit>
-      <trans-unit id="statsClosureVolumeDetailSeriesLeadDe" resname="stats.closure.volume.detail_series_lead"><source>stats.closure.volume.detail_series_lead</source><target>Diagramme und Kennzahlen zählen Zuweisungen an die geschlossenen Fachabteilungen dieses Ereignisses.</target></trans-unit>
-      <trans-unit id="statsClosureVolumeDetailSeriesLeadSpecialityDe" resname="stats.closure.volume.detail_series_lead_speciality"><source>stats.closure.volume.detail_series_lead_speciality</source><target>Diagramme und Kennzahlen zählen Zuweisungen an den betroffenen Fachbereich dieses Ereignisses (alle betroffenen Fachgebiete).</target></trans-unit>
-      <trans-unit id="statsClosureVolumeScopeGroupDe" resname="stats.closure.volume.scope.group"><source>stats.closure.volume.scope.group</source><target>Volumen nach Abteilung oder Fachbereich</target></trans-unit>
-      <trans-unit id="statsClosureVolumeScopeDepartmentsDe" resname="stats.closure.volume.scope.departments"><source>stats.closure.volume.scope.departments</source><target>Geschlossene Fachabteilungen</target></trans-unit>
-      <trans-unit id="statsClosureVolumeScopeSpecialityFieldDe" resname="stats.closure.volume.scope.speciality_field"><source>stats.closure.volume.scope.speciality_field</source><target>Betroffener Fachbereich</target></trans-unit>
-      <trans-unit id="statsClosureVolumeRefObservedDe" resname="stats.closure.volume.reference_observed"><source>stats.closure.volume.reference_observed</source><target>Fachgebiet beobachtet</target></trans-unit>
-      <trans-unit id="statsClosureVolumeRefExpectedDe" resname="stats.closure.volume.reference_expected"><source>stats.closure.volume.reference_expected</source><target>Fachgebiet erwartet</target></trans-unit>
-      <trans-unit id="statsClosureVolumeRefAreaRatioDe" resname="stats.closure.volume.reference_area_ratio"><source>stats.closure.volume.reference_area_ratio</source><target>Fachgebiet (Referenz)</target></trans-unit>
-      <trans-unit id="statsClosureVolumeSpecialityDe" resname="stats.closure.volume.speciality_series"><source>stats.closure.volume.speciality_series</source><target>Die Verlaufsreihe ist das Fachgebiet. Die genannten Fachbereiche und Versorgungsstufen sind die tatsächlich geschlossenen Einheiten. Ein Mittelwert über die Stunden ist auf den Ereignisbeginn bezogen.</target></trans-unit>
+      <trans-unit id="statsClosureVolumeDetailSeriesLeadDe" resname="stats.closure.volume.detail_series_lead"><source>stats.closure.volume.detail_series_lead</source><target>Diagramme und Kennzahlen zählen Zuweisungen an die geschlossenen Abteilungen dieses Ereignisses.</target></trans-unit>
+      <trans-unit id="statsClosureVolumeDetailSeriesLeadSpecialityDe" resname="stats.closure.volume.detail_series_lead_speciality"><source>stats.closure.volume.detail_series_lead_speciality</source><target>Diagramme und Kennzahlen zählen Zuweisungen an die betroffenen Fachrichtungen dieses Ereignisses.</target></trans-unit>
+      <trans-unit id="statsClosureVolumeScopeGroupDe" resname="stats.closure.volume.scope.group"><source>stats.closure.volume.scope.group</source><target>Volumen nach Abteilung oder Fachrichtung</target></trans-unit>
+      <trans-unit id="statsClosureVolumeScopeDepartmentsDe" resname="stats.closure.volume.scope.departments"><source>stats.closure.volume.scope.departments</source><target>Geschlossene Abteilungen</target></trans-unit>
+      <trans-unit id="statsClosureVolumeScopeSpecialityFieldDe" resname="stats.closure.volume.scope.speciality_field"><source>stats.closure.volume.scope.speciality_field</source><target>Betroffene Fachrichtung</target></trans-unit>
+      <trans-unit id="statsClosureVolumeRefObservedDe" resname="stats.closure.volume.reference_observed"><source>stats.closure.volume.reference_observed</source><target>Fachrichtung beobachtet</target></trans-unit>
+      <trans-unit id="statsClosureVolumeRefExpectedDe" resname="stats.closure.volume.reference_expected"><source>stats.closure.volume.reference_expected</source><target>Fachrichtung erwartet</target></trans-unit>
+      <trans-unit id="statsClosureVolumeRefAreaRatioDe" resname="stats.closure.volume.reference_area_ratio"><source>stats.closure.volume.reference_area_ratio</source><target>Fachrichtung (Referenz)</target></trans-unit>
+      <trans-unit id="statsClosureVolumeSpecialityDe" resname="stats.closure.volume.speciality_series"><source>stats.closure.volume.speciality_series</source><target>Die Verlaufsreihe ist die Fachrichtung. Die genannten Abteilungen und Versorgungsstufen sind die tatsächlich geschlossenen Einheiten. Ein Mittelwert über die Stunden ist auf den Ereignisbeginn bezogen.</target></trans-unit>
       <trans-unit id="statsClosureVolume17" resname="stats.closure.volume.beyond_period"><source>stats.closure.volume.beyond_period</source><target>Schließung oder Beobachtungsfenster reichen über den ausgewählten Übersichtszeitraum hinaus. Die Kennzahlen hier beziehen sich auf die vollständige Schließung.</target></trans-unit>
-      <trans-unit id="statsClosureVolume18" resname="stats.closure.volume.whole_department"><source>stats.closure.volume.whole_department</source><target>Ohne zuordenbare Dringlichkeit gilt die Schließung für den gesamten Fachbereich.</target></trans-unit>
+      <trans-unit id="statsClosureVolume18" resname="stats.closure.volume.whole_department"><source>stats.closure.volume.whole_department</source><target>Ohne zuordenbare Dringlichkeit gilt die Schließung für die gesamte Abteilung.</target></trans-unit>
       <trans-unit id="statsClosureVolume19" resname="stats.closure.volume.not_applicable"><source>stats.closure.volume.not_applicable</source><target>Diese Schließung betrifft die gewählte Dringlichkeit nicht.</target></trans-unit>
       <trans-unit id="statsClosureVolume20" resname="stats.closure.volume.chart_title"><source>stats.closure.volume.chart_title</source><target>Zuweisungen je Stunde: beobachtet und erwartet</target></trans-unit>
       <trans-unit id="statsClosureVolumeChartQuestionDe" resname="stats.closure.volume.chart_question"><source>stats.closure.volume.chart_question</source><target>Wie viele Zuweisungen kamen pro Stunde, und wie viele wären zur selben Zeit üblich gewesen?</target></trans-unit>
@@ -7370,7 +7370,7 @@
       <trans-unit id="statsClosureVolumeHelpExpectedDe" resname="stats.closure.volume.help.expected"><source>stats.closure.volume.help.expected</source><target>Erwartet: übliche Zuweisungen am selben Wochentag zur selben Uhrzeit, berechnet aus {before} Wochen vor dem Beginn und {after} Wochen nach dem Ende. Die Schließung selbst zählt nie zur Referenz. Unter {slots} vergleichbaren Stunden bleibt der Wert leer.</target></trans-unit>
       <trans-unit id="statsClosureVolumeHelpReadingDe" resname="stats.closure.volume.help.reading"><source>stats.closure.volume.help.reading</source><target>Liegt Beobachtet unter Erwartet, kamen weniger Zuweisungen als üblich. Das belegt keinen Patientenverlust und keine Umleitung.</target></trans-unit>
       <trans-unit id="statsClosureVolumeHelpRatioDe" resname="stats.closure.volume.help.ratio"><source>stats.closure.volume.help.ratio</source><target>Wert = beobachtete ÷ erwartete Zuweisungen derselben Stunde × 100. Der Nenner ist der Erwartungswert dieser Stunde; fehlt er, bleibt der Punkt leer.</target></trans-unit>
-      <trans-unit id="statsClosureVolumeHelpRatioLinesDe" resname="stats.closure.volume.help.ratio_lines"><source>stats.closure.volume.help.ratio_lines</source><target>Betroffener Bereich: die Zuweisungen aus dem oberen Diagramm. Gesamtes Krankenhaus: alle Zuweisungen des Krankenhauses. Fachgebiet (Referenz), falls angezeigt: das ganze Fachgebiet der geschlossenen Abteilungen.</target></trans-unit>
+      <trans-unit id="statsClosureVolumeHelpRatioLinesDe" resname="stats.closure.volume.help.ratio_lines"><source>stats.closure.volume.help.ratio_lines</source><target>Betroffener Bereich: die Zuweisungen aus dem oberen Diagramm. Gesamtes Krankenhaus: alle Zuweisungen des Krankenhauses. Fachrichtung (Referenz), falls angezeigt: die ganze Fachrichtung der geschlossenen Abteilungen.</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseLeadDe" resname="stats.closure.profile.course.lead"><source>stats.closure.profile.course.lead</source><target>Die Diagramme legen alle Ereignisse übereinander, einmal am Beginn und einmal am Ende der Schließung ausgerichtet. Sie zeigen {outside} Stunden außerhalb und {inside} Stunden innerhalb der Schließung.</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseStartHintDe" resname="stats.closure.profile.course.start_hint"><source>stats.closure.profile.course.start_hint</source><target>0 h = Beginn. Links davon vor der Schließung, rechts davon während der Schließung.</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseEndHintDe" resname="stats.closure.profile.course.end_hint"><source>stats.closure.profile.course.end_hint</source><target>0 h = Ende. Links davon während der Schließung, rechts davon danach.</target></trans-unit>
@@ -7382,14 +7382,14 @@
       <trans-unit id="statsClosureProfileCourseHelpBandDe" resname="stats.closure.profile.course.help.band"><source>stats.closure.profile.course.help.band</source><target>Kurze Schließungen können innerhalb der gezeigten Stunden schon enden. Der Tooltip zeigt, welcher Anteil der Ereignisse in dieser Stunde geschlossen war.</target></trans-unit>
       <trans-unit id="statsClosureVolumeClosureBandDe" resname="stats.closure.volume.closure_band"><source>stats.closure.volume.closure_band</source><target>Schließungszeitraum (dieses Ereignis)</target></trans-unit>
       <trans-unit id="statsClosureVolumeOtherClosureDe" resname="stats.closure.volume.other_closure"><source>stats.closure.volume.other_closure</source><target>Andere Schließung</target></trans-unit>
-      <trans-unit id="statsClosureVolumeChartClosureLegendDe" resname="stats.closure.volume.chart_closure_legend"><source>stats.closure.volume.chart_closure_legend</source><target>Blau hinterlegt: Schließung dieses Ereignisses, von „Beginn“ bis „Ende“. Grau gestrichelt: andere Schließungen betroffener Fachabteilungen (Details im Tooltip).</target></trans-unit>
+      <trans-unit id="statsClosureVolumeChartClosureLegendDe" resname="stats.closure.volume.chart_closure_legend"><source>stats.closure.volume.chart_closure_legend</source><target>Blau hinterlegt: Schließung dieses Ereignisses, von „Beginn“ bis „Ende“. Grau gestrichelt: andere Schließungen betroffener Abteilungen (Details im Tooltip).</target></trans-unit>
       <trans-unit id="statsClosureVolumeBarAxisDe" resname="stats.closure.volume.bar_axis"><source>stats.closure.volume.bar_axis</source><target>Zuweisungen (absolut)</target></trans-unit>
       <trans-unit id="statsClosureVolumeAssignmentsAxisDe" resname="stats.closure.volume.assignments_axis"><source>stats.closure.volume.assignments_axis</source><target>Zuweisungen je Stunde</target></trans-unit>
       <trans-unit id="statsClosureVolumeBarSeriesTitleDe" resname="stats.closure.volume.bar_series.title"><source>stats.closure.volume.bar_series.title</source><target>Optionale Hintergrundbalken</target></trans-unit>
       <trans-unit id="statsClosureVolumeBarSeriesLeadDe" resname="stats.closure.volume.bar_series.lead"><source>stats.closure.volume.bar_series.lead</source><target>Absolute Stückzahlen je Intervall; Schockraum und Herzkatheter können sich überschneiden und werden nicht addiert.</target></trans-unit>
       <trans-unit id="statsClosureVolumePhaseBreakdownTitleDe" resname="stats.closure.volume.phase_breakdown.title"><source>stats.closure.volume.phase_breakdown.title</source><target>Aufschlüsselung nach Phase</target></trans-unit>
       <trans-unit id="statsClosureVolumePhaseBreakdownLeadDe" resname="stats.closure.volume.phase_breakdown.lead"><source>stats.closure.volume.phase_breakdown.lead</source><target>Beobachtete Zuweisungszahlen in denselben ±6-Stunden-Fenstern wie die Verlaufstabelle. Phasen haben unterschiedliche Dauer.</target></trans-unit>
-      <trans-unit id="statsClosureVolumePhaseBreakdownProfileLeadDe" resname="stats.closure.volume.phase_breakdown.profile_lead"><source>stats.closure.volume.phase_breakdown.profile_lead</source><target>Gezählt werden Zuweisungen an die Fachabteilung bzw. das Fachgebiet des Profils, bei Konstellationen an die betroffenen Fachgebiete wie in „Fachgebiet (Diagramm-Logik)“ auf der Ereignisseite. Summen addieren Ereignisse und können dieselbe Zuweisung mehrfach zählen; Ø je Ereignis ist separat ausgewiesen.</target></trans-unit>
+      <trans-unit id="statsClosureVolumePhaseBreakdownProfileLeadDe" resname="stats.closure.volume.phase_breakdown.profile_lead"><source>stats.closure.volume.phase_breakdown.profile_lead</source><target>Gezählt werden Zuweisungen an die Abteilung bzw. die Fachrichtung des Profils, bei Konstellationen an die betroffenen Fachrichtungen wie in „Fachrichtung (Diagramm-Logik)“ auf der Ereignisseite. Summen addieren Ereignisse und können dieselbe Zuweisung mehrfach zählen; Ø je Ereignis ist separat ausgewiesen.</target></trans-unit>
       <trans-unit id="statsClosureVolumePhaseBreakdownEvaluableDe" resname="stats.closure.volume.phase_breakdown.evaluable_events"><source>stats.closure.volume.phase_breakdown.evaluable_events</source><target>{count} auswertbare Ereignisse</target></trans-unit>
       <trans-unit id="statsClosureVolumePhaseBreakdownMeanDe" resname="stats.closure.volume.phase_breakdown.mean_per_event"><source>stats.closure.volume.phase_breakdown.mean_per_event</source><target>Ø {value} je Ereignis</target></trans-unit>
       <trans-unit id="statsClosureVolumePhaseBreakdownCategoryDe" resname="stats.closure.volume.phase_breakdown.category"><source>stats.closure.volume.phase_breakdown.category</source><target>Kategorie</target></trans-unit>
@@ -7451,9 +7451,9 @@
       <trans-unit id="statsClosureVolume80" resname="stats.closure.volume.quality_hint.ongoing"><source>stats.closure.volume.quality_hint.ongoing</source><target>Schließung noch nicht beendet; Nachbeobachtungs-Fenster stehen noch nicht zur Verfügung.</target></trans-unit>
       <trans-unit id="statsClosureVolume81" resname="stats.closure.volume.quality_hint.not_applicable"><source>stats.closure.volume.quality_hint.not_applicable</source><target>Für die gewählte Betrachtung ist dieses Fenster nicht einschlägig.</target></trans-unit>
       <trans-unit id="statsClosureProfile01" resname="stats.closure.profile.group_title"><source>stats.closure.profile.group_title</source><target>Gruppenkonfiguration</target></trans-unit>
-      <trans-unit id="statsClosureProfile02" resname="stats.closure.profile.speciality_title"><source>stats.closure.profile.speciality_title</source><target>Fachbereich</target></trans-unit>
+      <trans-unit id="statsClosureProfile02" resname="stats.closure.profile.speciality_title"><source>stats.closure.profile.speciality_title</source><target>Fachrichtung</target></trans-unit>
       <trans-unit id="statsClosureProfile03" resname="stats.closure.profile.groups"><source>stats.closure.profile.groups</source><target>Gruppenkonfigurationen</target></trans-unit>
-      <trans-unit id="statsClosureProfile04" resname="stats.closure.profile.specialities"><source>stats.closure.profile.specialities</source><target>Vertretene Fachbereiche</target></trans-unit>
+      <trans-unit id="statsClosureProfile04" resname="stats.closure.profile.specialities"><source>stats.closure.profile.specialities</source><target>Vertretene Fachrichtungen</target></trans-unit>
       <trans-unit id="statsClosureProfile05" resname="stats.closure.profile.once"><source>stats.closure.profile.once</source><target>Einmalvorkommen</target></trans-unit>
       <trans-unit id="statsClosureProfile06" resname="stats.closure.profile.events"><source>stats.closure.profile.events</source><target>Ereignisse</target></trans-unit>
       <trans-unit id="statsClosureProfile07" resname="stats.closure.profile.usable"><source>stats.closure.profile.usable</source><target>Davon für den Verlauf verwendbar</target></trans-unit>
@@ -7463,10 +7463,10 @@
       <trans-unit id="statsClosureProfile11" resname="stats.closure.profile.duration_individuals"><source>stats.closure.profile.duration_individuals</source><target>Einzelne Dauern</target></trans-unit>
       <trans-unit id="statsClosureProfile12" resname="stats.closure.profile.care_levels"><source>stats.closure.profile.care_levels</source><target>Versorgungsstufen</target></trans-unit>
       <trans-unit id="statsClosureProfile13" resname="stats.closure.profile.care_levels_hint"><source>stats.closure.profile.care_levels_hint</source><target>Gezählt werden Ereignisse, die diese Versorgungsstufe enthalten. Die Zahlen sind keine Anteile und lassen sich nicht addieren.</target></trans-unit>
-      <trans-unit id="statsClosureProfile14" resname="stats.closure.profile.not_additive"><source>stats.closure.profile.not_additive</source><target>Ein Ereignis zählt in jedem betroffenen Fachbereich einmal. Kennzahlen über Fachbereiche hinweg sind nicht addierbar.</target></trans-unit>
-      <trans-unit id="statsClosureProfile15" resname="stats.closure.profile.rule"><source>stats.closure.profile.rule</source><target>Dieselbe Konfiguration ist dieselbe Menge aus Fachbereich, Fachabteilung, Versorgungsstufe und Grund, unabhängig von der Uhrzeit. Freitext der Schließungseinheit und die Einrichtungsart gehören nicht dazu. Eine andere Fachabteilung, eine andere Versorgungsstufe oder ein anderer Grund ist eine andere Konfiguration.</target></trans-unit>
+      <trans-unit id="statsClosureProfile14" resname="stats.closure.profile.not_additive"><source>stats.closure.profile.not_additive</source><target>Ein Ereignis zählt in jeder betroffenen Fachrichtung einmal. Kennzahlen über Fachrichtungen hinweg sind nicht addierbar.</target></trans-unit>
+      <trans-unit id="statsClosureProfile15" resname="stats.closure.profile.rule"><source>stats.closure.profile.rule</source><target>Dieselbe Konfiguration ist dieselbe Menge aus Fachrichtung, Abteilung, Versorgungsstufe und Grund, unabhängig von der Uhrzeit. Freitext der Schließungseinheit und die Einrichtungsart gehören nicht dazu. Eine andere Abteilung, eine andere Versorgungsstufe oder ein anderer Grund ist eine andere Konfiguration.</target></trans-unit>
       <trans-unit id="statsClosureProfile16" resname="stats.closure.profile.composition"><source>stats.closure.profile.composition</source><target>Zusammensetzung</target></trans-unit>
-      <trans-unit id="statsClosureProfile17" resname="stats.closure.profile.departments"><source>stats.closure.profile.departments</source><target>Fachabteilungen</target></trans-unit>
+      <trans-unit id="statsClosureProfile17" resname="stats.closure.profile.departments"><source>stats.closure.profile.departments</source><target>Abteilungen</target></trans-unit>
       <trans-unit id="statsClosureProfile18" resname="stats.closure.profile.provenance.closure"><source>stats.closure.profile.provenance.closure</source><target>Schließung</target></trans-unit>
       <trans-unit id="statsClosureProfile19" resname="stats.closure.profile.provenance.assignment"><source>stats.closure.profile.provenance.assignment</source><target>Zuweisung</target></trans-unit>
       <trans-unit id="statsClosureProfile20" resname="stats.closure.profile.provenance.both"><source>stats.closure.profile.provenance.both</source><target>Schließung und Zuweisung</target></trans-unit>
@@ -7505,7 +7505,7 @@
       <trans-unit id="statsClosureProfilePhaseOppositeSignsDe" resname="stats.closure.profile.phase.opposite_signs"><source>stats.closure.profile.phase.opposite_signs</source><target>Die beiden Abweichungen können verschiedene Vorzeichen haben: Im Durchschnitt zählt jedes Ereignis gleich, im Gesamtvolumen zählen lange Schließungen stärker.</target></trans-unit>
       <trans-unit id="statsClosureProfile48" resname="stats.closure.profile.heatmap"><source>stats.closure.profile.heatmap</source><target>Wochentag und Uhrzeit des Beginns</target></trans-unit>
       <trans-unit id="statsClosureProfile49" resname="stats.closure.profile.event_group"><source>stats.closure.profile.event_group</source><target>Konstellation</target></trans-unit>
-      <trans-unit id="statsClosureProfile50" resname="stats.closure.profile.event_speciality"><source>stats.closure.profile.event_speciality</source><target>Fachbereichsprofile</target></trans-unit>
+      <trans-unit id="statsClosureProfile50" resname="stats.closure.profile.event_speciality"><source>stats.closure.profile.event_speciality</source><target>Fachrichtungsprofile</target></trans-unit>
       <trans-unit id="statsClosureProfile51" resname="stats.closure.profile.empty"><source>stats.closure.profile.empty</source><target>Im gewählten Zeitraum nichts vorhanden.</target></trans-unit>
       <trans-unit id="statsClosureProfile52" resname="stats.closure.profile.back"><source>stats.closure.profile.back</source><target>Zur Übersicht</target></trans-unit>
       <trans-unit id="statsClosureProfile53" resname="stats.closure.profile.configuration"><source>stats.closure.profile.configuration</source><target>Konfiguration</target></trans-unit>
@@ -7513,21 +7513,21 @@
       <trans-unit id="statsClosureProfile59" resname="stats.closure.profile.kpis"><source>stats.closure.profile.kpis</source><target>Kennzahlen</target></trans-unit>
       <trans-unit id="statsClosureProfile60" resname="stats.closure.profile.department_summary"><source>stats.closure.profile.department_summary</source><target>{first}, {second} +{more}</target></trans-unit>
       <trans-unit id="statsClosureProfile61" resname="stats.closure.profile.kind.hospital"><source>stats.closure.profile.kind.hospital</source><target>Krankenhaus</target></trans-unit>
-      <trans-unit id="statsClosureProfile62" resname="stats.closure.profile.kind.speciality"><source>stats.closure.profile.kind.speciality</source><target>Fachgebiet</target></trans-unit>
-      <trans-unit id="statsClosureProfile63" resname="stats.closure.profile.kind.department"><source>stats.closure.profile.kind.department</source><target>Fachbereich</target></trans-unit>
+      <trans-unit id="statsClosureProfile62" resname="stats.closure.profile.kind.speciality"><source>stats.closure.profile.kind.speciality</source><target>Fachrichtung</target></trans-unit>
+      <trans-unit id="statsClosureProfile63" resname="stats.closure.profile.kind.department"><source>stats.closure.profile.kind.department</source><target>Abteilung</target></trans-unit>
       <trans-unit id="statsClosureProfile64" resname="stats.closure.profile.kind.unit"><source>stats.closure.profile.kind.unit</source><target>Lokale Schließungseinheit</target></trans-unit>
       <trans-unit id="statsClosureProfileKindGroupDe" resname="stats.closure.profile.kind.group"><source>stats.closure.profile.kind.group</source><target>Konstellation</target></trans-unit>
-      <trans-unit id="statsClosureProfileGroupsLeadDe" resname="stats.closure.profile.groups_lead"><source>stats.closure.profile.groups_lead</source><target>Wiederkehrende Schließungsmuster aus Fachbereich, Abteilung, Versorgungsstufe und Grund. Entspricht eine Konstellation vollständig einer lokalen Schließungseinheit, erscheint sie hier nicht.</target></trans-unit>
+      <trans-unit id="statsClosureProfileGroupsLeadDe" resname="stats.closure.profile.groups_lead"><source>stats.closure.profile.groups_lead</source><target>Wiederkehrende Schließungsmuster aus Fachrichtung, Abteilung, Versorgungsstufe und Grund. Entspricht eine Konstellation vollständig einer lokalen Schließungseinheit, erscheint sie hier nicht.</target></trans-unit>
       <trans-unit id="statsClosureProfileRecurringConfigurationDe" resname="stats.closure.profile.recurring.configuration"><source>stats.closure.profile.recurring.configuration</source><target>Konstellation</target></trans-unit>
       <trans-unit id="statsClosureProfileRecurringCompositionDe" resname="stats.closure.profile.recurring.composition"><source>stats.closure.profile.recurring.composition</source><target>Zusammensetzung</target></trans-unit>
       <trans-unit id="statsClosureProfileRecurringCompositionCountDe" resname="stats.closure.profile.recurring.composition_count"><source>stats.closure.profile.recurring.composition_count</source><target>{count, plural, one {# Kombination} other {# Kombinationen}}</target></trans-unit>
-      <trans-unit id="statsClosureProfileRecurringSearchDe" resname="stats.closure.profile.recurring.search_placeholder"><source>stats.closure.profile.recurring.search_placeholder</source><target>Fachbereich, Abteilung oder Krankenhaus suchen …</target></trans-unit>
+      <trans-unit id="statsClosureProfileRecurringSearchDe" resname="stats.closure.profile.recurring.search_placeholder"><source>stats.closure.profile.recurring.search_placeholder</source><target>Fachrichtung, Abteilung oder Krankenhaus suchen …</target></trans-unit>
       <trans-unit id="statsClosureProfileRecurringSearchSubmitDe" resname="stats.closure.profile.recurring.search_submit"><source>stats.closure.profile.recurring.search_submit</source><target>Suchen</target></trans-unit>
       <trans-unit id="statsClosureBreakdownClosureUnitLeadDe" resname="stats.closure.breakdown.closure_unit_lead"><source>stats.closure.breakdown.closure_unit_lead</source><target>Lokale Bezeichnungen aus den Importen; Profile fassen alle Ereignisse dieser Einheit im Zeitraum zusammen.</target></trans-unit>
       <trans-unit id="statsClosureProfile55" resname="stats.closure.profile.tab.composition"><source>stats.closure.profile.tab.composition</source><target>Zusammensetzung</target></trans-unit>
       <trans-unit id="statsClosureProfile56" resname="stats.closure.profile.column.care_level"><source>stats.closure.profile.column.care_level</source><target>Versorgungsstufe</target></trans-unit>
       <trans-unit id="statsClosureProfile57" resname="stats.closure.profile.column.provenance"><source>stats.closure.profile.column.provenance</source><target>Herkunft</target></trans-unit>
-      <trans-unit id="statsClosureProfile58" resname="stats.closure.profile.composition.hint"><source>stats.closure.profile.composition.hint</source><target>Jede Zeile ist eine Kombination aus Fachbereich, Fachabteilung, Versorgungsstufe und Grund. Die Herkunft sagt, ob die Fachabteilung in Schließungen, Zuweisungen oder in beiden vorkommt. Eine Fachabteilung nur aus Zuweisungen hat keine Versorgungsstufe und keinen Grund.</target></trans-unit>
+      <trans-unit id="statsClosureProfile58" resname="stats.closure.profile.composition.hint"><source>stats.closure.profile.composition.hint</source><target>Jede Zeile ist eine Kombination aus Fachrichtung, Abteilung, Versorgungsstufe und Grund. Die Herkunft sagt, ob die Abteilung in Schließungen, Zuweisungen oder in beiden vorkommt. Eine Abteilung nur aus Zuweisungen hat keine Versorgungsstufe und keinen Grund.</target></trans-unit>
       <trans-unit id="statsClosureCoverage01" resname="stats.closure.coverage.title"><source>stats.closure.coverage.title</source><target>Datenabdeckung</target></trans-unit>
       <trans-unit id="statsClosureCoverage02" resname="stats.closure.coverage.hint"><source>stats.closure.coverage.hint</source><target>Zeiträume, die die abgeschlossenen Importe dieses Krankenhauses abdecken. Eine Lücke bedeutet meist eine fehlende Monatsdatei oder einen fehlgeschlagenen Import; Ergebnisse in diesen Zeiträumen beruhen auf fehlenden Daten.</target></trans-unit>
       <trans-unit id="statsClosureCoverage03" resname="stats.closure.coverage.kind.allocations"><source>stats.closure.coverage.kind.allocations</source><target>Zuweisungen</target></trans-unit>
@@ -7852,7 +7852,7 @@
       </trans-unit>
       <trans-unit id="desc0ea1a2b46f" resname="stats.closure.description">
         <source>stats.closure.description</source>
-        <target>Wann und wie lange Fachbereiche bei IVENA abgemeldet waren.</target>
+        <target>Wann und wie lange Abteilungen bei IVENA abgemeldet waren.</target>
       </trans-unit>
       <trans-unit id="statsAexPlgLnk1" resname="stats.analysis_explorer.plugin_linkage.dimension">
         <source>stats.analysis_explorer.plugin_linkage.dimension</source>
