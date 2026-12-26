@@ -16,6 +16,7 @@ export default class extends Controller {
         'activityBlock',
         'activitySpinner',
         'message',
+        'durationNote',
         'progressWrapper',
         'progressBar',
         'detailLink',
@@ -150,6 +151,12 @@ export default class extends Controller {
 
         if (this.hasMessageTarget && !data.isFinal) {
             this.messageTarget.textContent = data.message ?? '';
+        }
+
+        // Only a new text is written, so a screen reader does not repeat it after every poll.
+        const durationNote = data.durationNote ?? '';
+        if (this.hasDurationNoteTarget && this.durationNoteTarget.textContent !== durationNote) {
+            this.durationNoteTarget.textContent = durationNote;
         }
 
         if (this.hasProgressWrapperTarget && this.hasProgressBarTarget) {

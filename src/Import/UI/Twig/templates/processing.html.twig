@@ -74,6 +74,12 @@
                                     <twig:ux:icon name="tabler:loader-2" class="icon text-lime import-processing-spinner-icon" />
                                 </div>
                                 <p data-import-status-target="message" class="import-processing-status-message mb-0">{{ statusView.message }}</p>
+                                <p
+                                    data-import-status-target="durationNote"
+                                    data-test="import-duration-note"
+                                    role="status"
+                                    class="text-secondary mt-1 mb-0"
+                                >{{ statusView.durationNote }}</p>
                             </div>
 
                             <div

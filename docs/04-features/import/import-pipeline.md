@@ -105,6 +105,20 @@ The file field of the upload form is a drop area around the native file input (#
 
 Automatic detection of the file format and preselection of the import type are not part of this; see #1005.
 
+## Processing page and expected duration
+
+After the submission the user is on `/import/{id}/processing`, which polls the status of the import. While the import is
+not finished, the page shows how long the processing will probably take (#3365):
+
+- **Estimate:** `ImportDurationForecastQuery` reads the last 50 successful runs (`completed`, `partial`) of the same
+  import type. The estimate is the median processing time (`started_at` to `finished_at`) of the five runs with the most
+  similar file size, shown in whole minutes, rounded up. With fewer than five runs there is no estimate.
+- **Late:** the page says that the import takes longer than usual and that the data is stored safely. This text appears
+  after twice the estimated time, but not before one minute; without an estimate it appears after five minutes. The
+  time counts from the request of the current run, so it includes the time in the queue.
+- **Limit:** the estimate does not include the time in the queue. One worker processes all messages one after another
+  ([messenger workers](../../05-operations/messenger-workers.md)).
+
 ## Import options and the target hospital override
 
 The upload form has an **Options** section below the file field, right above the submit button (#1352). It lists only the options the current user can use in the current environment and is missing when there is none. A quiet toggle with a chevron opens it, like an accordion; it starts collapsed and opens on its own when an option is set or has a validation error. The fields of other contexts' import types (for example the encounter fields of `ed_visit`) keep their own fieldset.
