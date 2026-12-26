@@ -7,6 +7,7 @@ namespace App\Allocation\UI\Http\Controller\Referring;
 use App\Allocation\Application\Contracts\ReferringReviewReaderInterface;
 use App\Allocation\Application\Security\ReferringReviewAttribute;
 use App\Allocation\Domain\Enum\ReferringReviewSegment;
+use App\Allocation\UI\Http\Controller\Review\FreeTextReviewScope;
 use App\Allocation\UI\Http\DTO\ReferringReviewWorklistQueryDTO;
 use App\Shared\UI\Http\Query\MapFilterQuery;
 use App\User\Domain\Entity\User;
@@ -26,7 +27,7 @@ final class ReferringReviewWorklistController extends AbstractController
 {
     public function __construct(
         private readonly ReferringReviewReaderInterface $query,
-        private readonly ReferringReviewScope $scope,
+        private readonly FreeTextReviewScope $scope,
         private readonly TranslatorInterface $translator,
         private readonly PaginatorInterface $paginator,
     ) {

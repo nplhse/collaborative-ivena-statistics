@@ -15,11 +15,6 @@ use Doctrine\DBAL\Query\QueryBuilder;
 interface ReferringReviewReaderInterface
 {
     /**
-     * @return list<int>
-     */
-    public function ownedHospitalIds(int $userId): array;
-
-    /**
      * @param list<int> $hospitalIds
      */
     public function hasLinksInHospitals(int $termId, array $hospitalIds): bool;

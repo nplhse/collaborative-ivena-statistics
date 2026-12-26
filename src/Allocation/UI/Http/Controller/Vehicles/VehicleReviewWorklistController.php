@@ -8,6 +8,7 @@ use App\Allocation\Application\Contracts\VehicleReviewReaderInterface;
 use App\Allocation\Application\Security\VehicleReviewAttribute;
 use App\Allocation\Domain\Enum\VehicleReviewSegment;
 use App\Allocation\Domain\Enum\VehicleStatus;
+use App\Allocation\UI\Http\Controller\Review\FreeTextReviewScope;
 use App\Allocation\UI\Http\DTO\VehicleReviewWorklistQueryDTO;
 use App\Shared\UI\Http\Query\MapFilterQuery;
 use App\User\Domain\Entity\User;
@@ -24,7 +25,7 @@ final class VehicleReviewWorklistController extends AbstractController
 {
     public function __construct(
         private readonly VehicleReviewReaderInterface $query,
-        private readonly VehicleReviewScope $scope,
+        private readonly FreeTextReviewScope $scope,
         private readonly TranslatorInterface $translator,
         private readonly PaginatorInterface $paginator,
     ) {

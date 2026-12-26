@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Allocation\Infrastructure\Security\Voter;
 
+use App\Allocation\Application\Contracts\OwnedHospitalsReaderInterface;
 use App\Allocation\Application\Contracts\ReferringReviewReaderInterface;
 use App\Allocation\Application\Security\ReferringReviewAttribute;
 use App\Allocation\Domain\Entity\ReferringTerm;
@@ -26,6 +27,7 @@ final class ReferringReviewVoter extends Voter
     public function __construct(
         private readonly RoleHierarchyInterface $roleHierarchy,
         private readonly ReferringReviewReaderInterface $query,
+        private readonly OwnedHospitalsReaderInterface $ownedHospitals,
     ) {
     }
 
@@ -65,7 +67,7 @@ final class ReferringReviewVoter extends Voter
             return $user instanceof User && !$user->getHospitals()->isEmpty();
         }
 
-        $ownedHospitalIds = $this->query->ownedHospitalIds($userId);
+        $ownedHospitalIds = $this->ownedHospitals->ownedHospitalIds($userId);
 
         $termId = $subject instanceof ReferringTerm ? $subject->getId() : null;
 

@@ -13,6 +13,7 @@ use App\Allocation\Domain\Entity\Vehicle;
 use App\Allocation\Domain\Enum\VehicleReviewSegment;
 use App\Allocation\Domain\Enum\VehicleType;
 use App\Allocation\Infrastructure\Query\FreeText\VehicleReviewQuery;
+use App\Allocation\Infrastructure\Query\OwnedHospitalsQuery;
 use App\Allocation\Infrastructure\Security\Voter\VehicleReviewVoter;
 use App\Tests\Support\Allocation\FreeTextAllocationFixture;
 use App\User\Domain\Entity\User;
@@ -72,7 +73,7 @@ final class VehicleReviewQueryTest extends KernelTestCase
         foreach ($this->connection()->fetchAllAssociative("SELECT id, region_code || ' ' || call_sign AS spelling FROM vehicle") as $row) {
             $this->ids[(string) $row['spelling']] = (int) $row['id'];
         }
-        $this->ownerHospitals = $this->query()->ownedHospitalIds((int) $this->owner->getId());
+        $this->ownerHospitals = self::getContainer()->get(OwnedHospitalsQuery::class)->ownedHospitalIds((int) $this->owner->getId());
     }
 
     public function testTheOwnerSeesOnlySpellingsOfOwnHospitalsWithTheirCounts(): void
