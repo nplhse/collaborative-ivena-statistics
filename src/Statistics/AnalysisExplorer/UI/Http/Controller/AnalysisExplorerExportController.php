@@ -13,6 +13,7 @@ use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerReferenceComp
 use App\Statistics\AnalysisExplorer\Application\ExplorerAnalysisQueryFactory;
 use App\Statistics\AnalysisExplorer\Application\ExplorerConfigMapper;
 use App\Statistics\AnalysisExplorer\Application\ExplorerResultsTableExportBuilder;
+use App\Statistics\AnalysisExplorer\Application\ExplorerViewAvailability;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
 use App\Statistics\AnalysisExplorer\Domain\Exception\InvalidExplorerConfigException;
 use App\Statistics\AnalysisExplorer\Domain\Exception\UnsupportedAnalysisException;
@@ -29,6 +30,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Translation\TranslatableMessage;
 
 final class AnalysisExplorerExportController extends AbstractController
 {
@@ -45,6 +47,7 @@ final class AnalysisExplorerExportController extends AbstractController
         private readonly AnalysisExportServiceInterface $exportService,
         private readonly LoggerInterface $logger,
         private readonly ExplorerPrivacyGuard $privacyGuard,
+        private readonly ExplorerViewAvailability $availability,
         private readonly ?ExportMetrics $exportMetrics = null,
     ) {
     }
@@ -89,6 +92,12 @@ final class AnalysisExplorerExportController extends AbstractController
         } catch (InvalidExplorerConfigException|\ValueError) {
             // #1796: a tampered state answers like an unsupported analysis, without naming the value.
             return new Response('Unsupported analysis configuration.', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        // The normalizer would replace what is not available, and the file would hold another analysis (#3271).
+        if (!$this->availability->isAvailable($config, $state, $user)) {
+            $this->addFlash('error', new TranslatableMessage('stats.analysis_explorer.export.unavailable', domain: 'statistics'));
+
+            return $this->redirectToRoute('app_stats_analysis_explorer');
         }
         // The posted state comes from the client: the comparison is checked again for this viewer (#1346).
         $normalizedConfig = $this->referenceComparisonPolicy->effective($this->configNormalizer->normalize($config), $user)->config;

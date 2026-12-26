@@ -27,6 +27,7 @@ use App\Tests\Support\RateLimit\DeniesRateLimiter;
 use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\Tests\Support\Statistics\RefreshesStatisticsFunctionalDataTrait;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -224,6 +225,37 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
      * No viewer may use a plugin dimension in the public scope, so the export leaves the filter out like the page does
      * and counts all 5 cases. None of them has an encounter: with the filter applied the total would be 0.
      */
+    /**
+     * @param array<string, mixed> $query
+     */
+    #[DataProvider('unavailableSelections')]
+    public function testExportOfAnUnavailableSelectionGoesBackWithANotice(array $query): void
+    {
+        $client = $this->createAdminExplorerClient();
+        $client->request(
+            Request::METHOD_POST,
+            '/statistics/analysis/explorer/export/table.csv',
+            [
+                '_token' => $this->csrfToken($client, 'explorer_export_csv'),
+                'appliedConfigState' => json_encode($this->analysisState($query), \JSON_THROW_ON_ERROR),
+            ],
+        );
+
+        self::assertResponseRedirects('/statistics/analysis/explorer');
+        $client->followRedirects();
+        $client->followRedirect();
+        self::assertSelectorTextContains('.alert-danger', 'a dimension or metric is no longer available');
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function unavailableSelections(): iterable
+    {
+        yield 'axis of a removed plugin' => [['rows' => ['dimension' => 'removed_plugin.linkage', 'grain' => 'total']]];
+        yield 'measure of a removed plugin' => [['metrics' => ['measure_distribution'], 'visualMetric' => 'measure_distribution', 'measure' => 'removed_plugin.duration']];
+    }
+
     public function testExportLeavesOutAPluginFilterTheScopeDoesNotOffer(): void
     {
         $client = $this->createAdminExplorerClient();

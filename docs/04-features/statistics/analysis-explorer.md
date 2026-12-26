@@ -163,7 +163,7 @@ The criteria of ADR 059, section 12, for the Analysis Explorer and the tests tha
 | Two plugins need both grants | `ResearchQuestionsTest` |
 | Invalid saved view | `SavedExplorerViewLoaderTest` |
 | Privacy suppression | `ExplorerPrivacyGuardTest`, `ExplorerComparisonGateTest`, `ExplorerDataBasisFactoryTest`, `AnalysisExplorerExportControllerTest` |
-| Removed plugin and its return | `RemovedPluginSavedViewTest` |
+| Removed plugin and its return | `RemovedPluginSavedViewTest`, `AnalysisExplorerExportControllerTest` (CSV) |
 | Plugin key of another package | `PluginStatusTest`, `RegisteredPluginRepositoryTest`, `PluginKeyCheckTest` |
 
 ## Current limitations (intentional)
@@ -269,6 +269,8 @@ This is separate from saved-view metadata (`savedViewDescription` / `ExplorerDes
 | PNG (chart) | Client Stimulus `generic-analysis-chart#exportPng` | `downloadChartPng()` from `assets/lib/chart-png-export.js` (off-screen ApexCharts instance + `dataURI({ scale: 2 })`), shared with the chart cards (#2356) | Same chart spec as UI; adds `result.title` and Tabler font stack for export only |
 
 CSV export re-runs the normalizer + runner pipeline and the comparison rule (see [Comparison rule](#comparison-rule-1859)). Config is submitted via POST with CSRF as `appliedConfigState`. Scope, period, filters, axes and metrics come from that state — the same source as the chart and data table. URL query parameters are not overlaid onto the export (URL scope/period overlay applies only when loading a saved view).
+
+When an axis or the plugin measure of the state is not available to the viewer any more (`ExplorerViewAvailability`, the same check as for saved views), there is no file. The user returns to the start of the explorer with a notice (#3271). A filter that is not available is left out, as on the page.
 
 ### Reference hospital comparison (#1346)
 
