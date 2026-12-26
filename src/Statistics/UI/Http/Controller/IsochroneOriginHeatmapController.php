@@ -9,8 +9,6 @@ use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
-use App\Statistics\Application\IndicationDashboard\IndicationSubject;
-use App\Statistics\Application\IndicationDashboard\IndicationSubjectResolver;
 use App\Statistics\Application\Insights\InsightDimensionKey;
 use App\Statistics\Application\Insights\InsightDimensionRegistry;
 use App\Statistics\Application\Insights\InsightPopulationFilter;
@@ -41,7 +39,6 @@ final class IsochroneOriginHeatmapController extends AbstractController
         private readonly StatisticsContextFactory $statisticsContextFactory,
         private readonly StatisticsScopeResolver $statisticsScopeResolver,
         private readonly IsochroneOriginHeatmapAssembler $assembler,
-        private readonly IndicationSubjectResolver $subjectResolver,
         private readonly InsightDimensionRegistry $insightDimensionRegistry,
         private readonly CaseFlowOriginDistributionQuery $originDistributionQuery,
         private readonly CaseFlowPrivacySuppressor $privacySuppressor,
@@ -96,52 +93,22 @@ final class IsochroneOriginHeatmapController extends AbstractController
     {
         $dimension = StatisticsQueryValue::text($request->query, 'dimension');
         $id = StatisticsQueryValue::positiveInt($request->query, 'id');
-        if ('' !== $dimension && null !== $id) {
-            $dimensionKey = InsightDimensionKey::tryFrom($dimension);
-            if (!$dimensionKey instanceof InsightDimensionKey) {
-                // #1796: an unknown dimension is dropped silently, as if none was given.
-                return null;
-            }
-
-            $subject = $this->insightDimensionRegistry->get($dimensionKey)->resolve($id);
-            if (!$subject instanceof \App\Statistics\Application\Insights\InsightSubject) {
-                return InsightPopulationFilter::indications([]);
-            }
-
-            return $subject->population;
+        if ('' === $dimension || null === $id) {
+            return null;
         }
 
-        $indicationIds = $this->resolveIndicationIds($request);
-
-        return \is_array($indicationIds) ? InsightPopulationFilter::indications($indicationIds) : null;
-    }
-
-    /**
-     * @return list<int>|null
-     */
-    private function resolveIndicationIds(Request $request): ?array
-    {
-        $indicationId = StatisticsQueryValue::positiveInt($request->query, 'indicationId');
-        if (null !== $indicationId) {
-            $subject = $this->subjectResolver->resolveSingle($indicationId);
-            if (!$subject instanceof IndicationSubject) {
-                return [];
-            }
-
-            return $subject->indicationIds;
+        $dimensionKey = InsightDimensionKey::tryFrom($dimension);
+        if (!$dimensionKey instanceof InsightDimensionKey) {
+            // #1796: an unknown dimension is dropped silently, as if none was given.
+            return null;
         }
 
-        $groupId = StatisticsQueryValue::positiveInt($request->query, 'groupId');
-        if (null !== $groupId) {
-            $subject = $this->subjectResolver->resolveGroup($groupId);
-            if (!$subject instanceof IndicationSubject) {
-                return [];
-            }
-
-            return $subject->indicationIds;
+        $subject = $this->insightDimensionRegistry->get($dimensionKey)->resolve($id);
+        if (!$subject instanceof \App\Statistics\Application\Insights\InsightSubject) {
+            return InsightPopulationFilter::indications([]);
         }
 
-        return null;
+        return $subject->population;
     }
 
     /**
