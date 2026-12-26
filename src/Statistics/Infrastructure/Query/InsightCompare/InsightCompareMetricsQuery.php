@@ -17,7 +17,6 @@ use App\Statistics\Infrastructure\Query\InsightCompare\Dto\InsightCompareAggrega
 use App\Statistics\Infrastructure\Query\InsightCompare\Dto\InsightCompareSideCounts;
 use App\Statistics\Infrastructure\Query\Privacy\DualSideHospitals;
 use App\Statistics\Infrastructure\Query\ProjectionDrawerFilterSql;
-use App\Statistics\Infrastructure\Query\ProjectionFeatureQuery;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
@@ -28,7 +27,6 @@ final readonly class InsightCompareMetricsQuery
 {
     public function __construct(
         private Connection $connection,
-        private ProjectionFeatureQuery $projectionFeatureQuery,
     ) {
     }
 
@@ -59,12 +57,7 @@ final readonly class InsightCompareMetricsQuery
         [$predA, $predB, $params, $types] = $this->sidePredicates($sideA, $sideB, $scopeA, $periodA, $scopeB, $periodB, $drawerFilter);
         $where = sprintf('(%s OR %s)', $predA, $predB);
 
-        $hasExtended = $this->projectionFeatureQuery->hasExtendedClinicalFeatureColumns();
-        $shockFilter = $hasExtended ? 'is_shock = true' : 'false';
-        $pregnantFilter = $hasExtended ? 'is_pregnant = true' : 'false';
-        $workAccidentFilter = $hasExtended ? 'is_work_accident = true' : 'false';
-
-        $countSelect = $this->dualCountSelectSql($predA, $predB, $shockFilter, $pregnantFilter, $workAccidentFilter);
+        $countSelect = $this->dualCountSelectSql($predA, $predB);
         $meanTransport = StatisticsTransportTimeSql::meanPreciseMinutes();
 
         $sql = <<<SQL
@@ -118,12 +111,7 @@ SQL;
         }
 
         [$predA, $predB, $params, $types] = $this->sidePredicates($sideA, $sideB, $scopeA, $periodA, $scopeB, $periodB, $drawerFilter);
-        $hasExtended = $this->projectionFeatureQuery->hasExtendedClinicalFeatureColumns();
-        $conditions = $this->countConditions(
-            $hasExtended ? 'is_shock = true' : 'false',
-            $hasExtended ? 'is_pregnant = true' : 'false',
-            $hasExtended ? 'is_work_accident = true' : 'false',
-        );
+        $conditions = $this->countConditions();
 
         [$coreA, $coreB] = DualSideHospitals::core($this->connection, $conditions, $predA, $predB, $params, $types);
         [$rowsA, $rowsB] = DualSideHospitals::distribution($this->connection, DualSideHospitals::standardBranches(), $predA, $predB, $params, $types);
@@ -182,12 +170,9 @@ SQL;
     private function dualCountSelectSql(
         string $predA,
         string $predB,
-        string $shockFilter,
-        string $pregnantFilter,
-        string $workAccidentFilter,
     ): string {
         $parts = [];
-        foreach ($this->countConditions($shockFilter, $pregnantFilter, $workAccidentFilter) as $alias => $condition) {
+        foreach ($this->countConditions() as $alias => $condition) {
             $parts[] = sprintf(
                 'COUNT(*) FILTER (WHERE %s AND %s)::int AS side_a_%s',
                 $condition,
@@ -208,7 +193,7 @@ SQL;
     /**
      * @return array<string, string> count alias => condition
      */
-    private function countConditions(string $shockFilter, string $pregnantFilter, string $workAccidentFilter): array
+    private function countConditions(): array
     {
         return [
             'total' => 'true',
@@ -217,9 +202,9 @@ SQL;
             'cathlab' => 'requires_cathlab = true',
             'cpr' => 'is_cpr = true',
             'ventilated' => 'is_ventilated = true',
-            'shock' => $shockFilter,
-            'pregnant' => $pregnantFilter,
-            'work_accident' => $workAccidentFilter,
+            'shock' => 'is_shock = true',
+            'pregnant' => 'is_pregnant = true',
+            'work_accident' => 'is_work_accident = true',
             'infectious' => 'infection_id IS NOT NULL',
             'urgency_emergency' => sprintf('urgency_code = %d', AllocationStatsUrgencyProjectionCode::Emergency->value),
             'urgency_inpatient' => sprintf('urgency_code = %d', AllocationStatsUrgencyProjectionCode::Inpatient->value),

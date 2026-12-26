@@ -68,6 +68,9 @@ final class BenchmarkAggregationProviderTest extends KernelTestCase
             'isWithPhysician' => true,
             'requiresResus' => true,
             'indicationNormalized' => $indication,
+            'isShock' => true,
+            'isPregnant' => false,
+            'isWorkAccident' => true,
             'createdAt' => new \DateTimeImmutable('2026-03-15 02:00:00'),
             'arrivalAt' => new \DateTimeImmutable('2026-03-15 02:30:00'),
         ]);
@@ -81,6 +84,9 @@ final class BenchmarkAggregationProviderTest extends KernelTestCase
             'urgency' => AllocationUrgency::INPATIENT,
             'age' => 45,
             'isWithPhysician' => false,
+            'isShock' => true,
+            'isPregnant' => true,
+            'isWorkAccident' => false,
             'createdAt' => new \DateTimeImmutable('2024-01-10 10:00:00'),
             'arrivalAt' => new \DateTimeImmutable('2024-01-10 10:20:00'),
         ]);
@@ -100,6 +106,8 @@ final class BenchmarkAggregationProviderTest extends KernelTestCase
         self::assertSame(3, $result->primary->total);
         self::assertSame(5, $result->comparison->total);
         self::assertSame(3, $result->primary->withPhysician);
+        self::assertSame([3, 0, 3], [$result->primary->shock, $result->primary->pregnant, $result->primary->workAccident]);
+        self::assertSame([5, 2, 3], [$result->comparison->shock, $result->comparison->pregnant, $result->comparison->workAccident]);
         self::assertGreaterThan(0, \count($result->distributionRows));
     }
 

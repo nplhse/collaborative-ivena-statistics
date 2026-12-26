@@ -16,17 +16,12 @@ use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegment;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentCategoryCount;
 use App\Statistics\CaseFlow\Application\GeographicSegment\GeographicSegmentProfileDimension;
 use App\Statistics\Infrastructure\Query\Privacy\HospitalBreakdown;
-use App\Statistics\Infrastructure\Query\ProjectionFeatureQuery;
 use Doctrine\DBAL\Connection;
 
 final readonly class GeographicSegmentDistributionQuery
 {
-    /** @var list<string> */
-    private const array EXTENDED_FEATURE_BUCKETS = ['shock', 'pregnancy', 'work_accident'];
-
     public function __construct(
         private Connection $connection,
-        private ProjectionFeatureQuery $projectionFeatureQuery,
     ) {
     }
 
@@ -277,14 +272,11 @@ SQL;
                 break;
             case GeographicSegmentProfileDimension::Resources:
             case GeographicSegmentProfileDimension::Features:
-                $hasExtended = $this->projectionFeatureQuery->hasExtendedClinicalFeatureColumns();
                 $dimensionKey = GeographicSegmentProfileDimension::Resources === $dimension
                     ? ClinicalIndicatorDefinitions::DIMENSION_RESOURCES
                     : ClinicalIndicatorDefinitions::DIMENSION_FEATURES;
                 foreach (ClinicalIndicatorDefinitions::forDimension($dimensionKey) as $definition) {
-                    if ($hasExtended || !\in_array($definition->bucketKey, self::EXTENDED_FEATURE_BUCKETS, true)) {
-                        $conditions[$definition->bucketKey] = 'asp.'.$definition->matchSqlCondition;
-                    }
+                    $conditions[$definition->bucketKey] = 'asp.'.$definition->matchSqlCondition;
                 }
                 break;
         }
@@ -307,7 +299,6 @@ SQL;
         CaseFlowDispatchAreaMatch $dispatchAreaMatch,
         array $definitions,
     ): array {
-        $hasExtended = $this->projectionFeatureQuery->hasExtendedClinicalFeatureColumns();
         $row = $this->fetchFilterRow(
             $from,
             $toExclusive,
@@ -322,7 +313,6 @@ SQL;
                     fn (ClinicalIndicatorDefinition $definition): string => $this->indicatorCountSql(
                         $definition,
                         $segmentPredicate,
-                        $hasExtended,
                     ),
                     $definitions,
                 ),
@@ -340,15 +330,7 @@ SQL;
     private function indicatorCountSql(
         ClinicalIndicatorDefinition $definition,
         ?string $segmentPredicate,
-        bool $hasExtended,
     ): string {
-        if (!$hasExtended && \in_array($definition->bucketKey, self::EXTENDED_FEATURE_BUCKETS, true)) {
-            return sprintf(
-                '0::int AS %1$s_reference,'.PHP_EOL.'    0::int AS %1$s_segment',
-                $definition->bucketKey,
-            );
-        }
-
         return self::dualCountSql('asp.'.$definition->matchSqlCondition, $segmentPredicate, $definition->bucketKey);
     }
 

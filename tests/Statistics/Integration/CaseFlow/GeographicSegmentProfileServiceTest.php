@@ -189,9 +189,9 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
             ['statistics.distribution.dim.is_with_physician', 8, 66.7, 66.7, 0.0, ''],
             ['statistics.distribution.dim.is_cpr', 0, 0.0, 0.0, 0.0, ''],
             ['statistics.distribution.dim.is_ventilated', 4, 33.3, 33.3, 0.0, ''],
-            ['stats.analysis.feature.is_shock', 0, 0.0, 0.0, 0.0, ''],
-            ['stats.analysis.feature.is_pregnant', 0, 0.0, 0.0, 0.0, ''],
-            ['stats.analysis.feature.is_work_accident', 0, 0.0, 0.0, 0.0, ''],
+            ['stats.analysis.feature.is_shock', 12, 100.0, 100.0, 0.0, ''],
+            ['stats.analysis.feature.is_pregnant', 4, 33.3, 33.3, 0.0, ''],
+            ['stats.analysis.feature.is_work_accident', 8, 66.7, 66.7, 0.0, ''],
             ['field.infection', 0, 0.0, 0.0, 0.0, ''],
         ], $this->rows($profile->groups[0]));
     }
@@ -342,8 +342,8 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
 
     /**
      * Home area, 2026-04, all 15 minutes transport:
-     *  - 8 allocations: male, emergency, age 40, resus, with physician;
-     *  - 4 allocations: female, inpatient, age 12, ventilated.
+     *  - 8 allocations: male, emergency, age 40, resus, with physician, shock, work accident;
+     *  - 4 allocations: female, inpatient, age 17, ventilated, shock, pregnant.
      * Every other clinical flag is false and no allocation has an infection.
      */
     private function seedHomeAreaAllocations(): void
@@ -378,9 +378,7 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
             'infection' => null,
             'requiresCathlab' => false,
             'isCPR' => false,
-            'isShock' => false,
-            'isPregnant' => false,
-            'isWorkAccident' => false,
+            'isShock' => true,
         ];
         AllocationFactory::createMany(8, [
             ...$common,
@@ -390,6 +388,8 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
             'requiresResus' => true,
             'isWithPhysician' => true,
             'isVentilated' => false,
+            'isPregnant' => false,
+            'isWorkAccident' => true,
             'createdAt' => new \DateTimeImmutable('2026-04-01 09:00:00'),
             'arrivalAt' => new \DateTimeImmutable('2026-04-01 09:15:00'),
         ]);
@@ -397,7 +397,9 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
             ...$common,
             'gender' => AllocationGender::FEMALE,
             'urgency' => AllocationUrgency::INPATIENT,
-            'age' => 12,
+            'age' => 17,
+            'isPregnant' => true,
+            'isWorkAccident' => false,
             'requiresResus' => false,
             'isWithPhysician' => false,
             'isVentilated' => true,

@@ -78,6 +78,9 @@ final class IndicationDashboardMetricsQueryTest extends KernelTestCase
             'isWithPhysician' => true,
             'requiresResus' => true,
             'indicationNormalized' => $targetIndication,
+            'isShock' => true,
+            'isPregnant' => false,
+            'isWorkAccident' => true,
             'createdAt' => new \DateTimeImmutable('2026-03-01 02:00:00'),
             'arrivalAt' => new \DateTimeImmutable('2026-03-01 02:30:00'),
         ]);
@@ -87,11 +90,14 @@ final class IndicationDashboardMetricsQueryTest extends KernelTestCase
             'hospital' => $hospital,
             'state' => $state,
             'dispatchArea' => $dispatchArea,
-            'gender' => AllocationGender::MALE,
+            'gender' => AllocationGender::FEMALE,
             'urgency' => AllocationUrgency::INPATIENT,
             'age' => 40,
             'isWithPhysician' => false,
             'indicationNormalized' => $otherIndication,
+            'isShock' => true,
+            'isPregnant' => true,
+            'isWorkAccident' => false,
             'createdAt' => new \DateTimeImmutable('2026-03-02 10:00:00'),
             'arrivalAt' => new \DateTimeImmutable('2026-03-02 10:20:00'),
         ]);
@@ -115,6 +121,8 @@ final class IndicationDashboardMetricsQueryTest extends KernelTestCase
         self::assertSame(10, $row->totalBaseline);
         self::assertSame(5, $row->withPhysicianIndication);
         self::assertSame(5, $row->nightDaytimeIndication);
+        self::assertSame([5, 0, 5], [$row->shockIndication, $row->pregnantIndication, $row->workAccidentIndication]);
+        self::assertSame([10, 10, 0], [$row->shockBaseline, $row->pregnantBaseline, $row->workAccidentBaseline]);
         self::assertGreaterThan($row->rate($row->withPhysicianBaseline, $row->totalBaseline), $row->rate($row->withPhysicianIndication, $row->totalIndication));
 
         $connection = self::getContainer()->get('doctrine.dbal.default_connection');

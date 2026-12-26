@@ -13,7 +13,6 @@ use App\Statistics\Application\Mapping\StatisticsAgeGroupBucketSql;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
 use App\Statistics\Infrastructure\Query\Overview\Dto\OverviewDashboardMetricsResult;
 use App\Statistics\Infrastructure\Query\Privacy\HospitalBreakdown;
-use App\Statistics\Infrastructure\Query\ProjectionFeatureQuery;
 use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
 
@@ -25,7 +24,6 @@ final readonly class GetOverviewDashboardMetricsQuery
 {
     public function __construct(
         private Connection $connection,
-        private ProjectionFeatureQuery $projectionFeatureQuery,
         private ProjectionResultCache $cache,
     ) {
     }
@@ -125,15 +123,14 @@ final readonly class GetOverviewDashboardMetricsQuery
      */
     private function cellConditions(): array
     {
-        $hasExtended = $this->projectionFeatureQuery->hasExtendedClinicalFeatureColumns();
         $conditions = [
             'scoped_total' => 'true',
             'with_physician' => 'is_with_physician = true',
             'cpr' => 'is_cpr = true',
             'ventilated' => 'is_ventilated = true',
-            'shock' => $hasExtended ? 'is_shock = true' : 'false',
-            'pregnant' => $hasExtended ? 'is_pregnant = true' : 'false',
-            'work_accident' => $hasExtended ? 'is_work_accident = true' : 'false',
+            'shock' => 'is_shock = true',
+            'pregnant' => 'is_pregnant = true',
+            'work_accident' => 'is_work_accident = true',
             'infectious' => 'infection_id IS NOT NULL',
             'cathlab' => 'requires_cathlab = true',
             'resus' => 'requires_resus = true',

@@ -77,6 +77,9 @@ final class InsightCompareMetricsQueryTest extends KernelTestCase
             'urgency' => AllocationUrgency::EMERGENCY,
             'isWithPhysician' => true,
             'indicationNormalized' => $indicationA,
+            'isShock' => true,
+            'isPregnant' => false,
+            'isWorkAccident' => true,
             'createdAt' => new \DateTimeImmutable('2026-05-01 10:00:00'),
             'arrivalAt' => new \DateTimeImmutable('2026-05-01 10:20:00'),
         ]);
@@ -89,6 +92,9 @@ final class InsightCompareMetricsQueryTest extends KernelTestCase
             'gender' => AllocationGender::FEMALE,
             'urgency' => AllocationUrgency::INPATIENT,
             'indicationNormalized' => $indicationB,
+            'isShock' => true,
+            'isPregnant' => true,
+            'isWorkAccident' => false,
             'createdAt' => new \DateTimeImmutable('2026-05-02 11:00:00'),
             'arrivalAt' => new \DateTimeImmutable('2026-05-02 11:20:00'),
         ]);
@@ -113,6 +119,8 @@ final class InsightCompareMetricsQueryTest extends KernelTestCase
         self::assertSame(4, $result->sideA->withPhysician);
         self::assertSame(4, $result->sideA->male);
         self::assertSame(2, $result->sideB->female);
+        self::assertSame([4, 0, 4], [$result->sideA->shock, $result->sideA->pregnant, $result->sideA->workAccident]);
+        self::assertSame([2, 2, 0], [$result->sideB->shock, $result->sideB->pregnant, $result->sideB->workAccident]);
     }
 
     public function testReturnsEmptyAggregationForEmptyHospitalScope(): void
