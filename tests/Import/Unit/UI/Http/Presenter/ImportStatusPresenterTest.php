@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Import\Unit\UI\Http\Presenter;
 
+use App\Import\Application\DTO\ImportDurationForecast;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\UI\Http\Presenter\ImportStatusPresenter;
@@ -31,7 +32,7 @@ final class ImportStatusPresenterTest extends TestCase
         $urlGenerator->method('generate')->willReturn('/import/42');
 
         $presenter = new ImportStatusPresenter($translator, $urlGenerator);
-        $view = $presenter->present($import);
+        $view = $presenter->present($import, null);
 
         self::assertSame($stepsModifier, $view['stepsModifier']);
         self::assertCount(3, $view['steps']);
@@ -54,12 +55,35 @@ final class ImportStatusPresenterTest extends TestCase
         $urlGenerator->method('generate')->willReturn('/import/42');
         $presenter = new ImportStatusPresenter($translator, $urlGenerator);
 
-        $view = $presenter->present($import);
+        $view = $presenter->present($import, null);
 
         self::assertSame('completed', $view['status']);
         self::assertTrue($view['isFinal']);
         self::assertSame(['done', 'done', 'active'], array_column($view['steps'], 'state'));
         self::assertSame('import.processing.step.result.completed', $view['steps'][2]['label']);
+    }
+
+    /** @return iterable<string, array{int, int, string}> */
+    public static function durationNotes(): iterable
+    {
+        yield 'less than one minute' => [59, 0, 'import.processing.duration.expected 0'];
+        yield 'one minute' => [60, 0, 'import.processing.duration.expected 1'];
+        yield 'rounded up' => [61, 0, 'import.processing.duration.expected 2'];
+        yield 'late' => [60, 120, 'import.processing.duration.late'];
+    }
+
+    #[DataProvider('durationNotes')]
+    public function testTheDurationNoteShowsWholeMinutesOrThatTheImportIsLate(int $expectedSeconds, int $elapsedSeconds, string $note): void
+    {
+        $import = new Import()->setStatus(ImportStatus::PENDING);
+        new \ReflectionProperty(Import::class, 'id')->setValue($import, 42);
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id, array $parameters): string => implode(' ', [$id, ...$parameters]));
+        $forecast = ImportDurationForecast::fromRecentRuns(array_fill(0, 5, ['fileSize' => 1, 'seconds' => $expectedSeconds]), 1, $elapsedSeconds);
+
+        $view = new ImportStatusPresenter($translator, $this->createStub(UrlGeneratorInterface::class))->present($import, $forecast);
+
+        self::assertSame($note, $view['durationNote']);
     }
 
     /**

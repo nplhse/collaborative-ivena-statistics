@@ -249,9 +249,17 @@
         <source>title.import.processing</source>
         <target>Processing import</target>
       </trans-unit>
+      <trans-unit id="impProcDurExp" resname="import.processing.duration.expected">
+        <source>import.processing.duration.expected</source>
+        <target>{minutes, plural, =0 {Processing will probably take less than one minute.} one {Processing will probably take about one minute.} other {Processing will probably take about # minutes.}}</target>
+      </trans-unit>
+      <trans-unit id="impProcDurLate" resname="import.processing.duration.late">
+        <source>import.processing.duration.late</source>
+        <target>This takes longer than usual. Your data is stored safely, you do not need to do anything.</target>
+      </trans-unit>
       <trans-unit id="impProcHint" resname="import.processing.hint">
         <source>import.processing.hint</source>
-        <target>Your file is being processed in the background. This page updates automatically.</target>
+        <target>Processing runs in the background. You can leave this page. While it is open, it updates automatically.</target>
       </trans-unit>
       <trans-unit id="impProcDetail" resname="import.processing.view_detail">
         <source>import.processing.view_detail</source>
@@ -287,7 +295,7 @@
       </trans-unit>
       <trans-unit id="impStMsgPend" resname="import.status.message.pending">
         <source>import.status.message.pending</source>
-        <target>The import is queued and will start shortly.</target>
+        <target>Your import is saved and waits for processing.</target>
       </trans-unit>
       <trans-unit id="impStMsgRun" resname="import.status.message.running">
         <source>import.status.message.running</source>
@@ -328,6 +336,10 @@
       <trans-unit id="impStpRs" resname="import.processing.step.result">
         <source>import.processing.step.result</source>
         <target>Result</target>
+      </trans-unit>
+      <trans-unit id="impProcStResPend" resname="import.processing.step.result_pending_desc">
+        <source>import.processing.step.result_pending_desc</source>
+        <target>The result appears here after processing.</target>
       </trans-unit>
       <trans-unit id="impStpRsC" resname="import.processing.step.result.completed">
         <source>import.processing.step.result.completed</source>

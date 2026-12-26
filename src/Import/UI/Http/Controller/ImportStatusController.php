@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Import\UI\Http\Controller;
 
+use App\Import\Application\Contracts\ImportDurationForecastReaderInterface;
 use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Security\Voter\ImportVoter;
 use App\Import\UI\Http\Presenter\ImportStatusPresenter;
@@ -17,6 +18,7 @@ final class ImportStatusController extends AbstractController
 {
     public function __construct(
         private readonly ImportStatusPresenter $statusPresenter,
+        private readonly ImportDurationForecastReaderInterface $durationForecast,
     ) {
     }
 
@@ -24,7 +26,7 @@ final class ImportStatusController extends AbstractController
     #[IsGranted(ImportVoter::VIEW, subject: 'import')]
     public function __invoke(Import $import): \Symfony\Component\HttpFoundation\JsonResponse
     {
-        return $this->json($this->statusPresenter->present($import), Response::HTTP_OK, [
+        return $this->json($this->statusPresenter->present($import, $this->durationForecast->forImport($import)), Response::HTTP_OK, [
             'Cache-Control' => 'no-store',
         ]);
     }

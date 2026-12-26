@@ -83,6 +83,20 @@ last of them goes: [deleting an import](#deletion-cleanup) (also through hospita
 import page names the other imports of the file (linked when the user may view them, otherwise counted), and the
 delete dialog says that the file stays.
 
+## Processing page and expected duration
+
+After the submission the user is on `/import/{id}/processing`, which polls the status of the import. While the import is
+not finished, the page shows how long the processing will probably take (#3365):
+
+- **Estimate:** `ImportDurationForecastQuery` reads the last 50 successful runs (`completed`, `partial`) of the same
+  import type. The estimate is the median processing time (`started_at` to `finished_at`) of the five runs with the most
+  similar file size, shown in whole minutes, rounded up. With fewer than five runs there is no estimate.
+- **Late:** the page says that the import takes longer than usual and that the data is stored safely. This text appears
+  after twice the estimated time, but not before one minute; without an estimate it appears after five minutes. The
+  time counts from the request of the current run, so it includes the time in the queue.
+- **Limit:** the estimate does not include the time in the queue. One worker processes all messages one after another
+  ([messenger workers](../../05-operations/messenger-workers.md)).
+
 ## Background upload
 
 The file field of the upload form is a drop area around the native file input (#977). Selecting or dropping a file uploads it at once, while the user fills in the rest of the form; the submission then sends only a token. Without JavaScript the form is the plain file upload it was before.

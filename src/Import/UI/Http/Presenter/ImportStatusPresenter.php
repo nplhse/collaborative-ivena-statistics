@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Import\UI\Http\Presenter;
 
+use App\Import\Application\DTO\ImportDurationForecast;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -33,6 +34,7 @@ final readonly class ImportStatusPresenter
      *     status: string,
      *     label: string,
      *     message: string,
+     *     durationNote: string|null,
      *     progress: int|null,
      *     isFinal: bool,
      *     detailUrl: string,
@@ -42,7 +44,7 @@ final readonly class ImportStatusPresenter
      *     steps: list<array{key: string, label: string, description: string, state: string}>,
      * }
      */
-    public function present(Import $import): array
+    public function present(Import $import, ?ImportDurationForecast $forecast): array
     {
         $id = $import->getId();
         if (null === $id) {
@@ -58,6 +60,7 @@ final readonly class ImportStatusPresenter
             'status' => $statusKey,
             'label' => $this->translator->trans('import.status.label.'.$statusKey, [], 'import'),
             'message' => $this->translator->trans('import.status.message.'.$statusKey, [], 'import'),
+            'durationNote' => $this->resolveDurationNote($forecast),
             'progress' => $this->resolveProgress($import, $status),
             'isFinal' => $import->isFinalStatus(),
             'detailUrl' => $this->urlGenerator->generate('app_import_show', ['id' => $id]),
@@ -66,6 +69,22 @@ final readonly class ImportStatusPresenter
             'stepsModifier' => $this->resolveStepsModifier($status),
             'steps' => $this->buildSteps($status),
         ];
+    }
+
+    private function resolveDurationNote(?ImportDurationForecast $forecast): ?string
+    {
+        if (true === $forecast?->isLate()) {
+            return $this->translator->trans('import.processing.duration.late', [], 'import');
+        }
+
+        if (null === $forecast?->expectedSeconds) {
+            return null;
+        }
+
+        // Whole minutes, rounded up; 0 stands for less than one minute.
+        $minutes = $forecast->expectedSeconds < 60 ? 0 : (int) ceil($forecast->expectedSeconds / 60);
+
+        return $this->translator->trans('import.processing.duration.expected', ['minutes' => $minutes], 'import');
     }
 
     /**
@@ -97,7 +116,7 @@ final readonly class ImportStatusPresenter
         $result = [
             'key' => 'result',
             'label' => $this->resolveResultLabel($status),
-            'description' => $this->translator->trans('import.status.message.'.strtolower($status->name), [], 'import'),
+            'description' => $this->translator->trans($status->isFinal() ? 'import.status.message.'.strtolower($status->name) : 'import.processing.step.result_pending_desc', [], 'import'),
             'state' => $resultState,
         ];
 
