@@ -23,7 +23,6 @@ use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\UI\Form\Data\StatisticsScopePeriodFormData;
 use App\User\Domain\Entity\User;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -38,17 +37,16 @@ final readonly class AnalysisExplorerAssistantPageViewModelFactory
         private ExplorerStatisticsFilterInputFactory $filterInputFactory,
         private AnalysisFilterChoiceProvider $filterChoiceProvider,
         private ExplorerAnalysisSummaryLabelResolverInterface $summaryLabelResolver,
-        private Security $security,
         private UrlGeneratorInterface $router,
         private TranslatorInterface $translator,
     ) {
     }
 
-    public function create(StatisticsFilter $filter, ExplorerAssistantDraft $draft): AnalysisExplorerAssistantPageViewModel
+    public function create(StatisticsFilter $filter, ExplorerAssistantDraft $draft, ?User $viewer): AnalysisExplorerAssistantPageViewModel
     {
         $query = $draft->toQuery();
         $config = ExplorerAssistantReadiness::Ready === $this->configFactory->status($query)
-            ? $this->configResolver->resolve($query, $filter)
+            ? $this->configResolver->resolve($query, $filter, $viewer)
             : null;
         $goal = $draft->goal;
         $scopeQuery = $this->scopeQueryFromSide($draft->scopePeriod);
@@ -70,7 +68,7 @@ final readonly class AnalysisExplorerAssistantPageViewModelFactory
             summaryPresentation: $config instanceof AnalysisViewConfig && $goal instanceof ExplorerAssistantGoal
                 ? $this->presentation($draft)
                 : null,
-            summaryLines: $this->summaryLines($draft, $filter, $config),
+            summaryLines: $this->summaryLines($draft, $filter, $config, $viewer),
         );
     }
 
@@ -193,13 +191,12 @@ final readonly class AnalysisExplorerAssistantPageViewModelFactory
     /**
      * @return list<AnalysisExplorerAssistantSummaryLineViewModel>
      */
-    private function summaryLines(ExplorerAssistantDraft $draft, StatisticsFilter $filter, ?AnalysisViewConfig $config): array
+    private function summaryLines(ExplorerAssistantDraft $draft, StatisticsFilter $filter, ?AnalysisViewConfig $config, ?User $viewer): array
     {
         if ('summary' !== $draft->currentStep) {
             return [];
         }
 
-        $user = $this->security->getUser();
         $locale = $this->translator->getLocale();
         $none = $this->translator->trans('stats.analysis_explorer.assistant.summary.none', [], 'statistics');
         $row = $this->dimensionLabel($draft->row);
@@ -221,7 +218,7 @@ final readonly class AnalysisExplorerAssistantPageViewModelFactory
             ['stats.analysis_explorer.assistant.step_name.source', $this->translator->trans($draft->dataSource->labelTranslationKey(), [], 'statistics'), 'source'],
         ];
         if (AnalysisDataSourceKey::Allocations === $draft->dataSource) {
-            $rows[] = ['stats.filter.scope_label', $this->summaryLabelResolver->scopeLabel($filter, $user instanceof User ? $user : null, $locale), 'context'];
+            $rows[] = ['stats.filter.scope_label', $this->summaryLabelResolver->scopeLabel($filter, $viewer, $locale), 'context'];
             $rows[] = ['stats.filter.period_label', $this->summaryLabelResolver->periodLabel($filter, $locale), 'context'];
         }
         $rows[] = ['stats.analysis_explorer.assistant.rows.label', '' !== $row ? $row : $none, 'questions'];

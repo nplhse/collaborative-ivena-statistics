@@ -9,6 +9,7 @@ use App\Statistics\AnalysisExplorer\Application\AnalysisExecution;
 use App\Statistics\AnalysisExplorer\Application\DefaultAnalysisViewFactory;
 use App\Statistics\AnalysisExplorer\Application\ExplorerAnalysisQueryFactory;
 use App\Statistics\AnalysisExplorer\Application\ExplorerConfigMapper;
+use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
@@ -20,6 +21,8 @@ use App\Statistics\UI\Twig\Components\EmbeddedAnalysisChart;
 use App\Tests\Statistics\Support\InsertsProjectionRowsTrait;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 #[ResetDatabase]
@@ -47,6 +50,24 @@ final class AnalysisExecutionTest extends KernelTestCase
         $anonymous = self::getContainer()->get(AnalysisExecution::class)->execute($config, null);
         self::assertSame('scope_forbidden', $anonymous->emptyReason);
         self::assertSame([], $anonymous->result->rows);
+    }
+
+    /** #3272: only administrators may break an analysis down by hospital; the viewer decides, not who is signed in. */
+    public function testRunsForTheGivenViewerAndNotForTheSignedInUser(): void
+    {
+        self::bootKernel();
+        $admin = UserFactory::createOne(['roles' => ['ROLE_ADMIN']]);
+        self::getContainer()->get(TokenStorageInterface::class)->setToken(new UsernamePasswordToken($admin, 'main', $admin->getRoles()));
+        $config = self::getContainer()->get(DefaultAnalysisViewFactory::class)->createDefault(new StatisticsFilter(
+            scope: StatisticsFilterScope::Public,
+            hospitalId: null,
+            cohortType: null,
+            period: StatisticsFilterPeriod::Last12Months,
+        ))->withAxes(AnalysisAxisRef::breakdown(AnalysisDimensionKey::Hospital->value), null);
+        $execution = self::getContainer()->get(AnalysisExecution::class);
+
+        self::assertSame('hospital', $execution->execute($config, $admin)->config->rowAxis->dimensionKey);
+        self::assertSame('time', $execution->execute($config, null)->config->rowAxis->dimensionKey);
     }
 
     public function testMyHospitalsScopeResolvesForTheCurrentViewer(): void

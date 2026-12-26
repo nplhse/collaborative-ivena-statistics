@@ -37,7 +37,7 @@ final class ExplorerAssistantConfigResolverTest extends TestCase
 
     public function testAReadyGuideResolvesToTheNormalizedConfig(): void
     {
-        $config = $this->resolver()->resolve($this->query(ExplorerAssistantGoal::Distribution, AnalysisDimensionKey::Weekday), $this->filter());
+        $config = $this->resolver()->resolve($this->query(ExplorerAssistantGoal::Distribution, AnalysisDimensionKey::Weekday), $this->filter(), null);
 
         self::assertNotNull($config);
         self::assertSame(AnalysisDimensionKey::Weekday->value, $config->rowAxis->dimensionKey);
@@ -64,7 +64,7 @@ final class ExplorerAssistantConfigResolverTest extends TestCase
     #[DataProvider('unresolvableGuides')]
     public function testAGuideTheNormalizerCanNoLongerMatchIsDropped(ExplorerAssistantQuery $query): void
     {
-        self::assertNull($this->resolver()->resolve($query, $this->filter()));
+        self::assertNull($this->resolver()->resolve($query, $this->filter(), null));
     }
 
     private function resolver(): ExplorerAssistantConfigResolver
@@ -82,12 +82,10 @@ final class ExplorerAssistantConfigResolverTest extends TestCase
                 new ExplorerConfigPreviewFactory(),
                 $this->createExplorerMetricCapabilityPolicy(),
                 new ExplorerAnalysisFilterPolicy(),
-                $this->createSecurityWithoutUser(),
             ),
             new AnalysisViewConfigValidator(
                 $this->createDataSourceCapabilitiesRegistry(),
                 $this->createExplorerMetricCapabilityPolicy(),
-                $this->createSecurityWithoutUser(),
             ),
         );
     }

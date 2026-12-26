@@ -123,7 +123,7 @@ final class AnalysisExplorerAssistantPageViewModelFactoryTest extends DatabaseKe
         $draft->filterIndicationGroupId = 8;
         $draft->scopePeriod = new StatisticsScopePeriodFormData(period: StatisticsFilterPeriod::Last12Months->value);
 
-        $page = $this->factory->create($this->filter(), $draft);
+        $page = $this->factory->create($this->filter(), $draft, null);
 
         self::assertNotNull($page->summaryPresentation);
         $filters = $this->line($page->summaryLines, 'filters');
@@ -147,7 +147,7 @@ final class AnalysisExplorerAssistantPageViewModelFactoryTest extends DatabaseKe
         $draft->row = null;
         $draft->metric = AnalysisMetricKey::AllocationCount;
 
-        $page = $this->factory->create($this->filter(), $draft);
+        $page = $this->factory->create($this->filter(), $draft, null);
 
         self::assertNull($page->summaryTitle);
         self::assertNull($page->summaryPresentation);

@@ -59,7 +59,7 @@ The analysis library **Overview** lists every analysis the viewer may open: syst
 | Item | Behaviour |
 |---|---|
 | Allowed views | `PublicAnalysisPolicy`: public views saved by users, data source `allocations`, scope all allocations, state, dispatch area or cohort. Not allowed: system views, filters, reference hospitals, plugin dimensions and measures, and the dimensions hospital, state and dispatch area. |
-| Viewer | Always a guest without own hospitals, also for administrators. |
+| Viewer | Always a guest without own hospitals, also for administrators. The viewer is passed to every step of the analysis; no step looks up who is signed in. |
 | Nothing is replaced | The Explorer replaces what is not available, for example a scope by all allocations or an unknown period by the last 12 months. Here the analysis that ran is compared with the stored one (scope, period, axes, metrics). When they differ, the view is not shown (`NotAllowed`). |
 | Stored result | Pool `cache.statistics.public_analysis`, one entry per configuration, language and application version, for 8 days. `get()` computes only when there is no entry, `refresh()` replaces it. |
 | Failed computation | Not stored. A result that is already stored stays. |

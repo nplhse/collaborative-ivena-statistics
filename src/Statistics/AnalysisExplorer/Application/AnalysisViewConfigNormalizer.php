@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Statistics\AnalysisExplorer\Application;
 
 use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
-use App\Statistics\AnalysisExplorer\Domain\DataSourceCapabilities;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\User\Domain\Entity\User;
-use Symfony\Bundle\SecurityBundle\Security;
 
 final readonly class AnalysisViewConfigNormalizer
 {
@@ -20,13 +18,12 @@ final readonly class AnalysisViewConfigNormalizer
         private ExplorerConfigPreviewFactory $previewFactory,
         private ExplorerMetricCapabilityPolicy $metricCapabilityPolicy,
         private ExplorerAnalysisFilterPolicy $analysisFilterPolicy,
-        private Security $security,
     ) {
     }
 
-    public function normalize(AnalysisViewConfig $config): AnalysisViewConfig
+    public function normalize(AnalysisViewConfig $config, ?User $viewer): AnalysisViewConfig
     {
-        $capabilities = $this->capabilitiesFor($config);
+        $capabilities = $this->capabilitiesRegistry->capabilitiesFor($config->dataSourceKey, $viewer, $config->statisticsFilter);
         // A measure box plot needs a measure the viewer may use (ADR 059); otherwise the view falls back to the default metric.
         $measureUsable = AnalysisMetricKey::MeasureDistribution !== $config->visualMetricKey || $capabilities->supportsMeasure($config->measureKey);
         $requestedDistributionProfile = $config->visualMetricKey->isDistributionProfile() && $measureUsable
@@ -141,16 +138,5 @@ final readonly class AnalysisViewConfigNormalizer
         }
 
         return $warnings;
-    }
-
-    private function capabilitiesFor(AnalysisViewConfig $config): DataSourceCapabilities
-    {
-        $user = $this->security->getUser();
-
-        return $this->capabilitiesRegistry->capabilitiesFor(
-            $config->dataSourceKey,
-            $user instanceof User ? $user : null,
-            $config->statisticsFilter,
-        );
     }
 }

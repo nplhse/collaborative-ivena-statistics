@@ -78,6 +78,7 @@ final class AnalysisExplorerController extends AbstractController
             $guided = $this->assistantConfigResolver->resolve(
                 $this->assistantQueryFactory->fromRequest($request),
                 $pageContext->filter,
+                $user,
             );
             // #1796: a guide link that cannot be opened shows the standard analysis silently.
             if ($guided instanceof AnalysisViewConfig) {

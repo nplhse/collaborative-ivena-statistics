@@ -678,11 +678,11 @@ final class AnalysisExplorerShell
 
         $formData = $this->editFormNormalizer->normalize($this->editFormDataFromForm());
         $newConfig = $this->configMapper->toViewConfig($formData, $currentConfig, $this->resolveUser());
-        $normalizedConfig = $this->configNormalizer->normalize($newConfig);
+        $normalizedConfig = $this->configNormalizer->normalize($newConfig, $this->resolveUser());
         $this->setNormalizationWarning($newConfig, $normalizedConfig);
 
         try {
-            $this->configValidator->validate($normalizedConfig);
+            $this->configValidator->validate($normalizedConfig, $this->resolveUser());
         } catch (InvalidExplorerConfigException $exception) {
             $this->configWarning = $this->translator->trans($exception->translationKey, $exception->parameters, 'statistics');
 
@@ -1152,11 +1152,11 @@ final class AnalysisExplorerShell
 
         $formData = $this->editFormNormalizer->normalize($formData);
         $newConfig = $this->configMapper->toViewConfig($formData, $currentConfig, $this->resolveUser());
-        $normalizedConfig = $this->configNormalizer->normalize($newConfig);
+        $normalizedConfig = $this->configNormalizer->normalize($newConfig, $this->resolveUser());
         $this->setNormalizationWarning($newConfig, $normalizedConfig);
 
         try {
-            $this->configValidator->validate($normalizedConfig);
+            $this->configValidator->validate($normalizedConfig, $this->resolveUser());
         } catch (InvalidExplorerConfigException $exception) {
             $this->configWarning = $this->translator->trans($exception->translationKey, $exception->parameters, 'statistics');
 
