@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\User\Functional\Controller;
 
 use App\Tests\Support\Browser\CookieConsentTestHelper;
+use App\Tests\Support\Browser\ImpersonationTestHelper;
 use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
@@ -29,6 +30,7 @@ final class SettingsControllerTest extends WebTestCase
 {
     use CookieConsentTestHelper;
     use HasBrowser;
+    use ImpersonationTestHelper;
 
     public function testSettingsOverviewShowsOneTilePerSection(): void
     {
@@ -112,7 +114,7 @@ final class SettingsControllerTest extends WebTestCase
 
     public function testResendVerificationIsRateLimited(): void
     {
-        $browser = $this->signedIn(['isVerified' => false])->visit('/settings/account');
+        $browser = $this->impersonatingAnUnverifiedUser()->visit('/settings/account');
 
         // 3 per hour: the fourth request is refused.
         $browser->click('Resend verification email')->assertSee('Verification email sent.');
@@ -126,7 +128,7 @@ final class SettingsControllerTest extends WebTestCase
     /** #1982: the limit counts per account; the IP address is not part of the key, so another one does not reset it. */
     public function testResendVerificationLimitHoldsFromAnotherIpAddress(): void
     {
-        $browser = $this->signedIn(['isVerified' => false])->visit('/settings/account');
+        $browser = $this->impersonatingAnUnverifiedUser()->visit('/settings/account');
 
         $browser->click('Resend verification email')->assertSee('Verification email sent.');
         $browser->click('Resend verification email')->assertSee('Verification email sent.');
@@ -140,7 +142,7 @@ final class SettingsControllerTest extends WebTestCase
     /** The address was confirmed in another tab after the page was loaded. */
     public function testResendVerificationForVerifiedUserReturnsToAccountPage(): void
     {
-        $browser = $this->signedIn(['isVerified' => false])->visit('/settings/account');
+        $browser = $this->impersonatingAnUnverifiedUser()->visit('/settings/account');
         $user = $this->user();
         $user->setIsVerified(true);
         save($user);
@@ -272,6 +274,21 @@ final class SettingsControllerTest extends WebTestCase
 
         $browser = $this->browser();
         PasswordLogin::loginUser($browser->client(), $user);
+
+        return $browser;
+    }
+
+    /**
+     * An unverified account cannot be signed in (UserAccountStatusChecker); only an administrator who impersonates it
+     * sees its settings.
+     */
+    private function impersonatingAnUnverifiedUser(): KernelBrowser
+    {
+        UserFactory::createOne(['username' => 'alice', 'email' => 'alice@example.test', 'isVerified' => false, 'locale' => null]);
+
+        $browser = $this->browser();
+        PasswordLogin::loginUser($browser->client(), UserFactory::new()->asAdmin()->create());
+        $this->impersonate($browser->client(), 'alice');
 
         return $browser;
     }
