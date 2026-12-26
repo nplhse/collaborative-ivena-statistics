@@ -66,7 +66,7 @@ final readonly class GenericAllocationAnalysisSqlBuilder
     public function buildCasesPerHospitalWithAllAssignments(AnalysisQuery $query): array
     {
         [$scopeSql, $scopeParams, $scopeTypes] = $this->buildCasesByHospital($query);
-        [$allSql, $allParams, $allTypes] = $this->buildCasesByHospital($this->withAllAssignments($query));
+        [$allSql, $allParams, $allTypes] = $this->buildCasesByHospital($query->withScopeCriteria(StatisticsScopeCriteria::public()));
 
         $sql = sprintf(
             "WITH in_scope AS (\n%s\n), in_all AS (\n%s\n)\n"
@@ -110,7 +110,7 @@ final readonly class GenericAllocationAnalysisSqlBuilder
             ];
         }
 
-        $all = $this->populationSqlBuilder->build($this->withAllAssignments($query));
+        $all = $this->populationSqlBuilder->build($query->withScopeCriteria(StatisticsScopeCriteria::public()));
         $sql = sprintf(
             "WITH in_scope AS (\n%s\n), in_all AS (\nSELECT %s AS hospital_id, COUNT(*)::INT AS total\nFROM %s\nWHERE %s\nGROUP BY %s\n)\n"
             ."SELECT hospital_id, SUM(total)::INT AS total, SUM(included)::INT AS included, SUM(in_all)::INT AS in_all\n"
@@ -193,25 +193,6 @@ final readonly class GenericAllocationAnalysisSqlBuilder
         );
 
         return [$sql, $population->params, $population->types];
-    }
-
-    private function withAllAssignments(AnalysisQuery $query): AnalysisQuery
-    {
-        return new AnalysisQuery(
-            primaryDimensionKey: $query->primaryDimensionKey,
-            scopeCriteria: StatisticsScopeCriteria::public(),
-            periodBounds: $query->periodBounds,
-            seriesDimensionKey: $query->seriesDimensionKey,
-            metricKeys: $query->metricKeys,
-            visualMetricKey: $query->visualMetricKey,
-            filters: $query->filters,
-            includeNullBuckets: $query->includeNullBuckets,
-            dataSource: $query->dataSource,
-            hospitalPopulationMode: $query->hospitalPopulationMode,
-            referenceHospitalIds: $query->referenceHospitalIds,
-            excludedHospitalIds: $query->excludedHospitalIds,
-            validTransportTimeOnly: $query->validTransportTimeOnly,
-        );
     }
 
     /**

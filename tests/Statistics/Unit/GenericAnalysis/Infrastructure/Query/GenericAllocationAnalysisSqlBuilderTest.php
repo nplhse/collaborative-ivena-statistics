@@ -7,8 +7,12 @@ namespace App\Tests\Statistics\Unit\GenericAnalysis\Infrastructure\Query;
 use App\Statistics\Application\Cohort\HospitalCohortKey;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
+use App\Statistics\Application\FactSource\EncounterFactSourceRegistry;
 use App\Statistics\Application\Mapping\AllocationStatsHospitalLocationProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsHospitalTierProjectionCode;
+use App\Statistics\Contract\FactSource\EncounterFactSource;
+use App\Statistics\Contract\FactSource\EncounterFactSourceProviderInterface;
+use App\Statistics\Contract\FactSource\FactMeasure;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery;
 use App\Statistics\GenericAnalysis\Domain\Exception\InvalidAnalysisConfigurationException;
 use App\Statistics\GenericAnalysis\Domain\Exception\UnknownAnalysisDimensionException;
@@ -21,6 +25,7 @@ use App\Statistics\GenericAnalysis\Registry\MeasureRegistry;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
 use Doctrine\DBAL\ArrayParameterType;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\TranslatableMessage;
 
 final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
 {
@@ -146,6 +151,39 @@ final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
         self::assertStringContainsString('a.arrival_at >= a.created_at', $sql);
         self::assertSame(2, substr_count($withAll, 'a.arrival_at >= a.created_at'), 'Scope and all assignments');
         self::assertStringNotContainsString('arrival_at', $plain);
+    }
+
+    public function testCasesInAllAssignmentsCountValidValuesOfTheMeasureOnly(): void
+    {
+        $factSources = new EncounterFactSourceRegistry([new class implements EncounterFactSourceProviderInterface {
+            #[\Override]
+            public static function factSources(): array
+            {
+                return [new EncounterFactSource(
+                    pluginKey: 'stay',
+                    key: 'stay.stay',
+                    table: 'stay_facts',
+                    label: new TranslatableMessage('stay'),
+                    dimensions: [],
+                    measures: [new FactMeasure('stay.minutes', 'minutes', new TranslatableMessage('minutes'))],
+                    pluginRecord: true,
+                )];
+            }
+        }]);
+        $builder = new GenericAllocationAnalysisSqlBuilder(
+            new AllocationPopulationSqlBuilder(new DimensionRegistry($factSources), new GenericAnalysisScopeSqlFilter(), new MeasureRegistry($factSources)),
+            new MetricRegistry(),
+        );
+        $query = new AnalysisQuery(
+            primaryDimensionKey: 'urgency',
+            scopeCriteria: new StatisticsScopeCriteria([1]),
+            periodBounds: new StatisticsPeriodBounds(null),
+            measureKey: 'stay.minutes',
+        );
+
+        [$sql] = $builder->buildCasesPerHospitalWithAllAssignments($query);
+
+        self::assertSame(2, substr_count($sql, 'fs1.minutes IS NOT NULL'), 'Scope and all assignments');
     }
 
     public function testCasesPerHospitalOfTheClinicalUnpivotQualifiesTheHospital(): void
