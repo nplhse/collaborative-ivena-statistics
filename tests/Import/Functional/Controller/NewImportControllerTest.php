@@ -160,6 +160,7 @@ final class NewImportControllerTest extends WebTestCase
         self::assertTrue(str_contains((string) $import->getFileMimeType(), 'csv') || 'application/octet-stream' === $import->getFileMimeType());
         self::assertGreaterThan(0, $import->getFileSize());
         self::assertNotSame('', (string) $import->getFileChecksum());
+        self::assertSame('import.created', $this->creationAuditMetadata($import)['intent'] ?? null);
 
         $runs = self::getContainer()->get(ImportRunRepository::class)->findByImportId((int) $import->getId());
         self::assertCount(1, $runs, 'The upload registers exactly one run.');
@@ -723,6 +724,18 @@ final class NewImportControllerTest extends WebTestCase
         self::assertIsString($baseDir);
 
         return $baseDir.'/pending';
+    }
+
+    /** @return array<string, mixed> */
+    private function creationAuditMetadata(Import $import): array
+    {
+        $metadata = self::getContainer()->get(Connection::class)->fetchOne(
+            "SELECT metadata FROM audit_log WHERE entity_class = ? AND entity_id = ? AND action = 'create'",
+            [Import::class, (string) $import->getId()],
+        );
+        self::assertIsString($metadata);
+
+        return json_decode($metadata, true, flags: \JSON_THROW_ON_ERROR);
     }
 
     private function findImportNamed(string $name): ?Import
