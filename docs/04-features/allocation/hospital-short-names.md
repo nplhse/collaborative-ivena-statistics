@@ -121,7 +121,7 @@ The import page shows, to everyone who may view the import:
   hospital's name and city (longest first, ignoring case; unchanged when nothing matches). Both imports use the
   same stored file ([shared source files](../import/import-pipeline.md#shared-source-files)). The new import has the type of the
   source import. When an import of that type and hospital with the same file content (checksum) exists, the line
-  links to it instead.
+  links to it instead, for users who may open that import (#3406).
 - in the same table one line per unknown name, with a link to the alias settings for users
   who may manage them. After the name is assigned, the import has to be processed again;
   the message after the assignment says so and links to the imports of the hospital. Until then the line shows

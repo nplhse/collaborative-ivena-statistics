@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Import\UI\Http\Presenter\ShortName;
 
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
+use App\Import\Application\Service\ImportListAccess;
 use App\Import\Application\Service\ImportUploadTargets;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
@@ -20,6 +21,7 @@ final readonly class ImportOtherHospitalRowsViewFactory
         private HospitalRepository $hospitalRepository,
         private ImportRepository $importRepository,
         private ImportUploadTargets $uploadTargets,
+        private ImportListAccess $importListAccess,
     ) {
     }
 
@@ -45,7 +47,9 @@ final readonly class ImportOtherHospitalRowsViewFactory
                 hospitalId: $hospitalId,
                 hospitalName: $names[$hospitalId] ?? '#'.$hospitalId,
                 rows: $count,
-                existingImportId: null === $checksum ? null : $this->importRepository->findIdWithChecksum($type, $hospitalId, $checksum),
+                existingImportId: null !== $checksum && $this->importListAccess->canAccessImportHospital($viewer, $hospitalId)
+                    ? $this->importRepository->findIdWithChecksum($type, $hospitalId, $checksum)
+                    : null,
                 canCreate: $this->uploadTargets->canImportFileFor($viewer, $import, $hospitalId),
             );
         }

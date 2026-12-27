@@ -226,6 +226,27 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    /** #3406: the link would reveal that the other hospital imported the same file. */
+    public function testAnExistingImportOfTheOtherHospitalIsLinkedOnlyForUsersWhoMayOpenIt(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord] = $this->arrangeHospitals();
+        $otherOwner = $this->participant();
+        $foreign = $this->hospital('Klinik West', $otherOwner);
+        $import = $this->arrangeImport($owner, $nord, $foreign);
+        $existing = $this->arrangeImport($otherOwner, $foreign, $nord);
+        $url = \sprintf('/import/%d', $import->getId());
+
+        $client->loginUser($owner);
+        $client->request(Request::METHOD_GET, $url);
+        self::assertSelectorTextContains('[data-test="import-other-hospital"]', 'Klinik West');
+        self::assertSelectorNotExists('[data-test="import-other-hospital"] a');
+
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_ADMIN']]));
+        $client->request(Request::METHOD_GET, $url);
+        self::assertSelectorExists(\sprintf('[data-test="import-other-hospital"] a[href="/import/%d"]', $existing->getId()));
+    }
+
     /** #3403: the file of a colleague can hold rows that this user has not seen. */
     public function testOnlyTheUploaderCanImportTheFileForTheOtherHospital(): void
     {
