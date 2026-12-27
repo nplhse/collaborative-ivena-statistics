@@ -249,6 +249,17 @@ Exports from outside Hesse fill some columns differently (first seen in an expor
 - **Transport type:** the vehicle types `RTW`, `KTW`, `NAW`, `ITW` and `MZF` count as ground transport, like `Boden`.
 - **Infection:** `I-` means "not infectious" and is stored as no infection, like `k.A.` and `Keine` (#3413). MCI rows
   use the same rule.
+- **ABCD:** the levels carry a number (`A1-Frei`) and other names. They are stored as the existing levels:
+
+| Column | Value in the export → stored level |
+|---|---|
+| Airway | `A1-Frei` → free, `A2-Gefährdet` → at risk, `A3-Gesichert` → intubated |
+| Breathing | `B1-Unbeeinträchtigt` → spontaneous, `B2-Beeinträchtigt` → insufficient, `B3-NIV` → NIV, `B3-INV` → invasive |
+| Circulation | `C1-Stabil` → stable, `C2-Stabil nach Therapie` and `C3-Katech.` → stable with medication, `C4-Instabil unter Therapie` → unstable |
+| Disability | `D1-Wach` → awake, `D2-Getrübt` → GCS below 15, `Bewusstlos` → GCS below 9, `D4-Sed/Nark` → anesthetized |
+
+  Some levels are only the closest match: `A3-Gesichert` can also be a supraglottic airway, and `D4-Sed/Nark` can also be a
+  sedation. An unknown value is logged and stored as no level.
 - **Empty columns for physician, ventilation and CPR** are derived for allocations. A recorded value always wins, also
   a recorded "no":
 
