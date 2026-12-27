@@ -4241,6 +4241,10 @@
         <source>onboarding_overview.card.done</source>
         <target>Erledigt</target>
       </trans-unit>
+      <trans-unit id="onbOverviewCard3De" resname="onboarding_overview.card.marked">
+        <source>onboarding_overview.card.marked</source>
+        <target>Markiert</target>
+      </trans-unit>
       <trans-unit id="onbOverview20De" resname="onboarding_overview.table.all_done">
         <source>onboarding_overview.table.all_done</source>
         <target>Alle Schritte erledigt</target>

@@ -51,7 +51,7 @@
                             <tr data-onboarding-step="{{ step_view.key.value }}" data-onboarding-step-state="{{ step_view.state.value }}">
                                 <td data-label="{{ 'onboarding_overview.detail.step'|trans({}, 'admin') }}">{{ step_view.key.position }}. {{ ('onboarding.steps.' ~ step_view.key.value ~ '.title')|trans({}, 'onboarding') }}</td>
                                 <td data-label="{{ 'onboarding_overview.detail.state'|trans({}, 'admin') }}"><twig:ea:Badge class="text-wrap text-start" color="{{ state_colors[step_view.state.value] }}">{{ ('onboarding_overview.detail.state.' ~ step_view.state.value)|trans({}, 'admin') }}</twig:ea:Badge></td>
-                                <td class="text-nowrap" data-label="{{ 'onboarding_overview.card.done'|trans({}, 'admin') }}">{{ step_view.completedAt ? step_view.completedAt|date('d.m.Y H:i') : '–' }}</td>
+                                <td class="text-nowrap" data-label="{{ 'onboarding_overview.card.marked'|trans({}, 'admin') }}">{{ step_view.completedAt ? step_view.completedAt|date('d.m.Y H:i') : '–' }}</td>
                             </tr>
                         {% endfor %}
                     </tbody>
