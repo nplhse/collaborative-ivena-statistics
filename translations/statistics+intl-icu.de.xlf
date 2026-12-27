@@ -5807,7 +5807,7 @@
       </trans-unit>
       <trans-unit id="statsTtp13" resname="stats.reports.transport_time_profile.chart.axis">
         <source>stats.reports.transport_time_profile.chart.axis</source>
-        <target>Transportzeit</target>
+        <target>Transportzeit (Min.)</target>
       </trans-unit>
       <trans-unit id="statsTtp62" resname="stats.reports.transport_time_profile.chart.no_cases">
         <source>stats.reports.transport_time_profile.chart.no_cases</source>
@@ -5979,7 +5979,7 @@
       </trans-unit>
       <trans-unit id="statsTtp56" resname="stats.reports.transport_time_profile.matrix.legend">
         <source>stats.reports.transport_time_profile.matrix.legend</source>
-        <target>Badges zeigen Abweichungen gegenüber der Gesamtpopulation. Grün = höher, Rot = niedriger.</target>
+        <target>Farbe und Zahl zeigen die Abweichung vom Anteil insgesamt. Blau = höher, Orange = niedriger. Je kräftiger die Farbe, desto größer die Abweichung.</target>
       </trans-unit>
       <trans-unit id="statsTtpPrintUnit" resname="stats.reports.transport_time_profile.matrix.print_unit">
         <source>stats.reports.transport_time_profile.matrix.print_unit</source>
@@ -5987,7 +5987,7 @@
       </trans-unit>
       <trans-unit id="statsTtp57" resname="stats.reports.transport_time_profile.ranked.legend">
         <source>stats.reports.transport_time_profile.ranked.legend</source>
-        <target>Grüne Pfeile: Anstieg, rote Pfeile: Rückgang gegenüber der vorherigen Transportzeit-Gruppe.</target>
+        <target>Pfeil nach oben: höherer Rang, Pfeil nach unten: niedrigerer Rang als in der vorherigen Transportzeit-Gruppe.</target>
       </trans-unit>
       <trans-unit id="statsTtp58" resname="stats.reports.transport_time_profile.delta.aria">
         <source>stats.reports.transport_time_profile.delta.aria</source>

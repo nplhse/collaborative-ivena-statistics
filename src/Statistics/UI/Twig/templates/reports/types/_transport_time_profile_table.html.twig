@@ -74,7 +74,7 @@
                                 {% else %}
                                     <div class="d-flex flex-column align-items-end gap-1 w-100" title="n={{ cell.count }}">
                                         <div>{{ cell.percent|format_share(short: true) }}</div>
-                                        {% if cell.deltaBadgeClass %}
+                                        {% if cell.heatClass %}
                                             <twig:Statistics:DeltaIndicator
                                                 :value="cell.deltaPp"
                                                 :colorizeTrend="false"

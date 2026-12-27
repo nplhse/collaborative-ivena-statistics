@@ -101,6 +101,7 @@ final readonly class HospitalInsightSelector
                 ], $locale),
                 HospitalInsightTrend::Up,
                 note: $rejectionRateNote,
+                favourable: true,
             );
         }
 
@@ -154,7 +155,20 @@ final readonly class HospitalInsightSelector
             ], $locale),
             $absoluteDelta >= 0 ? HospitalInsightTrend::Up : HospitalInsightTrend::Down,
             $benchmarkingUrl,
+            favourable: $this->isFavourable($metric->key, $absoluteDelta),
         );
+    }
+
+    /** The same rating as the tile of the figure, which follows the difference as shown with one decimal place. */
+    private function isFavourable(BenchmarkMetricKey $key, float $absoluteDelta): ?bool
+    {
+        $higherIsFavourable = $key->higherIsFavourable();
+        $shownDelta = round($absoluteDelta, 1);
+        if (null === $higherIsFavourable || 0.0 === $shownDelta) {
+            return null;
+        }
+
+        return ($shownDelta > 0.0) === $higherIsFavourable;
     }
 
     private function indicationInsight(

@@ -49,16 +49,6 @@ final readonly class TransportTimeProfileCell
             && null === $this->entityLabel;
     }
 
-    public function deltaBadgeClass(): string
-    {
-        return TransportTimeProfileMath::deltaBadgeClass($this->heatClass);
-    }
-
-    public function rankBadgeClass(): string
-    {
-        return TransportTimeProfileMath::rankBadgeClass($this->rankDelta, $this->enteredTop);
-    }
-
     public function rankShiftClass(): string
     {
         return TransportTimeProfileMath::rankShiftClass($this->rankDelta, $this->enteredTop);

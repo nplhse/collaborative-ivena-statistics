@@ -274,6 +274,8 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
         return null;
     }
     const tooltipLabel = tooltipLabelLookup(data.tooltipLabels);
+    // Short names for the axis, by label (#3298). The tooltip keeps the full label.
+    const axisLabels = new Map(Object.entries(data.axisLabels ?? {}));
 
     const chartType = data.chartType === 'line' ? 'line' : 'bar';
     const isLine = chartType === 'line';
@@ -466,6 +468,15 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
                 ...(data.chronological && !horizontal
                     ? { rotate: 0, trim: false, hideOverlappingLabels: true }
                     : { rotate: !horizontal && labels.length > 8 ? -45 : 0, trim: true }),
+                // Short labels are never cut off: ApexCharts turns them when they do not fit side by side.
+                ...(axisLabels.size > 0
+                    ? {
+                          rotate: -45,
+                          trim: false,
+                          hideOverlappingLabels: false,
+                          formatter: (label) => axisLabels.get(label) ?? label,
+                      }
+                    : {}),
                 style: {
                     fontFamily: chartFontFamily,
                 },
@@ -495,6 +506,17 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
             axisBorder: { show: false },
             axisTicks: { show: true },
         },
+        // ApexCharts turns labels only when they are much too wide, and on a phone they would touch each other before.
+        ...(axisLabels.size > 0
+            ? {
+                  responsive: [
+                      {
+                          breakpoint: 576,
+                          options: { xaxis: { labels: { rotateAlways: true } } },
+                      },
+                  ],
+              }
+            : {}),
         plotOptions: barPlotOptions,
         ...(distributed || hasCategoryColors(data.series) ? SOLID_FILL : {}),
         ...(isLine

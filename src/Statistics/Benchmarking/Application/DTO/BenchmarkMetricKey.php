@@ -34,4 +34,17 @@ enum BenchmarkMetricKey: string
     case IndicationMix = 'indication_mix';
     case ResourceProfile = 'resource_profile';
     case ClinicalFeatures = 'clinical_features';
+
+    /**
+     * How a change of the figure is rated (#1230, product decision). Null: the figure describes volume or case mix,
+     * and a change is neither favourable nor unfavourable.
+     */
+    public function higherIsFavourable(): ?bool
+    {
+        return match ($this) {
+            self::WithPhysician, self::Resus, self::Cathlab => true,
+            self::MeanTransport => false,
+            default => null,
+        };
+    }
 }

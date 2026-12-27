@@ -3300,44 +3300,42 @@ body.geo-map-expand-open {
     -webkit-print-color-adjust: exact;
 }
 
-.stats-ttp-heat-low-1 {
-    background-color: rgba(214, 57, 57, 0.08);
-    border-left: 2px solid rgba(214, 57, 57, 0.38);
+/* Deviation without a rating (#3298): blue is higher, orange is lower. The Tabler orange is too close to red. */
+.stats-ttp-table .stats-ttp-heat-low-1 {
+    background-color: rgba(232, 119, 34, 0.09);
+    border-left: 2px solid rgba(232, 119, 34, 0.40);
 }
 
-.stats-ttp-heat-low-2 {
-    background-color: rgba(214, 57, 57, 0.16);
-    border-left: 3px solid rgba(214, 57, 57, 0.55);
+.stats-ttp-table .stats-ttp-heat-low-2 {
+    background-color: rgba(232, 119, 34, 0.17);
+    border-left: 3px solid rgba(232, 119, 34, 0.60);
 }
 
-.stats-ttp-heat-low-3 {
-    background-color: rgba(214, 57, 57, 0.28);
-    border-left: 4px solid rgba(214, 57, 57, 0.78);
+.stats-ttp-table .stats-ttp-heat-low-3 {
+    background-color: rgba(232, 119, 34, 0.29);
+    border-left: 4px solid rgba(232, 119, 34, 0.85);
 }
 
-.stats-ttp-heat-high-1 {
-    background-color: rgba(47, 179, 68, 0.10);
-    border-left: 2px solid rgba(47, 179, 68, 0.40);
+.stats-ttp-table .stats-ttp-heat-high-1 {
+    background-color: rgba(32, 107, 196, 0.09);
+    border-left: 2px solid rgba(32, 107, 196, 0.40);
 }
 
-.stats-ttp-heat-high-2 {
-    background-color: rgba(47, 179, 68, 0.18);
-    border-left: 3px solid rgba(47, 179, 68, 0.58);
+.stats-ttp-table .stats-ttp-heat-high-2 {
+    background-color: rgba(32, 107, 196, 0.17);
+    border-left: 3px solid rgba(32, 107, 196, 0.60);
 }
 
-.stats-ttp-heat-high-3 {
-    background-color: rgba(47, 179, 68, 0.30);
-    border-left: 4px solid rgba(47, 179, 68, 0.82);
+.stats-ttp-table .stats-ttp-heat-high-3 {
+    background-color: rgba(32, 107, 196, 0.29);
+    border-left: 4px solid rgba(32, 107, 196, 0.85);
 }
 
 .stats-ttp-rank-shift-up,
-.stats-rank-shift-up {
-    border-left: 3px solid rgba(47, 179, 68, 0.85);
-}
-
+.stats-rank-shift-up,
 .stats-ttp-rank-shift-down,
 .stats-rank-shift-down {
-    border-left: 3px solid rgba(214, 57, 57, 0.85);
+    border-left: 3px solid rgba(var(--tblr-secondary-rgb), 0.6);
 }
 
 .stats-ttp-rank-shift-new,

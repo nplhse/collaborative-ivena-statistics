@@ -104,7 +104,7 @@
                         <div class="list-group list-group-flush">
                             {% for insight in report.insights %}
                                 <div class="list-group-item stats-ttp-insight d-flex align-items-start gap-2" data-testid="stats-ttp-insight">
-                                    <span class="mt-1 flex-shrink-0 {% if insight.trend.value == 'up' %}text-success{% elseif insight.trend.value == 'down' %}text-danger{% else %}text-secondary{% endif %}"
+                                    <span class="mt-1 flex-shrink-0 text-secondary"
                                           data-testid="stats-ttp-insight-trend"
                                           aria-hidden="true">
                                         {% if insight.trend.value == 'up' %}
