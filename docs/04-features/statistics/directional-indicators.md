@@ -99,6 +99,8 @@ The arrow of an insight shows the direction. Its colour is the assessment (`Hosp
 | Number of allocations, indications, resuscitation (CPR) | grey |
 | Transport Time Profile | always grey: it compares time groups, not periods |
 
+The key figure “allocations” at the top of the monthly reminder has a grey arrow as well.
+
 ## Percentage points
 
 The difference between two shares (20,0 % → 25,0 %) is a change in percentage points (+5,0), not a relative

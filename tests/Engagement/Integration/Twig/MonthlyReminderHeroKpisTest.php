@@ -67,25 +67,25 @@ final class MonthlyReminderHeroKpisTest extends KernelTestCase
         self::assertStringNotContainsString("-2,5\u{00A0}%<", $html);
     }
 
-    public function testAllocationIncreaseIsGreenWithUpArrow(): void
+    public function testAllocationIncreaseIsGreyWithUpArrow(): void
     {
         // 110 vs. 100 allocations: +10 %.
         $html = $this->render('de', ['allocationMomPercent' => 10.0]);
 
         $mom = $this->mom($html);
         self::assertSame('up', $mom->attr('data-mom'));
-        self::assertStringContainsString('#2fb344', (string) $mom->attr('style'));
+        self::assertStringContainsString('#667382', (string) $mom->attr('style'));
         self::assertSame('▲ 10 %', $this->squash($mom->text()));
     }
 
-    public function testAllocationDecreaseIsRedWithDownArrow(): void
+    public function testAllocationDecreaseIsGreyWithDownArrow(): void
     {
         // 35 vs. 40 allocations: -12,5 %; the arrow carries the sign.
         $html = $this->render('en', ['allocationMomPercent' => -12.5]);
 
         $mom = $this->mom($html);
         self::assertSame('down', $mom->attr('data-mom'));
-        self::assertStringContainsString('#d63939', (string) $mom->attr('style'));
+        self::assertStringContainsString('#667382', (string) $mom->attr('style'));
         self::assertSame('▼ 12.5%', $this->squash($mom->text()));
     }
 
