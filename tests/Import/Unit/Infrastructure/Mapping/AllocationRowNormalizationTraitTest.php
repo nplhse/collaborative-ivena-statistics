@@ -322,6 +322,10 @@ final class AllocationRowNormalizationTraitTest extends TestCase
         yield 'at risk, umlaut' => ['A-Gefährdet', 'risk'];
         yield 'at risk, transliterated' => ['a-gefaehrdet', 'risk'];
         yield 'intubated' => ['A-Intubiert', 'intubated'];
+        yield 'A1-Frei' => ['A1-Frei', 'free'];
+        yield 'A2-Gefährdet' => ['A2-Gefährdet', 'risk'];
+        yield 'A3-Gesichert' => ['A3-Gesichert', 'intubated'];
+        yield 'numbered prefix only' => ['A1-', null];
         yield 'critical airway' => ['A-Krit. Atemweg', 'critical'];
         yield 'unknown value is kept without prefix' => ['A-Tracheostoma', 'Tracheostoma'];
     }
@@ -345,6 +349,10 @@ final class AllocationRowNormalizationTraitTest extends TestCase
         yield 'respiratory insufficiency' => ['B-Resp. Insuff.', 'insufficient'];
         yield 'cpap' => ['B-CPAP', 'cpap'];
         yield 'niv' => ['B-NIV', 'niv'];
+        yield 'B1-Unbeeinträchtigt' => ['B1-Unbeeinträchtigt', 'spontaneous'];
+        yield 'B2-Beeinträchtigt' => ['B2-Beeinträchtigt', 'insufficient'];
+        yield 'B3-NIV' => ['B3-NIV', 'niv'];
+        yield 'B3-INV' => ['B3-INV', 'invasive'];
         yield 'invasive' => ['B-Invasiv', 'invasive'];
         yield 'unknown value is kept without prefix' => ['B-Sauerstoff', 'Sauerstoff'];
     }
@@ -367,6 +375,10 @@ final class AllocationRowNormalizationTraitTest extends TestCase
         yield 'stable' => ['C-Stabil', 'stable'];
         yield 'stable under medication' => ['C-Stabil unter Med.', 'medication'];
         yield 'unstable' => ['C-Instabil', 'unstable'];
+        yield 'C1-Stabil' => ['C1-Stabil', 'stable'];
+        yield 'C2-Stabil nach Therapie' => ['C2-Stabil nach Therapie', 'medication'];
+        yield 'C3-Katech.' => ['C3-Katech.', 'medication'];
+        yield 'C4-Instabil unter Therapie' => ['C4-Instabil unter Therapie', 'unstable'];
         yield 'ongoing cpr' => ['C-Laufende Rea', 'cpr'];
         yield 'unknown value is kept without prefix' => ['C-Blutung', 'Blutung'];
     }
@@ -389,6 +401,10 @@ final class AllocationRowNormalizationTraitTest extends TestCase
         yield 'awake' => ['D-Wach', 'awake'];
         yield 'sedated' => ['D-Sediert', 'sedated'];
         yield 'anesthetized' => ['D-Narkotisiert', 'anesthetized'];
+        yield 'D1-Wach' => ['D1-Wach', 'awake'];
+        yield 'D2-Getrübt' => ['D2-Getrübt', 'gcs_below_15'];
+        yield 'Bewusstlos' => ['Bewusstlos', 'gcs_below_9'];
+        yield 'D4-Sed/Nark' => ['D4-Sed/Nark', 'anesthetized'];
         yield 'gcs below 15' => ['D-GCS <15', 'gcs_below_15'];
         yield 'gcs below 9' => ['D-GCS<9', 'gcs_below_9'];
         yield 'unknown value is kept without prefix' => ['D-Somnolent', 'Somnolent'];

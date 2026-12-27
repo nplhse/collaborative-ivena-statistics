@@ -256,13 +256,16 @@ trait AllocationRowNormalizationTrait
         return new DispatchAreaNameNormalizer()->normalize($value);
     }
 
+    /**
+     * Removes the letter of the column, with or without a level number: "A-Frei", "A1-Frei".
+     */
     private static function stripAssessmentPrefix(?string $value): ?string
     {
         if (null === $value) {
             return null;
         }
 
-        $value = trim(preg_replace('/^[A-D]-/i', '', $value) ?? '');
+        $value = trim(preg_replace('/^[A-D]\d?-/i', '', $value) ?? '');
 
         return '' === $value ? null : $value;
     }
@@ -279,7 +282,7 @@ trait AllocationRowNormalizationTrait
         return match ($normalized) {
             'frei' => 'free',
             'gefährdet', 'gefaehrdet' => 'risk',
-            'intubiert' => 'intubated',
+            'intubiert', 'gesichert' => 'intubated',
             'krit. atemweg', 'kritischer atemweg', 'krit atemweg', 'kritisch', 'krit.', 'krit' => 'critical',
             default => $value,
         };
@@ -295,11 +298,11 @@ trait AllocationRowNormalizationTrait
         $normalized = mb_strtolower($value);
 
         return match ($normalized) {
-            'spontan' => 'spontaneous',
-            'resp. insuff.', 'resp insuff.', 'resp. insuff', 'resp insuff', 'respiratorische insuffizienz', 'kritisch', 'krit.', 'krit' => 'insufficient',
+            'spontan', 'unbeeinträchtigt' => 'spontaneous',
+            'resp. insuff.', 'resp insuff.', 'resp. insuff', 'resp insuff', 'respiratorische insuffizienz', 'beeinträchtigt', 'kritisch', 'krit.', 'krit' => 'insufficient',
             'cpap', 'flow-cpap', 'flow cpap' => 'cpap',
             'niv' => 'niv',
-            'invasiv' => 'invasive',
+            'invasiv', 'inv' => 'invasive',
             default => $value,
         };
     }
@@ -315,8 +318,8 @@ trait AllocationRowNormalizationTrait
 
         return match ($normalized) {
             'stabil' => 'stable',
-            'stabil unter med.', 'stabil u. med.', 'stabil unter med', 'katecholamin', 'katecholamine' => 'medication',
-            'instabil', 'kritisch', 'krit.', 'krit' => 'unstable',
+            'stabil unter med.', 'stabil u. med.', 'stabil unter med', 'stabil nach therapie', 'katecholamin', 'katecholamine', 'katech.' => 'medication',
+            'instabil', 'instabil unter therapie', 'kritisch', 'krit.', 'krit' => 'unstable',
             'laufende rea', 'rea laufend', 'laufende reanimation' => 'cpr',
             default => $value,
         };
@@ -339,7 +342,9 @@ trait AllocationRowNormalizationTrait
         return match ($normalized) {
             'wach' => 'awake',
             'sediert' => 'sedated',
-            'narkotisiert' => 'anesthetized',
+            'narkotisiert', 'sed/nark' => 'anesthetized',
+            'getrübt' => 'gcs_below_15',
+            'bewusstlos' => 'gcs_below_9',
             default => $value,
         };
     }
