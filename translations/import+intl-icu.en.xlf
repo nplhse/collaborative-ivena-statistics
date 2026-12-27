@@ -803,7 +803,7 @@
       </trans-unit>
       <trans-unit id="impAssignedShortNameHintEn" resname="import.assigned_short_name.hint">
         <source>import.assigned_short_name.hint</source>
-        <target>It was the only alias in the file and belonged to no hospital. If it is not an alias of this hospital, release it and delete this import.</target>
+        <target>It was the only alias in the file and belonged to no hospital. If it is an alias of another hospital, release it, assign it there and process this import again. If that hospital does not take part, release it and delete this import.</target>
       </trans-unit>
       <trans-unit id="impUnknownShortNamesNoticeEn" resname="import.unknown_short_names.notice">
         <source>import.unknown_short_names.notice</source>

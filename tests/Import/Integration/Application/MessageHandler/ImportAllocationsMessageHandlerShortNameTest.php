@@ -7,6 +7,7 @@ namespace App\Tests\Import\Integration\Application\MessageHandler;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\HospitalShortName;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Allocation\Infrastructure\Repository\HospitalShortNameRepository;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 
@@ -60,6 +61,32 @@ final class ImportAllocationsMessageHandlerShortNameTest extends ImportAllocatio
         self::assertSame('KH Test', $this->imports->find($id)?->getShortNameReport()?->assignedName);
         self::assertSame($hospitalId, $this->em->getRepository(HospitalShortName::class)->findOneBy(['normalizedName' => 'kh test'])?->getHospital()?->getId());
         self::assertSame(1, $this->countAuditEntriesForEntityClass(HospitalShortName::class));
+    }
+
+    public function testAWronglyAssignedNameCanBeMovedAndTheImportLosesItsRows(): void
+    {
+        ['id' => $id] = $this->arrangeSingleRowSuccessfulCsvImport();
+        $hospitalId = (int) $this->imports->find($id)?->getHospital()?->getId();
+        $other = HospitalFactory::createOne(['name' => 'Haus am See']);
+        $this->processInNewRun($id);
+        self::assertSame(['KH Test' => [$hospitalId, 1]], $this->sightingsOf($hospitalId));
+
+        $this->em->clear();
+        $names = $this->em->getRepository(HospitalShortName::class);
+        self::assertInstanceOf(HospitalShortNameRepository::class, $names);
+        $names->findOneBy(['normalizedName' => 'kh test'])?->setHospital(null);
+        $this->em->flush();
+        $offered = $names->findUnassignedSightedIn([$hospitalId]);
+        self::assertCount(1, $offered, 'a released name is offered in the hospital settings');
+        $offered[0]->setHospital($this->em->getReference(Hospital::class, $other->getId()));
+        $this->em->flush();
+        $this->processInNewRun($id);
+
+        $this->em->clear();
+        self::assertSame(0, $this->countAllocationsForImport($id));
+        $report = $this->imports->find($id)?->getShortNameReport();
+        self::assertSame([(int) $other->getId() => 1], $report?->otherHospitalRows);
+        self::assertNull($report->assignedName);
     }
 
     public function testUnknownRowsAreImportedAfterTheirNameWasAssigned(): void

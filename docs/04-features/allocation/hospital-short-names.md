@@ -98,8 +98,15 @@ file with exactly one name that belongs to no hospital, and compares it with the
 | resembles no hospital clearly, and the hospital has names | stays unassigned, no row is imported |
 
 The import page shows which name was assigned. **Limit:** when the first file of a hospital was uploaded for the wrong
-hospital and its name resembles no catalog name, the name is assigned to the wrong hospital. To correct it, release the
-name in the hospital settings and delete the import. Processing the import again would assign the name again.
+hospital and its name resembles no catalog name, the name is assigned to the wrong hospital. To correct it:
+
+1. Release the name in the settings of the wrong hospital and assign it to the right one.
+2. Process the import again. Its rows are removed and not imported again, because the name belongs to the other hospital.
+   The import stays without rows and as failed; it can be deleted.
+3. Use **Create import for …** on the import page to import the file for the right hospital.
+
+When the right hospital does not take part, release the name and delete the import. Processing the import again while
+the name belongs to no hospital would assign it again.
 
 A file with several names assigns none of them. The development override for closures
 ([closure-import.md](../import/closure-import.md#target-hospital-override-dev-and-demo)) assigns no name either.

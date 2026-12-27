@@ -7,8 +7,10 @@ namespace App\Import\Application\ShortName;
 use App\Allocation\Application\Hospital\ShortName\ShortNameMatcher;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\HospitalShortName;
+use App\Allocation\Domain\Entity\HospitalShortNameSighting;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Allocation\Infrastructure\Repository\HospitalShortNameRepository;
+use App\Allocation\Infrastructure\Repository\HospitalShortNameSightingRepository;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\ValueObject\ImportShortNameReport;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,6 +25,7 @@ final readonly class SingleShortNameAssigner
 
     public function __construct(
         private HospitalShortNameRepository $shortNames,
+        private HospitalShortNameSightingRepository $sightings,
         private HospitalRepository $hospitals,
         private ShortNameMatcher $matcher,
         private EntityManagerInterface $entityManager,
@@ -45,7 +48,7 @@ final readonly class SingleShortNameAssigner
         }
 
         $hospitalByName = $this->shortNames->findHospitalIdsByNormalizedName();
-        $name = $this->onlyUnassignedName($rows, $hospitalByName);
+        [$name, $rowCount] = $this->onlyUnassignedName($rows, $hospitalByName) ?? [null, 0];
         if (null === $name || mb_strlen($name) > self::MAX_LENGTH) {
             return false;
         }
@@ -58,9 +61,20 @@ final readonly class SingleShortNameAssigner
         $shortName = $this->shortNames->findOneBy(['normalizedName' => HospitalShortName::normalize($name)]) ?? new HospitalShortName($name);
         $shortName->setHospital($hospital);
         $this->entityManager->persist($shortName);
+        $this->storeSighting($shortName, $hospital, $rowCount);
         $import->applyShortNameReport(new ImportShortNameReport(assignedName: $shortName->getName()));
 
         return true;
+    }
+
+    /** Where the name was found: without it, a released name is not offered in the hospital settings. */
+    private function storeSighting(HospitalShortName $shortName, Hospital $hospital, int $rowCount): void
+    {
+        $known = null !== $shortName->getId()
+            && $this->sightings->findOneBy(['shortName' => $shortName, 'hospital' => $hospital]) instanceof HospitalShortNameSighting;
+        if (!$known) {
+            $this->entityManager->persist(new HospitalShortNameSighting($shortName, $hospital, 1, $rowCount));
+        }
     }
 
     /**
@@ -68,10 +82,13 @@ final readonly class SingleShortNameAssigner
      *
      * @param iterable<array<string, string>> $rows
      * @param array<string, int|null>         $hospitalByName
+     *
+     * @return array{string, int}|null the name and its rows
      */
-    private function onlyUnassignedName(iterable $rows, array $hospitalByName): ?string
+    private function onlyUnassignedName(iterable $rows, array $hospitalByName): ?array
     {
         $only = null;
+        $rowCount = 0;
         foreach ($rows as $row) {
             $name = trim($row[ShortNameRowCheck::COLUMN] ?? '');
             if ('' === $name) {
@@ -84,8 +101,9 @@ final readonly class SingleShortNameAssigner
             }
 
             $only ??= $name;
+            ++$rowCount;
         }
 
-        return $only;
+        return null === $only ? null : [$only, $rowCount];
     }
 }

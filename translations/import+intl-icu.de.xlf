@@ -803,7 +803,7 @@
       </trans-unit>
       <trans-unit id="impAssignedShortNameHintDe" resname="import.assigned_short_name.hint">
         <source>import.assigned_short_name.hint</source>
-        <target>Er war der einzige Alias in der Datei und gehörte noch zu keinem Krankenhaus. Wenn er nicht zu diesem Krankenhaus gehört, lösen Sie die Zuordnung und löschen Sie diesen Import.</target>
+        <target>Er war der einzige Alias in der Datei und gehörte noch zu keinem Krankenhaus. Gehört er zu einem anderen Krankenhaus, lösen Sie die Zuordnung, ordnen Sie ihn dort zu und verarbeiten Sie diesen Import erneut. Nimmt dieses Krankenhaus nicht teil, lösen Sie die Zuordnung und löschen Sie diesen Import.</target>
       </trans-unit>
       <trans-unit id="impUnknownShortNamesNoticeDe" resname="import.unknown_short_names.notice">
         <source>import.unknown_short_names.notice</source>
