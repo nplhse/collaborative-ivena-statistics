@@ -837,9 +837,13 @@
         <source>import.not_imported_rows.assign</source>
         <target>Assign alias</target>
       </trans-unit>
-      <trans-unit id="impNotImportedRowsHintEn" resname="import.not_imported_rows.hint">
-        <source>import.not_imported_rows.hint</source>
-        <target>After you assign an alias, process this import again.</target>
+      <trans-unit id="impNothingImportedTitleEn" resname="import.nothing_imported.title">
+        <source>import.nothing_imported.title</source>
+        <target>Nothing has been imported yet</target>
+      </trans-unit>
+      <trans-unit id="impNothingImportedHintEn" resname="import.nothing_imported.hint">
+        <source>import.nothing_imported.hint</source>
+        <target>First assign the aliases of this hospital, then process the import again.</target>
       </trans-unit>
       <trans-unit id="impSourceFileSharedEn" resname="import.source_file.shared">
         <source>import.source_file.shared</source>

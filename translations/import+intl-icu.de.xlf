@@ -837,9 +837,13 @@
         <source>import.not_imported_rows.assign</source>
         <target>Alias zuordnen</target>
       </trans-unit>
-      <trans-unit id="impNotImportedRowsHintDe" resname="import.not_imported_rows.hint">
-        <source>import.not_imported_rows.hint</source>
-        <target>Verarbeiten Sie den Import nach dem Zuordnen eines Alias erneut.</target>
+      <trans-unit id="impNothingImportedTitleDe" resname="import.nothing_imported.title">
+        <source>import.nothing_imported.title</source>
+        <target>Es wurde noch nichts importiert</target>
+      </trans-unit>
+      <trans-unit id="impNothingImportedHintDe" resname="import.nothing_imported.hint">
+        <source>import.nothing_imported.hint</source>
+        <target>Ordnen Sie zuerst die Aliase dieses Krankenhauses zu und verarbeiten Sie den Import dann erneut.</target>
       </trans-unit>
       <trans-unit id="impSourceFileSharedDe" resname="import.source_file.shared">
         <source>import.source_file.shared</source>

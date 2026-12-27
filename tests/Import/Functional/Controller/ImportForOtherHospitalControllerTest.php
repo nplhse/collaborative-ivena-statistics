@@ -147,6 +147,23 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         self::assertResponseRedirects(\sprintf('/import/%d', $existing->getId()));
     }
 
+    public function testAnImportWithoutARowBecauseOfUnknownNamesSaysWhatToDo(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord, $sued] = $this->arrangeHospitals();
+        $import = $this->arrangeImport($owner, $nord, $sued);
+        $client->loginUser($owner);
+
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
+        self::assertSelectorNotExists('[data-test="import-nothing-imported"]', 'some rows were imported');
+
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->find(Import::class, $import->getId())?->setRowCount(0);
+        $em->flush();
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
+        self::assertSelectorTextContains('[data-test="import-nothing-imported"]', 'First assign the aliases');
+    }
+
     public function testTheAssignedNameIsShownWithALinkToChangeIt(): void
     {
         $client = self::createClient();

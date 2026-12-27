@@ -123,7 +123,8 @@ The import page shows, to everyone who may view the import:
   source import. When an import of that type and hospital with the same file content (checksum) exists, the line
   links to it instead.
 - in the same table one line per unknown name, with a link to the alias settings for users
-  who may manage them. After the name is assigned, the import has to be processed again.
+  who may manage them. After the name is assigned, the import has to be processed again;
+  the message after the assignment says so. When no row was imported, a notice above the table names both steps.
 - a notice with the name the import assigned to its hospital, with the same link.
 
 After a run that found unknown names, `StoreUnknownShortNamesMessage` (queue `async_priority_low`) stores the names of
