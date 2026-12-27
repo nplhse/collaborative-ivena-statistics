@@ -148,10 +148,9 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
             new CaseFlowDestinationPoolRow('1', 5, 1),
         ];
 
-        /** @var array<string, string> $labelKeysByPoolKey */
         $labelKeysByPoolKey = [
-            (string) AllocationStatsHospitalTierProjectionCode::Full->value => 'stats.case_flow.tier.full',
-            (string) AllocationStatsHospitalTierProjectionCode::Basic->value => 'stats.case_flow.tier.basic',
+            AllocationStatsHospitalTierProjectionCode::Full->value => 'stats.case_flow.tier.full',
+            AllocationStatsHospitalTierProjectionCode::Basic->value => 'stats.case_flow.tier.basic',
         ];
 
         $slices = $this->suppressor->suppressDestinationPools($rows, $labelKeysByPoolKey);
@@ -186,10 +185,9 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
             new CaseFlowDestinationPoolRow('1', 25, 2),
         ];
 
-        /** @var array<string, string> $labelKeysByPoolKey */
         $labelKeysByPoolKey = [
-            (string) AllocationStatsHospitalTierProjectionCode::Full->value => 'stats.case_flow.tier.full',
-            (string) AllocationStatsHospitalTierProjectionCode::Basic->value => 'stats.case_flow.tier.basic',
+            AllocationStatsHospitalTierProjectionCode::Full->value => 'stats.case_flow.tier.full',
+            AllocationStatsHospitalTierProjectionCode::Basic->value => 'stats.case_flow.tier.basic',
         ];
 
         $slices = $this->suppressor->suppressDestinationPools($rows, $labelKeysByPoolKey);

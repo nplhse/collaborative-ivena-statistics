@@ -182,7 +182,7 @@ final class CaseFlowPrivacySuppressor
 
     /**
      * @param list<CaseFlowDestinationPoolRow> $rows
-     * @param array<string, string>            $labelKeysByPoolKey
+     * @param array<array-key, string>         $labelKeysByPoolKey
      *
      * @return list<CaseFlowDestinationPoolSlice>
      */

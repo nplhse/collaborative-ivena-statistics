@@ -52,8 +52,8 @@ final class StatisticsPeriodResolverTest extends TestCase
 
     public function testPeriodIdentifiers(): void
     {
-        self::assertSame('last_12_months', StatisticsFilterPeriod::Last12Months->value);
-        self::assertSame('all', StatisticsFilterPeriod::AllTime->value);
+        self::assertSame(StatisticsFilterPeriod::Last12Months, StatisticsFilterPeriod::from('last_12_months'));
+        self::assertSame(StatisticsFilterPeriod::AllTime, StatisticsFilterPeriod::from('all'));
         // The v0.3 identifier of the whole history; old links are redirected until v1.0 (#1035).
         self::assertNull(StatisticsFilterPeriod::tryFrom('all_time'));
     }
