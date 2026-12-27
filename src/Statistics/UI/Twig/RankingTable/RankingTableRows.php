@@ -44,7 +44,7 @@ final readonly class RankingTableRows
     #[\Twig\Attribute\AsTwigFunction(name: 'ranking_table_comparison_rows')]
     public function comparisonRows(array $rows, bool $showDiff, string $rowTestIdPrefix): array
     {
-        return self::fromComparisonSide($rows, $showDiff, $rowTestIdPrefix, $this->formatShare(...), $this->url(...), $this->cellSuppressionLabel->label(...));
+        return self::fromComparisonSide($rows, $showDiff, $rowTestIdPrefix, $this->formatCount(...), $this->formatShare(...), $this->url(...), $this->cellSuppressionLabel->label(...));
     }
 
     /**
@@ -139,6 +139,7 @@ final readonly class RankingTableRows
 
     /**
      * @param list<TopListComparisonRow>                        $rows
+     * @param callable(int): string                             $formatCount      count in the reader's locale (#3380)
      * @param callable(float): string                           $formatShare      share in the reader's locale (#2003, #2998)
      * @param callable(StatisticWidgetNavigationTarget): string $url
      * @param (callable(CellSuppressionReason): string)|null    $suppressionLabel text of a hidden cell (#1858)
@@ -149,6 +150,7 @@ final readonly class RankingTableRows
         array $rows,
         bool $showDiff,
         string $rowTestIdPrefix,
+        callable $formatCount,
         callable $formatShare,
         callable $url,
         ?callable $suppressionLabel = null,
@@ -161,7 +163,7 @@ final readonly class RankingTableRows
             $suppression = $showDiff ? $row->suppressionB : $row->suppressionA;
             $labelTarget = $row->labelTarget;
 
-            $countDisplay = null === $count ? '—' : (string) $count;
+            $countDisplay = null === $count ? '—' : $formatCount($count);
             if ($suppression instanceof CellSuppressionReason) {
                 $countDisplay = null !== $suppressionLabel ? $suppressionLabel($suppression) : '—';
             }
@@ -180,6 +182,11 @@ final readonly class RankingTableRows
         }
 
         return $mapped;
+    }
+
+    private function formatCount(int $count): string
+    {
+        return LocaleNumberFormat::count($count, $this->locale());
     }
 
     private function formatShare(float $share): string
