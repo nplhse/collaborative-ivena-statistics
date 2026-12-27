@@ -29,8 +29,10 @@
         <twig:ux:icon name="tabler:alert-triangle" class="icon flex-shrink-0" />
         <div>
             {% if unknown_names is not empty and import.rowCount == 0 %}
-                <div class="fw-bold" id="import-not-imported-rows-title">{{ 'import.nothing_imported.title'|trans({}, 'import') }}</div>
-                <div data-test="import-nothing-imported">{{ 'import.nothing_imported.hint'|trans({}, 'import') }}</div>
+                <div data-test="import-nothing-imported">
+                    <span class="fw-bold" id="import-not-imported-rows-title">{{ 'import.nothing_imported.title'|trans({}, 'import') }}</span>
+                    {{ 'import.nothing_imported.hint'|trans({}, 'import') }}
+                </div>
             {% else %}
                 <div class="fw-bold" id="import-not-imported-rows-title">{{ 'import.not_imported_rows.title'|trans({count: total}, 'import') }}</div>
             {% endif %}

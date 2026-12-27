@@ -124,7 +124,7 @@ The import page shows, to everyone who may view the import:
   links to it instead.
 - in the same table one line per unknown name, with a link to the alias settings for users
   who may manage them. After the name is assigned, the import has to be processed again;
-  the message after the assignment says so and links to the imports of the hospital. When no row was imported, the heading of the table names both steps instead of the total.
+  the message after the assignment says so and links to the imports of the hospital. When no row was imported, the heading of the table asks to assign the aliases instead of showing the total.
 - a notice with the name the import assigned to its hospital, with the same link.
 
 After a run that found unknown names, `StoreUnknownShortNamesMessage` (queue `async_priority_low`) stores the names of

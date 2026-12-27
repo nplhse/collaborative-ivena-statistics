@@ -161,7 +161,7 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         $em->find(Import::class, $import->getId())?->setRowCount(0);
         $em->flush();
         $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
-        self::assertSelectorTextContains('[data-test="import-nothing-imported"]', 'First assign the aliases');
+        self::assertSelectorTextContains('[data-test="import-nothing-imported"]', 'Nothing imported yet: Assign the aliases');
     }
 
     public function testTheAssignedNameIsShownWithALinkToChangeIt(): void

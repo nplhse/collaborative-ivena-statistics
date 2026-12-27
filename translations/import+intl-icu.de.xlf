@@ -839,11 +839,11 @@
       </trans-unit>
       <trans-unit id="impNothingImportedTitleDe" resname="import.nothing_imported.title">
         <source>import.nothing_imported.title</source>
-        <target>Es wurde noch nichts importiert</target>
+        <target>Noch nichts importiert:</target>
       </trans-unit>
       <trans-unit id="impNothingImportedHintDe" resname="import.nothing_imported.hint">
         <source>import.nothing_imported.hint</source>
-        <target>Ordnen Sie zuerst die Aliase dieses Krankenhauses zu und verarbeiten Sie den Import dann erneut.</target>
+        <target>Ordnen Sie die Aliase zu.</target>
       </trans-unit>
       <trans-unit id="impSourceFileSharedDe" resname="import.source_file.shared">
         <source>import.source_file.shared</source>
