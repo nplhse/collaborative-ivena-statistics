@@ -428,8 +428,8 @@ final class TopListsControllerTest extends WebTestCase
         $this->assertSelectorNotExists('[data-testid="stats-analysis-table-card"]');
         $this->assertSelectorExists('[data-testid="stats-top-lists-compare-a-edit"][data-bs-target="#stats-top-lists-comparison-modal-a"]');
         $this->assertSelectorExists('[data-testid="stats-top-lists-compare-b-edit"][data-bs-target="#stats-top-lists-comparison-modal-b"]');
-        $this->assertSelectorTextContains('[data-testid="stats-top-lists-compare-a-edit"]', 'Edit comparison A');
-        $this->assertSelectorTextContains('[data-testid="stats-top-lists-compare-b-edit"]', 'Edit comparison B');
+        $this->assertSelectorExists('[data-testid="stats-top-lists-compare-a-edit"][aria-label="Edit comparison A"]');
+        $this->assertSelectorExists('[data-testid="stats-top-lists-compare-b-edit"][aria-label="Edit comparison B"]');
         $this->assertSelectorExists('[data-testid="stats-top-lists-comparison-modal-a"].modal.modal-blur .modal-dialog.modal-lg.modal-dialog-centered.modal-dialog-scrollable');
         $this->assertSelectorExists('#stats-top-lists-comparison-modal-a-label');
         $this->assertSelectorExists('[data-testid="stats-top-lists-comparison-modal-b"].modal.modal-blur .modal-dialog.modal-lg.modal-dialog-centered.modal-dialog-scrollable');

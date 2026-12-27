@@ -5,15 +5,15 @@
                 <div class="d-flex align-items-start gap-3">
                     <span class="avatar avatar-md bg-primary text-white fw-bold flex-shrink-0">{{ sideAAvatar|default('A') }}</span>
                     <div class="min-w-0 flex-grow-1">
-                        <div class="d-flex align-items-start justify-content-between gap-2">
+                        <div class="d-flex flex-wrap align-items-start justify-content-between column-gap-2">
                             <div class="text-primary fw-medium small text-uppercase mb-1">
                                 {{ sideATitleKey|trans({}, 'statistics') }}
                             </div>
                             {% if (sideAContinueUrl is defined and sideAContinueUrl) or (sideAEditModalTarget is defined and sideAEditModalTarget) %}
-                                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                <div class="d-flex align-items-center gap-2 mb-1">
                                     {% if sideAContinueUrl is defined and sideAContinueUrl %}
                                         {% set sideAContinueLabel = (sideAContinueLabelKey|default('stats.top_lists.comparison.open_as_top_list'))|trans({}, 'statistics') %}
-                                        <a class="btn btn-sm stats-top-lists-compare-continue"
+                                        <a class="btn btn-sm btn-icon"
                                            href="{{ sideAContinueUrl }}"
                                            data-testid="{{ sideAContinueTestId|default(testId ~ '-continue-a') }}"
                                            aria-label="{{ sideAContinueLabel }}"
@@ -23,12 +23,13 @@
                                     {% endif %}
                                     {% if sideAEditModalTarget is defined and sideAEditModalTarget %}
                                         <button type="button"
-                                                class="btn btn-sm flex-shrink-0"
+                                                class="btn btn-sm"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="{{ sideAEditModalTarget }}"
-                                                data-testid="{{ sideAEditTestId|default(testId ~ '-a-edit') }}">
+                                                data-testid="{{ sideAEditTestId|default(testId ~ '-a-edit') }}"
+                                                aria-label="{{ (sideAEditLabelKey|default('stats.top_lists.comparison.edit_a'))|trans({}, 'statistics') }}">
                                             <twig:ux:icon name="tabler:pencil" class="icon icon-sm" />
-                                            {{ (sideAEditLabelKey|default('stats.top_lists.comparison.edit_a'))|trans({}, 'statistics') }}
+                                            {{ 'stats.top_lists.comparison.edit'|trans({}, 'statistics') }}
                                         </button>
                                     {% endif %}
                                 </div>
@@ -86,15 +87,15 @@
                 <div class="d-flex align-items-start gap-3">
                     <span class="avatar avatar-md bg-secondary text-secondary-fg fw-bold flex-shrink-0">{{ sideBAvatar|default('B') }}</span>
                     <div class="min-w-0 flex-grow-1">
-                        <div class="d-flex align-items-start justify-content-between gap-2">
+                        <div class="d-flex flex-wrap align-items-start justify-content-between column-gap-2">
                             <div class="text-secondary fw-medium small text-uppercase mb-1">
                                 {{ sideBTitleKey|trans({}, 'statistics') }}
                             </div>
                             {% if (sideBContinueUrl is defined and sideBContinueUrl) or (sideBEditModalTarget is defined and sideBEditModalTarget) %}
-                                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                <div class="d-flex align-items-center gap-2 mb-1">
                                     {% if sideBContinueUrl is defined and sideBContinueUrl %}
                                         {% set sideBContinueLabel = (sideBContinueLabelKey|default('stats.top_lists.comparison.open_as_top_list'))|trans({}, 'statistics') %}
-                                        <a class="btn btn-sm stats-top-lists-compare-continue"
+                                        <a class="btn btn-sm btn-icon"
                                            href="{{ sideBContinueUrl }}"
                                            data-testid="{{ sideBContinueTestId|default(testId ~ '-continue-b') }}"
                                            aria-label="{{ sideBContinueLabel }}"
@@ -104,12 +105,13 @@
                                     {% endif %}
                                     {% if sideBEditModalTarget is defined and sideBEditModalTarget %}
                                         <button type="button"
-                                                class="btn btn-sm flex-shrink-0"
+                                                class="btn btn-sm"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="{{ sideBEditModalTarget }}"
-                                                data-testid="{{ sideBEditTestId|default(testId ~ '-b-edit') }}">
+                                                data-testid="{{ sideBEditTestId|default(testId ~ '-b-edit') }}"
+                                                aria-label="{{ (sideBEditLabelKey|default('stats.top_lists.comparison.edit_b'))|trans({}, 'statistics') }}">
                                             <twig:ux:icon name="tabler:pencil" class="icon icon-sm" />
-                                            {{ (sideBEditLabelKey|default('stats.top_lists.comparison.edit_b'))|trans({}, 'statistics') }}
+                                            {{ 'stats.top_lists.comparison.edit'|trans({}, 'statistics') }}
                                         </button>
                                     {% endif %}
                                 </div>
