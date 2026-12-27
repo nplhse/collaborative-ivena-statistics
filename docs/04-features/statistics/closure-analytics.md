@@ -21,7 +21,7 @@ data. The period does not change the hospital list. Linked allocation jumps keep
 existing Explore permissions.
 
 The analysis-context picker uses `AnalysisContextScopeMode::AssignedHospitals` only
-when `ClosureAnalyticsController` asks for it. It is a single dropdown: participants
+when `ClosurePageVariablesFactory` asks for it. It is a single dropdown: participants
 see “My hospitals” plus each granted hospital, administrators see “All hospitals”
 plus every hospital. Other statistics pages keep the shared scope picker. Closure
 analytics is not part of the Analysis Explorer.

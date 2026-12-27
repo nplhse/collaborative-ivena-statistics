@@ -25,26 +25,53 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
+/** The "Timeline" tab of the closure analytics and its lazy frames. */
 #[IsGranted(UserRole::PARTICIPANT)]
 final class ClosureTimelineController extends AbstractController
 {
+    use AssignedScopeRedirectTrait;
+
     public function __construct(
         private readonly ClosureAnalyticsCriteriaFactory $criteriaFactory,
-        private readonly ClosureTemporalQuery $temporalQuery,
         private readonly ClosureAnalyticsScopeRedirector $scopeRedirector,
+        private readonly ClosurePageVariablesFactory $pageVariables,
+        private readonly ClosureTemporalQuery $temporalQuery,
+        private readonly ClosureDataCoverageFactory $dataCoverage,
     ) {
     }
 
-    #[Route('/statistics/closure-analytics/timeline/frame', name: 'app_stats_closure_analytics_timeline_frame', methods: ['GET'])]
-    public function __invoke(
+    #[Route('/statistics/closure-analytics/timeline', name: 'app_stats_closure_analytics_timeline', methods: ['GET'])]
+    public function timeline(
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
         #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
     ): Response {
-        $query = $this->scopeRedirector->canonicalRedirectQuery($request->query->all(), $user);
-        if (null !== $query) {
-            return $this->redirectToRoute('app_stats_closure_analytics_timeline_frame', $query);
+        $redirect = $this->redirectAssignedScope($request, $user, 'app_stats_closure_analytics_timeline');
+        if ($redirect instanceof Response) {
+            return $redirect;
+        }
+
+        return $this->render('@Statistics/closure_analytics/timeline.html.twig', [
+            ...$this->pageVariables->createWithTabs($request, $user, $filter, $closureFilter, 'app_stats_closure_analytics_timeline', 'timeline'),
+            'timelineFrameUrl' => $this->generateUrl(
+                'app_stats_closure_analytics_timeline_frame',
+                $request->query->all(),
+            ),
+            'timelineCoverageFrameUrl' => $this->generateUrl('app_stats_closure_analytics_timeline_coverage_frame', $request->query->all()),
+        ]);
+    }
+
+    #[Route('/statistics/closure-analytics/timeline/frame', name: 'app_stats_closure_analytics_timeline_frame', methods: ['GET'])]
+    public function frame(
+        Request $request,
+        #[CurrentUser] ?User $user,
+        #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
+    ): Response {
+        $redirect = $this->redirectAssignedScope($request, $user, 'app_stats_closure_analytics_timeline_frame');
+        if ($redirect instanceof Response) {
+            return $redirect;
         }
 
         $criteria = $this->criteriaFactory->create($user, $filter, $closureFilter);
@@ -72,6 +99,27 @@ final class ClosureTimelineController extends AbstractController
             'severalHospitals' => \count($criteria->scope->hospitalIds ?? []) > 1,
             'query' => $query,
             'detailQuery' => $request->query->all(),
+        ]);
+    }
+
+    #[Route('/statistics/closure-analytics/timeline/coverage', name: 'app_stats_closure_analytics_timeline_coverage_frame', methods: ['GET'])]
+    public function timelineCoverage(
+        Request $request,
+        #[CurrentUser] ?User $user,
+        #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
+    ): Response {
+        $redirect = $this->redirectAssignedScope($request, $user, 'app_stats_closure_analytics_timeline_coverage_frame');
+        if ($redirect instanceof Response) {
+            return $redirect;
+        }
+        $criteria = $this->criteriaFactory->create($user, $filter, $closureFilter);
+
+        return $this->render('@Statistics/closure_analytics/_timeline_coverage_frame.html.twig', [
+            'dataCoverage' => $this->dataCoverage->create($user, $criteria),
+            'coveragePeriod' => $criteria->period,
+            'severalHospitals' => \count($criteria->scope->hospitalIds ?? []) > 1,
+            'now' => ClosureVolumeClock::now(),
         ]);
     }
 
