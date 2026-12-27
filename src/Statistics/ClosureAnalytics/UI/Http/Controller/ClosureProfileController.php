@@ -7,7 +7,6 @@ namespace App\Statistics\ClosureAnalytics\UI\Http\Controller;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\ClosureAnalytics\Application\ClosureAnalyticsCriteriaFactory;
-use App\Statistics\ClosureAnalytics\Application\ClosureAnalyticsHospitalScope;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsFilter;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileCompositionRow;
@@ -19,11 +18,7 @@ use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeStratum;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileCourseQuery;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfilePhaseQuery;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileQuery;
-use App\Statistics\UI\Http\Controller\AnalysisContextScopeMode;
-use App\Statistics\UI\Http\Controller\AnalysisContextViewModelFactory;
-use App\Statistics\UI\Http\Controller\OverviewPeriodViewModelFactory;
 use App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver;
-use App\Statistics\UI\Http\Controller\StatisticsPageViewModelFactory;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -38,17 +33,15 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[IsGranted(UserRole::PARTICIPANT)]
 final class ClosureProfileController extends AbstractController
 {
+    use AssignedScopeRedirectTrait;
+
     public function __construct(
         private readonly ClosureProfileQuery $profiles,
         private readonly ClosureProfileCourseQuery $courses,
         private readonly ClosureProfilePhaseQuery $phases,
         private readonly ClosureAnalyticsCriteriaFactory $criteriaFactory,
-        private readonly ClosureAnalyticsHospitalScope $hospitalScope,
         private readonly ClosureAnalyticsScopeRedirector $scopeRedirector,
-        private readonly ClosureAnalyticsFilterViewModelFactory $filterViewModelFactory,
-        private readonly StatisticsPageViewModelFactory $pageViewModelFactory,
-        private readonly OverviewPeriodViewModelFactory $periodViewModelFactory,
-        private readonly AnalysisContextViewModelFactory $analysisContextFactory,
+        private readonly ClosurePageVariablesFactory $pageVariables,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -263,7 +256,7 @@ final class ClosureProfileController extends AbstractController
         unset($query['page']);
 
         return $this->render('@Statistics/closure_analytics/profile.html.twig', [
-            ...$this->pageVariables($request, $user, $filter, $closureFilter, $route),
+            ...$this->pageVariables->create($request, $user, $filter, $closureFilter, $route),
             'profile' => $view,
             'profileQuery' => $profile->toQuery(),
             'timelineUrl' => $this->generateUrl('app_stats_closure_analytics_timeline', $query),
@@ -401,77 +394,5 @@ final class ClosureProfileController extends AbstractController
             'closureShareLabel' => $this->translator->trans('stats.closure.profile.course.closure_share', domain: 'statistics'),
             'drawable' => [] !== array_filter($observed, static fn (mixed $value): bool => null !== $value),
         ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function pageVariables(Request $request, ?User $user, StatisticsFilter $filter, ClosureAnalyticsFilter $closureFilter, string $route): array
-    {
-        $baseCriteria = $this->criteriaFactory->create($user, $filter);
-        $page = $this->pageViewModelFactory->create($request, $route, $user, $filter);
-        $period = $this->periodViewModelFactory->create($request, $route, $filter);
-        $filterViewModel = $this->filterViewModelFactory->create($baseCriteria, $closureFilter);
-
-        return [
-            'closureFilterDrawer' => $filterViewModel,
-            'statsFilterDrawer' => $filterViewModel,
-            'statsFilterDrawerResetUrl' => $this->generateUrl(
-                $route,
-                [...$this->routeParams($request), ...ClosureAnalyticsFilterRequestResolver::withoutFilters($request->query->all())],
-            ),
-            'statsShowFilterDrawer' => true,
-            'statisticsFilter' => $page->filter,
-            'statsScopeUrls' => $page->scopeUrls,
-            'statsHospitalUrls' => $page->hospitalUrls,
-            'cohortScopeChoices' => $page->cohortScopeChoices,
-            'statsCohortDropdownSelectedName' => $page->cohortDropdownSelectedName,
-            'statsScopePrimaryMenu' => $page->scopePrimaryMenu,
-            'statsScopeSecondaryMenu' => $page->scopeSecondaryMenu,
-            'statsShowScopeSecondaryPicker' => $page->showScopeSecondaryPicker,
-            'statsScopePrimaryDropdownLabel' => $page->scopePrimaryDropdownLabel,
-            'statsScopeSecondaryDropdownLabel' => $page->scopeSecondaryDropdownLabel,
-            'statsPeriodUrls' => $page->periodUrls,
-            'accessibleHospitals' => $page->accessibleHospitals,
-            'statsHospitalDropdownSelectedName' => $page->hospitalDropdownSelectedName,
-            'isLoggedIn' => $page->isLoggedIn,
-            'statisticsHeadingScope' => $page->headingScope,
-            'statisticsHeadingPeriod' => $period->headingLabel,
-            'overviewPeriodViewModel' => $period,
-            'statsUseOverviewPeriodControls' => true,
-            'statsAnalysisContext' => $this->analysisContextFactory->create(
-                $request,
-                $route,
-                $user,
-                $filter,
-                $page->headingScope,
-                $period->headingLabel,
-                scopeMode: AnalysisContextScopeMode::AssignedHospitals,
-            ),
-            'closureMissingHospitalAccess' => [] === $this->hospitalScope->allowedHospitalIds($user),
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function routeParams(Request $request): array
-    {
-        $routeParams = $request->attributes->get('_route_params', []);
-
-        return \is_array($routeParams) ? $routeParams : [];
-    }
-
-    /**
-     * @param array<string, int|string> $routeParams
-     */
-    private function redirectAssignedScope(Request $request, ?User $user, string $route, array $routeParams): ?Response
-    {
-        $query = $this->scopeRedirector->canonicalRedirectQuery($request->query->all(), $user);
-        if (null === $query) {
-            return null;
-        }
-
-        return $this->redirectToRoute($route, [...$routeParams, ...$query]);
     }
 }
