@@ -843,7 +843,7 @@
       </trans-unit>
       <trans-unit id="impNothingImportedHintEn" resname="import.nothing_imported.hint">
         <source>import.nothing_imported.hint</source>
-        <target>We recognise the cases of your hospital by the IVENA alias. These aliases are still unknown, please assign the matching ones.</target>
+        <target>We recognise the cases of your hospital by the IVENA alias. {count, plural, one {This alias is still unknown, please assign it if it belongs to your hospital.} other {These aliases are still unknown, please assign the matching ones.}}</target>
       </trans-unit>
       <trans-unit id="impNotImportedRowsAliasAssignedEn" resname="import.not_imported_rows.alias_assigned">
         <source>import.not_imported_rows.alias_assigned</source>
@@ -855,7 +855,7 @@
       </trans-unit>
       <trans-unit id="impAliasesAssignedTitleEn" resname="import.aliases_assigned.title">
         <source>import.aliases_assigned.title</source>
-        <target>All aliases are assigned:</target>
+        <target>{count, plural, one {The alias is assigned:} other {All aliases are assigned:}}</target>
       </trans-unit>
       <trans-unit id="impAliasesAssignedHintEn" resname="import.aliases_assigned.hint">
         <source>import.aliases_assigned.hint</source>

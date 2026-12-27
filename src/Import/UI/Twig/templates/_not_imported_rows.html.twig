@@ -34,13 +34,13 @@
         <div>
             {% if all_assigned %}
                 <div data-test="import-aliases-assigned">
-                    <span class="fw-bold" id="import-not-imported-rows-title">{{ 'import.aliases_assigned.title'|trans({}, 'import') }}</span>
+                    <span class="fw-bold" id="import-not-imported-rows-title">{{ 'import.aliases_assigned.title'|trans({count: unknown_names|length}, 'import') }}</span>
                     {{ 'import.aliases_assigned.hint'|trans({}, 'import') }}
                 </div>
             {% elseif unknown_names is not empty and import.rowCount == 0 %}
                 <div class="text-balance" data-test="import-nothing-imported">
                     <span class="fw-bold" id="import-not-imported-rows-title">{{ 'import.nothing_imported.title'|trans({}, 'import') }}</span>
-                    {{ 'import.nothing_imported.hint'|trans({}, 'import') }}
+                    {{ 'import.nothing_imported.hint'|trans({count: unknown_names|length}, 'import') }}
                 </div>
             {% else %}
                 <div class="fw-bold" id="import-not-imported-rows-title">{{ 'import.not_imported_rows.title'|trans({count: total}, 'import') }}</div>
