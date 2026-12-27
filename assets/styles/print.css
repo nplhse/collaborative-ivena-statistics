@@ -287,8 +287,9 @@
         display: table-header-group;
     }
 
+    /* A repeated footer looks like a subtotal of its page, but the total belongs to the whole table (#3299). */
     tfoot {
-        display: table-footer-group;
+        display: table-row-group;
     }
 
     tr,
@@ -313,6 +314,17 @@
     img {
         max-width: 100% !important;
         height: auto;
+    }
+
+    /* Browsers leave out backgrounds. These have no other sign for their share or category (#3299). */
+    .progress,
+    .legend,
+    .status-dot,
+    .stats-heatmap-legend,
+    .geo-map-pin-legend-dot,
+    .isochrone-origin-map-legend-swatch {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
     }
 
     /* Backgrounds may be missing on paper: badges keep dark text and an outline. */

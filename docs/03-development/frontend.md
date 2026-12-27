@@ -211,7 +211,9 @@ applies automatically when the browser prints and does not change the screen lay
   they fit (#3150). Table cards in columns of a third are printed below each other in full width (#3190).
 - A paginated DataTable prints the current page only and says so in its footer.
 - Browsers leave out background colours. An element whose colour carries a meaning needs `print-color-adjust: exact`,
-  for example the cells of the data coverage (#3168).
+  for example the cells of the data coverage (#3168). `print.css` sets it for share bars (`.progress`), legend dots
+  (`.legend`, `.status-dot`) and the legends of heatmaps and maps (#3299).
+- The total of a table (`tfoot`) is printed once, at the end of the table, not on every sheet (#3299).
 - Charts are scaled to the paper by `assets/lib/print-preparation.js`; controllers need no print code.
 - Lazy Turbo Frames that have not loaded yet are left out of a printout from the browser menu. The
   print icon in the statistics header (`_includes/print_button.html.twig`) loads them first and is
