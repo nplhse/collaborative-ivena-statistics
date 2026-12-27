@@ -147,10 +147,6 @@
 }
 
 .page-gallery .carousel {
-    --bs-carousel-control-icon-filter: none;
-    --bs-carousel-control-opacity: 0.9;
-    --bs-carousel-control-hover-opacity: 1;
-
     background: transparent;
     border-radius: var(--tblr-border-radius);
 }
