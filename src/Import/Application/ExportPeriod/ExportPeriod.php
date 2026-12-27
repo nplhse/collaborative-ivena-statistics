@@ -38,7 +38,7 @@ final readonly class ExportPeriod
             }
         }
 
-        return array_values($merged);
+        return $merged;
     }
 
     /**

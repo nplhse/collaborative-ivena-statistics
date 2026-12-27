@@ -78,7 +78,7 @@ final readonly class TarArchiveWriter
             .str_pad($prefix, 155, "\0")
             .str_repeat("\0", 12);
 
-        $checksum = array_sum((array) unpack('C*', $header));
+        $checksum = array_sum(unpack('C*', $header));
 
         return substr_replace($header, sprintf('%06o', $checksum)."\0 ", 148, 8);
     }
