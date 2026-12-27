@@ -20,7 +20,7 @@ final class ValidCurationPackageValidatorTest extends ConstraintValidatorTestCas
 {
     public function testNullIsLeftToOtherConstraints(): void
     {
-        $this->validator->validate(null, new ValidCurationPackage());
+        $this->validate(null, new ValidCurationPackage());
 
         $this->assertNoViolation();
     }
@@ -29,14 +29,14 @@ final class ValidCurationPackageValidatorTest extends ConstraintValidatorTestCas
     {
         $this->expectException(UnexpectedTypeException::class);
 
-        $this->validator->validate(null, new NotNull());
+        $this->validate(null, new NotNull());
     }
 
     public function testRejectsAValueThatIsNoPackage(): void
     {
         $this->expectException(UnexpectedValueException::class);
 
-        $this->validator->validate('package', new ValidCurationPackage());
+        $this->validate('package', new ValidCurationPackage());
     }
 
     #[\Override]

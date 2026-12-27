@@ -22,14 +22,14 @@ final class DatabaseIdRangeValidatorTest extends ConstraintValidatorTestCase
     #[TestWith(['2147483647'])]
     public function testOtherValuesAreLeftToTheOtherConstraints(?string $value): void
     {
-        $this->validator->validate($value, new DatabaseIdRange());
+        $this->validate($value, new DatabaseIdRange());
 
         $this->assertNoViolation();
     }
 
     public function testANumberAboveTheRangeIsInvalid(): void
     {
-        $this->validator->validate('2147483648', new DatabaseIdRange());
+        $this->validate('2147483648', new DatabaseIdRange());
 
         $this->buildViolation('This value is not a valid id.')->assertRaised();
     }
@@ -38,7 +38,7 @@ final class DatabaseIdRangeValidatorTest extends ConstraintValidatorTestCase
     {
         $this->expectException(UnexpectedTypeException::class);
 
-        $this->validator->validate('1', new NotNull());
+        $this->validate('1', new NotNull());
     }
 
     #[\Override]
