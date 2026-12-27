@@ -86,6 +86,11 @@ class Speciality implements \Stringable
         }
     }
 
+    public function getAliasDetail(): string
+    {
+        return ReferenceNameAlias::describe($this->aliases);
+    }
+
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;

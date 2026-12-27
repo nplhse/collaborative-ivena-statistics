@@ -7,7 +7,7 @@ namespace App\Allocation\Application\ReferenceCatalog\Package;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Assignment, occasion, infection or secondary transport.
+ * Occasion, infection or secondary transport.
  */
 final readonly class NamedEntry implements CatalogEntry
 {

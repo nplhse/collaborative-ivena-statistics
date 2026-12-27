@@ -9,12 +9,14 @@ use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackageR
 use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackageWriter;
 use App\Allocation\Application\ReferenceCatalog\ReferenceCatalogExporter;
 use App\Allocation\Application\ReferenceCatalog\ReferenceCatalogType;
+use App\Allocation\Domain\Entity\AssignmentAlias;
 use App\Allocation\Domain\Entity\DepartmentAlias;
 use App\Allocation\Domain\Enum\HospitalLocation;
 use App\Allocation\Domain\Enum\HospitalSize;
 use App\Allocation\Domain\Enum\HospitalTier;
 use App\Allocation\Domain\Enum\IndicationRawReviewStatus;
 use App\Allocation\Domain\IndicationKey;
+use App\Allocation\Infrastructure\Factory\AssignmentFactory;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
@@ -50,6 +52,7 @@ final class ReferenceCatalogExporterTest extends KernelTestCase
         $area = $package->dispatchAreas[0];
         self::assertSame($fixture['state'], $area->state);
 
+        self::assertSame('Selbsteinweiser', $package->assignments[0]->aliases[0]->name);
         $department = $package->departments[0];
         self::assertSame('Allgemeine Innere Medizin', $department->name);
         self::assertCount(1, $department->aliases);
@@ -132,6 +135,7 @@ final class ReferenceCatalogExporterTest extends KernelTestCase
         /** @var EntityManagerInterface $em */
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $em->persist(new DepartmentAlias($department, 'Allgem. Innere Medizin', 'faulty_catalog', 'local-catalog', 'typo in source', '2024-01-01'));
+        $em->persist(new AssignmentAlias(AssignmentFactory::createOne(['name' => 'Patient']), 'Selbsteinweiser', 'unambiguous_alias', 'test'));
 
         $ecmo = IndicationNormalizedFactory::createOne(['code' => 143, 'name' => 'vaECMO Abholung', 'note' => 'PZC 143']);
         IndicationNormalizedFactory::createOne(['code' => 143, 'name' => 'ECMO Sekundärtransport']);

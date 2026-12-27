@@ -15,6 +15,7 @@ use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogNaturalK
 use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackage;
 use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogViolation;
 use App\Allocation\Application\ReferenceCatalog\ReferenceCatalogType;
+use App\Allocation\Domain\Entity\AssignmentAlias;
 use App\Allocation\Domain\Entity\DepartmentAlias;
 use App\Allocation\Domain\Entity\DispatchArea;
 use App\Allocation\Domain\Entity\District;
@@ -78,9 +79,7 @@ final readonly class ReferenceCatalogImportPlanner
             foreach ($rows as $id => $row) {
                 $idsByKey[$row['key']] ??= $id;
             }
-            $aliasOwners = ReferenceCatalogType::Department === $type || ReferenceCatalogType::Speciality === $type
-                ? $this->aliasOwners($type)
-                : [];
+            $aliasOwners = $this->aliasOwners($type);
 
             foreach ($package->entriesOf($type) as $index => $entry) {
                 $path = sprintf('%s[%d]', $type->sectionKey(), $index);
@@ -250,9 +249,15 @@ final readonly class ReferenceCatalogImportPlanner
      */
     private function aliasOwners(ReferenceCatalogType $type): array
     {
-        $dql = ReferenceCatalogType::Department === $type
-            ? 'SELECT a.name AS name, o.publicId AS owner FROM '.DepartmentAlias::class.' a JOIN a.department o'
-            : 'SELECT a.name AS name, o.publicId AS owner FROM '.SpecialityAlias::class.' a JOIN a.speciality o';
+        $dql = match ($type) {
+            ReferenceCatalogType::Department => 'SELECT a.name AS name, o.publicId AS owner FROM '.DepartmentAlias::class.' a JOIN a.department o',
+            ReferenceCatalogType::Speciality => 'SELECT a.name AS name, o.publicId AS owner FROM '.SpecialityAlias::class.' a JOIN a.speciality o',
+            ReferenceCatalogType::Assignment => 'SELECT a.name AS name, o.publicId AS owner FROM '.AssignmentAlias::class.' a JOIN a.assignment o',
+            default => null,
+        };
+        if (null === $dql) {
+            return [];
+        }
 
         $owners = [];
         foreach ($this->entityManager->createQuery($dql)->getArrayResult() as $row) {

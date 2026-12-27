@@ -106,7 +106,7 @@ final readonly class AlternativeCatalog
             [],
             $this->departments($synthetic->departments),
             $this->renamed($synthetic->specialities, self::RENAMED_SPECIALITIES),
-            $this->named($synthetic->assignments, self::RENAMED_ASSIGNMENTS),
+            $this->renamed($synthetic->assignments, self::RENAMED_ASSIGNMENTS),
             $this->named($synthetic->occasions),
             $this->named($synthetic->infections),
             $this->named($synthetic->secondaryTransports),

@@ -4793,6 +4793,42 @@
         <source>admin.job_run.metric.results_hidden</source>
         <target>Nicht angezeigte Ergebnisse</target>
       </trans-unit>
+      <trans-unit id="refAlias00de" resname="admin.department_alias.entity.singular">
+        <source>admin.department_alias.entity.singular</source>
+        <target>Abteilungs-Alias</target>
+      </trans-unit>
+      <trans-unit id="refAlias01de" resname="admin.department_alias.entity.plural">
+        <source>admin.department_alias.entity.plural</source>
+        <target>Abteilungs-Aliase</target>
+      </trans-unit>
+      <trans-unit id="refAlias02de" resname="admin.speciality_alias.entity.singular">
+        <source>admin.speciality_alias.entity.singular</source>
+        <target>Fachrichtungs-Alias</target>
+      </trans-unit>
+      <trans-unit id="refAlias03de" resname="admin.speciality_alias.entity.plural">
+        <source>admin.speciality_alias.entity.plural</source>
+        <target>Fachrichtungs-Aliase</target>
+      </trans-unit>
+      <trans-unit id="refAlias04de" resname="admin.assignment_alias.entity.singular">
+        <source>admin.assignment_alias.entity.singular</source>
+        <target>Zuweisungstyp-Alias</target>
+      </trans-unit>
+      <trans-unit id="refAlias05de" resname="admin.assignment_alias.entity.plural">
+        <source>admin.assignment_alias.entity.plural</source>
+        <target>Zuweisungstyp-Aliase</target>
+      </trans-unit>
+      <trans-unit id="refAlias06de" resname="admin.reference_name_alias.field.name">
+        <source>admin.reference_name_alias.field.name</source>
+        <target>Bezeichnung im IVENA-Export</target>
+      </trans-unit>
+      <trans-unit id="refAlias07de" resname="admin.reference_name_alias.action.manage">
+        <source>admin.reference_name_alias.action.manage</source>
+        <target>Aliase verwalten</target>
+      </trans-unit>
+      <trans-unit id="refAlias08de" resname="import_quality.action.alias">
+        <source>import_quality.action.alias</source>
+        <target>Als Alias zuordnen</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

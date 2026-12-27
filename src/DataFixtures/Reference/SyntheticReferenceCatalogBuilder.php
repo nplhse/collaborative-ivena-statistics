@@ -117,7 +117,7 @@ final readonly class SyntheticReferenceCatalogBuilder
             array_values($areas),
             $this->aliased(ReferenceCatalogType::Department, MedicalSpecialities::unitNames(), $faker),
             $this->aliased(ReferenceCatalogType::Speciality, MedicalSpecialities::fieldNames(), $faker, everyNth: 0),
-            $this->named(ReferenceCatalogType::Assignment, Assignment::names()),
+            $this->aliased(ReferenceCatalogType::Assignment, Assignment::names(), $faker, everyNth: 0),
             $this->named(ReferenceCatalogType::Occasion, Occasion::names()),
             $this->named(ReferenceCatalogType::Infection, Infection::names()),
             $this->named(ReferenceCatalogType::SecondaryTransport, SecondaryTransport::names()),

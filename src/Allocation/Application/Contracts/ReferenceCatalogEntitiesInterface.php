@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Allocation\Application\Contracts;
 
 use App\Allocation\Domain\Entity\Assignment;
+use App\Allocation\Domain\Entity\AssignmentAlias;
 use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\DepartmentAlias;
 use App\Allocation\Domain\Entity\DispatchArea;
@@ -26,7 +27,7 @@ use App\Allocation\Domain\Entity\State;
 interface ReferenceCatalogEntitiesInterface
 {
     /**
-     * @template T of Assignment|Department|DepartmentAlias|DispatchArea|District|Hospital|IndicationGroup|IndicationNormalized|IndicationRaw|Infection|Occasion|SecondaryTransport|Speciality|SpecialityAlias|State
+     * @template T of Assignment|AssignmentAlias|Department|DepartmentAlias|DispatchArea|District|Hospital|IndicationGroup|IndicationNormalized|IndicationRaw|Infection|Occasion|SecondaryTransport|Speciality|SpecialityAlias|State
      *
      * @param class-string<T> $class
      *

@@ -14,6 +14,7 @@ use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackageW
 use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogViolation;
 use App\Allocation\Application\ReferenceCatalog\ReferenceCatalogExporter;
 use App\Allocation\Application\ReferenceCatalog\ReferenceCatalogType;
+use App\Allocation\Domain\Entity\AssignmentAlias;
 use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\DepartmentAlias;
 use App\Allocation\Domain\Entity\DispatchArea;
@@ -80,8 +81,11 @@ final class ReferenceCatalogImportTest extends KernelTestCase
 
         $alias = $this->em()->getRepository(DepartmentAlias::class)->findOneBy(['name' => 'Allgem. Innere Medizin']);
         self::assertInstanceOf(DepartmentAlias::class, $alias);
-        self::assertSame(Data::DEPARTMENT, $alias->getDepartment()->getPublicIdString());
+        self::assertSame(Data::DEPARTMENT, $alias->getDepartment()?->getPublicIdString());
         self::assertSame('typo in source', $alias->getNote());
+
+        $assignmentAlias = $this->em()->getRepository(AssignmentAlias::class)->findOneBy(['name' => 'Selbsteinweiser']);
+        self::assertSame('Patient', $assignmentAlias?->getAssignment()?->getName());
     }
 
     public function testASecondImportCreatesNothing(): void

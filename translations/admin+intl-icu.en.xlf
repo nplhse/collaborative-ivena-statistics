@@ -4793,6 +4793,42 @@
         <source>admin.job_run.metric.results_hidden</source>
         <target>Results hidden</target>
       </trans-unit>
+      <trans-unit id="refAlias00en" resname="admin.department_alias.entity.singular">
+        <source>admin.department_alias.entity.singular</source>
+        <target>Department alias</target>
+      </trans-unit>
+      <trans-unit id="refAlias01en" resname="admin.department_alias.entity.plural">
+        <source>admin.department_alias.entity.plural</source>
+        <target>Department aliases</target>
+      </trans-unit>
+      <trans-unit id="refAlias02en" resname="admin.speciality_alias.entity.singular">
+        <source>admin.speciality_alias.entity.singular</source>
+        <target>Speciality alias</target>
+      </trans-unit>
+      <trans-unit id="refAlias03en" resname="admin.speciality_alias.entity.plural">
+        <source>admin.speciality_alias.entity.plural</source>
+        <target>Speciality aliases</target>
+      </trans-unit>
+      <trans-unit id="refAlias04en" resname="admin.assignment_alias.entity.singular">
+        <source>admin.assignment_alias.entity.singular</source>
+        <target>Assignment type alias</target>
+      </trans-unit>
+      <trans-unit id="refAlias05en" resname="admin.assignment_alias.entity.plural">
+        <source>admin.assignment_alias.entity.plural</source>
+        <target>Assignment type aliases</target>
+      </trans-unit>
+      <trans-unit id="refAlias06en" resname="admin.reference_name_alias.field.name">
+        <source>admin.reference_name_alias.field.name</source>
+        <target>Name in the IVENA export</target>
+      </trans-unit>
+      <trans-unit id="refAlias07en" resname="admin.reference_name_alias.action.manage">
+        <source>admin.reference_name_alias.action.manage</source>
+        <target>Manage aliases</target>
+      </trans-unit>
+      <trans-unit id="refAlias08en" resname="import_quality.action.alias">
+        <source>import_quality.action.alias</source>
+        <target>Add as alias</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
