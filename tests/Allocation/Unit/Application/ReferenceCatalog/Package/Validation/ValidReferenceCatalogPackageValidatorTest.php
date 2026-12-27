@@ -20,7 +20,7 @@ final class ValidReferenceCatalogPackageValidatorTest extends ConstraintValidato
 {
     public function testNullIsLeftToOtherConstraints(): void
     {
-        $this->validator->validate(null, new ValidReferenceCatalogPackage());
+        $this->validate(null, new ValidReferenceCatalogPackage());
 
         $this->assertNoViolation();
     }
@@ -29,14 +29,14 @@ final class ValidReferenceCatalogPackageValidatorTest extends ConstraintValidato
     {
         $this->expectException(UnexpectedTypeException::class);
 
-        $this->validator->validate(null, new NotNull());
+        $this->validate(null, new NotNull());
     }
 
     public function testRejectsAValueThatIsNoPackage(): void
     {
         $this->expectException(UnexpectedValueException::class);
 
-        $this->validator->validate('package', new ValidReferenceCatalogPackage());
+        $this->validate('package', new ValidReferenceCatalogPackage());
     }
 
     #[\Override]

@@ -39,7 +39,7 @@ final class ImportSourceFileValidatorTest extends ConstraintValidatorTestCase
     {
         $file = $this->uploadedFile($originalName, 'application/octet-stream', 'dummy');
 
-        $this->validator->validate($file, new ImportSourceFile());
+        $this->validate($file, new ImportSourceFile());
 
         $this
             ->buildViolation($expectedMessage)
@@ -50,14 +50,14 @@ final class ImportSourceFileValidatorTest extends ConstraintValidatorTestCase
     {
         $file = $this->uploadedFile('allocations.csv', 'text/plain', "a;b\n1;2");
 
-        $this->validator->validate($file, new ImportSourceFile());
+        $this->validate($file, new ImportSourceFile());
 
         $this->assertNoViolation();
     }
 
     public function testSkipsNullValue(): void
     {
-        $this->validator->validate(null, new ImportSourceFile());
+        $this->validate(null, new ImportSourceFile());
 
         $this->assertNoViolation();
     }
@@ -66,21 +66,21 @@ final class ImportSourceFileValidatorTest extends ConstraintValidatorTestCase
     {
         $this->expectException(UnexpectedTypeException::class);
 
-        $this->validator->validate(null, new NotBlank());
+        $this->validate(null, new NotBlank());
     }
 
     public function testThrowsForNonUploadedFileValue(): void
     {
         $this->expectException(UnexpectedValueException::class);
 
-        $this->validator->validate('not-a-file', new ImportSourceFile());
+        $this->validate('not-a-file', new ImportSourceFile());
     }
 
     public function testRejectsInvalidMimeWithDedicatedMessage(): void
     {
         $file = $this->uploadedFile('notes.txt', 'application/pdf', '%PDF-1.4');
 
-        $this->validator->validate($file, new ImportSourceFile());
+        $this->validate($file, new ImportSourceFile());
 
         $this
             ->buildViolation('validation.import.file_mime_types')
