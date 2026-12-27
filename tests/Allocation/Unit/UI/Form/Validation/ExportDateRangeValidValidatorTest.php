@@ -29,7 +29,7 @@ final class ExportDateRangeValidValidatorTest extends ConstraintValidatorTestCas
         $data->dateFrom = new \DateTimeImmutable('2026-01-01');
         $data->dateTo = new \DateTimeImmutable('2026-01-31');
 
-        $this->validator->validate($data, new ExportDateRangeValid());
+        $this->validate($data, new ExportDateRangeValid());
 
         $this->assertNoViolation();
     }
@@ -39,14 +39,14 @@ final class ExportDateRangeValidValidatorTest extends ConstraintValidatorTestCas
         $data = new OwnHospitalAllocationsExportFormData();
         $data->dateFrom = new \DateTimeImmutable('2026-01-01');
 
-        $this->validator->validate($data, new ExportDateRangeValid());
+        $this->validate($data, new ExportDateRangeValid());
 
         $this->assertNoViolation();
     }
 
     public function testSkipsNullValue(): void
     {
-        $this->validator->validate(null, new ExportDateRangeValid());
+        $this->validate(null, new ExportDateRangeValid());
 
         $this->assertNoViolation();
     }
@@ -55,14 +55,14 @@ final class ExportDateRangeValidValidatorTest extends ConstraintValidatorTestCas
     {
         $this->expectException(UnexpectedTypeException::class);
 
-        $this->validator->validate(null, new NotBlank());
+        $this->validate(null, new NotBlank());
     }
 
     public function testThrowsForNonFormDataValue(): void
     {
         $this->expectException(UnexpectedValueException::class);
 
-        $this->validator->validate(new \stdClass(), new ExportDateRangeValid());
+        $this->validate(new \stdClass(), new ExportDateRangeValid());
     }
 
     public function testViolationWhenDatesReversed(): void
@@ -73,7 +73,7 @@ final class ExportDateRangeValidValidatorTest extends ConstraintValidatorTestCas
 
         $constraint = new ExportDateRangeValid();
 
-        $this->validator->validate($data, $constraint);
+        $this->validate($data, $constraint);
 
         $this
             ->buildViolation($constraint->message)
@@ -91,7 +91,7 @@ final class ExportDateRangeValidValidatorTest extends ConstraintValidatorTestCas
 
         $constraint = new ExportDateRangeValid();
 
-        $this->validator->validate($data, $constraint);
+        $this->validate($data, $constraint);
 
         $this
             ->buildViolation($constraint->message)

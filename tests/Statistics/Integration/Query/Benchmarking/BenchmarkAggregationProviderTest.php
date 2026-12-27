@@ -282,10 +282,10 @@ final class BenchmarkAggregationProviderTest extends KernelTestCase
             foreach ($rows as $row) {
                 \assert($row instanceof BenchmarkDistributionRow);
                 if ('urgency' === $row->dimension) {
-                    $counts[$row->bucketKey] = [$row->primaryCount, $row->comparisonCount];
+                    $counts[] = [$row->bucketKey, $row->primaryCount, $row->comparisonCount];
                 }
             }
-            ksort($counts);
+            usort($counts, static fn (array $a, array $b): int => strcmp($a[0], $b[0]));
 
             return $counts;
         };
@@ -294,12 +294,12 @@ final class BenchmarkAggregationProviderTest extends KernelTestCase
 
         $unfiltered = $aggregate(null);
         self::assertSame([5, 10], [$unfiltered->primary->total, $unfiltered->comparison->total]);
-        self::assertSame([$emergency => [3, 4], $inpatient => [2, 6]], $urgencyCounts($unfiltered->distributionRows));
+        self::assertSame([[$emergency, 3, 4], [$inpatient, 2, 6]], $urgencyCounts($unfiltered->distributionRows));
 
         $filtered = $aggregate(new StatisticsDrawerFilter(urgency: AllocationStatsUrgencyProjectionCode::Emergency->value));
         self::assertSame([3, 4], [$filtered->primary->total, $filtered->comparison->total]);
         self::assertSame([3, 4], [$filtered->primary->withPhysician, $filtered->comparison->withPhysician]);
-        self::assertSame([$emergency => [3, 4]], $urgencyCounts($filtered->distributionRows));
+        self::assertSame([[$emergency, 3, 4]], $urgencyCounts($filtered->distributionRows));
     }
 
     public function testReturnsEmptyResultForEmptyScopes(): void

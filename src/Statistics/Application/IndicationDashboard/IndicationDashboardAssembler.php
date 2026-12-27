@@ -219,7 +219,7 @@ final readonly class IndicationDashboardAssembler
             $segments[] = $this->segment(
                 'bg-urgency-'.$code->value,
                 AllocationUrgency::from($code->value)->label(),
-                $counts[$code->value] ?? 0,
+                $counts[$code->value],
                 $total,
                 $hidden[$keys[$code->value]] ?? null,
             );

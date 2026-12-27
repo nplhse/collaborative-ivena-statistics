@@ -44,14 +44,14 @@ final class KnownIconValidatorTest extends ConstraintValidatorTestCase
     #[DataProvider('emptyValues')]
     public function testEmptyValuesAreValid(?string $value): void
     {
-        $this->validator->validate($value, new KnownIcon());
+        $this->validate($value, new KnownIcon());
 
         $this->assertNoViolation();
     }
 
     public function testKnownIconIsValid(): void
     {
-        $this->validator->validate('tabler:file-import', new KnownIcon());
+        $this->validate('tabler:file-import', new KnownIcon());
 
         $this->assertNoViolation();
     }
@@ -59,7 +59,7 @@ final class KnownIconValidatorTest extends ConstraintValidatorTestCase
     public function testNameWithoutPrefixIsRejected(): void
     {
         $constraint = new KnownIcon();
-        $this->validator->validate('upload', $constraint);
+        $this->validate('upload', $constraint);
 
         $this->buildViolation($constraint->formatMessage)->assertRaised();
     }
@@ -67,7 +67,7 @@ final class KnownIconValidatorTest extends ConstraintValidatorTestCase
     public function testUnknownIconIsRejected(): void
     {
         $constraint = new KnownIcon();
-        $this->validator->validate('tabler:does-not-exist', $constraint);
+        $this->validate('tabler:does-not-exist', $constraint);
 
         $this->buildViolation($constraint->unknownMessage)->setParameter('{icon}', 'tabler:does-not-exist')->assertRaised();
     }
@@ -76,13 +76,13 @@ final class KnownIconValidatorTest extends ConstraintValidatorTestCase
     {
         $this->expectException(UnexpectedTypeException::class);
 
-        $this->validator->validate('tabler:file-import', new NotBlank());
+        $this->validate('tabler:file-import', new NotBlank());
     }
 
     public function testNonStringValuesAreRejected(): void
     {
         $this->expectException(UnexpectedTypeException::class);
 
-        $this->validator->validate(42, new KnownIcon());
+        $this->validate(42, new KnownIcon());
     }
 }

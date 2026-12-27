@@ -3211,33 +3211,6 @@ body.geo-map-expand-open {
     height: 0.85rem;
 }
 
-.btn.stats-top-lists-compare-continue {
-    --stats-compare-continue-size: calc(
-        var(--tblr-btn-line-height, 1.4285714) * 1em
-        + var(--tblr-btn-padding-y, 0.25rem) * 2
-        + var(--tblr-border-width, 1px) * 2
-    );
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--stats-compare-continue-size);
-    min-width: var(--stats-compare-continue-size);
-    height: var(--stats-compare-continue-size);
-    padding: 0;
-    line-height: 1;
-    flex-shrink: 0;
-}
-
-.btn.stats-top-lists-compare-continue .icon {
-    display: block;
-    margin: 0;
-    width: 1rem;
-    height: 1rem;
-    font-size: 1rem;
-    vertical-align: middle;
-    flex-shrink: 0;
-}
-
 .stats-top-lists-value-pair {
     display: flex;
     align-items: center;
