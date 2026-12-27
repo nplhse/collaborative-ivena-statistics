@@ -71,14 +71,6 @@ class Assignment implements \Stringable
         return $this;
     }
 
-    /**
-     * @return Collection<int, AssignmentAlias>
-     */
-    public function getAliases(): Collection
-    {
-        return $this->aliases;
-    }
-
     public function addAlias(AssignmentAlias $alias): void
     {
         if (!$this->aliases->contains($alias)) {

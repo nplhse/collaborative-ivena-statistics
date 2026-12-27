@@ -9,6 +9,11 @@ use App\Allocation\Application\ReferenceCatalog\Validation\ReferenceNameAvailabl
 use App\Allocation\Application\ReferenceCatalog\Validation\ReferenceNameAvailableValidator;
 use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\DepartmentAlias;
+use App\Allocation\Domain\Entity\Occasion;
+use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Component\Validator\Constraints\NotNull;
+use Symfony\Component\Validator\Exception\UnexpectedTypeException;
+use Symfony\Component\Validator\Exception\UnexpectedValueException;
 use Symfony\Component\Validator\Test\ConstraintValidatorTestCase;
 
 /**
@@ -41,6 +46,29 @@ final class ReferenceNameAvailableValidatorTest extends ConstraintValidatorTestC
         $this->validator->validate($this->heart, new ReferenceNameAvailable());
 
         $this->assertNoViolation();
+    }
+
+    #[TestWith([''])]
+    #[TestWith(['Kardio'])]
+    public function testAnUnfinishedFormIsLeftToTheOtherConstraints(string $name): void
+    {
+        $this->validator->validate(new DepartmentAlias(null, $name, 'unambiguous_alias', 'admin'), new ReferenceNameAvailable());
+
+        $this->assertNoViolation();
+    }
+
+    public function testAnotherConstraintIsRefused(): void
+    {
+        $this->expectException(UnexpectedTypeException::class);
+
+        $this->validator->validate($this->heart, new NotNull());
+    }
+
+    public function testAnotherObjectIsRefused(): void
+    {
+        $this->expectException(UnexpectedValueException::class);
+
+        $this->validator->validate(new Occasion(), new ReferenceNameAvailable());
     }
 
     public function testAnAliasMustNotRepeatAnotherAlias(): void

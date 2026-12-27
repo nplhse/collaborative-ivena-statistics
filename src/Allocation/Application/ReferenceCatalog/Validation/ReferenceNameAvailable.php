@@ -17,10 +17,4 @@ final class ReferenceNameAvailable extends Constraint
     public string $isAliasMessage = 'reference_name.is_alias';
 
     public string $variantMessage = 'reference_name.variant';
-
-    #[\Override]
-    public function getTargets(): string
-    {
-        return self::CLASS_CONSTRAINT;
-    }
 }
