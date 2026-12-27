@@ -153,6 +153,65 @@ const PERCENT_SUM_TOLERANCE = 1e-6;
 /** ApexCharts draws at 85 % by default. Category colours keep the tone and contrast they have in the bars and badges. */
 const SOLID_FILL = { fill: { opacity: 1 } };
 
+const DEFAULT_BAR_COLOR = '#008FFB';
+const DEFAULT_BAR_OPACITY = 0.85;
+
+/**
+ * @param {string} color `#rrggbb` or `rgb(…)`
+ * @returns {number[]}
+ */
+function colorChannels(color) {
+    return color.startsWith('#')
+        ? [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16))
+        : color.match(/\d+/g).map(Number);
+}
+
+/**
+ * Options for bars of which some stand for an incomplete period (#3303): these have an outline and a pale fill.
+ *
+ * ApexCharts takes the outline per series, not per bar. So every bar gets one in its own colour, and the fill has to be
+ * solid: a transparent one would make the outline of the complete bars visible. The colours are mixed with the surface
+ * instead, which gives the complete bars the tone they have in charts without a mark.
+ *
+ * @param {{ name: string, data: (number|null)[] }[]} series
+ * @param {boolean[]} incomplete parallel to `labels`
+ * @param {string[]} labels
+ * @param {{ fill: string, outline: string | null }[]} palette
+ * @param {string | null} surface colour behind the bars, null when the colours are already drawn solid
+ */
+function incompleteBarOptions(series, incomplete, labels, palette, surface) {
+    const tones = palette.map(({ fill }) => {
+        const back = surface === null ? null : colorChannels(surface);
+        const channels = colorChannels(fill).map((channel, index) =>
+            back === null
+                ? channel
+                : Math.round(
+                      channel * DEFAULT_BAR_OPACITY + back[index] * (1 - DEFAULT_BAR_OPACITY),
+                  ),
+        );
+
+        return channels.join(', ');
+    });
+
+    return {
+        series: series.map((entry, seriesIndex) => ({
+            ...entry,
+            data: entry.data.map((value, index) => ({
+                x: labels[index],
+                y: value,
+                ...(incomplete[index] ? { fillColor: `rgba(${tones[seriesIndex]}, 0.15)` } : {}),
+            })),
+        })),
+        colors: tones.map((tone) => `rgb(${tone})`),
+        stroke: {
+            show: true,
+            width: 2,
+            colors: palette.map(({ outline }, index) => outline ?? `rgb(${tones[index]})`),
+        },
+        ...SOLID_FILL,
+    };
+}
+
 /**
  * @param {{ colorKey?: string }[]} [series]
  * @returns {boolean}
@@ -575,6 +634,15 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
                   }
                 : {},
         ...(multi || isLine || distributed ? { colors: palette.map((color) => color.fill) } : {}),
+        ...(!isLine && incomplete.includes(true)
+            ? incompleteBarOptions(
+                  series,
+                  incomplete,
+                  labels,
+                  multi || distributed ? palette : [{ fill: DEFAULT_BAR_COLOR, outline: null }],
+                  hasCategoryColors(data.series) ? null : colors.surface,
+              )
+            : {}),
         dataLabels: { enabled: false },
         grid: {
             strokeDashArray: 4,

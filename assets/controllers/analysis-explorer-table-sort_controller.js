@@ -27,9 +27,7 @@ export default class extends Controller {
         button.classList.add(direction === 'asc' ? 'sorted-asc' : 'sorted-desc');
         button.setAttribute('aria-sort', direction === 'asc' ? 'ascending' : 'descending');
 
-        const rows = Array.from(this.bodyTarget.rows).filter(
-            (row) => !row.querySelector('[data-testid="stats-analysis-explorer-table-empty"]'),
-        );
+        const rows = Array.from(this.bodyTarget.rows);
 
         const multiplier = direction === 'asc' ? 1 : -1;
         rows.sort((rowA, rowB) => multiplier * this.compareRows(rowA, rowB, columnIndex, sortType));

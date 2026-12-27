@@ -72,7 +72,7 @@ final class IncompleteCaseCountControllerTest extends DashboardControllerTestCas
         yield 'explorer, own hospital' => [sprintf($explorer, 'hospital:%d', 'all'), false, ['stats-analysis-explorer-data-basis-incomplete']];
         yield 'explorer, own hospital, month without a gap' => [sprintf($explorer, 'hospital:%d', $march), false, []];
         yield 'explorer, all hospitals' => [sprintf($explorer, 'public', 'all'), false, []];
-        yield 'explorer, all hospitals, administrator' => [sprintf($explorer, 'public', 'all'), true, ['stats-analysis-explorer-data-basis-incomplete', 'stats-analysis-explorer-incomplete']];
+        yield 'explorer, all hospitals, administrator' => [sprintf($explorer, 'public', 'all'), true, ['stats-analysis-explorer-data-basis-incomplete', 'stats-incomplete-periods-legend', 'stats-analysis-explorer-incomplete']];
         yield 'benchmarking, own hospital against all' => [sprintf($benchmarking, 'hospital:%d', 'all'), false, ['stats-benchmark-selection-incomplete-a']];
         yield 'benchmarking, administrator' => [sprintf($benchmarking, 'hospital:%d', 'all'), true, ['stats-benchmark-selection-incomplete-a', 'stats-benchmark-selection-incomplete-b']];
         yield 'insights compare, own hospital against all' => [sprintf($compare, 'hospital:%d', 'all'), false, ['stats-insights-compare-selection-incomplete-a']];

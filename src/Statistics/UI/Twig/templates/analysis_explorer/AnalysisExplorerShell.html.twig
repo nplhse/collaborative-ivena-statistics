@@ -216,7 +216,9 @@
                     </twig:Alert>
                 {% endif %}
                 {{ include('@Statistics/analysis_explorer/_chart_card.html.twig') }}
-                {{ include('@Statistics/analysis_explorer/_results_table.html.twig') }}
+                {% if not emptyReason %}
+                    {{ include('@Statistics/analysis_explorer/_results_table.html.twig') }}
+                {% endif %}
                 {{ include('@Statistics/analysis_explorer/_context_modal.html.twig') }}
                 {{ include('@Statistics/analysis_explorer/_edit_drawer.html.twig') }}
                 {{ form_end(form, {render_rest: false}) }}

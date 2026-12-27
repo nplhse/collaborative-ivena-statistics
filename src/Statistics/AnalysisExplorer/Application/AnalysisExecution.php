@@ -157,6 +157,9 @@ final readonly class AnalysisExecution
                 $emptyReason = 'filtered';
             } elseif (!$this->sourceDataProbe->hasSourceData($user, $normalized->statisticsFilter)) {
                 $emptyReason = 'no_source';
+            } elseif (0 === $dataBasis?->included) {
+                // Allocations exist, but none has a value for this analysis (#3303).
+                $emptyReason = 'no_values';
             } else {
                 $emptyReason = 'no_data';
             }

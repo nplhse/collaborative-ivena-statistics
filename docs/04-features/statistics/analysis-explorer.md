@@ -136,6 +136,11 @@ A line above the chart says how many allocations the analysis evaluates, for exa
   result, the empty state names the missing imports in a sentence. Analyses of the hospitals data source have no mark.
 - The CSV and PNG exports do not contain the line.
 
+**Empty results:** `AnalysisExecution` names the reason (`emptyReason`), and `_empty_state.html.twig` shows the text and the
+button for it. It stands in the chart card; the card with the results table is left out. The reason `no_values` means that
+the selection has allocations, but none with a value for the analysis (0 allocations included in the data basis). When the
+privacy rules withhold the data basis, the reason stays `no_data`, so that the text does not say that allocations exist.
+
 **Core dimensions (#2868).** An allocation without a known value on an axis is left out of the rows, of the percentages
 and of the included allocations. With two axes, one unknown value is enough. The line does not say which axis it was
 (ADR 059 defers a breakdown per dimension).
@@ -357,8 +362,9 @@ The time dimension has two kinds of units (`AnalysisDimensionGrain`, #2997):
   value. With data and without a matching case it counts 0.
 - A period is marked as incomplete when it is running or when the selection cuts it off; every viewer sees this. A period
   with a partial delivery is marked only for viewers who may see the data of every hospital of the scope.
-- The mark is a hollow marker in line charts, a text in the tooltip and in the heatmap label, a badge in the table and a
-  text in the CSV. A bar has no own mark in the chart.
+- The mark is a hollow marker in line charts and a pale fill with an outline in bar charts, both explained by a line under
+  the chart (`_incomplete_periods_legend.html.twig`), which the PNG export repeats. It is also a text in the tooltip and in
+  the heatmap label, a badge in the table and a text in the CSV.
 - New analyses, the assistant and the system views `allocations-over-time` and `gender-over-time` use the chronological
   month. An analysis stored without a unit still means the seasonal month.
 - A seasonal axis follows the year: January to December, quarter 1 to 4, week 1 to 52 (53 when it was observed). A closed

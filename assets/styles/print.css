@@ -320,6 +320,7 @@
     .status-dot,
     .stats-heatmap-legend,
     .geo-map-pin-legend-dot,
+    .incomplete-period-swatch,
     .isochrone-origin-map-legend-swatch {
         print-color-adjust: exact;
         -webkit-print-color-adjust: exact;

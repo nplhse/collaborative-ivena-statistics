@@ -83,6 +83,7 @@
                 {{ include('@Statistics/_heatmap_legend.html.twig') }}
                 {{ include('@Statistics/_heatmap_hidden_legend.html.twig', {label: 'stats.heatmap.legend.hidden_or_absent'|trans({}, 'statistics')}) }}
             {% endif %}
+            {{ include('@Statistics/_incomplete_periods_legend.html.twig', {spec: chartSpecs[defaultChartType]|default({})}, with_context: false) }}
         {% else %}
             <div data-testid="stats-analysis-explorer-chart-empty">
                 {{ include('@Statistics/analysis_explorer/_empty_state.html.twig', {

@@ -1,0 +1,13 @@
+{#
+    Explains how a bar or line chart marks incomplete periods (#3303). `spec`: chart spec of ExplorerChartPresenter.
+#}
+{% if true in spec.incomplete|default([]) %}
+    {% set mark = spec.chartType == 'line' ? 'line' : 'bar' %}
+    {% set label = ('stats.time_series.incomplete_legend.' ~ mark)|trans({}, 'statistics') %}
+    <div class="small text-secondary mt-1"
+         data-chart-export-note="{{ label }}"
+         data-testid="stats-incomplete-periods-legend">
+        <span class="incomplete-period-swatch incomplete-period-swatch-{{ mark }}" aria-hidden="true"></span>
+        {{ label }}
+    </div>
+{% endif %}

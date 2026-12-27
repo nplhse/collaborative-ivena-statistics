@@ -1517,6 +1517,14 @@
         <source>stats.analysis_explorer.empty_state.no_data_help</source>
         <target>Ändern Sie Zeitraum oder Umfang. Ein weiterer Import füllt keinen Zeitraum, in dem schlicht keine Zuweisungen liegen.</target>
       </trans-unit>
+      <trans-unit id="statsAexNoValues" resname="stats.analysis_explorer.empty_state.no_values">
+        <source>stats.analysis_explorer.empty_state.no_values</source>
+        <target>Für diese Auswertung sind keine Angaben erfasst.</target>
+      </trans-unit>
+      <trans-unit id="statsAexNoValuesHelp" resname="stats.analysis_explorer.empty_state.no_values_help">
+        <source>stats.analysis_explorer.empty_state.no_values_help</source>
+        <target>Im gewählten Zeitraum gibt es Zuweisungen, aber bei keiner ist das gewählte Merkmal ausgefüllt. Wählen Sie ein anderes Merkmal oder einen anderen Zeitraum.</target>
+      </trans-unit>
       <trans-unit id="statsAexNs" resname="stats.analysis_explorer.empty_state.no_source">
         <source>stats.analysis_explorer.empty_state.no_source</source>
         <target>Noch keine Zuweisungen importiert</target>
@@ -4372,6 +4380,14 @@
       <trans-unit id="statsTimeSeries03" resname="stats.time_series.no_data">
         <source>stats.time_series.no_data</source>
         <target>Keine Daten</target>
+      </trans-unit>
+      <trans-unit id="statsTimeSeriesIncBar" resname="stats.time_series.incomplete_legend.bar">
+        <source>stats.time_series.incomplete_legend.bar</source>
+        <target>Heller Balken mit Kontur: Zeitraum unvollständig</target>
+      </trans-unit>
+      <trans-unit id="statsTimeSeriesIncLine" resname="stats.time_series.incomplete_legend.line">
+        <source>stats.time_series.incomplete_legend.line</source>
+        <target>Hohler Punkt: Zeitraum unvollständig</target>
       </trans-unit>
       <trans-unit id="statsTimeSeries04" resname="stats.time_series.incomplete">
         <source>stats.time_series.incomplete</source>
