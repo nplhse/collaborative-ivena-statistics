@@ -21,7 +21,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * Downloads the stored source file of an import. ImportVoter::DOWNLOAD_SOURCE decides: administrators and the
- * hospital owner for allocation and closure imports (#1569); encounter imports with the encounter grant UPLOAD while
+ * hospital owner for allocation and closure imports (#1569, copies: #3403); encounter imports with the encounter grant UPLOAD while
  * the file is kept (ADR 028, #1049). Every download is written to the audit log.
  */
 final class DownloadImportSourceFileController extends AbstractController

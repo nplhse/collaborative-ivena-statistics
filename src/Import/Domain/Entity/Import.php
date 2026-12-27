@@ -165,7 +165,7 @@ class Import implements \Stringable
 
     /**
      * Created with "import for another hospital" from the stored file of another import, which also holds the rows of
-     * other hospitals. Such an import does not give access to the file (#3287).
+     * other hospitals. Only an owner who created this import may download the file (#3287, #3403).
      */
     #[ORM\Column(options: ['default' => false])]
     private bool $copiedFromOtherHospital = false;

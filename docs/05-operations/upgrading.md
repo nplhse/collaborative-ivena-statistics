@@ -123,8 +123,8 @@ unassigned keep their rows with the selected hospital, and wrongly assigned name
 - Reprocessing an existing import (also bulk reprocess and `app:import:start`) applies the check, so its row count
   and the statistics of the hospital can go down. Nothing is requeued automatically; correcting imports stored for
   the wrong hospital stays a separate data correction.
-- The import page names the other hospitals and offers **Create import for …** to users with the import permission
-  for them.
+- The import page names the other hospitals and offers **Create import for …** to administrators and to the user
+  who uploaded the file, if they have the import permission for them (#3403).
 - After a run with unknown names the worker on `async_priority_low` stores them unassigned
   (`StoreUnknownShortNamesMessage`).
 - Sentry gets the warning log `import.other_hospital_rows` and the `import.rows` results

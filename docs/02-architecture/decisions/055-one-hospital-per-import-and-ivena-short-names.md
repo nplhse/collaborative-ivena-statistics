@@ -70,7 +70,8 @@ clash with catalog entries; weighting rare words higher assigned none of them ei
   content (SHA-256) is already stored for an older import of the same type is processed, it refers to that file and its
   own copy is discarded. This includes the import for another hospital. A shared file is deleted only with the last import
   that still has its raw data, so after the retention period it can outlive the upload it came from. The import for
-  another hospital does not give its owner access to the shared file, which holds the rows of all hospitals (#3287).
+  another hospital gives its owner access to the shared file, which holds the rows of all hospitals, only when the
+  owner created it (#3287). Only the uploader of the file or an administrator can create it (#3403).
 - Rows already stored for a wrong hospital are not moved by this decision; correcting them is a separate data
   correction.
 - A new hospital or a new IVENA spelling needs its name assigned once, by an administrator or a user with import

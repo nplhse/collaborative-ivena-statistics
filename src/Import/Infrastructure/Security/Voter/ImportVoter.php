@@ -92,7 +92,8 @@ final class ImportVoter extends Voter
     /**
      * Source files hold the IVENA free text and the case number in clear, so only administrators and the owner of
      * the import's hospital may download them (#1569), not the creator or other grantees. The file of an import copied
-     * from another hospital is downloaded there: it also holds the rows of that hospital (#3287).
+     * from another hospital also holds the rows of that hospital (#3287), so the owner needs to have created the copy
+     * from their own upload (#3403).
      */
     private function canDownloadSource(Import $subject, User $user, ?int $hospitalId): bool
     {
@@ -105,7 +106,11 @@ final class ImportVoter extends Voter
             return $this->importListAccess->canAccessImportHospital($user, $hospitalId);
         }
 
-        return !$subject->isCopiedFromOtherHospital() && $this->hospitalPermissionAccess->isOwner($user, $hospital);
+        if (!$this->hospitalPermissionAccess->isOwner($user, $hospital)) {
+            return false;
+        }
+
+        return !$subject->isCopiedFromOtherHospital() || $subject->getCreatedBy()?->getId() === $user->getId();
     }
 
     /**

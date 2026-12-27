@@ -70,14 +70,14 @@ final class ImportForOtherHospitalController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        // Only a hospital whose rows the file held, and only with the import permission for it.
+        // Only a hospital whose rows the file held, and only with the import permission for it, by the user who uploaded the file (#3403).
         $otherHospitalRows = $import->getShortNameReport()->otherHospitalRows ?? [];
         $type = $import->getType();
         if (!\in_array($type, self::TYPES, true) || !\array_key_exists($hospitalId, $otherHospitalRows)) {
             throw $this->createNotFoundException();
         }
         $target = $this->hospitalRepository->findById($hospitalId);
-        if (!$target instanceof Hospital || !$this->uploadTargets->canUpload($user, $type, $hospitalId)) {
+        if (!$target instanceof Hospital || !$this->uploadTargets->canImportFileFor($user, $import, $hospitalId)) {
             throw $this->createAccessDeniedException();
         }
 

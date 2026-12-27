@@ -81,7 +81,7 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         self::assertSame(ImportType::ALLOCATION, $copy->getType());
         self::assertSame(self::CHECKSUM, $copy->getFileChecksum());
         self::assertSame($import->getFilePath(), $copy->getFilePath(), 'Both imports use the same stored file (#2648).');
-        self::assertTrue($copy->isCopiedFromOtherHospital(), 'The copy does not give access to the file (#3287).');
+        self::assertTrue($copy->isCopiedFromOtherHospital(), 'Later owners of the hospital get no access to the file (#3287).');
         $audit = $this->creationAuditMetadata($copy);
         self::assertSame('import.created', $audit['intent'] ?? null);
         self::assertSame(['source_import_id' => $import->getId()], $audit['intent_metadata'] ?? null);
@@ -157,6 +157,22 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         self::assertSelectorNotExists('[data-test="import-other-hospital-rows"] a');
 
         $client->request(Request::METHOD_GET, \sprintf('/import/%d/for-hospital/%d', $import->getId(), $foreign->getId()));
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    /** #3403: the file of a colleague can hold rows that this user has not seen. */
+    public function testOnlyTheUploaderCanImportTheFileForTheOtherHospital(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord, $sued] = $this->arrangeHospitals();
+        $import = $this->arrangeImport($this->participant(), $nord, $sued);
+        $client->loginUser($owner);
+
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
+        self::assertSelectorTextContains('[data-test="import-other-hospital-rows"]', 'Kreiskrankenhaus Süd');
+        self::assertSelectorNotExists('[data-test="import-other-hospital-rows"] a');
+
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d/for-hospital/%d', $import->getId(), $sued->getId()));
         self::assertResponseStatusCodeSame(403);
     }
 

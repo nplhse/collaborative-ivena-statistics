@@ -172,16 +172,27 @@ final class ImportVoterTest extends KernelTestCase
     }
 
     /** #3287: the file of a copy also holds the rows of the hospital it was uploaded for. */
-    public function testDownloadSourceOfACopyFromAnotherHospitalIsGrantedOnlyForAdmin(): void
+    public function testDownloadSourceOfACopyFromAnotherHospitalIsDeniedForAnOwnerWhoDidNotCreateIt(): void
     {
         $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $admin = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
-        $copy = $this->createImportForOwner($owner);
+        $creator = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $copy = $this->createImportForOwner($owner, $creator);
         $copy->setCopiedFromOtherHospital(true);
 
         self::assertSame(Voter::ACCESS_DENIED, $this->voter->vote($this->createToken($owner), $copy, [ImportVoter::DOWNLOAD_SOURCE]));
         self::assertSame(Voter::ACCESS_GRANTED, $this->voter->vote($this->createToken($admin), $copy, [ImportVoter::DOWNLOAD_SOURCE]));
         self::assertSame(Voter::ACCESS_GRANTED, $this->voter->vote($this->createToken($owner), $copy, [ImportVoter::VIEW]));
+    }
+
+    /** #3403: the owner uploaded the file, so they know its content. */
+    public function testDownloadSourceOfACopyFromAnotherHospitalIsGrantedForTheOwnerWhoCreatedIt(): void
+    {
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $copy = $this->createImportForOwner($owner);
+        $copy->setCopiedFromOtherHospital(true);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $this->voter->vote($this->createToken($owner), $copy, [ImportVoter::DOWNLOAD_SOURCE]));
     }
 
     public function testDownloadSourceDeniedForTheCreatorWithAnImportGrantWhoIsNotTheOwner(): void

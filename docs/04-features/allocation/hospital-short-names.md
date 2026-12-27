@@ -81,8 +81,9 @@ rows per unknown name, nothing else. Names assigned while a run is in progress a
 
 The import page shows, to everyone who may view the import:
 
-- one notice per other hospital, for example "The file also holds 240 rows of Kreiskrankenhaus Süd". Users with the
-  import permission for that hospital get **Create import for …**, which opens a form with type, hospital and file
+- one notice per other hospital, for example "The file also holds 240 rows of Kreiskrankenhaus Süd". The user
+  who uploaded the file, with the import permission for that hospital, and administrators get **Create import for …**
+  (#3403), which opens a form with type, hospital and file
   fixed and only the name editable, and asks for the upload authority like the upload form. The suggested name is the
   source import's name with the source hospital's catalog name, city and short names replaced by the target
   hospital's name and city (longest first, ignoring case; unchanged when nothing matches). Both imports use the
