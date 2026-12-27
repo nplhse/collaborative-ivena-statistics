@@ -130,6 +130,16 @@ Rows are created by `VehicleRegistryInterface` (`VehicleRegistry`) and `Referrin
 (`ReferringTermRegistry`), both with `INSERT … ON CONFLICT DO NOTHING` and shared by the import and the backfill, so
 parallel runs never create a second row for one spelling or term.
 
+### Cleanup of referring terms
+
+The daily job `referring_term_cleanup` (`DeleteUnusedReferringTermsMessage`, 05:50 Europe/Berlin, #3279) deletes the open
+terms that no allocation links to any more, for example after an import or the data of a hospital was deleted. A term can
+contain a person's name, so it must not outlive its allocations. Decided terms stay, also without a link, so that a
+rejected term is not proposed again. The job records only the number of deleted terms.
+
+The job runs in the same worker as the imports, so it never meets a running import. A backfill started by hand at the
+same moment can stop with a foreign key error if its term is deleted; start it again.
+
 ## Import
 
 `AllocationFreeTextFactsResolver` (Import context, runs after the dispatch area resolver) extracts the free text of
@@ -252,7 +262,8 @@ vehicle review: administrators and hospital owners see it.
   hospitals. Writes to the term go through Doctrine, so the audit log records person and time.
 - **Corrections (administrators only):** on a decided term the same decisions change it, and "Reopen" hands it back to
   the strategies. A rejected term that is reopened gets its links back only with the next extraction of its
-  allocations.
+  allocations. Until then no allocation links to it, so the [cleanup](#cleanup-of-referring-terms) deletes it, and the
+  extraction creates it again as an open term.
 
 ## Display
 

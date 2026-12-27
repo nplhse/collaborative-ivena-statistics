@@ -63,6 +63,7 @@ In `dev`, mail is synchronous. In `test`, most messages use `sync`.
 | `10 3 * * *` (daily 03:10 Europe/Berlin) | `DeleteExpiredEncounterSourceFilesMessage` (encounter upload file retention, ADR 026) |
 | `0 8 * * 1` (Mondays 08:00 Europe/Berlin) | `SendFeedbackQuarantineSummaryMessage` (weekly feedback quarantine summary) |
 | `10 4 * * *` (daily 04:10 Europe/Berlin) | `PurgeQuarantinedFeedbackMessage` (feedback quarantine retention) |
+| `50 5 * * *` (daily 05:50 Europe/Berlin) | `DeleteUnusedReferringTermsMessage` (open referring terms without an allocation, #3279) |
 | `40 * * * *` (hourly, Europe/Berlin) | `RebuildClosureVolumeProjection` with `waitForLock: false` (closure volume rebuild, skipped while another rebuild holds the lock) |
 
 The scheduler requires a running worker consuming `scheduler_default`. Locally: `make consume`.

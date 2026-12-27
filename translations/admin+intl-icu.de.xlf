@@ -1433,6 +1433,10 @@
         <source>admin.job_run.job.import_cycle_check</source>
         <target>Prüfung des Upload-Zyklus</target>
       </trans-unit>
+      <trans-unit id="admJobRunJobReferringTermCleanupDe" resname="admin.job_run.job.referring_term_cleanup">
+        <source>admin.job_run.job.referring_term_cleanup</source>
+        <target>Bereinigung ungenutzter Begriffe zuweisender Kliniken</target>
+      </trans-unit>
       <trans-unit id="admJobRunJobMessengerQueueSampleDe" resname="admin.job_run.job.messenger_queue_sample">
         <source>admin.job_run.job.messenger_queue_sample</source>
         <target>Messenger-Warteschlangen-Stichprobe</target>
@@ -1736,6 +1740,10 @@
       <trans-unit id="admJobRunMetricReactionsDeletedDe" resname="admin.job_run.metric.reactions_deleted">
         <source>admin.job_run.metric.reactions_deleted</source>
         <target>Reaktionen gelöscht</target>
+      </trans-unit>
+      <trans-unit id="admJobRunMetricTermsDeletedDe" resname="admin.job_run.metric.terms_deleted">
+        <source>admin.job_run.metric.terms_deleted</source>
+        <target>Begriffe gelöscht</target>
       </trans-unit>
       <trans-unit id="admJobRunMetricViewsDriftedDe" resname="admin.job_run.metric.views_drifted">
         <source>admin.job_run.metric.views_drifted</source>

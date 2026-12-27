@@ -72,6 +72,18 @@ final class ReferringTermRegistry implements ReferringTermRegistryInterface
     }
 
     #[\Override]
+    public function deleteUnusedOpenTerms(): int
+    {
+        return (int) $this->connection->executeStatement(
+            <<<'SQL'
+DELETE FROM referring_term t
+WHERE t.decision IS NULL
+  AND NOT EXISTS (SELECT 1 FROM allocation_referring_term l WHERE l.referring_term_id = t.id)
+SQL,
+        );
+    }
+
+    #[\Override]
     public function createdCount(): int
     {
         return $this->created;

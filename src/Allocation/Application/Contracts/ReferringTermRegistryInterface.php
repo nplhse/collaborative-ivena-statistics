@@ -18,6 +18,14 @@ interface ReferringTermRegistryInterface
     /** The term with the decision of the review; creates an open row when it is missing. */
     public function stateFor(string $term): ReferringTermState;
 
+    /**
+     * Deletes the open terms that no allocation links to any more, because a term can contain a person's name (#3279).
+     * Decided terms stay, so that a rejected term is not proposed again.
+     *
+     * @return int number of deleted terms
+     */
+    public function deleteUnusedOpenTerms(): int;
+
     /** Rows this instance created since the last reset. */
     public function createdCount(): int;
 }
