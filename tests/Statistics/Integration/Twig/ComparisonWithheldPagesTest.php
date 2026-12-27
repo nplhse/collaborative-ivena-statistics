@@ -63,7 +63,7 @@ final class ComparisonWithheldPagesTest extends KernelTestCase
             'key' => BenchmarkMetricKey::Total, 'format' => ['value' => 'count'], 'absoluteDelta' => $s,
             'primaryValue' => $s, 'comparisonValue' => $s, 'ratio' => $s, 'hasRatio' => true,
         ];
-        $base = ['comparisonWithheld' => true, 'chartPayload' => ['values' => [$s]]];
+        $base = ['comparisonWithheld' => true, 'comparePeriods' => ['a' => 'year', 'b' => 'year'], 'chartPayload' => ['values' => [$s]]];
 
         return $base + match ($page) {
             'insights' => ['dashboard' => [

@@ -219,7 +219,16 @@ applies automatically when the browser prints and does not change the screen lay
   print icon in the statistics header (`_includes/print_button.html.twig`) loads them first and is
   shown only on pages that have such frames.
 - Every printout starts with the name of the application (`app.title`) on the first sheet (`print-header` in
-  `base.html.twig`, #3161). The date of printing is left to the headers and footers of the browser.
+  `base.html.twig`, #3161).
+- Every sheet has a footer (#1403): page title, scope and period, then application, version and the date the page was
+  loaded, and the page number. It uses the margin boxes of `@page`, which only take CSS strings.
+  `setPageFooter()` in `print-preparation.js` copies the texts from the page before printing. A browser without margin
+  boxes prints no footer. Chrome leaves out its own footer then.
+- `@Statistics/_print_context.html.twig` prints scope and period below the page title, because the buttons that show
+  them are hidden on paper. `_header_scope_actions.html.twig` includes it, also for plugin pages. "Last 12 months"
+  gets its dates (`stats_print_period_dates()`), the end is the day the page was loaded. A page that compares two sides
+  sets `statsHidePrintContext` and names both sides in its cards (`_compare_selection_card.html.twig`).
+- Another page adds its own text to the footer with the attribute `data-print-context`.
 
 ## Development workflow
 

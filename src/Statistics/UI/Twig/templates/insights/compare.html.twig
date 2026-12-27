@@ -11,7 +11,7 @@
 {% endblock %}
 
 {% block page_header %}
-    {% set statsHeaderVars = {statsShowFilterDrawer: true} %}
+    {% set statsHeaderVars = {statsShowFilterDrawer: true, statsHidePrintContext: true} %}
     <twig:PageHeader
         :pretitle="'stats.insights.compare.subtitle'|trans({}, 'statistics')"
         :title="'stats.insights.compare.title'|trans({}, 'statistics')"

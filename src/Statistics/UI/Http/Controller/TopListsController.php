@@ -187,6 +187,7 @@ final class TopListsController extends AbstractController
             'app_stats_top_lists_show',
             [
                 'topListsPage' => $topListsPage,
+                'comparePeriods' => ['a' => $filter->period->value, 'b' => $resolved->comparisonFilter->period->value],
                 'comparisonWithheld' => $resolved->comparisonWithheld,
                 // Two selections in comparison mode cannot be widened as one; the filter drawer stays available.
                 'comparisonWidenUrl' => $resolved->comparisonWithheld && !$topListsRequest->compare

@@ -977,6 +977,14 @@
         <source>coverage.gaps.column.days</source>
         <target>Duration</target>
       </trans-unit>
+      <trans-unit id="printRetrievedAt" resname="print.retrieved_at">
+        <source>print.retrieved_at</source>
+        <target>Retrieved on {date, date, ::yMMMd}</target>
+      </trans-unit>
+      <trans-unit id="printPage" resname="print.page">
+        <source>print.page</source>
+        <target>Page</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

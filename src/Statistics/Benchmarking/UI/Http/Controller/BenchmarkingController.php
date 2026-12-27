@@ -88,6 +88,7 @@ final class BenchmarkingController extends AbstractController
         return $this->render('@Statistics/benchmarking/index.html.twig', [
             'dataQualityReport' => $dataQualityReport,
             'report' => $report,
+            'comparePeriods' => ['a' => $filter->period->value, 'b' => $comparisonFilter->period->value],
             'comparisonWithheld' => $comparisonWithheld,
             'sideAIncomplete' => !$comparisonWithheld && $this->dataLevels->isIncomplete($built->criteria->primaryScope, $built->criteria->primaryPeriod, $built->cells),
             'sideBIncomplete' => !$comparisonWithheld && $this->dataLevels->isIncomplete($built->criteria->comparisonScope, $built->criteria->comparisonPeriod, $built->cells),
