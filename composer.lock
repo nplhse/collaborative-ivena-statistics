@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c4469683432c6288635e383e443480d8",
+    "content-hash": "93e71e6bd160e51e2b8749c246e3a244",
     "packages": [
         {
             "name": "azuyalabs/yasumi",
@@ -1520,16 +1520,16 @@
         },
         {
             "name": "easycorp/easyadmin-bundle",
-            "version": "v5.11.2",
+            "version": "v5.12.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/EasyCorp/EasyAdminBundle.git",
-                "reference": "5922771b7471244695f33fa0c24646f5e603c040"
+                "reference": "e772a16abc2d140b0dc3522260cc155a405830fd"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/EasyCorp/EasyAdminBundle/zipball/5922771b7471244695f33fa0c24646f5e603c040",
-                "reference": "5922771b7471244695f33fa0c24646f5e603c040",
+                "url": "https://api.github.com/repos/EasyCorp/EasyAdminBundle/zipball/e772a16abc2d140b0dc3522260cc155a405830fd",
+                "reference": "e772a16abc2d140b0dc3522260cc155a405830fd",
                 "shasum": ""
             },
             "require": {
@@ -1575,6 +1575,7 @@
                 "phpstan/phpstan-symfony": "^2.0",
                 "phpunit/phpunit": "^11.5.24",
                 "psr/log": "^1.0|^2.0|^3.0",
+                "rector/rector": "^2.9",
                 "symfony/browser-kit": "^6.4.32|^7.0|^8.0",
                 "symfony/css-selector": "^6.4.24|^7.0|^8.0",
                 "symfony/debug-bundle": "^6.4.27|^7.0|^8.0",
@@ -1618,7 +1619,7 @@
             ],
             "support": {
                 "issues": "https://github.com/EasyCorp/EasyAdminBundle/issues",
-                "source": "https://github.com/EasyCorp/EasyAdminBundle/tree/v5.11.2"
+                "source": "https://github.com/EasyCorp/EasyAdminBundle/tree/v5.12.0"
             },
             "funding": [
                 {
@@ -1626,7 +1627,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-15T07:49:04+00:00"
+            "time": "2026-12-21T07:37:23+00:00"
         },
         {
             "name": "egulias/email-validator",
@@ -10822,16 +10823,16 @@
         },
         {
             "name": "twig/html-extra",
-            "version": "v3.31.1",
+            "version": "v3.32.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/twigphp/html-extra.git",
-                "reference": "e25770102c1447ba769fedb76552864a7c82d900"
+                "reference": "1831727b582e0e12f4bf57dd81a80735c8d887df"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/twigphp/html-extra/zipball/e25770102c1447ba769fedb76552864a7c82d900",
-                "reference": "e25770102c1447ba769fedb76552864a7c82d900",
+                "url": "https://api.github.com/repos/twigphp/html-extra/zipball/1831727b582e0e12f4bf57dd81a80735c8d887df",
+                "reference": "1831727b582e0e12f4bf57dd81a80735c8d887df",
                 "shasum": ""
             },
             "require": {
@@ -10874,7 +10875,7 @@
                 "twig"
             ],
             "support": {
-                "source": "https://github.com/twigphp/html-extra/tree/v3.31.1"
+                "source": "https://github.com/twigphp/html-extra/tree/v3.32.0"
             },
             "funding": [
                 {
@@ -10886,7 +10887,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-24T11:48:58+00:00"
+            "time": "2026-12-06T22:05:29+00:00"
         },
         {
             "name": "twig/intl-extra",
@@ -19404,5 +19405,5 @@
     "platform-overrides": {
         "php": "8.5.14"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.6.0"
 }
