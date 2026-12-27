@@ -103,7 +103,7 @@ hospital and its name resembles no catalog name, the name is assigned to the wro
 1. Release the name in the settings of the wrong hospital and assign it to the right one.
 2. Process the import again. Its rows are removed and not imported again, because the name belongs to the other hospital.
    The import stays without rows and as failed; it can be deleted.
-3. Use **Create import for …** on the import page to import the file for the right hospital.
+3. Use **Create import** on the import page to import the file for the right hospital.
 
 When the right hospital does not take part, release the name and delete the import. Processing the import again while
 the name belongs to no hospital would assign it again.
@@ -113,16 +113,16 @@ A file with several names assigns none of them. The development override for clo
 
 The import page shows, to everyone who may view the import:
 
-- one notice per other hospital, for example "The file also holds 240 rows of Kreiskrankenhaus Süd". The user
-  who uploaded the file, with the import permission for that hospital, and administrators get **Create import for …**
+- a table of the rows that were not imported, with their total. It has one line per other hospital. The user
+  who uploaded the file, with the import permission for that hospital, and administrators get **Create import**
   (#3403), which opens a form with type, hospital and file
   fixed and only the name editable, and asks for the upload authority like the upload form. The suggested name is the
   source import's name with the source hospital's catalog name, city and short names replaced by the target
   hospital's name and city (longest first, ignoring case; unchanged when nothing matches). Both imports use the
   same stored file ([shared source files](../import/import-pipeline.md#shared-source-files)). The new import has the type of the
-  source import. When an import of that type and hospital with the same file content (checksum) exists, the notice
+  source import. When an import of that type and hospital with the same file content (checksum) exists, the line
   links to it instead.
-- a notice with the unknown names and their rows, which were not imported, with a link to the alias settings for users
+- in the same table one line per unknown name, with a link to the alias settings for users
   who may manage them. After the name is assigned, the import has to be processed again.
 - a notice with the name the import assigned to its hospital, with the same link.
 

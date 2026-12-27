@@ -56,7 +56,7 @@ Since #2669 closure imports check `Krankenhaus-Kurzname` against the hospitals'
 [IVENA short names](../allocation/hospital-short-names.md#checking-import-rows), like allocation imports:
 
 - A row whose short name belongs to another hospital is not stored, not counted in the import's rows and not a reject.
-  The import page names that hospital with its rows and offers **Create import for …** (a closure import of the same
+  The import page names that hospital with its rows and offers **Create import** (a closure import of the same
   file). A file that holds only such rows ends with no row for the selected hospital and fails like an empty file.
 - Rows with an unknown or unassigned name are skipped the same way (#3404). The names are listed on the import page and
   added to the list unassigned after the run. The only name of a file can be

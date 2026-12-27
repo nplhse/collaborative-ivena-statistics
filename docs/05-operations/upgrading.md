@@ -136,7 +136,7 @@ again: from now on every allocation run skips rows whose IVENA short name belong
 - Reprocessing an existing import (also bulk reprocess and `app:import:start`) applies the check, so its row count
   and the statistics of the hospital can go down. Nothing is requeued automatically; correcting imports stored for
   the wrong hospital stays a separate data correction.
-- The import page names the other hospitals and offers **Create import for …** to administrators and to the user
+- The import page names the other hospitals and offers **Create import** to administrators and to the user
   who uploaded the file, if they have the import permission for them (#3403).
 - After a run with unknown names the worker on `async_priority_low` stores them unassigned
   (`StoreUnknownShortNamesMessage`).
@@ -154,7 +154,7 @@ statistics of the hospital can go down or, for formerly rejected rows, up. Nothi
 ### Shared source files (#2648)
 
 No migration and no command. From now on an allocation or closure upload with the same content as a stored file of
-the same type refers to that file instead of storing it again, and **Create import for …** uses the source import's
+the same type refers to that file instead of storing it again, and **Create import** uses the source import's
 file. Deleting an import, removing a hospital's data and the raw data retention keep a file as long as another import
 with raw data uses it. Files stored twice before stay as they are.
 
