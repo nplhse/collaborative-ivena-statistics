@@ -97,6 +97,7 @@ final readonly class OverviewHospitalInsightsProvider
                 'comparison' => $comparisonLabel,
             ], 'statistics'),
             $percent >= 0 ? HospitalInsightTrend::Up : HospitalInsightTrend::Down,
+            favourable: $percent >= 0,
         );
     }
 

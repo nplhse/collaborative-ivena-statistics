@@ -96,10 +96,9 @@ The arrow of an insight shows the direction. Its colour is the assessment (`Hosp
 |------|------|
 | Share with physician, resuscitation room (overview and monthly reminder) | as on the compare tiles |
 | Fewer rejected records (monthly reminder) | green |
-| Number of allocations, indications, resuscitation (CPR) | grey |
+| Number of allocations against an earlier period | more is green, fewer is red: for a hospital, more cases are favourable |
+| Indications, resuscitation (CPR) | grey |
 | Transport Time Profile | always grey: it compares time groups, not periods |
-
-The key figure “allocations” at the top of the monthly reminder has a grey arrow as well.
 
 ## Percentage points
 

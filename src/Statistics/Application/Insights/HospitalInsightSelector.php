@@ -57,6 +57,7 @@ final readonly class HospitalInsightSelector
                     'unit' => $periodUnit,
                 ], $locale),
                 $allocationYoyPercent >= 0 ? HospitalInsightTrend::Up : HospitalInsightTrend::Down,
+                favourable: $allocationYoyPercent >= 0,
             );
         } elseif (null !== $allocationMomPercent && abs($allocationMomPercent) >= self::VOLUME_CHANGE_THRESHOLD) {
             $candidates[] = new HospitalInsight(
@@ -66,6 +67,7 @@ final readonly class HospitalInsightSelector
                     'unit' => $periodUnit,
                 ], $locale),
                 $allocationMomPercent >= 0 ? HospitalInsightTrend::Up : HospitalInsightTrend::Down,
+                favourable: $allocationMomPercent >= 0,
             );
         }
 

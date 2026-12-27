@@ -199,7 +199,7 @@ final class HospitalInsightSelectorTest extends TestCase
         );
 
         self::assertCount(1, $insights);
-        self::assertNull($insights[0]->favourable);
+        self::assertTrue($insights[0]->favourable);
         // The title names the comparison period: the previous month unless a reminder passes its unit (#2101).
         self::assertSame('monthly_reminder.insight.volume_mom.title [unit=month]', $insights[0]->title);
     }
@@ -241,6 +241,8 @@ final class HospitalInsightSelectorTest extends TestCase
 
         self::assertCount(1, $insights);
         self::assertSame('monthly_reminder.insight.volume_yoy.title', $insights[0]->title);
+        // 6 % fewer allocations than a year before.
+        self::assertFalse($insights[0]->favourable);
     }
 
     public function testQualityInsightWhenRejectionRateImproves(): void
