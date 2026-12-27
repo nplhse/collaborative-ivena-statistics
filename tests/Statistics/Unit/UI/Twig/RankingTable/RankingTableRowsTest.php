@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\UI\Twig\RankingTable;
 
+use App\Shared\Application\Locale\LocaleNumberFormat;
 use App\Shared\Application\Locale\ShareFormatter;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\CellSuppression\CellSuppressionReason;
@@ -227,7 +228,7 @@ final class RankingTableRowsTest extends TestCase
         $rows = RankingTableRows::fromComparisonSide([
             $this->comparisonRow(rankA: null, countA: null, shareA: null, labelTarget: $target),
             $this->comparisonRow(rankA: 2, countA: 8, shareA: 12.5),
-        ], false, 'stats-top-lists-comparison-table-a', self::shareIn('de'), static fn (StatisticWidgetNavigationTarget $navigationTarget): string => '/'.$navigationTarget->route);
+        ], false, 'stats-top-lists-comparison-table-a', self::countIn('de'), self::shareIn('de'), static fn (StatisticWidgetNavigationTarget $navigationTarget): string => '/'.$navigationTarget->route);
 
         self::assertSame('—', $rows[0]->rank);
         self::assertSame('—', $rows[0]->count);
@@ -247,9 +248,18 @@ final class RankingTableRowsTest extends TestCase
         // #2998: 1 of 5,000 reaches the table unrounded and reads "< 0.1%", not "0.0%".
         $rows = RankingTableRows::fromComparisonSide([
             $this->comparisonRow(shareA: 0.02),
-        ], false, 'stats-top-lists-comparison-table-a', self::shareIn('en'), static fn (): string => '/label');
+        ], false, 'stats-top-lists-comparison-table-a', self::countIn('en'), self::shareIn('en'), static fn (): string => '/label');
 
         self::assertSame("<\u{00A0}0.1%", $rows[0]->share);
+    }
+
+    public function testComparisonRowsShowTheCountWithTheThousandsSeparatorOfTheReader(): void
+    {
+        $row = $this->comparisonRow(countA: 445, countB: 3612);
+
+        self::assertSame('445', $this->rows('de')->comparisonRows([$row], false, 'side-a')[0]->count);
+        self::assertSame('3.612', $this->rows('de')->comparisonRows([$row], true, 'side-b')[0]->count);
+        self::assertSame('3,612', $this->rows('en')->comparisonRows([$row], true, 'side-b')[0]->count);
     }
 
     public function testFromComparisonSidePutsDeltaAndNewRankOnlyOnSideB(): void
@@ -257,7 +267,7 @@ final class RankingTableRowsTest extends TestCase
         $rows = RankingTableRows::fromComparisonSide([
             $this->comparisonRow(rankB: 1, countB: 9, shareB: 4.0, deltaCount: 3, deltaShare: -1.5, rankMovement: 2),
             $this->comparisonRow(identity: 'new', rankB: 4, countB: 1, shareB: 0.4, deltaCount: 1, deltaShare: 0.4, rankMovement: 4, onlyInB: true),
-        ], true, 'stats-top-lists-comparison-table-b', self::shareIn('en'), static fn (): string => '/label');
+        ], true, 'stats-top-lists-comparison-table-b', self::countIn('en'), self::shareIn('en'), static fn (): string => '/label');
 
         self::assertNotNull($rows[0]->rankShift);
         self::assertFalse($rows[0]->rankShift->entered);
@@ -353,6 +363,12 @@ final class RankingTableRowsTest extends TestCase
 
         self::assertSame('1.200', $this->rows('de')->fromInsightValues([$row], 'explore')[0]->count);
         self::assertSame('1,200', $this->rows('en')->fromInsightValues([$row], 'explore')[0]->count);
+    }
+
+    /** @return \Closure(int): string */
+    private static function countIn(string $locale): \Closure
+    {
+        return static fn (int $count): string => LocaleNumberFormat::count($count, $locale);
     }
 
     /** @return \Closure(float): string */
