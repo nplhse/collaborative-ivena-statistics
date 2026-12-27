@@ -36,7 +36,7 @@ final class ReferenceNameAvailableValidatorTest extends ConstraintValidatorTestC
 
     public function testANewSpellingIsAccepted(): void
     {
-        $this->validator->validate(new DepartmentAlias($this->cardiology, 'Kardio', 'unambiguous_alias', 'admin'), new ReferenceNameAvailable());
+        $this->validate(new DepartmentAlias($this->cardiology, 'Kardio', 'unambiguous_alias', 'admin'), new ReferenceNameAvailable());
 
         $this->assertNoViolation();
     }
@@ -45,14 +45,14 @@ final class ReferenceNameAvailableValidatorTest extends ConstraintValidatorTestC
     #[TestWith(['Kardiologie Nord'])]
     public function testAnEntryKeepsItsNameOrGetsAFreeOne(string $name): void
     {
-        $this->validator->validate($this->cardiology->setName($name), new ReferenceNameAvailable());
+        $this->validate($this->cardiology->setName($name), new ReferenceNameAvailable());
 
         $this->assertNoViolation();
     }
 
     public function testAnAliasDoesNotCollideWithItself(): void
     {
-        $this->validator->validate($this->heart, new ReferenceNameAvailable());
+        $this->validate($this->heart, new ReferenceNameAvailable());
 
         $this->assertNoViolation();
     }
@@ -61,7 +61,7 @@ final class ReferenceNameAvailableValidatorTest extends ConstraintValidatorTestC
     #[TestWith(['Kardio'])]
     public function testAnUnfinishedFormIsLeftToTheOtherConstraints(string $name): void
     {
-        $this->validator->validate(new DepartmentAlias(null, $name, 'unambiguous_alias', 'admin'), new ReferenceNameAvailable());
+        $this->validate(new DepartmentAlias(null, $name, 'unambiguous_alias', 'admin'), new ReferenceNameAvailable());
 
         $this->assertNoViolation();
     }
@@ -70,40 +70,40 @@ final class ReferenceNameAvailableValidatorTest extends ConstraintValidatorTestC
     {
         $this->expectException(UnexpectedTypeException::class);
 
-        $this->validator->validate($this->heart, new NotNull());
+        $this->validate($this->heart, new NotNull());
     }
 
     public function testAnotherObjectIsRefused(): void
     {
         $this->expectException(UnexpectedValueException::class);
 
-        $this->validator->validate(new Occasion(), new ReferenceNameAvailable());
+        $this->validate(new Occasion(), new ReferenceNameAvailable());
     }
 
     public function testAnAliasMustNotRepeatAnotherAlias(): void
     {
-        $this->validator->validate(new DepartmentAlias(null, ' HERZMEDIZIN', 'unambiguous_alias', 'admin'), new ReferenceNameAvailable());
+        $this->validate(new DepartmentAlias(null, ' HERZMEDIZIN', 'unambiguous_alias', 'admin'), new ReferenceNameAvailable());
 
         $this->assertViolation('reference_name.is_alias', 'Kardiologie');
     }
 
     public function testAnAliasMustNotRepeatTheNameOfAnEntry(): void
     {
-        $this->validator->validate(new DepartmentAlias(null, 'kardiologie', 'unambiguous_alias', 'admin'), new ReferenceNameAvailable());
+        $this->validate(new DepartmentAlias(null, 'kardiologie', 'unambiguous_alias', 'admin'), new ReferenceNameAvailable());
 
         $this->assertViolation('reference_name.is_name', 'Kardiologie');
     }
 
     public function testAnEntryMustNotTakeTheNameOfAnAlias(): void
     {
-        $this->validator->validate(new Department()->setName('Herzmedizin'), new ReferenceNameAvailable());
+        $this->validate(new Department()->setName('Herzmedizin'), new ReferenceNameAvailable());
 
         $this->assertViolation('reference_name.is_alias', 'Kardiologie');
     }
 
     public function testAnIsolationSpellingNeedsAnIsolationDepartment(): void
     {
-        $this->validator->validate(new DepartmentAlias($this->cardiology, 'Kardio - Isolierung', 'unambiguous_alias', 'admin'), new ReferenceNameAvailable());
+        $this->validate(new DepartmentAlias($this->cardiology, 'Kardio - Isolierung', 'unambiguous_alias', 'admin'), new ReferenceNameAvailable());
 
         $this->assertViolation('reference_name.variant', 'Kardiologie');
     }
