@@ -468,7 +468,7 @@ SQL, $params, $types);
         array $types,
         array $members,
     ): array {
-        $period = ClosureProfileSql::assignmentPeriod($params);
+        $period = $this->assignmentPeriod($params);
         if (ClosureProfileKind::Speciality !== $profile->kind || $profile->hospitalId < 1) {
             $rows = [];
             foreach ($members as $member) {
@@ -710,5 +710,21 @@ SQL, $params, $types);
     private function inProjectionSql(): string
     {
         return ClosureAllocationPopulationSql::inProjection('a');
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     */
+    private function assignmentPeriod(array $params): string
+    {
+        $parts = [];
+        if (isset($params['period_from'])) {
+            $parts[] = 'a.created_at >= :period_from';
+        }
+        if (isset($params['period_to'])) {
+            $parts[] = 'a.created_at < :period_to';
+        }
+
+        return [] === $parts ? 'TRUE' : implode(' AND ', $parts);
     }
 }

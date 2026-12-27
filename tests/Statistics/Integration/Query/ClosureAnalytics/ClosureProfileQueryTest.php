@@ -27,6 +27,7 @@ use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileCoursePoin
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileDepartment;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileRef;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileView;
+use App\Statistics\ClosureAnalytics\Application\Profile\ClosureRecurringProfileRow;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureRecurringProfileTableQuery;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeMetricKind;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeStratum;
@@ -113,31 +114,20 @@ final class ClosureProfileQueryTest extends KernelTestCase
         self::assertTrue($closed->fromAssignment);
         self::assertSame(4, $this->yearCount($specialityA, 2026));
         self::assertSame(0, $this->yearCount($specialityA, 2025));
-        $overview = $lists->overview($criteria);
-        $repeated = null;
-        $once = null;
-        foreach ($overview->groups as $item) {
-            if ($item->key === $same->groupKey) {
-                $repeated = $item;
-            }
-            if ($item->key === $different->groupKey) {
-                $once = $item;
-            }
-        }
-        self::assertNotNull($repeated);
-        self::assertNotNull($once);
+        self::assertStringContainsString('Closed Profile Department', $group->title);
+        self::assertStringContainsString('SC1', $group->title);
+        self::assertStringContainsString('No bed capacity', $group->title);
+        self::assertStringContainsString('Other Profile Department', $other->title);
+
+        $rows = array_column($lists->recurringGroupRows($criteria, new ClosureRecurringProfileTableQuery('eventCount', 'desc', '')), null, 'profileKey');
+        self::assertSame($same->groupKey, array_key_first($rows));
+        $repeated = $rows[$same->groupKey];
+        $once = $rows[$different->groupKey];
         self::assertSame(2, $repeated->eventCount);
-        self::assertStringContainsString('Closed Profile Department', $repeated->title);
-        self::assertStringContainsString('SC1', $repeated->title);
-        self::assertStringContainsString('No bed capacity', $repeated->title);
-        self::assertStringContainsString('Other Profile Department', $once->title);
-        self::assertSame($repeated->title, $group->title);
+        self::assertSame(['Closed Profile Department'], $repeated->departments);
+        self::assertSame(['Other Profile Department'], $once->departments);
         self::assertFalse($repeated->once());
         self::assertTrue($once->once());
-        self::assertLessThan(
-            array_search($once, $overview->groups, true),
-            array_search($repeated, $overview->groups, true),
-        );
     }
 
     /**
@@ -166,7 +156,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
         self::assertSame([true, 0, 0.0], [$cells[2027]['future'], $cells[2027]['count'], $cells[2027]['intensity']]);
     }
 
-    public function testBidirectionalUnitMatchHidesGroupFromOverviewAndEventLinksWithCriteria(): void
+    public function testBidirectionalUnitMatchHidesGroupFromRecurringProfilesAndEventLinksWithCriteria(): void
     {
         self::bootKernel();
         $seed = $this->seedHospital();
@@ -189,20 +179,10 @@ final class ClosureProfileQueryTest extends KernelTestCase
         self::assertNull($lists->linksForEvent($first, $seed['hospitalId'], $criteria)->groupKey);
         self::assertNotNull($lists->linksForEvent($first, $seed['hospitalId'])->groupKey);
 
-        $overview = $lists->overview($criteria);
-        foreach ($overview->groups as $item) {
-            self::assertNotSame($homogeneousKey, $item->key);
-        }
-
+        $listedKeys = array_column($lists->recurringGroupRows($criteria, new ClosureRecurringProfileTableQuery('eventCount', 'desc', '')), 'profileKey');
         $otherKey = $lists->linksForEvent($mixedUnit, $seed['hospitalId'])->groupKey;
         self::assertNotSame($homogeneousKey, $otherKey);
-        $mixedListed = false;
-        foreach ($overview->groups as $item) {
-            if ($item->key === $otherKey) {
-                $mixedListed = true;
-            }
-        }
-        self::assertTrue($mixedListed);
+        self::assertSame([$otherKey], $listedKeys);
     }
 
     public function testRecurringGroupPageFiltersRedundantRowsAndSearch(): void
@@ -238,6 +218,34 @@ final class ClosureProfileQueryTest extends KernelTestCase
             $criteria->filter,
         );
         self::assertSame([], $lists->recurringGroupRows($withoutHospitals, new ClosureRecurringProfileTableQuery('eventCount', 'desc', '')));
+    }
+
+    /**
+     * Two closures of speciality A and one of speciality B.
+     */
+    public function testRecurringProfilesAreSortedByConfigurationOrNumberOfEvents(): void
+    {
+        self::bootKernel();
+        $seed = $this->seedHospital();
+        $connection = self::getContainer()->get(Connection::class);
+        foreach ([['2026-08-01', 'A', 'unit-a'], ['2026-08-02', 'A', 'unit-b'], ['2026-08-03', 'B', 'unit-a']] as [$day, $name, $unit]) {
+            $event = $this->insertEvent($connection, $seed['hospitalId'], $day.' 10:00:00', $day.' 11:00:00');
+            $this->insertInterval($connection, $event, $seed, $seed['speciality'.$name], $seed['department'.$name], $day.' 10:00:00', $day.' 11:00:00', $unit);
+        }
+        $this->rebuildProjection((int) $seed['importId']);
+        $lists = self::getContainer()->get(ClosureProfileListQuery::class);
+        $criteria = $this->criteria($seed['hospitalId'], '2026-01-01', '2027-01-01');
+        $specialities = static fn (string $sortBy, string $orderBy): array => array_map(
+            static fn (ClosureRecurringProfileRow $row): string => implode(', ', $row->specialities),
+            $lists->recurringGroupRows($criteria, new ClosureRecurringProfileTableQuery($sortBy, $orderBy, '')),
+        );
+
+        $a = 'Profile Speciality A';
+        $b = 'Profile Speciality B';
+        self::assertSame([$a, $b], $specialities('configuration', 'asc'));
+        self::assertSame([$b, $a], $specialities('configuration', 'desc'));
+        self::assertSame([$b, $a], $specialities('eventCount', 'asc'));
+        self::assertSame([$a, $b], $specialities('eventCount', 'desc'));
     }
 
     public function testCourseWeightsEventsExcludesMissingValuesAndDedupesOverlap(): void

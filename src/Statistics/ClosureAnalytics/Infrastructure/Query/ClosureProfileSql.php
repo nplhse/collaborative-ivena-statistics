@@ -65,22 +65,6 @@ SQL;
 
     /**
      * @param array<string, mixed> $params
-     */
-    public static function assignmentPeriod(array $params): string
-    {
-        $parts = [];
-        if (isset($params['period_from'])) {
-            $parts[] = 'a.created_at >= :period_from';
-        }
-        if (isset($params['period_to'])) {
-            $parts[] = 'a.created_at < :period_to';
-        }
-
-        return [] === $parts ? 'TRUE' : implode(' AND ', $parts);
-    }
-
-    /**
-     * @param array<string, mixed> $params
      * @param array<string, mixed> $types
      */
     public static function bindProfileAssignmentParams(ClosureProfileRef $profile, array &$params, array &$types): void
