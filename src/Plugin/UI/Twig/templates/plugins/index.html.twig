@@ -59,9 +59,11 @@
                                 {% endif %}
                             </td>
                             <td class="text-nowrap">{{ plugin.version }}</td>
-                            <td class="text-nowrap"><code>{{ plugin.apiRange }}</code></td>
+                            <td class="text-nowrap">{% if plugin.apiRange is not null %}<code>{{ plugin.apiRange }}</code>{% else %}–{% endif %}</td>
                             <td class="text-nowrap" data-testid="plugin-compatibility">
-                                {% if plugin.compatible %}
+                                {% if plugin.apiRange is null %}
+                                    <twig:ea:Badge color="danger">{{ 'plugins.api.not_declared'|trans({}, 'plugin') }}</twig:ea:Badge>
+                                {% elseif plugin.compatible %}
                                     <twig:ea:Badge color="success">{{ 'plugins.api.compatible'|trans({}, 'plugin') }}</twig:ea:Badge>
                                 {% else %}
                                     <twig:ea:Badge color="danger">{{ 'plugins.api.incompatible'|trans({}, 'plugin') }}</twig:ea:Badge>

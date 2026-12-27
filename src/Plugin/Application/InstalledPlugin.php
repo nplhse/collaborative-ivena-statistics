@@ -12,6 +12,8 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 final readonly class InstalledPlugin
 {
     /**
+     * @param string|null                                                                   $apiRange   the plugin API range the package requires; null when it
+     *                                                                                                  declares none, so its compatibility is unknown
      * @param array<string, array{label: TranslatableInterface, identifiers: list<string>}> $components by provider class
      * @param PluginKey|null                                                                $key        the key of the plugin bundle in the package; null when no
      *                                                                                                  registered plugin bundle lies in it
@@ -19,7 +21,7 @@ final readonly class InstalledPlugin
     public function __construct(
         public string $name,
         public string $version,
-        public string $apiRange,
+        public ?string $apiRange,
         public bool $compatible,
         public MigrationCounts $migrations,
         public array $components,
