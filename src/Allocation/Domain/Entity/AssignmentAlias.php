@@ -13,7 +13,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Table(name: 'assignment_alias')]
 #[ORM\UniqueConstraint(name: 'uniq_assignment_alias_normalized_name', columns: ['normalized_name'])]
 #[ORM\Index(name: 'idx_assignment_alias_assignment', columns: ['assignment_id'])]
-class AssignmentAlias extends ReferenceNameAlias
+final class AssignmentAlias extends ReferenceNameAlias
 {
     #[Assert\NotNull]
     #[ORM\ManyToOne(targetEntity: Assignment::class, inversedBy: 'aliases')]
