@@ -51,7 +51,7 @@ final readonly class ClosureCoverage
             }
         }
 
-        return new self(array_values($merged));
+        return new self($merged);
     }
 
     /**
