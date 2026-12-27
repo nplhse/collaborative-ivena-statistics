@@ -38,7 +38,7 @@
                     {{ 'import.aliases_assigned.hint'|trans({}, 'import') }}
                 </div>
             {% elseif unknown_names is not empty and import.rowCount == 0 %}
-                <div data-test="import-nothing-imported">
+                <div class="text-balance" data-test="import-nothing-imported">
                     <span class="fw-bold" id="import-not-imported-rows-title">{{ 'import.nothing_imported.title'|trans({}, 'import') }}</span>
                     {{ 'import.nothing_imported.hint'|trans({}, 'import') }}
                 </div>

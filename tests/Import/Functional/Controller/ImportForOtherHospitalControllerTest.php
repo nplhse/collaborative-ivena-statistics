@@ -162,7 +162,7 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         $em->find(Import::class, $import->getId())?->setRowCount(0);
         $em->flush();
         $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
-        self::assertSelectorTextContains('[data-test="import-nothing-imported"]', 'Nothing imported yet: First assign the unknown IVENA aliases.');
+        self::assertSelectorTextContains('[data-test="import-nothing-imported"]', 'These aliases are still unknown, please assign the matching ones.');
     }
 
     public function testNamesAssignedSinceTheRunAreMarkedAsDone(): void

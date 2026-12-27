@@ -843,7 +843,7 @@
       </trans-unit>
       <trans-unit id="impNothingImportedHintEn" resname="import.nothing_imported.hint">
         <source>import.nothing_imported.hint</source>
-        <target>First assign the unknown IVENA aliases.</target>
+        <target>We recognise the cases of your hospital by the IVENA alias. These aliases are still unknown, please assign the matching ones.</target>
       </trans-unit>
       <trans-unit id="impNotImportedRowsAliasAssignedEn" resname="import.not_imported_rows.alias_assigned">
         <source>import.not_imported_rows.alias_assigned</source>
