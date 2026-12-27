@@ -35,7 +35,9 @@ use App\Allocation\Domain\Entity\IndicationGroup;
 use App\Allocation\Domain\Entity\IndicationNormalized;
 use App\Allocation\Domain\Entity\IndicationRaw;
 use App\Allocation\Domain\Entity\Infection;
+use App\Allocation\Domain\Entity\InfectionAlias;
 use App\Allocation\Domain\Entity\Occasion;
+use App\Allocation\Domain\Entity\OccasionAlias;
 use App\Allocation\Domain\Entity\SecondaryTransport;
 use App\Allocation\Domain\Entity\Speciality;
 use App\Allocation\Domain\Entity\SpecialityAlias;
@@ -97,8 +99,8 @@ final readonly class ReferenceCatalogExporter
             $has(ReferenceCatalogType::Department) ? $this->aliasedEntries(Department::class, DepartmentAlias::class) : [],
             $has(ReferenceCatalogType::Speciality) ? $this->aliasedEntries(Speciality::class, SpecialityAlias::class) : [],
             $has(ReferenceCatalogType::Assignment) ? $this->aliasedEntries(Assignment::class, AssignmentAlias::class) : [],
-            $has(ReferenceCatalogType::Occasion) ? $this->namedEntries(Occasion::class) : [],
-            $has(ReferenceCatalogType::Infection) ? $this->namedEntries(Infection::class) : [],
+            $has(ReferenceCatalogType::Occasion) ? $this->aliasedEntries(Occasion::class, OccasionAlias::class) : [],
+            $has(ReferenceCatalogType::Infection) ? $this->aliasedEntries(Infection::class, InfectionAlias::class) : [],
             $has(ReferenceCatalogType::SecondaryTransport) ? $this->namedEntries(SecondaryTransport::class) : [],
             $has(ReferenceCatalogType::IndicationNormalized) ? $this->normalizedIndications() : [],
             $has(ReferenceCatalogType::IndicationRaw) ? $this->rawIndications() : [],
@@ -161,8 +163,8 @@ final readonly class ReferenceCatalogExporter
     }
 
     /**
-     * @param class-string<Assignment|Department|Speciality>                $class
-     * @param class-string<AssignmentAlias|DepartmentAlias|SpecialityAlias> $aliasClass
+     * @param class-string<Assignment|Department|Infection|Occasion|Speciality>                          $class
+     * @param class-string<AssignmentAlias|DepartmentAlias|InfectionAlias|OccasionAlias|SpecialityAlias> $aliasClass
      *
      * @return list<AliasedEntry>
      */
@@ -194,7 +196,7 @@ final readonly class ReferenceCatalogExporter
     }
 
     /**
-     * @param class-string<Occasion|Infection|SecondaryTransport> $class
+     * @param class-string<SecondaryTransport> $class
      *
      * @return list<NamedEntry>
      */

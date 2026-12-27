@@ -19,6 +19,8 @@ use App\Allocation\Domain\Entity\AssignmentAlias;
 use App\Allocation\Domain\Entity\DepartmentAlias;
 use App\Allocation\Domain\Entity\DispatchArea;
 use App\Allocation\Domain\Entity\District;
+use App\Allocation\Domain\Entity\InfectionAlias;
+use App\Allocation\Domain\Entity\OccasionAlias;
 use App\Allocation\Domain\Entity\SpecialityAlias;
 use App\Allocation\Domain\Entity\State;
 use Doctrine\ORM\EntityManagerInterface;
@@ -253,6 +255,8 @@ final readonly class ReferenceCatalogImportPlanner
             ReferenceCatalogType::Department => 'SELECT a.name AS name, o.publicId AS owner FROM '.DepartmentAlias::class.' a JOIN a.department o',
             ReferenceCatalogType::Speciality => 'SELECT a.name AS name, o.publicId AS owner FROM '.SpecialityAlias::class.' a JOIN a.speciality o',
             ReferenceCatalogType::Assignment => 'SELECT a.name AS name, o.publicId AS owner FROM '.AssignmentAlias::class.' a JOIN a.assignment o',
+            ReferenceCatalogType::Occasion => 'SELECT a.name AS name, o.publicId AS owner FROM '.OccasionAlias::class.' a JOIN a.occasion o',
+            ReferenceCatalogType::Infection => 'SELECT a.name AS name, o.publicId AS owner FROM '.InfectionAlias::class.' a JOIN a.infection o',
             default => null,
         };
         if (null === $dql) {

@@ -35,7 +35,7 @@ the catalog, as a small code line per variable, because they describe structure,
 Left out on purpose: owners, the users who created or changed a record (created/updated by), the import reference, the encounter case key
 and key generation (pseudonyms for matching), the user who set an encounter assignment, the ED visit uid and
 fingerprint. For the reference objects also the editorial description and display order of indication groups,
-the mapping tables (department, speciality and assignment aliases, raw indications) and the many-to-many link between
+the mapping tables (aliases of departments, specialities, assignments, occasions and infections, raw indications) and the many-to-many link between
 indications and indication groups, which is no to-one reference; the descriptions of both objects mention it.
 With them, every reference of `allocation`, `mci_case` and `hospital` links to a catalog entry, except the raw
 indications.

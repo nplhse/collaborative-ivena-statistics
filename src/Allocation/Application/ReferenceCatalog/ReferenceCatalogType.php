@@ -145,6 +145,6 @@ enum ReferenceCatalogType: string
 
     public function hasAliases(): bool
     {
-        return \in_array($this, [self::Department, self::Speciality, self::Assignment], true);
+        return \in_array($this, [self::Department, self::Speciality, self::Assignment, self::Occasion, self::Infection], true);
     }
 }

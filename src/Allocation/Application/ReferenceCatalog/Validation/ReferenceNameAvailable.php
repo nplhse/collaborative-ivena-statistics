@@ -7,7 +7,7 @@ namespace App\Allocation\Application\ReferenceCatalog\Validation;
 use Symfony\Component\Validator\Constraint;
 
 /**
- * For the form of a department, speciality or assignment, or of an alias of one: the import must resolve a spelling to
+ * For the form of a department, speciality, assignment, occasion or infection, or of an alias of one: the import must resolve a spelling to
  * exactly one entry, so no alias repeats a name or another alias of the same type.
  */
 final class ReferenceNameAvailable extends Constraint

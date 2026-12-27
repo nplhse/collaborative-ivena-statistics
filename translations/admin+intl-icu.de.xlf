@@ -4829,6 +4829,22 @@
         <source>import_quality.action.alias</source>
         <target>Als Alias zuordnen</target>
       </trans-unit>
+      <trans-unit id="refAlias20de" resname="admin.occasion_alias.entity.singular">
+        <source>admin.occasion_alias.entity.singular</source>
+        <target>Anlass-Alias</target>
+      </trans-unit>
+      <trans-unit id="refAlias21de" resname="admin.occasion_alias.entity.plural">
+        <source>admin.occasion_alias.entity.plural</source>
+        <target>Anlass-Aliase</target>
+      </trans-unit>
+      <trans-unit id="refAlias22de" resname="admin.infection_alias.entity.singular">
+        <source>admin.infection_alias.entity.singular</source>
+        <target>Infektions-Alias</target>
+      </trans-unit>
+      <trans-unit id="refAlias23de" resname="admin.infection_alias.entity.plural">
+        <source>admin.infection_alias.entity.plural</source>
+        <target>Infektions-Aliase</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

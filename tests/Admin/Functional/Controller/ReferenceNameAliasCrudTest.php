@@ -6,10 +6,14 @@ namespace App\Tests\Admin\Functional\Controller;
 
 use App\Allocation\Domain\Entity\AssignmentAlias;
 use App\Allocation\Domain\Entity\DepartmentAlias;
+use App\Allocation\Domain\Entity\InfectionAlias;
+use App\Allocation\Domain\Entity\OccasionAlias;
 use App\Allocation\Domain\Entity\ReferenceNameAlias;
 use App\Allocation\Domain\Entity\SpecialityAlias;
 use App\Allocation\Infrastructure\Factory\AssignmentFactory;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
+use App\Allocation\Infrastructure\Factory\InfectionFactory;
+use App\Allocation\Infrastructure\Factory\OccasionFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -30,6 +34,8 @@ final class ReferenceNameAliasCrudTest extends WebTestCase
     #[TestWith(['department', DepartmentAlias::class])]
     #[TestWith(['speciality', SpecialityAlias::class])]
     #[TestWith(['assignment', AssignmentAlias::class])]
+    #[TestWith(['occasion', OccasionAlias::class])]
+    #[TestWith(['infection', InfectionAlias::class])]
     public function testAdminAddsAnAliasWithThePrefilledName(string $type, string $aliasClass): void
     {
         $client = self::createClient();
@@ -37,6 +43,8 @@ final class ReferenceNameAliasCrudTest extends WebTestCase
         $owner = match ($type) {
             'department' => DepartmentFactory::createOne(['name' => 'Kardiologie']),
             'speciality' => SpecialityFactory::createOne(['name' => 'Kardiologie']),
+            'occasion' => OccasionFactory::createOne(['name' => 'Kardiologie']),
+            'infection' => InfectionFactory::createOne(['name' => 'Kardiologie']),
             default => AssignmentFactory::createOne(['name' => 'Kardiologie']),
         };
         $field = \sprintf('%sAlias[%s]', ucfirst($type), $type);

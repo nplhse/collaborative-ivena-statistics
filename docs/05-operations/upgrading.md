@@ -238,10 +238,11 @@ removal of a hospital's data and *Settings → Privacy* also cover a plugin that
 removal no longer refuses to start while such a plugin exists. Remove a plugin only after this deploy, so that its list
 is stored. The hospital data removal has a new first step for these tables (routine version 3).
 
-### Aliases of departments, specialities and assignments
+### Aliases of catalog entries
 
-Aliases can be edited in the admin area, and assignments can have aliases now. The migration adds the empty table
-`assignment_alias`; nothing has to be configured. Aliases apply to new and reprocessed imports.
+Aliases of departments and specialities can be edited in the admin area, and assignments, occasions and infections can
+have aliases now. The migrations add the empty tables `assignment_alias`, `occasion_alias` and `infection_alias`;
+nothing has to be configured. Aliases apply to new and reprocessed imports.
 
 Reference packages are exported in format version 3. Packages in version 1 and 2 can still be imported. An older
 release cannot read a version 3 package.

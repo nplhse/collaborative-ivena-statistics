@@ -13,6 +13,10 @@ use App\Allocation\Domain\Entity\Assignment;
 use App\Allocation\Domain\Entity\AssignmentAlias;
 use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\DepartmentAlias;
+use App\Allocation\Domain\Entity\Infection;
+use App\Allocation\Domain\Entity\InfectionAlias;
+use App\Allocation\Domain\Entity\Occasion;
+use App\Allocation\Domain\Entity\OccasionAlias;
 use App\Allocation\Domain\Entity\ReferenceNameAlias;
 use App\Allocation\Domain\Entity\Speciality;
 use App\Allocation\Domain\Entity\SpecialityAlias;
@@ -40,7 +44,9 @@ final class ReferenceNameAvailableValidator extends ConstraintValidator
             $value instanceof Department, $value instanceof DepartmentAlias => [Department::class, DepartmentAlias::class],
             $value instanceof Speciality, $value instanceof SpecialityAlias => [Speciality::class, SpecialityAlias::class],
             $value instanceof Assignment, $value instanceof AssignmentAlias => [Assignment::class, AssignmentAlias::class],
-            default => throw new UnexpectedValueException($value, 'department, speciality, assignment or an alias of one'),
+            $value instanceof Occasion, $value instanceof OccasionAlias => [Occasion::class, OccasionAlias::class],
+            $value instanceof Infection, $value instanceof InfectionAlias => [Infection::class, InfectionAlias::class],
+            default => throw new UnexpectedValueException($value, 'department, speciality, assignment, occasion, infection or an alias of one'),
         };
 
         $key = ReferenceNameKey::normalize((string) $value->getName());

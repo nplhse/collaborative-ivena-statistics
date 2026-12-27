@@ -2,7 +2,7 @@
 
 **Audience:** Anyone who exports, checks, imports or builds a reference catalog package.
 
-A reference catalog package is one UTF-8 JSON file ([ADR 020](../../02-architecture/decisions/020-portable-reference-catalog.md)). It holds the master data that imports resolve against: states, dispatch areas, departments, specialities and assignments with their aliases, assignments, occasions, infections, secondary transports, normalized and raw indications, indication groups and hospitals. How to move it between environments is described in [reference-catalog.md](reference-catalog.md).
+A reference catalog package is one UTF-8 JSON file ([ADR 020](../../02-architecture/decisions/020-portable-reference-catalog.md)). It holds the master data that imports resolve against: states, dispatch areas, departments, specialities, assignments, occasions and infections with their aliases, secondary transports, normalized and raw indications, indication groups and hospitals. How to move it between environments is described in [reference-catalog.md](reference-catalog.md).
 
 A package is a catalog, not a database backup. It holds no users, permissions, allocations, imports or other operational data.
 
@@ -31,8 +31,8 @@ A package is a catalog, not a database backup. It holds no users, permissions, a
   }],
   "specialities": [{ "id": "…", "name": "Chirurgie", "aliases": [] }],
   "assignments": [{ "id": "…", "name": "RD", "aliases": [] }],
-  "occasions": [{ "id": "…", "name": "Häuslicher Einsatz" }],
-  "infections": [{ "id": "…", "name": "MRSA" }],
+  "occasions": [{ "id": "…", "name": "Häuslicher Einsatz", "aliases": [] }],
+  "infections": [{ "id": "…", "name": "MRSA", "aliases": [] }],
   "secondary_transports": [{ "id": "…", "name": "Diagnostik" }],
   "indications_normalized": [{ "id": "…", "code": "322", "name": "Synkope / Kollaps", "note": null }],
   "indications_raw": [{
@@ -58,7 +58,7 @@ Keys are snake_case. A section that a partial package does not list may be missi
 - Every row has an `id`: the public id of the row (UUID). It is stable across environments; database ids are not.
 - Rows refer to each other by id: dispatch areas to their state, hospitals to state and dispatch area, raw indications to their `target`, groups to their `members`.
 - Names stay in the file for readability and for matching rows that exist with another id.
-- Aliases are nested under their department, speciality or assignment; their identity is the normalized name, unique per alias type.
+- Aliases are nested under their department, speciality, assignment, occasion or infection; their identity is the normalized name, unique per alias type.
 - Codes and postal codes are strings.
 
 Natural keys, used for duplicates and matching:
@@ -77,7 +77,7 @@ Natural keys, used for duplicates and matching:
 | Field | Rule |
 |---|---|
 | `format` | `ivena-reference-catalog` |
-| `version` | `3`; versions `1` (no districts) and `2` (no aliases of assignments) can still be read, another version is rejected before any other check |
+| `version` | `3`; versions `1` (no districts) and `2` (aliases of departments and specialities only) can still be read, another version is rejected before any other check |
 | `exported_at` | ISO 8601 date and time |
 | `complete` | `true` exactly when all twelve types are listed |
 | `types` | listed types, at least one, each once: `state`, `dispatch-area`, `department`, `speciality`, `assignment`, `occasion`, `infection`, `secondary-transport`, `indication-normalized`, `indication-raw`, `indication-group`, `hospital` |
@@ -91,9 +91,9 @@ Natural keys, used for duplicates and matching:
 
 | Section | Fields |
 |---|---|
-| `states`, `occasions`, `infections`, `secondary_transports` | `id`, `name` (required, at most 255 characters) |
+| `states`, `secondary_transports` | `id`, `name` (required, at most 255 characters) |
 | `dispatch_areas` | `id`, `name`, `state` (state id) |
-| `departments`, `specialities`, `assignments` | `id`, `name`, `aliases` |
+| `departments`, `specialities`, `assignments`, `occasions`, `infections` | `id`, `name`, `aliases` |
 | alias | `name`, `classification` (`historical`, `faulty_catalog`, `unambiguous_alias`, `hospital_local`), `source` (at most 64 characters), `note`, `valid_from`, `valid_to` (dates) |
 | `indications_normalized` | `id`, `code` (three digits), `name`, `note` |
 | `indications_raw` | `id`, `code` (three digits), `name` (may be empty: some source rows carry only a code), `review` (`status`: `unreviewed`, `matched`, `not_matchable`, `ignored`, `needs_review`; `comment`; `reviewed_at`), `target` (normalized id or `null` for an unmapped label), `first_matched_at` |

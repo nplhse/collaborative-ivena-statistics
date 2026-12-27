@@ -4829,6 +4829,22 @@
         <source>import_quality.action.alias</source>
         <target>Add as alias</target>
       </trans-unit>
+      <trans-unit id="refAlias20en" resname="admin.occasion_alias.entity.singular">
+        <source>admin.occasion_alias.entity.singular</source>
+        <target>Occasion alias</target>
+      </trans-unit>
+      <trans-unit id="refAlias21en" resname="admin.occasion_alias.entity.plural">
+        <source>admin.occasion_alias.entity.plural</source>
+        <target>Occasion aliases</target>
+      </trans-unit>
+      <trans-unit id="refAlias22en" resname="admin.infection_alias.entity.singular">
+        <source>admin.infection_alias.entity.singular</source>
+        <target>Infection alias</target>
+      </trans-unit>
+      <trans-unit id="refAlias23en" resname="admin.infection_alias.entity.plural">
+        <source>admin.infection_alias.entity.plural</source>
+        <target>Infection aliases</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

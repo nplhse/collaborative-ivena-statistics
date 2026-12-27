@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Import\Infrastructure\Resolver\Strategy;
 
 use App\Allocation\Domain\Entity\Infection;
+use App\Allocation\Domain\Entity\InfectionAlias;
+use App\Allocation\Domain\ReferenceNameKey;
 use App\Allocation\Infrastructure\Repository\InfectionRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -21,9 +23,8 @@ final class InfectionReferenceStrategy
 
     public function warm(): void
     {
-        if ([] !== $this->infectionIdByKey) {
-            return;
-        }
+        // The service lives as long as the worker: load the current names and aliases before every import.
+        $this->infectionIdByKey = [];
 
         foreach ($this->infectionRepo->findBy([], ['name' => 'ASC']) as $infection) {
             $id = $infection->getId();
@@ -31,8 +32,15 @@ final class InfectionReferenceStrategy
                 throw new \DomainException('Infection id must not be null.');
             }
 
-            $key = $this->key((string) $infection->getName());
+            $key = ReferenceNameKey::normalize((string) $infection->getName());
             $this->infectionIdByKey[$key] = $id;
+        }
+
+        /** @var list<array{key: string, infectionId: int}> $aliases */
+        $aliases = $this->em->createQuery('SELECT a.normalizedName AS key, o.id AS infectionId FROM '.InfectionAlias::class.' a JOIN a.infection o')->getArrayResult();
+        foreach ($aliases as $alias) {
+            // A name wins over an alias with the same spelling.
+            $this->infectionIdByKey[$alias['key']] ??= $alias['infectionId'];
         }
     }
 
@@ -41,7 +49,7 @@ final class InfectionReferenceStrategy
      */
     public function apply(object $entity, ?string $infectionName): void
     {
-        $key = $this->key((string) $infectionName);
+        $key = ReferenceNameKey::normalize((string) $infectionName);
         if ('' === $key) {
             return;
         }
@@ -55,13 +63,5 @@ final class InfectionReferenceStrategy
         /** @var Infection $infectionRef */
         $infectionRef = $this->em->getReference(Infection::class, $infectionId);
         $entity->setInfection($infectionRef);
-    }
-
-    private function key(string $name): string
-    {
-        $s = \mb_strtolower(\trim($name), 'UTF-8');
-        $normalized = \preg_replace('/\s+/', ' ', $s);
-
-        return $normalized ?? $s;
     }
 }

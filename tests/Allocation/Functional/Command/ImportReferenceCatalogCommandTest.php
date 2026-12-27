@@ -52,7 +52,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $exitCode);
         $display = $this->flat($tester->getDisplay());
         self::assertStringContainsString('It is not a restore', $display);
-        self::assertStringContainsString('Imported 20 row(s)', $display);
+        self::assertStringContainsString('Imported 22 row(s)', $display);
         self::assertSame(1, $this->em()->getRepository(Hospital::class)->count([]));
 
         self::assertSame(Command::SUCCESS, $tester->execute(['--source' => $this->file, '--apply' => true]));
@@ -69,7 +69,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
         $exitCode = $tester->execute(['--source' => $this->file]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
-        self::assertStringContainsString('20 row(s) would be created', $this->flat($tester->getDisplay()));
+        self::assertStringContainsString('22 row(s) would be created', $this->flat($tester->getDisplay()));
         self::assertSame(0, $this->em()->getRepository(State::class)->count([]));
     }
 

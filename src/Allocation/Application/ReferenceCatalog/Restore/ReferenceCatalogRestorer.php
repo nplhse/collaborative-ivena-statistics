@@ -37,6 +37,8 @@ final readonly class ReferenceCatalogRestorer
         'department_alias',
         'speciality_alias',
         'assignment_alias',
+        'occasion_alias',
+        'infection_alias',
         'indication_group_indication_normalized',
         'indication_group',
         'indication_raw',
