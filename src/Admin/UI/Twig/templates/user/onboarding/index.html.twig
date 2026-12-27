@@ -93,7 +93,7 @@
                 {% endfor %}
             </select>
             <label class="visually-hidden" for="onboarding-step">{{ 'onboarding_overview.filter.step'|trans({}, 'admin') }}</label>
-            <select class="form-select w-auto" id="onboarding-step" name="step">
+            <select class="form-select w-auto mw-100" id="onboarding-step" name="step">
                 <option value="">{{ 'onboarding_overview.filter.all_steps'|trans({}, 'admin') }}</option>
                 {% for option in participants.steps %}
                     <option value="{{ option.value }}"{{ option == step ? ' selected' }}>{{ option.position }}. {{ ('onboarding.steps.' ~ option.value ~ '.title')|trans({}, 'onboarding') }}</option>
@@ -122,23 +122,23 @@
                 <tbody>
                     {% for row in rows %}
                         <tr data-onboarding-participant="{{ row.userId }}" data-onboarding-status="{{ row.status.value }}">
-                            <td>
+                            <td data-label="{{ 'onboarding_overview.table.name'|trans({}, 'admin') }}">
                                 <a href="{{ path('app_admin_dashboard_users_onboarding_detail', {id: row.userId}) }}">{{ row.name }}</a>
                                 {% if row.displayName is not null %}<div class="small text-secondary">{{ row.username }}</div>{% endif %}
                             </td>
-                            <td class="text-nowrap">{{ row.registeredAt|date('d.m.Y') }}</td>
-                            <td style="min-width: 10rem;">
+                            <td class="text-nowrap" data-label="{{ 'onboarding_overview.table.registered'|trans({}, 'admin') }}">{{ row.registeredAt|date('d.m.Y') }}</td>
+                            <td style="min-width: 10rem;" data-label="{{ 'onboarding_overview.table.progress'|trans({}, 'admin') }}">
                                 <div class="small" data-onboarding-progress>{{ row.completedSteps }}/{{ row.totalSteps }}</div>
                                 {{ _self.bar(row.completedSteps, row.totalSteps, 'onboarding-progress-' ~ row.userId) }}
                             </td>
-                            <td data-onboarding-current-step>
+                            <td data-onboarding-current-step data-label="{{ 'onboarding_overview.detail.step'|trans({}, 'admin') }}">
                                 {% if row.currentStep is null %}
                                     <twig:ea:Badge color="success">{{ 'onboarding_overview.table.all_done'|trans({}, 'admin') }}</twig:ea:Badge>
                                 {% else %}
                                     {{ row.currentStep.position }}. {{ ('onboarding.steps.' ~ row.currentStep.value ~ '.title')|trans({}, 'onboarding') }}
                                 {% endif %}
                             </td>
-                            <td class="text-nowrap">{{ row.lastActivityAt ? row.lastActivityAt|date('d.m.Y H:i') : '–' }}</td>
+                            <td class="text-nowrap" data-label="{{ 'onboarding_overview.card.last_activity'|trans({}, 'admin') }}">{{ row.lastActivityAt ? row.lastActivityAt|date('d.m.Y H:i') : '–' }}</td>
                             <td class="actions text-end">
                                 <a class="action-detail" href="{{ path('app_admin_dashboard_users_onboarding_detail', {id: row.userId}) }}">{{ 'onboarding_overview.table.show'|trans({}, 'admin') }}</a>
                             </td>

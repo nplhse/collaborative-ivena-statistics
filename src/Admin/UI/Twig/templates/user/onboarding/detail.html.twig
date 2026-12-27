@@ -49,9 +49,9 @@
                     <tbody>
                         {% for step_view in detail.steps %}
                             <tr data-onboarding-step="{{ step_view.key.value }}" data-onboarding-step-state="{{ step_view.state.value }}">
-                                <td>{{ step_view.key.position }}. {{ ('onboarding.steps.' ~ step_view.key.value ~ '.title')|trans({}, 'onboarding') }}</td>
-                                <td><twig:ea:Badge color="{{ state_colors[step_view.state.value] }}">{{ ('onboarding_overview.detail.state.' ~ step_view.state.value)|trans({}, 'admin') }}</twig:ea:Badge></td>
-                                <td class="text-nowrap">{{ step_view.completedAt ? step_view.completedAt|date('d.m.Y H:i') : '–' }}</td>
+                                <td data-label="{{ 'onboarding_overview.detail.step'|trans({}, 'admin') }}">{{ step_view.key.position }}. {{ ('onboarding.steps.' ~ step_view.key.value ~ '.title')|trans({}, 'onboarding') }}</td>
+                                <td data-label="{{ 'onboarding_overview.detail.state'|trans({}, 'admin') }}"><twig:ea:Badge class="text-wrap text-start" color="{{ state_colors[step_view.state.value] }}">{{ ('onboarding_overview.detail.state.' ~ step_view.state.value)|trans({}, 'admin') }}</twig:ea:Badge></td>
+                                <td class="text-nowrap" data-label="{{ 'onboarding_overview.card.marked'|trans({}, 'admin') }}">{{ step_view.completedAt ? step_view.completedAt|date('d.m.Y H:i') : '–' }}</td>
                             </tr>
                         {% endfor %}
                     </tbody>
@@ -89,16 +89,16 @@
                         <tbody>
                             {% for item in release.items %}
                                 <tr data-whats-new-item="{{ item.key.value }}">
-                                    <td>{{ ('onboarding_overview.whats_new.item.' ~ item.key.value)|trans({}, 'admin') }}</td>
-                                    <td>{{ (item.applies ? 'onboarding_overview.detail.yes' : 'onboarding_overview.detail.no')|trans({}, 'admin') }}</td>
-                                    <td data-whats-new-opened-at>
+                                    <td data-label="{{ 'onboarding_overview.whats_new.items.item'|trans({}, 'admin') }}">{{ ('onboarding_overview.whats_new.item.' ~ item.key.value)|trans({}, 'admin') }}</td>
+                                    <td data-label="{{ 'onboarding_overview.detail.applies'|trans({}, 'admin') }}">{{ (item.applies ? 'onboarding_overview.detail.yes' : 'onboarding_overview.detail.no')|trans({}, 'admin') }}</td>
+                                    <td data-whats-new-opened-at data-label="{{ 'onboarding_overview.detail.opened_at'|trans({}, 'admin') }}">
                                         {% if not release.clicksRecorded %}
                                             <span class="text-secondary">{{ 'onboarding_overview.whats_new.not_recorded'|trans({}, 'admin') }}</span>
                                         {% else %}
                                             {{ item.openedAt ? item.openedAt|date('d.m.Y H:i') : '–' }}
                                         {% endif %}
                                     </td>
-                                    <td>{{ item.done is null ? '–' : (item.done ? 'onboarding_overview.detail.yes' : 'onboarding_overview.detail.no')|trans({}, 'admin') }}</td>
+                                    <td data-label="{{ 'onboarding_overview.card.done'|trans({}, 'admin') }}">{{ item.done is null ? '–' : (item.done ? 'onboarding_overview.detail.yes' : 'onboarding_overview.detail.no')|trans({}, 'admin') }}</td>
                                 </tr>
                             {% endfor %}
                         </tbody>
