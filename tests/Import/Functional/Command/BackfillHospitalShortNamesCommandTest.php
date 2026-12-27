@@ -71,6 +71,20 @@ final class BackfillHospitalShortNamesCommandTest extends KernelTestCase
         self::assertSame(0, $this->shortNames()->count([]));
     }
 
+    public function testTheReportSaysWhenNoNameIsOpen(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->createQuery('DELETE FROM '.\App\Import\Domain\Entity\Import::class.' i WHERE i.hospital = :nord')->execute(['nord' => $this->nord]);
+        $west = HospitalFactory::createOne(['name' => 'Haus West']);
+        $this->import($west, ImportType::ALLOCATION, $this->csv('west.csv', ['Klinik am See', 'Klinik am See']));
+
+        $display = (string) preg_replace('/\s+/', ' ', $this->backfill([])->getDisplay());
+
+        self::assertStringContainsString('assigned: only name in the files of the hospital', $display);
+        self::assertStringContainsString('Every short name in the stored files belongs to a hospital.', $display);
+        self::assertStringNotContainsString('Unassigned names per hospital', $display);
+    }
+
     public function testForceStoresTheNamesAndASecondRunKeepsThem(): void
     {
         $this->backfill(['--force' => true]);
