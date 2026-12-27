@@ -1,4 +1,5 @@
-<div class="{{ wrapperClass|default('mb-3') }}" data-testid="{{ testId|default('stats-compare-selection') }}">
+<div class="{{ wrapperClass|default('mb-3') }}" data-print-context="{{ [sideAHeading, sideASubheading|default('')]|filter(part => part)|join(' · ') }} / {{ [sideBHeading, sideBSubheading|default('')]|filter(part => part)|join(' · ') }}"
+     data-testid="{{ testId|default('stats-compare-selection') }}">
     <div class="row g-3 align-items-stretch">
         <div class="col-md">
             <div class="rounded-3 p-3 h-100 bg-primary-lt border-start border-4 stats-compare-side-a">
@@ -49,6 +50,10 @@
                         {% if sideASubheading is defined and sideASubheading %}
                             <div class="text-secondary mb-2" data-testid="{{ sideASubheadingTestId|default(testId ~ '-period-a') }}">
                                 {{ sideASubheading }}
+                                {% set sideADates = stats_print_period_dates(sideAPeriod|default(null)) %}
+                                {% if sideADates %}
+                                    <span class="d-none d-print-inline">({{ sideADates }})</span>
+                                {% endif %}
                             </div>
                         {% endif %}
                         {# Withheld comparison (#1876): case counts are figures too. #}
@@ -131,6 +136,10 @@
                         {% if sideBSubheading is defined and sideBSubheading %}
                             <div class="text-secondary mb-2" data-testid="{{ sideBSubheadingTestId|default(testId ~ '-period-b') }}">
                                 {{ sideBSubheading }}
+                                {% set sideBDates = stats_print_period_dates(sideBPeriod|default(null)) %}
+                                {% if sideBDates %}
+                                    <span class="d-none d-print-inline">({{ sideBDates }})</span>
+                                {% endif %}
                             </div>
                         {% endif %}
                         {# Withheld comparison (#1876): case counts are figures too. #}

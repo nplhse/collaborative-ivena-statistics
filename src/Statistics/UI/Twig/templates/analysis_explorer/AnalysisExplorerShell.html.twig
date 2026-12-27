@@ -1,6 +1,7 @@
 <div {{ attributes }}>
     {% set contextLocationLabel = this.contextLocationLabel %}
     {% set contextPeriodLabel = this.contextPeriodLabel %}
+    {% set contextPeriod = this.contextPeriod %}
     {% set activeFilters = this.activeFilterBadges %}
     {% set pagesUsingView = this.pagesUsingView %}
     {% set breadcrumbItems = [
@@ -157,6 +158,11 @@
                     <span class="ms-2">{{ contextPeriodLabel }}</span>
                 </button>
             </div>
+            {{ include('@Statistics/_print_context.html.twig', {
+                location: contextLocationLabel,
+                periodLabel: contextPeriodLabel,
+                period: contextPeriod,
+            }, with_context: false) }}
         </twig:block>
         <twig:block name="primaryActions">
             {% if canSave %}

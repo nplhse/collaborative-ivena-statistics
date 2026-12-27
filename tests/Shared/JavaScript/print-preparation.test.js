@@ -5,6 +5,7 @@ import {
     loadPendingFrames,
     rememberMapWidths,
     restoreChartsAfterPrint,
+    setPageFooter,
 } from '../../../assets/lib/print-preparation.js';
 
 class FakeElement {
@@ -92,4 +93,61 @@ test('still prints when a frame does not answer', async () => {
     await loadPendingFrames(rootWith([frame]), 5);
 
     assert.equal(frame.getAttribute('loading'), 'eager');
+});
+
+function pageWith({ heading, title = 'Tab title', context = null }) {
+    const properties = new Map();
+    const elements = {
+        '.print-header': {
+            dataset: {
+                printFooter: 'Statistics v1.0 · Retrieved on Mar 1, 2026',
+                printPageLabel: 'Page',
+            },
+        },
+        '[data-print-context]': context,
+        h1: heading ? { textContent: heading } : null,
+    };
+
+    return {
+        properties,
+        root: {
+            title,
+            documentElement: {
+                style: { setProperty: (name, value) => properties.set(name, value) },
+            },
+            querySelector: (selector) => elements[selector],
+        },
+    };
+}
+
+test('names title, scope and period in the page footer', () => {
+    const { root, properties } = pageWith({
+        heading: '\n  Case flow\n ',
+        context: { dataset: {}, textContent: 'Hospital "North" · 2025' },
+    });
+
+    setPageFooter(root);
+
+    assert.equal(
+        properties.get('--print-footer-page'),
+        '"Case flow · Hospital \\"North\\" · 2025"',
+    );
+    assert.equal(
+        properties.get('--print-footer-origin'),
+        '"Statistics v1.0 · Retrieved on Mar 1, 2026"',
+    );
+    assert.equal(properties.get('--print-page-label'), '"Page"');
+});
+
+test('takes the footer of a comparison from the attribute and the title of a page without heading', () => {
+    const { root, properties } = pageWith({
+        context: {
+            dataset: { printContext: 'A · 2025 / B · 2024' },
+            textContent: 'the whole card',
+        },
+    });
+
+    setPageFooter(root);
+
+    assert.equal(properties.get('--print-footer-page'), '"Tab title · A · 2025 / B · 2024"');
 });

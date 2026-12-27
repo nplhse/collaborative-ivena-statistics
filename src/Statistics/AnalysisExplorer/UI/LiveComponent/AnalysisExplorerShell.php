@@ -416,6 +416,11 @@ final class AnalysisExplorerShell
         return $this->summaryLabelResolver->scopeLabel($filter, $user, $this->locale);
     }
 
+    public function contextPeriod(): ?string
+    {
+        return $this->appliedConfig()?->statisticsFilter->period->value;
+    }
+
     public function contextPeriodLabel(): string
     {
         $config = $this->appliedConfig();

@@ -40,7 +40,10 @@
 </head>
 <body {% block turbo_drive %}{% endblock %}>
 {{ include('@Shared/_includes/skip_link.html.twig') }}
-<div class="print-header d-none d-print-block" data-testid="print-header">{{ app_title }}</div>
+<div class="print-header d-none d-print-block"
+     data-print-footer="{{ app_title }} {{ app_version }} · {{ 'print.retrieved_at'|trans({date: clock_now()}, 'shared') }}"
+     data-print-page-label="{{ 'print.page'|trans({}, 'shared') }}"
+     data-testid="print-header">{{ app_title }}</div>
 {% if app_demo_mode %}
     {{ include('@Shared/_includes/demo_banner.html.twig') }}
 {% endif %}

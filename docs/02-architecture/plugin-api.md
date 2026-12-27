@@ -514,6 +514,8 @@ and no change raises the version, also not an incompatible one.
 
 Changes on `develop` that belong to 1.0.0 until the release.
 
+- `@Statistics/_header_scope_actions.html.twig` (#1403) also prints scope and period below the page title. A page that compares
+  two sides switches the line off with the variable `statsHidePrintContext` (minor).
 - `app:plugin:status --strict` fails for a registered plugin whose package does not require `nplhse/cois-plugin-api`
   (#3278), and the page "Plugins" marks it. The requirement itself is not new (minor).
 - `DataTable` (#3296): the default text of an empty table is neutral and no longer mentions search and filters. A table with

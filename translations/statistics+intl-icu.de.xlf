@@ -8017,6 +8017,10 @@
         <source>stats.closure.duration.unit.minute</source>
         <target>min</target>
       </trans-unit>
+      <trans-unit id="statsPrintPeriodDates" resname="stats.print.period_dates">
+        <source>stats.print.period_dates</source>
+        <target>{from, date, ::yMMMd} – {to, date, ::yMMMd}</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -166,6 +166,7 @@ final class InsightsCompareController extends AbstractController
             $this->chromeFactory->drawerVars($request, 'app_stats_insights_compare', $hiddenDrawerKeys),
             [
                 'report' => $report,
+                'comparePeriods' => ['a' => $filter->period->value, 'b' => $comparisonFilter->period->value],
                 'comparisonWithheld' => $comparisonWithheld,
                 'sideAIncomplete' => !$comparisonWithheld && $this->dataLevels->isIncomplete($scopeA, $periodA, $this->cellSuppressionViewer->context($user)),
                 'sideBIncomplete' => !$comparisonWithheld && $this->dataLevels->isIncomplete($scopeB, $periodB, $this->cellSuppressionViewer->context($user)),

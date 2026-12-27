@@ -1,4 +1,14 @@
 {# Scope and period selector (#954): last in the header row, after the secondary actions; always visible. #}
 {% if not statsHideScopeControls|default(false) and statsAnalysisContext|default(null) %}
     {{ component('Statistics:AnalysisContext', {context: statsAnalysisContext}) }}
+    {#
+        A comparison names scope and period of both sides in its own cards. The title of the monthly report has the month.
+    #}
+    {% if not statsHidePrintContext|default(false) %}
+        {{ include('@Statistics/_print_context.html.twig', {
+            location: statsAnalysisContext.locationLabel,
+            periodLabel: statsAnalysisContext.hidePeriod or statsAnalysisContext.monthOnlyPeriod ? '' : statsAnalysisContext.headingPeriod,
+            period: statsAnalysisContext.appliedPeriod,
+        }, with_context: false) }}
+    {% endif %}
 {% endif %}
