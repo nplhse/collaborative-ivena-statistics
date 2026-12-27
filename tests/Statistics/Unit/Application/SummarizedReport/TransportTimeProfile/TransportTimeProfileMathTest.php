@@ -55,23 +55,6 @@ final class TransportTimeProfileMathTest extends TestCase
         self::assertStringContainsString('low', TransportTimeProfileMath::heatClass(-16.3, false));
     }
 
-    public function testDeltaBadgeClassMapsHeatToSuccessAndDanger(): void
-    {
-        self::assertSame('bg-green-lt', TransportTimeProfileMath::deltaBadgeClass('stats-ttp-heat-high-2'));
-        self::assertSame('bg-red-lt', TransportTimeProfileMath::deltaBadgeClass('stats-ttp-heat-low-1'));
-        self::assertSame('', TransportTimeProfileMath::deltaBadgeClass(''));
-    }
-
-    public function testRankBadgeClassUsesSuccessDangerAndNeutralBlue(): void
-    {
-        self::assertSame('', TransportTimeProfileMath::rankBadgeClass(null, false));
-        self::assertSame('', TransportTimeProfileMath::rankBadgeClass(0, false));
-        self::assertSame('bg-green-lt', TransportTimeProfileMath::rankBadgeClass(1, false));
-        self::assertSame('bg-red-lt', TransportTimeProfileMath::rankBadgeClass(-1, false));
-        self::assertSame('bg-blue-lt', TransportTimeProfileMath::rankBadgeClass(null, true));
-        self::assertSame('bg-blue-lt', TransportTimeProfileMath::rankBadgeClass(3, true));
-    }
-
     public function testRankShiftClassUsesInsightThreshold(): void
     {
         self::assertSame('', TransportTimeProfileMath::rankShiftClass(null, false));

@@ -12,6 +12,7 @@ use App\Statistics\Benchmarking\Application\DTO\BenchmarkDistribution;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetric;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetricFormat;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetricKey;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -153,6 +154,35 @@ final class HospitalInsightSelectorTest extends TestCase
         self::assertSame([], $insights);
     }
 
+    #[DataProvider('provideRatingFollowsTheFigureCases')]
+    public function testRatingFollowsTheFigure(BenchmarkMetricKey $key, float $value, ?bool $expected): void
+    {
+        // Against 20 % in the comparison period.
+        $insights = $this->selectFor(new BenchmarkMetric($key, $value, 20.0, $value - 20.0, null, $value / 20.0, BenchmarkMetricFormat::Percent, (int) $value, 100, 20, 100));
+
+        self::assertCount(1, $insights);
+        self::assertSame($expected, $insights[0]->favourable);
+    }
+
+    /**
+     * @return iterable<string, array{BenchmarkMetricKey, float, ?bool}>
+     */
+    public static function provideRatingFollowsTheFigureCases(): iterable
+    {
+        yield 'more cases with a physician' => [BenchmarkMetricKey::WithPhysician, 30.0, true];
+        yield 'fewer cases with a physician' => [BenchmarkMetricKey::WithPhysician, 10.0, false];
+        yield 'more resuscitations: case mix, no rating' => [BenchmarkMetricKey::Cpr, 30.0, null];
+    }
+
+    public function testADifferenceShownAsZeroHasNoRating(): void
+    {
+        // 0.10 % against 0.06 %: the ratio of 1.67 produces an insight, but the difference is shown as +0.0.
+        $insights = $this->selectFor(new BenchmarkMetric(BenchmarkMetricKey::Resus, 0.1, 0.06, 0.04, null, 1.67, BenchmarkMetricFormat::Percent, 1, 1000, 1, 1667));
+
+        self::assertCount(1, $insights);
+        self::assertNull($insights[0]->favourable);
+    }
+
     public function testVolumeMomInsightIsSelectedWhenChangeIsSignificant(): void
     {
         $selector = $this->selector();
@@ -169,6 +199,7 @@ final class HospitalInsightSelectorTest extends TestCase
         );
 
         self::assertCount(1, $insights);
+        self::assertTrue($insights[0]->favourable);
         // The title names the comparison period: the previous month unless a reminder passes its unit (#2101).
         self::assertSame('monthly_reminder.insight.volume_mom.title [unit=month]', $insights[0]->title);
     }
@@ -210,6 +241,8 @@ final class HospitalInsightSelectorTest extends TestCase
 
         self::assertCount(1, $insights);
         self::assertSame('monthly_reminder.insight.volume_yoy.title', $insights[0]->title);
+        // 6 % fewer allocations than a year before.
+        self::assertFalse($insights[0]->favourable);
     }
 
     public function testQualityInsightWhenRejectionRateImproves(): void
@@ -230,6 +263,7 @@ final class HospitalInsightSelectorTest extends TestCase
         self::assertCount(1, $insights);
         self::assertSame('monthly_reminder.insight.quality.title', $insights[0]->title);
         self::assertNull($insights[0]->note);
+        self::assertTrue($insights[0]->favourable);
     }
 
     public function testQualityInsightCarriesTheRejectionRateNote(): void

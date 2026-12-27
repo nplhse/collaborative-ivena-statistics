@@ -12,6 +12,7 @@
                     columnClass: 'col-12 col-md-4',
                     metricLabelKeys: overviewKpiMetricLabelKeys|default({}),
                     showComparison: selfBenchmarkFrame.hasComparison,
+                    rateVolume: true,
                 }) }}
                 <twig:Alert type="info" icon="none" class="py-2 mt-3 mb-0 small" data-testid="stats-executive-kpi-comparison-period">
                     <span class="d-flex align-items-center gap-2">
@@ -45,7 +46,7 @@
                         {% for insight in selfBenchmarkFrame.hospitalInsights %}
                             <div class="d-flex align-items-start gap-2{% if not loop.last %} pb-3 border-bottom{% endif %}"
                                  data-testid="stats-overview-hospital-insight-{{ loop.index }}">
-                                <span class="mt-1 flex-shrink-0 {% if insight.trend.value == 'up' %}text-success{% elseif insight.trend.value == 'down' %}text-danger{% else %}text-secondary{% endif %}">
+                                <span class="mt-1 flex-shrink-0 {{ insight.favourable is null ? 'text-secondary' : (insight.favourable ? 'text-success' : 'text-danger') }}">
                                     {% if insight.trend.value == 'up' %}
                                         <twig:ux:icon name="tabler:arrow-up" class="icon icon-sm" />
                                     {% elseif insight.trend.value == 'down' %}

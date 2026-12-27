@@ -16,6 +16,17 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class TransportTimeProfileAssembler
 {
+    /** Bucket names for the chart axis: seven names with a unit do not fit side by side, so the axis title has the unit (#3298). */
+    private const array SHORT_BUCKET_LABELS = [
+        'under_10' => '<10',
+        '10_20' => '10–20',
+        '20_30' => '20–30',
+        '30_40' => '30–40',
+        '40_50' => '40–50',
+        '50_60' => '50–60',
+        'over_60' => '>60',
+    ];
+
     public function __construct(
         private TranslatorInterface $translator,
     ) {
@@ -139,10 +150,13 @@ final readonly class TransportTimeProfileAssembler
     ): array {
         $buckets = StatisticsTransportTimeBucketSql::DISPLAY_BUCKET_KEYS;
         $labels = [];
+        $axisLabels = [];
         $counts = [];
         $volume = $this->volumeByBucket($slice);
         foreach ($buckets as $bucket) {
-            $labels[] = $bucketLabels[$bucket] ?? $bucket;
+            $label = $bucketLabels[$bucket] ?? $bucket;
+            $labels[] = $label;
+            $axisLabels[$label] = self::SHORT_BUCKET_LABELS[$bucket];
             $counts[] = $volume[$bucket];
         }
 
@@ -167,17 +181,18 @@ final readonly class TransportTimeProfileAssembler
                 'valueLabel' => $casesLabel,
                 'xAxisLabel' => $axisLabel,
                 'yAxisLabel' => $casesLabel,
+                'axisLabels' => $axisLabels,
             ],
             'gender' => $this->percentStackedSpec(
                 $labels,
                 $this->withNoCasesLabels($this->genderSeries($slice, $volume, $buckets, $locale), $volume, $buckets, $locale),
                 $axisLabel,
-            ),
+            ) + ['axisLabels' => $axisLabels],
             'urgency' => $this->percentStackedSpec(
                 $labels,
                 $this->withNoCasesLabels($this->urgencySeries($slice, $volume, $buckets, $locale), $volume, $buckets, $locale),
                 $axisLabel,
-            ),
+            ) + ['axisLabels' => $axisLabels],
         ];
     }
 

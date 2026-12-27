@@ -33,9 +33,9 @@ Every call site sets `colorizeTrend` explicitly. All current uses show descripti
 | Monthly-report distribution legend | pp | Case mix (urgency, gender) |
 | Benchmarking indication-mix delta column | pp | Case mix |
 | Closure volume windows (absolute and relative) | decimal, % | Observed against expected volume |
-| Transport Time Profile percent badges | pp | Depends on the time class; the heat cell already carries colour |
+| Transport Time Profile percent badges | pp | Depends on the time class; the heat cell shows direction and size |
 
-The Transport Time Profile still shows a badge only when the existing heat threshold says so. Cell heat, insight arrows, and the ranked-row highlight stay local.
+The Transport Time Profile shows a badge only when the heat threshold says so.
 
 Do not use this component for:
 
@@ -44,6 +44,10 @@ Do not use this component for:
 - Compare tiles and the indication-mix ratio column
 - DataTable badges
 
+## Heat cells of the Transport Time Profile
+
+A cell is blue when its share is higher than the overall share and orange when it is lower. A stronger colour means a larger deviation, and a small deviation has no colour. The colours carry no rating (#3298). The legend above the table names both directions.
+
 ## Compare tiles
 
 [`_kpi_compare_tiles.html.twig`](../../../src/Statistics/UI/Twig/templates/_kpi_compare_tiles.html.twig) (overview self-benchmark, forced allocations on the overview, benchmarking, insights compare) colours the difference and the ratio badge by the same assessment:
@@ -51,8 +55,11 @@ Do not use this component for:
 | Metric | Assessment |
 |------|------|
 | Share with physician (`with_physician`), resuscitation room (`resus`), cath lab (`cathlab`) | more is favourable |
-| Mean transport time (`mean_transport`) | less is favourable |
-| Allocations, cases per day, median age, 80+, night, weekend, forced allocations and their share (#3199) | neutral (grey) |
+| Cases per day (`cases_per_day`) on the overview | more is favourable: the scope is compared with its own earlier period (`rateVolume`) |
+| Allocations, cases per day in benchmarking and insights compare | neutral (grey): a hospital always has fewer cases than a larger scope |
+| Mean transport time (#3298), median age, 80+, night, weekend, forced allocations and their share (#3199) | neutral (grey) |
+
+The assessment of the shares is defined once, in `BenchmarkMetricKey::isRated()`. The monthly report also shows the mean transport time in grey.
 
 The tone follows the difference as shown, rounded to its display precision: `+0,04` pp is shown as `+0,0` and stays grey. A ratio above 1 always comes with a positive difference, so the badge shares the tone. When the comparison value is 0 the ratio is undefined (`BenchmarkMetric::hasRatio()` is false); the badge then shows a grey `n/a` with “Ratio not computable” as title and hidden text instead of `0,0×` (#1231).
 
@@ -82,6 +89,18 @@ has no share in the gender, urgency, physician, resource and transport rows: the
 badge and no heat colour (#2006). The bucket still counts 0 cases, and the overall rate of a row is unchanged. The
 gender and urgency charts of the profile draw no column for such a bucket and name "No cases" in the tooltip (#2156).
 
+## Insight arrows
+
+The arrow of an insight shows the direction. Its colour is the assessment (`HospitalInsight::$favourable`, #3298):
+
+| Insight | Colour |
+|------|------|
+| Share with physician, resuscitation room (overview and monthly reminder) | as on the compare tiles |
+| Fewer rejected records (monthly reminder) | green |
+| Number of allocations against an earlier period | more is green, fewer is red: for a hospital, more cases are favourable |
+| Indications, resuscitation (CPR) | grey |
+| Transport Time Profile | always grey: it compares time groups, not periods |
+
 ## Percentage points
 
 The difference between two shares (20,0 % → 25,0 %) is a change in percentage points (+5,0), not a relative
@@ -99,4 +118,4 @@ allocation counts or closure volume deviations stay `percent`.
 
 ## Rank shift
 
-[`_rank_shift_badge.html.twig`](../../../src/Statistics/UI/Twig/templates/_rank_shift_badge.html.twig) stays a separate include: new, up, or down. Top Lists comparison and the Transport Time Profile ranking use it. Do not fold rank movement into `DeltaIndicator`.
+[`_rank_shift_badge.html.twig`](../../../src/Statistics/UI/Twig/templates/_rank_shift_badge.html.twig) stays a separate include: new, up, or down. Top Lists comparison and the Transport Time Profile ranking use it. Do not fold rank movement into `DeltaIndicator`. Up and down are grey, because a higher rank only means more cases (#3298). “New” is blue.

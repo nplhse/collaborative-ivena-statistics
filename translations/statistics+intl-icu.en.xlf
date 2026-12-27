@@ -5807,7 +5807,7 @@
       </trans-unit>
       <trans-unit id="statsTtp13" resname="stats.reports.transport_time_profile.chart.axis">
         <source>stats.reports.transport_time_profile.chart.axis</source>
-        <target>Transport time</target>
+        <target>Transport time (min)</target>
       </trans-unit>
       <trans-unit id="statsTtp62" resname="stats.reports.transport_time_profile.chart.no_cases">
         <source>stats.reports.transport_time_profile.chart.no_cases</source>
@@ -5979,7 +5979,7 @@
       </trans-unit>
       <trans-unit id="statsTtp56" resname="stats.reports.transport_time_profile.matrix.legend">
         <source>stats.reports.transport_time_profile.matrix.legend</source>
-        <target>Badges highlight deviations from the overall population. Green is higher, red is lower.</target>
+        <target>Colour and number show the deviation from the overall share. Blue is higher, orange is lower. The stronger the colour, the larger the deviation.</target>
       </trans-unit>
       <trans-unit id="statsTtpPrintUnit" resname="stats.reports.transport_time_profile.matrix.print_unit">
         <source>stats.reports.transport_time_profile.matrix.print_unit</source>
@@ -5987,7 +5987,7 @@
       </trans-unit>
       <trans-unit id="statsTtp57" resname="stats.reports.transport_time_profile.ranked.legend">
         <source>stats.reports.transport_time_profile.ranked.legend</source>
-        <target>Green arrows show an increase, red arrows a decrease versus the previous transport-time group.</target>
+        <target>Arrow up: higher rank, arrow down: lower rank than in the previous transport-time group.</target>
       </trans-unit>
       <trans-unit id="statsTtp58" resname="stats.reports.transport_time_profile.delta.aria">
         <source>stats.reports.transport_time_profile.delta.aria</source>

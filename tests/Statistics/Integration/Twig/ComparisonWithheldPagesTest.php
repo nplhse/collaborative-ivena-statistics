@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Integration\Twig;
 
+use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetricKey;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -59,7 +60,7 @@ final class ComparisonWithheldPagesTest extends KernelTestCase
         $segments = [['labelTranslationKey' => 'Female', 'label' => 'Female', 'barClass' => 'bg-primary', 'count' => $s, 'percent' => 100]];
         $distribution = ['buckets' => [['key' => 'a', 'label' => 'A', 'primaryShare' => $s, 'comparisonShare' => $s]]];
         $metric = [
-            'key' => ['value' => 'volume'], 'format' => ['value' => 'count'], 'absoluteDelta' => $s,
+            'key' => BenchmarkMetricKey::Total, 'format' => ['value' => 'count'], 'absoluteDelta' => $s,
             'primaryValue' => $s, 'comparisonValue' => $s, 'ratio' => $s, 'hasRatio' => true,
         ];
         $base = ['comparisonWithheld' => true, 'chartPayload' => ['values' => [$s]]];

@@ -57,6 +57,7 @@ final readonly class HospitalInsightSelector
                     'unit' => $periodUnit,
                 ], $locale),
                 $allocationYoyPercent >= 0 ? HospitalInsightTrend::Up : HospitalInsightTrend::Down,
+                favourable: $allocationYoyPercent >= 0,
             );
         } elseif (null !== $allocationMomPercent && abs($allocationMomPercent) >= self::VOLUME_CHANGE_THRESHOLD) {
             $candidates[] = new HospitalInsight(
@@ -66,6 +67,7 @@ final readonly class HospitalInsightSelector
                     'unit' => $periodUnit,
                 ], $locale),
                 $allocationMomPercent >= 0 ? HospitalInsightTrend::Up : HospitalInsightTrend::Down,
+                favourable: $allocationMomPercent >= 0,
             );
         }
 
@@ -101,6 +103,7 @@ final readonly class HospitalInsightSelector
                 ], $locale),
                 HospitalInsightTrend::Up,
                 note: $rejectionRateNote,
+                favourable: true,
             );
         }
 
@@ -154,7 +157,19 @@ final readonly class HospitalInsightSelector
             ], $locale),
             $absoluteDelta >= 0 ? HospitalInsightTrend::Up : HospitalInsightTrend::Down,
             $benchmarkingUrl,
+            favourable: $this->isFavourable($metric->key, $absoluteDelta),
         );
+    }
+
+    /** The same rating as the tile of the figure, which follows the difference as shown with one decimal place. */
+    private function isFavourable(BenchmarkMetricKey $key, float $absoluteDelta): ?bool
+    {
+        $shownDelta = round($absoluteDelta, 1);
+        if (!$key->isRated() || 0.0 === $shownDelta) {
+            return null;
+        }
+
+        return $shownDelta > 0.0;
     }
 
     private function indicationInsight(

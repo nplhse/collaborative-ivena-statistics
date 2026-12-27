@@ -1,4 +1,4 @@
-{# Rank shift badge (same pattern as the Transport Time Profile ranked table). #}
+{# Rank shift badge (same pattern as the Transport Time Profile ranked table). Grey: a higher rank only means more cases (#3298). #}
 {% if entered %}
     <span class="badge bg-blue-lt stats-rank-shift-badge{{ extraClass|default('') ? ' ' ~ extraClass : '' }}"
           data-testid="{{ testId }}"
@@ -9,10 +9,10 @@
         {{ newLabelKey|trans({}, 'statistics') }}
     </span>
 {% elseif rankDelta is not null and rankDelta != 0 %}
-    <span class="badge {{ rankDelta > 0 ? 'bg-green-lt' : 'bg-red-lt' }} stats-rank-shift-badge{{ extraClass|default('') ? ' ' ~ extraClass : '' }}"
+    <span class="badge bg-secondary-lt stats-rank-shift-badge{{ extraClass|default('') ? ' ' ~ extraClass : '' }}"
           data-testid="{{ testId }}"
           aria-label="{{ (rankDelta > 0 ? ariaUpKey : ariaDownKey)|trans({delta: rankDelta|abs}, 'statistics') }}">
-        <span class="{{ rankDelta > 0 ? 'text-success' : 'text-danger' }}" aria-hidden="true">
+        <span aria-hidden="true">
             {% if rankDelta > 0 %}
                 <twig:ux:icon name="tabler:arrow-up" class="icon icon-sm" />
             {% else %}
