@@ -24,19 +24,17 @@
         testId: 'import-unknown-short-name',
     }]) %}
 {% endfor %}
-{% if unknown_names is not empty and import.rowCount == 0 %}
-    <twig:Alert
-        type="warning"
-        class="mt-3 mb-0"
-        data-test="import-nothing-imported"
-        title="{{ 'import.nothing_imported.title'|trans({}, 'import') }}"
-        message="{{ 'import.nothing_imported.hint'|trans({}, 'import') }}"
-    />
-{% endif %}
 <div class="border rounded overflow-hidden mt-3" data-test="import-not-imported-rows">
-    <div class="d-flex align-items-center gap-2 px-3 py-2 bg-warning-lt fw-bold" id="import-not-imported-rows-title">
+    <div class="d-flex align-items-start gap-2 px-3 py-2 bg-warning-lt">
         <twig:ux:icon name="tabler:alert-triangle" class="icon flex-shrink-0" />
-        {{ 'import.not_imported_rows.title'|trans({count: total}, 'import') }}
+        <div>
+            {% if unknown_names is not empty and import.rowCount == 0 %}
+                <div class="fw-bold" id="import-not-imported-rows-title">{{ 'import.nothing_imported.title'|trans({}, 'import') }}</div>
+                <div data-test="import-nothing-imported">{{ 'import.nothing_imported.hint'|trans({}, 'import') }}</div>
+            {% else %}
+                <div class="fw-bold" id="import-not-imported-rows-title">{{ 'import.not_imported_rows.title'|trans({count: total}, 'import') }}</div>
+            {% endif %}
+        </div>
     </div>
     <table class="table table-vcenter mb-0" aria-labelledby="import-not-imported-rows-title">
         <thead>
