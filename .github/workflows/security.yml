@@ -149,7 +149,10 @@ jobs:
                   composer-options: --no-scripts
 
             - name: List outdated importmap packages
-              run: php bin/console importmap:outdated --format=json > outdated.json
+              run: |
+                  # importmap:outdated exits with 1 when it finds updates, which are the input of the next step (#3416).
+                  php bin/console importmap:outdated --format=json > outdated.json || true
+                  jq -e 'type == "array"' outdated.json > /dev/null
 
             - name: Create, update or close the report issue
               env:
