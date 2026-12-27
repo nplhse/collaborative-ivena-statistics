@@ -43,6 +43,22 @@ final class PluginStatusReaderTest extends TestCase
         self::assertSame(['acme/plugin', '1.2.0', '^1.0', true], [$plugin->name, $plugin->version, $plugin->apiRange, $plugin->compatible]);
     }
 
+    public function testAPackageWithARegisteredBundleIsAPluginWithoutAnApiRange(): void
+    {
+        // #3278: the test plugins lie outside every package and belong to the application.
+        $status = $this->assemble(
+            packages: [
+                ['name' => 'acme/plugin', 'version' => '1.2.0', 'install-path' => '../acme/plugin', 'require' => ['php' => '>=8.5']],
+                ['name' => 'acme/library', 'version' => '3.0.0', 'install-path' => '../acme/library'],
+            ],
+            bundles: [['key' => 'acme', 'path' => $this->vendor.'/acme/plugin/src'], ['key' => 'probe', 'path' => '/project/tests/Fixtures/Probe']],
+        );
+
+        self::assertCount(1, $status->plugins);
+        $plugin = $status->plugins[0];
+        self::assertSame(['acme/plugin', null, false], [$plugin->name, $plugin->apiRange, $plugin->compatible]);
+    }
+
     public function testAnIncompatibleRangeIsShownAsSuch(): void
     {
         $status = $this->assemble(packages: [$this->plugin('^2.0')]);

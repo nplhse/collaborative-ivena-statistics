@@ -34,7 +34,7 @@ final readonly class PluginStatus
     }
 
     /**
-     * What `app:plugin:status --strict` refuses: an incompatible plugin, migrations of a plugin that have not run,
+     * What `app:plugin:status --strict` refuses: an incompatible plugin, a plugin without a plugin API range, migrations of a plugin that have not run,
      * executed migrations of an installed plugin whose class is gone, a plugin package whose bundle is not registered
      * (an unfinished removal, ADR 057, #2906), a plugin key recorded for another package and a database object of a
      * plugin that does not meet its contract (ADR 059). Data without an installed plugin is an expected state after a
@@ -49,7 +49,9 @@ final readonly class PluginStatus
             if (!$plugin->isRegistered()) {
                 $problems[] = \sprintf('%s is installed, but its bundle is not registered in config/bundles.php.', $plugin->name);
             }
-            if (!$plugin->compatible) {
+            if (null === $plugin->apiRange) {
+                $problems[] = \sprintf('%s does not declare which plugin API it supports; its composer.json must require nplhse/cois-plugin-api.', $plugin->name);
+            } elseif (!$plugin->compatible) {
                 $problems[] = \sprintf('%s requires the plugin API %s, but the application provides %s.', $plugin->name, $plugin->apiRange, $this->apiVersion);
             }
             if ($plugin->migrations->new > 0) {

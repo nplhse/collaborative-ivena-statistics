@@ -57,6 +57,10 @@
         <source>plugins.api.incompatible</source>
         <target>nicht kompatibel</target>
       </trans-unit>
+      <trans-unit id="Plg5D0A93C1" resname="plugins.api.not_declared">
+        <source>plugins.api.not_declared</source>
+        <target>keine API-Angabe</target>
+      </trans-unit>
       <trans-unit id="Plg7259E92E" resname="plugins.components.none">
         <source>plugins.components.none</source>
         <target>keine</target>

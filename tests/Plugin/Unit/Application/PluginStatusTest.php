@@ -48,6 +48,14 @@ final class PluginStatusTest extends TestCase
         self::assertSame(['acme/cois-plugin is installed, but its bundle is not registered in config/bundles.php.'], $status->problems());
     }
 
+    public function testAPluginWithoutAnApiRangeIsAProblem(): void
+    {
+        $undeclared = new InstalledPlugin('acme/cois-plugin', '1.2.0', null, false, new MigrationCounts(0, 0, 0), [], new PluginKey('acme', 'acme/cois-plugin', 'acme/cois-plugin'));
+        $status = new PluginStatus('1.0.0', [$undeclared], [], []);
+
+        self::assertSame(['acme/cois-plugin does not declare which plugin API it supports; its composer.json must require nplhse/cois-plugin-api.'], $status->problems());
+    }
+
     public function testDataWithoutPluginIsCountedButIsNoProblem(): void
     {
         $status = new PluginStatus('1.0.0', [], [

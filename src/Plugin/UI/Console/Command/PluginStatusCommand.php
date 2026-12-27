@@ -43,7 +43,7 @@ final readonly class PluginStatusCommand
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Option(description: 'Exit with 1 when a plugin is incompatible, has new migrations, executed migrations whose class is gone, no registered bundle, a plugin key of another package or a broken plugin obligation')]
+        #[Option(description: 'Exit with 1 when a plugin is incompatible, declares no plugin API range, has new migrations, executed migrations whose class is gone, no registered bundle, a plugin key of another package or a broken plugin obligation')]
         bool $strict = false,
     ): int {
         $status = $this->reader->read();
@@ -74,7 +74,7 @@ final readonly class PluginStatusCommand
             $rows = [
                 ['Plugin key', null === $plugin->key ? 'bundle not registered' : $plugin->key->key],
                 ['Version', $plugin->version],
-                ['Plugin API', \sprintf('%s (%s)', $plugin->apiRange, $plugin->compatible ? 'compatible' : 'incompatible')],
+                ['Plugin API', null === $plugin->apiRange ? 'not declared' : \sprintf('%s (%s)', $plugin->apiRange, $plugin->compatible ? 'compatible' : 'incompatible')],
                 ['Migrations', \sprintf('%d executed, %d new, %d executed unavailable', $plugin->migrations->executed, $plugin->migrations->new, $plugin->migrations->executedUnavailable)],
             ];
             foreach ($plugin->components as $component) {

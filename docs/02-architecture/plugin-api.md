@@ -31,7 +31,8 @@ same version; `composer.json` writes it without the `v` and with three numbers a
 ## Connect a plugin
 
 1. The plugin is a Composer package that requires `nplhse/cois-plugin-api` with the range it supports, for example
-   `"nplhse/cois-plugin-api": "^1.0"`. Every package with this requirement counts as a plugin. It also requires the
+   `"nplhse/cois-plugin-api": "^1.0"`. Every package with this requirement counts as a plugin. If the requirement is missing, nothing checks
+   the compatibility, and `app:plugin:status --strict` fails (#3278). It also requires the
    application versions it works with, for example `"nplhse/collaborative-ivena-statistics": "~0.5.0"`. Composer
    refuses a combination outside one of the two ranges.
 2. It ships a Symfony bundle that implements `App\Plugin\Contract\PluginBundleInterface`, or
@@ -513,6 +514,8 @@ and no change raises the version, also not an incompatible one.
 
 Changes on `develop` that belong to 1.0.0 until the release.
 
+- `app:plugin:status --strict` fails for a registered plugin whose package does not require `nplhse/cois-plugin-api`
+  (#3278), and the page "Plugins" marks it. The requirement itself is not new (minor).
 - `DataTable` (#3296): the default text of an empty table is neutral and no longer mentions search and filters. A table with
   `emptyTitle` and without `emptyDescription` shows no description (minor).
 - Twig components `CoverageMonthGrid`, `CoverageGaps` and `CoverageLegend` (#3247), with `CoverageState` and `CoverageGap`

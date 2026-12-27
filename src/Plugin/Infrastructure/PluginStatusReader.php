@@ -24,7 +24,8 @@ use Symfony\Component\Translation\TranslatableMessage;
  * Reads the state of the installed plugins (ADR 057): the plugin packages from Composer's installed metadata, their
  * migrations from Doctrine Migrations and their components from the component providers. A migration belongs to a
  * plugin when its migrations directory lies in the plugin's installation folder. The plugin keys come from the
- * registered plugin bundles (ADR 059); a bundle belongs to the package whose installation folder holds it.
+ * registered plugin bundles (ADR 059); a bundle belongs to the package whose installation folder holds it. A package
+ * with a registered plugin bundle is a plugin even if it does not require the plugin API (#3278).
  */
 final readonly class PluginStatusReader
 {
@@ -121,7 +122,8 @@ final readonly class PluginStatusReader
         $plugins = [];
         foreach ($packages as $package) {
             $range = $package['require'][PluginApiCheck::PACKAGE] ?? null;
-            if (null === $range) {
+            $key = array_find($keys, static fn (PluginKey $key): bool => $key->package === $package['name']);
+            if (null === $range && !$key instanceof PluginKey) {
                 continue;
             }
 
@@ -140,10 +142,10 @@ final readonly class PluginStatusReader
                 name: $package['name'],
                 version: $package['version'] ?? '',
                 apiRange: $range,
-                compatible: Semver::satisfies($apiVersion, $range),
+                compatible: null !== $range && Semver::satisfies($apiVersion, $range),
                 migrations: MigrationCounts::of(self::inNamespaces($available, $namespaces), self::inNamespaces($executed, $namespaces)),
                 components: $components,
-                key: array_find($keys, static fn (PluginKey $key): bool => $key->package === $package['name']),
+                key: $key,
             );
         }
 
