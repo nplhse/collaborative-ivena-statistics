@@ -10,6 +10,7 @@ use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackageR
 use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogReadResult;
 use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogViolation;
 use App\Tests\Support\ReferenceCatalog\ReferenceCatalogPackageData as Data;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
@@ -51,7 +52,7 @@ final class ReferenceCatalogPackageReaderTest extends KernelTestCase
     public function testRejectsAnotherVersionBeforeAnyOtherCheck(): void
     {
         $data = Data::complete();
-        $data['meta']['version'] = 3;
+        $data['meta']['version'] = 4;
         $data['hospitals'][0]['beds'] = 'many';
         $data['unknown'] = true;
 
@@ -59,19 +60,26 @@ final class ReferenceCatalogPackageReaderTest extends KernelTestCase
 
         self::assertCount(1, $result->violations);
         self::assertSame('meta', $result->violations[0]->path);
-        self::assertStringContainsString('expected format "ivena-reference-catalog" version 1 or 2, found format "ivena-reference-catalog" version 3', $result->violations[0]->message);
+        self::assertStringContainsString('expected format "ivena-reference-catalog" version 1 or 2 or 3, found format "ivena-reference-catalog" version 4', $result->violations[0]->message);
     }
 
-    public function testAVersion1PackageStaysReadableWithItsOriginalChecksum(): void
+    /**
+     * @param array<string, mixed> $data
+     */
+    #[DataProvider('olderPackages')]
+    public function testAnOlderPackageStaysReadableWithItsOriginalChecksum(array $data, bool $hasDistricts): void
     {
-        $data = Data::completeVersion1();
         /** @var NormalizerInterface $normalizer */
         $normalizer = self::getContainer()->get(NormalizerInterface::class);
         /** @var DenormalizerInterface $denormalizer */
         $denormalizer = self::getContainer()->get(DenormalizerInterface::class);
         $sections = $normalizer->normalize($denormalizer->denormalize($data, ReferenceCatalogPackage::class, 'json'), 'json');
         self::assertIsArray($sections);
-        unset($sections['meta'], $sections['districts']);
+        // The sections as the older format had them.
+        unset($sections['meta'], $sections['assignments'][0]['aliases']);
+        if (!$hasDistricts) {
+            unset($sections['districts']);
+        }
         $data['meta']['checksum']['value'] = hash('sha256', json_encode($sections, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_PRESERVE_ZERO_FRACTION | \JSON_THROW_ON_ERROR));
 
         $result = $this->read($data);
@@ -79,7 +87,17 @@ final class ReferenceCatalogPackageReaderTest extends KernelTestCase
         self::assertSame([], $result->violations);
         self::assertNotNull($result->package);
         self::assertTrue($result->package->meta->complete);
-        self::assertSame([], $result->package->districts);
+        self::assertSame($hasDistricts, [] !== $result->package->districts);
+        self::assertSame([], $result->package->assignments[0]->aliases);
+    }
+
+    /**
+     * @return iterable<string, array{data: array<string, mixed>, hasDistricts: bool}>
+     */
+    public static function olderPackages(): iterable
+    {
+        yield 'version 1' => ['data' => Data::completeVersion1(), 'hasDistricts' => false];
+        yield 'version 2' => ['data' => Data::completeVersion2(), 'hasDistricts' => true];
     }
 
     public function testAVersion1PackageCannotListDistricts(): void

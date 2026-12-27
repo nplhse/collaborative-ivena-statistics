@@ -6,6 +6,7 @@ namespace App\Import\Application\ReferenceCatalog;
 
 use App\Allocation\Application\Contracts\ReferenceCatalogEntitiesInterface;
 use App\Allocation\Domain\Entity\Assignment;
+use App\Allocation\Domain\Entity\AssignmentAlias;
 use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\DepartmentAlias;
 use App\Allocation\Domain\Entity\DispatchArea;
@@ -230,7 +231,7 @@ final readonly class ReferenceCatalogFromRejectsProposer
             'dispatch-area' => $this->nameKeys(DispatchArea::class),
             'department' => $this->nameKeys(Department::class) + $this->aliasKeys(DepartmentAlias::class),
             'speciality' => $this->nameKeys(Speciality::class) + $this->aliasKeys(SpecialityAlias::class),
-            'assignment' => $this->nameKeys(Assignment::class),
+            'assignment' => $this->nameKeys(Assignment::class) + $this->aliasKeys(AssignmentAlias::class),
             'occasion' => $this->nameKeys(Occasion::class),
             'infection' => $this->nameKeys(Infection::class),
             'secondary-transport' => $this->nameKeys(SecondaryTransport::class),
@@ -253,7 +254,7 @@ final readonly class ReferenceCatalogFromRejectsProposer
     }
 
     /**
-     * @param class-string<DepartmentAlias|SpecialityAlias> $class
+     * @param class-string<AssignmentAlias|DepartmentAlias|SpecialityAlias> $class
      *
      * @return array<string, true>
      */

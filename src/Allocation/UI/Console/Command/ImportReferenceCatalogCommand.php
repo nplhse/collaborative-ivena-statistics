@@ -200,7 +200,7 @@ final readonly class ImportReferenceCatalogCommand
         foreach (ReferenceCatalogType::importOrder() as $type) {
             $entries = $package->entriesOf($type);
             $counts[$type->value] = \count($entries);
-            if (ReferenceCatalogType::Department === $type || ReferenceCatalogType::Speciality === $type) {
+            if ($type->hasAliases()) {
                 $counts[$type->value.'-alias'] = array_sum(array_map(
                     static fn (CatalogEntry $entry): int => $entry instanceof AliasedEntry ? \count($entry->aliases) : 0,
                     $entries,

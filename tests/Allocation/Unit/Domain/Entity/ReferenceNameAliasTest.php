@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Allocation\Unit\Domain\Entity;
 
+use App\Allocation\Domain\Entity\Assignment;
+use App\Allocation\Domain\Entity\AssignmentAlias;
 use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\DepartmentAlias;
 use App\Allocation\Domain\Entity\Speciality;
@@ -12,14 +14,14 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Department and speciality aliases share the same rules; every test runs for both.
+ * Department, speciality and assignment aliases share the same rules; every test runs for both.
  */
 final class ReferenceNameAliasTest extends TestCase
 {
     #[DataProvider('aliasProvider')]
     public function testKeepsTheNameAndStoresItNormalized(\Closure $createAlias): void
     {
-        /** @var DepartmentAlias|SpecialityAlias $alias */
+        /** @var AssignmentAlias|DepartmentAlias|SpecialityAlias $alias */
         $alias = $createAlias('  Geburtsabteilung  ', null);
 
         self::assertNull($alias->getId(), 'the id is set when the alias is persisted');
@@ -27,10 +29,20 @@ final class ReferenceNameAliasTest extends TestCase
         self::assertSame('geburtsabteilung', $alias->getNormalizedName());
     }
 
+    public function testRenamingTrimsTheNameAndNormalizesItAgain(): void
+    {
+        $alias = new AssignmentAlias(new Assignment(), 'Notarzt', 'unambiguous_alias', 'admin');
+
+        $alias->setName(' Notarzt  / RD ');
+
+        self::assertSame('Notarzt  / RD', $alias->getName());
+        self::assertSame('notarzt / rd', $alias->getNormalizedName());
+    }
+
     #[DataProvider('aliasProvider')]
     public function testEmptyDatesAndNoteAreStoredAsNull(\Closure $createAlias): void
     {
-        /** @var DepartmentAlias|SpecialityAlias $alias */
+        /** @var AssignmentAlias|DepartmentAlias|SpecialityAlias $alias */
         $alias = $createAlias('Innere', '');
 
         self::assertSame('historical', $alias->getClassification());
@@ -56,7 +68,7 @@ final class ReferenceNameAliasTest extends TestCase
     #[DataProvider('aliasProvider')]
     public function testApplyMetadataOverwritesTheStoredMetadata(\Closure $createAlias): void
     {
-        /** @var DepartmentAlias|SpecialityAlias $alias */
+        /** @var AssignmentAlias|DepartmentAlias|SpecialityAlias $alias */
         $alias = $createAlias('Innere', null);
 
         $alias->applyMetadata('faulty_catalog', 'ivena-export', 'catalog typo', '2019-01-01', '2024-12-31');
@@ -124,12 +136,13 @@ final class ReferenceNameAliasTest extends TestCase
     }
 
     /**
-     * @return array<string, array{createAlias: \Closure(string, ?string): (DepartmentAlias|SpecialityAlias)}>
+     * @return array<string, array{createAlias: \Closure(string, ?string): (AssignmentAlias|DepartmentAlias|SpecialityAlias)}>
      */
     public static function aliasProvider(): array
     {
         return [
             'department' => ['createAlias' => static fn (string $name, ?string $validFrom): DepartmentAlias => new DepartmentAlias(new Department(), $name, 'historical', 'local-catalog', null, $validFrom, null)],
+            'assignment' => ['createAlias' => static fn (string $name, ?string $validFrom): AssignmentAlias => new AssignmentAlias(new Assignment(), $name, 'historical', 'local-catalog', null, $validFrom, null)],
             'speciality' => ['createAlias' => static fn (string $name, ?string $validFrom): SpecialityAlias => new SpecialityAlias(new Speciality(), $name, 'historical', 'local-catalog', null, $validFrom, null)],
         ];
     }

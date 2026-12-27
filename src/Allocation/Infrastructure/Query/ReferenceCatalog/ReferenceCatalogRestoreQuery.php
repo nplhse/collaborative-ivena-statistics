@@ -29,7 +29,7 @@ final readonly class ReferenceCatalogRestoreQuery implements ReferenceCatalogRes
 
             $table = $this->entityManager->getClassMetadata($type->entityClass())->getTableName();
             $counts[$type->value] = (int) $connection->fetchOne(\sprintf('SELECT COUNT(*) FROM %s', $table));
-            if (ReferenceCatalogType::Department === $type || ReferenceCatalogType::Speciality === $type) {
+            if ($type->hasAliases()) {
                 $counts[$type->value.'-alias'] = (int) $connection->fetchOne(\sprintf('SELECT COUNT(*) FROM %s_alias', $table));
             }
         }

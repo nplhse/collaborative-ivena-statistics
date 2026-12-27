@@ -46,7 +46,7 @@ final class SpecialityDepartmentReferenceStrategy
         // The alias owners are loaded, persisted rows (NOT NULL foreign key); the null checks below only narrow the
         // nullable getId() of the entities and fail loudly should that ever change.
         foreach ($this->em->getRepository(SpecialityAlias::class)->findBy([], ['name' => 'ASC']) as $alias) {
-            $id = $alias->getSpeciality()->getId();
+            $id = $alias->getSpeciality()?->getId();
             if (null === $id) {
                 throw new \DomainException('Speciality id must not be null.');
             }
@@ -64,7 +64,7 @@ final class SpecialityDepartmentReferenceStrategy
         }
 
         foreach ($this->em->getRepository(DepartmentAlias::class)->findBy([], ['name' => 'ASC']) as $alias) {
-            $id = $alias->getDepartment()->getId();
+            $id = $alias->getDepartment()?->getId();
             if (null === $id) {
                 throw new \DomainException('Department id must not be null.');
             }

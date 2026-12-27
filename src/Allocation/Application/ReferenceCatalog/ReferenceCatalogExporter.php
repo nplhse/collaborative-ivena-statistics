@@ -25,6 +25,7 @@ use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackage;
 use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackageWriter;
 use App\Allocation\Application\ReferenceCatalog\Package\StateEntry;
 use App\Allocation\Domain\Entity\Assignment;
+use App\Allocation\Domain\Entity\AssignmentAlias;
 use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\DepartmentAlias;
 use App\Allocation\Domain\Entity\DispatchArea;
@@ -95,7 +96,7 @@ final readonly class ReferenceCatalogExporter
             $has(ReferenceCatalogType::DispatchArea) ? $this->dispatchAreas() : [],
             $has(ReferenceCatalogType::Department) ? $this->aliasedEntries(Department::class, DepartmentAlias::class) : [],
             $has(ReferenceCatalogType::Speciality) ? $this->aliasedEntries(Speciality::class, SpecialityAlias::class) : [],
-            $has(ReferenceCatalogType::Assignment) ? $this->namedEntries(Assignment::class) : [],
+            $has(ReferenceCatalogType::Assignment) ? $this->aliasedEntries(Assignment::class, AssignmentAlias::class) : [],
             $has(ReferenceCatalogType::Occasion) ? $this->namedEntries(Occasion::class) : [],
             $has(ReferenceCatalogType::Infection) ? $this->namedEntries(Infection::class) : [],
             $has(ReferenceCatalogType::SecondaryTransport) ? $this->namedEntries(SecondaryTransport::class) : [],
@@ -160,8 +161,8 @@ final readonly class ReferenceCatalogExporter
     }
 
     /**
-     * @param class-string<Department|Speciality>           $class
-     * @param class-string<DepartmentAlias|SpecialityAlias> $aliasClass
+     * @param class-string<Assignment|Department|Speciality>                $class
+     * @param class-string<AssignmentAlias|DepartmentAlias|SpecialityAlias> $aliasClass
      *
      * @return list<AliasedEntry>
      */
@@ -170,8 +171,7 @@ final readonly class ReferenceCatalogExporter
         /** @var array<string, list<AliasEntry>> $aliasesByOwner */
         $aliasesByOwner = [];
         foreach ($this->catalog->findAll($aliasClass) as $alias) {
-            $owner = $alias instanceof DepartmentAlias ? $alias->getDepartment() : $alias->getSpeciality();
-            $aliasesByOwner[$owner->getPublicIdString()][] = new AliasEntry(
+            $aliasesByOwner[(string) $alias->getOwner()?->getPublicIdString()][] = new AliasEntry(
                 $alias->getName(),
                 $alias->getClassification(),
                 $alias->getSource(),
@@ -194,7 +194,7 @@ final readonly class ReferenceCatalogExporter
     }
 
     /**
-     * @param class-string<Assignment|Occasion|Infection|SecondaryTransport> $class
+     * @param class-string<Occasion|Infection|SecondaryTransport> $class
      *
      * @return list<NamedEntry>
      */

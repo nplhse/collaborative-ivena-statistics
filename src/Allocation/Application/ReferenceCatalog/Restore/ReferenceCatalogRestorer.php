@@ -36,6 +36,7 @@ final readonly class ReferenceCatalogRestorer
     private const array PURGE_ORDER = [
         'department_alias',
         'speciality_alias',
+        'assignment_alias',
         'indication_group_indication_normalized',
         'indication_group',
         'indication_raw',
