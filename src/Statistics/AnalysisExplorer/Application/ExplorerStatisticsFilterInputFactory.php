@@ -35,7 +35,7 @@ final readonly class ExplorerStatisticsFilterInputFactory
             case 'my_hospitals':
                 if ('' !== ($side->scopeDetail ?? '')) {
                     $scope = \App\Statistics\Application\DTO\StatisticsFilterScope::Hospital->value;
-                    $hospital = $side->scopeDetail ?? '';
+                    $hospital = $side->scopeDetail;
                 } else {
                     $scope = \App\Statistics\Application\DTO\StatisticsFilterScope::MyHospitals->value;
                 }
