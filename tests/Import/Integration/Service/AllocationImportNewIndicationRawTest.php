@@ -92,7 +92,7 @@ final class AllocationImportNewIndicationRawTest extends DatabaseKernelTestCase
         $importId = (int) $import->getId();
 
         $importer = self::getContainer()->get(AllocationImporterFactory::class)
-            ->create(new InMemoryRowReader($header, $rows), new InMemoryRejectWriter(), new ShortNameRowCheck((int) $import->getHospital()?->getId(), []));
+            ->create(new InMemoryRowReader($header, $rows), new InMemoryRejectWriter(), new ShortNameRowCheck((int) $import->getHospital()?->getId(), ['kh test' => (int) $import->getHospital()?->getId()]));
 
         $summary = $importer->import($import);
 

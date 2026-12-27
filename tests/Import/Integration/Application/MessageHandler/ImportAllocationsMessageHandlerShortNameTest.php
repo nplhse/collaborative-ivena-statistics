@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\Import\Integration\Application\MessageHandler;
 
+use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\HospitalShortName;
+use App\Allocation\Domain\Entity\HospitalShortNameSighting;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Allocation\Infrastructure\Repository\HospitalShortNameRepository;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 
 /**
- * #2647: a run imports only the rows whose IVENA short name is not another hospital's; the others are counted on the
- * import, and unknown names are added to the short name list unassigned.
+ * #2647: a run imports only the rows with an IVENA short name of its hospital; the others are counted on the import,
+ * and unknown names are added to the short name list unassigned. The only name of a file is assigned (#3404).
  */
 final class ImportAllocationsMessageHandlerShortNameTest extends ImportAllocationsMessageHandlerTestCase
 {
@@ -37,8 +40,8 @@ final class ImportAllocationsMessageHandlerShortNameTest extends ImportAllocatio
         $import = $this->imports->find($id);
         self::assertInstanceOf(Import::class, $import);
         self::assertSame(ImportStatus::COMPLETED, $import->getStatus());
-        self::assertSame(3, $this->countAllocationsForImport($id));
-        self::assertSame(3, $import->getRowCount());
+        self::assertSame(2, $this->countAllocationsForImport($id));
+        self::assertSame(2, $import->getRowCount());
         self::assertSame(0, $import->getRowsRejected());
         self::assertSame([(int) $sued->getId() => 2], $import->getShortNameReport()?->otherHospitalRows);
         self::assertSame(['Praxis Ost' => 1], $import->getShortNameReport()->unknownNameRows);
@@ -47,15 +50,85 @@ final class ImportAllocationsMessageHandlerShortNameTest extends ImportAllocatio
         self::assertSame(['Praxis Ost' => [null, 1]], $sightings);
     }
 
-    public function testASecondRunOfTheSameImportDoesNotCountItsNamesAgain(): void
+    public function testTheOnlyNameOfTheFirstFileIsAssignedAndItsRowsAreImported(): void
+    {
+        ['id' => $id] = $this->arrangeSingleRowSuccessfulCsvImport();
+        $hospitalId = $this->imports->find($id)?->getHospital()?->getId();
+
+        $this->processInNewRun($id);
+
+        $this->em->clear();
+        self::assertSame(1, $this->countAllocationsForImport($id));
+        self::assertSame('KH Test', $this->imports->find($id)?->getShortNameReport()?->assignedName);
+        self::assertSame($hospitalId, $this->em->getRepository(HospitalShortName::class)->findOneBy(['normalizedName' => 'kh test'])?->getHospital()?->getId());
+        self::assertSame(1, $this->countAuditEntriesForEntityClass(HospitalShortName::class));
+    }
+
+    public function testANameFoundBeforeIsAssignedByALaterFileThatHoldsOnlyThisName(): void
+    {
+        ['id' => $id] = $this->arrangeSingleRowSuccessfulCsvImport();
+        $hospital = $this->imports->find($id)?->getHospital();
+        self::assertInstanceOf(Hospital::class, $hospital);
+        $open = new HospitalShortName('KH Test');
+        $this->em->persist($open);
+        $this->em->persist(new HospitalShortNameSighting($open, $hospital, 1, 5));
+        $this->em->flush();
+
+        $this->processInNewRun($id);
+
+        self::assertSame(1, $this->countAllocationsForImport($id));
+        self::assertSame(['KH Test' => [$hospital->getId(), 5]], $this->sightingsOf((int) $hospital->getId()));
+    }
+
+    public function testAWronglyAssignedNameCanBeMovedAndTheImportLosesItsRows(): void
     {
         ['id' => $id] = $this->arrangeSingleRowSuccessfulCsvImport();
         $hospitalId = (int) $this->imports->find($id)?->getHospital()?->getId();
+        $other = HospitalFactory::createOne(['name' => 'Haus am See']);
+        $this->processInNewRun($id);
+        self::assertSame(['KH Test' => [$hospitalId, 1]], $this->sightingsOf($hospitalId));
+
+        $this->em->clear();
+        $names = $this->em->getRepository(HospitalShortName::class);
+        self::assertInstanceOf(HospitalShortNameRepository::class, $names);
+        $names->findOneBy(['normalizedName' => 'kh test'])?->setHospital(null);
+        $this->em->flush();
+        $offered = $names->findUnassignedSightedIn([$hospitalId]);
+        self::assertCount(1, $offered, 'a released name is offered in the hospital settings');
+        $offered[0]->setHospital($this->em->getReference(Hospital::class, $other->getId()));
+        $this->em->flush();
+        $this->processInNewRun($id);
+
+        $this->em->clear();
+        self::assertSame(0, $this->countAllocationsForImport($id));
+        $report = $this->imports->find($id)?->getShortNameReport();
+        self::assertSame([(int) $other->getId() => 1], $report?->otherHospitalRows);
+        self::assertNull($report->assignedName);
+    }
+
+    public function testUnknownRowsAreImportedAfterTheirNameWasAssigned(): void
+    {
+        // The hospital has a name already and "Praxis Ost" does not resemble it, so the name stays open.
+        ['id' => $id] = $this->arrangeCsvImport($this->singleRowCsv(['Krankenhaus-Kurzname' => 'Praxis Ost']));
+        $hospital = $this->imports->find($id)?->getHospital();
+        $this->em->persist(new HospitalShortName('KH Test', $hospital));
+        $this->em->flush();
+        $hospitalId = (int) $hospital?->getId();
 
         $this->processInNewRun($id);
         $this->processInNewRun($id);
 
-        self::assertSame(['KH Test' => [null, 1]], $this->sightingsOf($hospitalId));
+        self::assertSame(0, $this->countAllocationsForImport($id));
+        // The second run does not count the name again.
+        self::assertSame(['Praxis Ost' => [null, 1]], $this->sightingsOf($hospitalId));
+
+        $this->em->clear();
+        $this->em->getRepository(HospitalShortName::class)->findOneBy(['normalizedName' => 'praxis ost'])
+            ?->setHospital($this->em->getReference(Hospital::class, $hospitalId));
+        $this->em->flush();
+        $this->processInNewRun($id);
+
+        self::assertSame(1, $this->countAllocationsForImport($id));
     }
 
     public function testAFileWithOnlyOwnRowsLeavesAnEmptyReportAndStoresNoNames(): void

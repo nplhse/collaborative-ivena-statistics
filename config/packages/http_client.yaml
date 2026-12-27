@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../schema.json
+http_client:
+    scoped_clients:
+        # importmap:audit asks the GitHub advisory API. Without a token, GitHub allows 60 requests per hour and IP,
+        # and CI runners share their IP (#3400). An empty GITHUB_TOKEN sends no Authorization header.
+        github_api.client:
+            scope: 'https://api\.github\.com/'
+            auth_bearer: '%env(GITHUB_TOKEN)%'

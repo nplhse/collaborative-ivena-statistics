@@ -314,9 +314,9 @@ final class AllocationImporterTest extends TestCase
         $summary = $importer->import(new Import());
 
         // Line numbers stay those of the file, the header is line 1.
-        self::assertSame(['2:a', '4:c', '6:e'], $processed->getArrayCopy());
-        self::assertSame(3, $summary->total);
-        self::assertSame(3, $summary->ok);
+        self::assertSame(['2:a', '6:e'], $processed->getArrayCopy());
+        self::assertSame(2, $summary->total);
+        self::assertSame(2, $summary->ok);
         self::assertSame(0, $summary->rejected);
         self::assertSame([2 => 2], $summary->shortNameReport?->otherHospitalRows);
         self::assertSame(['Praxis Ost' => 1], $summary->shortNameReport->unknownNameRows);

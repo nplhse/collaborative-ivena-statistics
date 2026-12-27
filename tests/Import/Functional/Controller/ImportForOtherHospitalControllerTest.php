@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Import\Functional\Controller;
 
 use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Entity\HospitalShortName;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
@@ -57,9 +58,12 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-test="import-other-hospital-rows"]', 'The file also holds rows of another hospital:');
-        self::assertSelectorTextContains('[data-test="import-other-hospital"]', 'Kreiskrankenhaus Süd · 240 rows');
-        self::assertSelectorTextContains('[data-test="import-unknown-short-names"]', 'Praxis Ost · 3 rows');
+        self::assertSelectorTextContains('[data-test="import-not-imported-rows"]', '243 rows were not imported');
+        self::assertSelectorTextContains('[data-test="import-other-hospital"]', 'Kreiskrankenhaus Süd');
+        self::assertSelectorTextContains('[data-test="import-other-hospital"] td:nth-child(2)', '240');
+        self::assertSelectorTextContains('[data-test="import-unknown-short-name"]', 'Praxis Ost');
+        self::assertSelectorTextContains('[data-test="import-unknown-short-name"] td:nth-child(2)', '3');
+        self::assertSelectorExists(\sprintf('[data-test="import-unknown-short-name"] a[href="/hospitals/%d/edit/short-names"]', $nord->getId()));
         $link = $client->getCrawler()->filter(\sprintf('[data-test="import-other-hospital"] a[href="/import/%d/for-hospital/%d"]', $import->getId(), $sued->getId()));
         self::assertSame('Create import', trim($link->text()));
 
@@ -104,7 +108,7 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         $client->loginUser($owner);
 
         $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
-        self::assertSelectorTextContains('[data-test="import-other-hospital"]', 'Kreiskrankenhaus Süd · 240 rows');
+        self::assertSelectorTextContains('[data-test="import-other-hospital"] td:nth-child(2)', '240');
 
         $crawler = $client->request(Request::METHOD_GET, \sprintf('/import/%d/for-hospital/%d', $import->getId(), $sued->getId()));
         self::assertResponseIsSuccessful();
@@ -137,11 +141,73 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         $client->loginUser($owner);
 
         $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
-        self::assertSelectorExists(\sprintf('[data-test="import-other-hospital-rows"] a[href="/import/%d"]', $existing->getId()));
-        self::assertSelectorTextNotContains('[data-test="import-other-hospital-rows"]', 'Create import');
+        self::assertSelectorExists(\sprintf('[data-test="import-other-hospital"] a[href="/import/%d"]', $existing->getId()));
+        self::assertSelectorTextNotContains('[data-test="import-other-hospital"]', 'Create import');
 
         $client->request(Request::METHOD_GET, \sprintf('/import/%d/for-hospital/%d', $import->getId(), $sued->getId()));
         self::assertResponseRedirects(\sprintf('/import/%d', $existing->getId()));
+    }
+
+    public function testAnImportWithoutARowBecauseOfUnknownNamesSaysWhatToDo(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord, $sued] = $this->arrangeHospitals();
+        $import = $this->arrangeImport($owner, $nord, $sued);
+        $client->loginUser($owner);
+
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
+        self::assertSelectorNotExists('[data-test="import-nothing-imported"]', 'some rows were imported');
+
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->find(Import::class, $import->getId())?->setRowCount(0);
+        $em->flush();
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
+        self::assertSelectorTextContains('[data-test="import-nothing-imported"]', 'This alias is still unknown, please assign it if it belongs to your hospital.');
+    }
+
+    public function testNamesAssignedSinceTheRunAreMarkedAsDone(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord, $sued] = $this->arrangeHospitals();
+        $import = $this->arrangeImport($owner, $nord, $sued);
+        $import->applyShortNameReport(new ImportShortNameReport(unknownNameRows: ['KH Nord' => 9, 'KKH Süd' => 5, 'Praxis Ost' => 3]));
+        $open = new HospitalShortName('Praxis Ost', null);
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->persist(new HospitalShortName('KH Nord', $nord));
+        $em->persist(new HospitalShortName('KKH Süd', $sued));
+        $em->persist($open);
+        $em->flush();
+        $openId = $open->getId();
+        $client->loginUser($owner);
+
+        $rows = $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()))->filter('[data-test="import-unknown-short-name"]');
+        self::assertStringContainsString('Assigned to this hospital', $rows->eq(0)->text());
+        self::assertStringContainsString('Assigned to another hospital', $rows->eq(1)->text());
+        self::assertStringContainsString('Unknown IVENA alias', $rows->eq(2)->text());
+        self::assertCount(0, $rows->eq(0)->filter('a'));
+        self::assertSelectorNotExists('[data-test="import-aliases-assigned"]', 'one name is still open');
+
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->find(HospitalShortName::class, $openId)?->setHospital($em->find(Hospital::class, $nord->getId()));
+        $em->flush();
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
+        self::assertSelectorTextContains('[data-test="import-aliases-assigned"]', 'All aliases are assigned: Process the import again.');
+    }
+
+    public function testTheAssignedNameIsShownWithALinkToChangeIt(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord, $sued] = $this->arrangeHospitals();
+        $import = $this->arrangeImport($owner, $nord, $sued);
+        $import->applyShortNameReport(new ImportShortNameReport(assignedName: 'KH Nordstadt'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $client->loginUser($owner);
+
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
+
+        self::assertSelectorTextContains('[data-test="import-assigned-short-name"]', 'KH Nordstadt');
+        self::assertSelectorExists(\sprintf('[data-test="import-assigned-short-name"] a[href="/hospitals/%d/edit/short-names"]', $nord->getId()));
+        self::assertSelectorNotExists('[data-test="import-not-imported-rows"]');
     }
 
     public function testWithoutTheImportPermissionForTheOtherHospitalThereIsNoButton(): void
@@ -153,11 +219,32 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         $client->loginUser($owner);
 
         $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
-        self::assertSelectorTextContains('[data-test="import-other-hospital-rows"]', 'Kreiskrankenhaus Süd');
-        self::assertSelectorNotExists('[data-test="import-other-hospital-rows"] a');
+        self::assertSelectorTextContains('[data-test="import-other-hospital"]', 'Kreiskrankenhaus Süd');
+        self::assertSelectorNotExists('[data-test="import-other-hospital"] a');
 
         $client->request(Request::METHOD_GET, \sprintf('/import/%d/for-hospital/%d', $import->getId(), $foreign->getId()));
         self::assertResponseStatusCodeSame(403);
+    }
+
+    /** #3406: the link would reveal that the other hospital imported the same file. */
+    public function testAnExistingImportOfTheOtherHospitalIsLinkedOnlyForUsersWhoMayOpenIt(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord] = $this->arrangeHospitals();
+        $otherOwner = $this->participant();
+        $foreign = $this->hospital('Klinik West', $otherOwner);
+        $import = $this->arrangeImport($owner, $nord, $foreign);
+        $existing = $this->arrangeImport($otherOwner, $foreign, $nord);
+        $url = \sprintf('/import/%d', $import->getId());
+
+        $client->loginUser($owner);
+        $client->request(Request::METHOD_GET, $url);
+        self::assertSelectorTextContains('[data-test="import-other-hospital"]', 'Klinik West');
+        self::assertSelectorNotExists('[data-test="import-other-hospital"] a');
+
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_ADMIN']]));
+        $client->request(Request::METHOD_GET, $url);
+        self::assertSelectorExists(\sprintf('[data-test="import-other-hospital"] a[href="/import/%d"]', $existing->getId()));
     }
 
     /** #3403: the file of a colleague can hold rows that this user has not seen. */
@@ -169,8 +256,8 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         $client->loginUser($owner);
 
         $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
-        self::assertSelectorTextContains('[data-test="import-other-hospital-rows"]', 'Kreiskrankenhaus Süd');
-        self::assertSelectorNotExists('[data-test="import-other-hospital-rows"] a');
+        self::assertSelectorTextContains('[data-test="import-other-hospital"]', 'Kreiskrankenhaus Süd');
+        self::assertSelectorNotExists('[data-test="import-other-hospital"] a');
 
         $client->request(Request::METHOD_GET, \sprintf('/import/%d/for-hospital/%d', $import->getId(), $sued->getId()));
         self::assertResponseStatusCodeSame(403);

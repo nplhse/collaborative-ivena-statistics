@@ -12,6 +12,7 @@ use App\Allocation\Infrastructure\Repository\HospitalShortNameRepository;
 use App\Allocation\Infrastructure\Repository\HospitalShortNameSightingRepository;
 use App\Allocation\Infrastructure\Security\Voter\HospitalVoter;
 use App\Shared\Infrastructure\Audit\AuditContext;
+use App\Shared\UI\Http\LinkedFlashMessage;
 use App\User\Domain\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -80,7 +81,11 @@ final class HospitalShortNamesController extends AbstractController
 
         $name->setHospital($hospital);
         $this->flush('hospital.short_name.assigned', $hospital, $name);
-        $this->addFlash('success', new TranslatableMessage('hospital_short_names.flash.assigned', ['name' => $name->getName()], 'allocation'));
+        $this->addFlash('success', new LinkedFlashMessage(
+            new TranslatableMessage('hospital_short_names.flash.assigned', ['name' => $name->getName()], 'allocation'),
+            new TranslatableMessage('hospital_short_names.flash.show_imports', domain: 'allocation'),
+            $this->generateUrl('app_import_index', ['hospitalId' => $hospital->getId()]),
+        ));
 
         return $this->redirectToRoute('app_hospitals_edit_short_names', ['id' => $hospital->getId()]);
     }

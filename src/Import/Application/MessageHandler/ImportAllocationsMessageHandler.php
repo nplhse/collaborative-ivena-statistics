@@ -28,6 +28,7 @@ use App\Import\Application\Service\ImportRunLifecycle;
 use App\Import\Application\Service\ImportRunPermissionCheck;
 use App\Import\Application\ShortName\ShortNameRowCheck;
 use App\Import\Application\ShortName\ShortNameRowCheckFactory;
+use App\Import\Application\ShortName\SingleShortNameAssigner;
 use App\Import\Application\ShortName\UnknownShortNameDispatcher;
 use App\Import\Application\Structure\ImportFileStructureGuard;
 use App\Import\Domain\Entity\Import;
@@ -72,6 +73,7 @@ final readonly class ImportAllocationsMessageHandler
         private DurationClockInterface $durations,
         private ShortNameRowCheckFactory $shortNameRowCheckFactory,
         private UnknownShortNameDispatcher $unknownShortNames,
+        private SingleShortNameAssigner $singleShortName,
     ) {
     }
 
@@ -136,6 +138,9 @@ final readonly class ImportAllocationsMessageHandler
 
             $import->markAsRunning();
             $this->flushWithImportIntent('import.run.started', $import);
+            if ($this->singleShortName->assign($import, $this->rowReaderFactory->createFromCsvFile($source)->rowsAssoc())) {
+                $this->flushWithImportIntent('hospital.short_name.assigned_by_import', $import);
+            }
 
             $reader = $this->telemetry->timedReader($this->rowReaderFactory->createFromCsvFile($source));
             $writer = $this->telemetry->timedRejectWriter($this->rejectWriterFactory->create());
@@ -208,7 +213,7 @@ final readonly class ImportAllocationsMessageHandler
     /** The short names are read once per run, so names assigned during the run apply from the next run (#2647). */
     private function shortNameRowCheck(Import $import): ShortNameRowCheck
     {
-        return $this->shortNameRowCheckFactory->forHospital((int) $import->getHospital()?->getId());
+        return $this->shortNameRowCheckFactory->forHospital((int) $import->getHospital()?->getId(), $import->getShortNameReport()?->assignedName);
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Application\TopList;
 
 use App\Allocation\Application\Explore\Catalog\CatalogDimensionKey;
+use App\Shared\Application\Locale\LocaleNumberFormat;
 use App\Shared\Application\Locale\ShareFormatter;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\DTO\StatisticsContext;
@@ -103,7 +104,7 @@ final readonly class TopDiagnosesReport implements TopListDefinitionInterface
             $rows[] = [
                 (string) $row->rank,
                 $row->label,
-                $hiddenLabel ?? (string) $row->count,
+                $hiddenLabel ?? LocaleNumberFormat::count($row->count, $this->translator->getLocale()),
                 $hiddenLabel ?? $this->shareFormatter->format($row->share, $this->translator->getLocale(), short: true),
             ];
             $labelRowTargets[] = $this->catalogCrossReference->labelRowTarget(

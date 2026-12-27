@@ -7,6 +7,7 @@ namespace App\Tests\Import\Integration\Service;
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Entity\HospitalShortName;
 use App\Allocation\Domain\Entity\Speciality;
 use App\Allocation\Infrastructure\Faker\Provider\PzcCodes;
 use App\Import\Application\Factory\AllocationImporterFactory;
@@ -70,7 +71,9 @@ final class SyntheticCatalogCsvImportTest extends KernelTestCase
         /** @var AllocationImporterFactory $factory */
         $factory = $container->get(AllocationImporterFactory::class);
 
-        $summary = $factory->create($reader, $rejects, new ShortNameRowCheck((int) $import->getHospital()?->getId(), []))->import($import);
+        $hospitalId = (int) $import->getHospital()?->getId();
+        $shortNames = new ShortNameRowCheck($hospitalId, [HospitalShortName::normalize(explode(' ', (string) $import->getHospital()?->getName())[0]) => $hospitalId]);
+        $summary = $factory->create($reader, $rejects, $shortNames)->import($import);
 
         self::assertSame(5, $summary->total);
         self::assertSame(5, $summary->ok);

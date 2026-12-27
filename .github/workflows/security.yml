@@ -86,22 +86,39 @@ jobs:
               with:
                   ref: ${{ matrix.branch }}
 
+            # Scheduled runs use this file from main for both branches, so the PHP version comes from the checked-out
+            # branch: its minimum, config.platform.php (ADR 053, #3400). jq -e fails the step when it is missing.
+            - name: Read the PHP version of the branch
+              id: php
+              run: |
+                  version=$(jq -er '.config.platform.php | capture("^(?<v>[0-9]+\\.[0-9]+)").v' composer.json)
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+
             - name: Install PHP
               uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
               with:
                   coverage: none
                   extensions: intl
-                  php-version: '8.5'
+                  php-version: ${{ steps.php.outputs.version }}
                   tools: composer:v2
 
             - name: Install dependencies
+              id: composer
               uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
               with:
                   composer-options: --no-scripts
 
-            # Fails on a known advisory in composer.lock or importmap.php; abandoned packages are only reported.
-            - name: Audit the locked dependencies
-              run: make -s audit
+            # Fails on a known advisory in composer.lock; abandoned packages are only reported.
+            - name: Audit composer.lock
+              run: make -s audit-composer
+
+            # Fails on a known advisory in importmap.php. The token raises the GitHub API rate limit, which runners
+            # share per IP (#3400); only this step gets it.
+            - name: Audit importmap.php
+              if: ${{ !cancelled() && steps.composer.outcome == 'success' }}
+              env:
+                  GITHUB_TOKEN: ${{ github.token }}
+              run: make -s audit-importmap
 
     # Dependabot does not read importmap.php, so this job reports newer releases in one issue (#1749, ADR 053 rule 5).
     # Importmap updates go into develop, so only develop is checked.

@@ -4331,7 +4331,11 @@
       </trans-unit>
       <trans-unit id="allocationHospitalShortNames14" resname="hospital_short_names.flash.assigned">
         <source>hospital_short_names.flash.assigned</source>
-        <target>"{name}" is now assigned to this hospital.</target>
+        <target>"{name}" is now assigned to this hospital. Process the import with this alias again so that its rows are imported.</target>
+      </trans-unit>
+      <trans-unit id="hospitalShortNamesFlashShowImportsEn" resname="hospital_short_names.flash.show_imports">
+        <source>hospital_short_names.flash.show_imports</source>
+        <target>Show the imports of this hospital</target>
       </trans-unit>
       <trans-unit id="allocationHospitalShortNames15" resname="hospital_short_names.flash.released">
         <source>hospital_short_names.flash.released</source>

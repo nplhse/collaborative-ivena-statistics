@@ -785,41 +785,81 @@
         <source>flash.import.for_other_hospital.file_missing</source>
         <target>The stored file of this import is no longer there.</target>
       </trans-unit>
-      <trans-unit id="impOtherHospRowsNoticeEn" resname="import.other_hospital_rows.notice">
-        <source>import.other_hospital_rows.notice</source>
-        <target>{count, plural, one {The file also holds rows of another hospital:} other {The file also holds rows of # other hospitals:}}</target>
+      <trans-unit id="impAssignedShortNameNoticeEn" resname="import.assigned_short_name.notice">
+        <source>import.assigned_short_name.notice</source>
+        <target>The IVENA alias "{name}" was assigned to this hospital.</target>
       </trans-unit>
-      <trans-unit id="impOtherHospRowsNotImportedEn" resname="import.other_hospital_rows.not_imported">
-        <source>import.other_hospital_rows.not_imported</source>
-        <target>These rows were not imported because their IVENA alias belongs to another hospital.</target>
+      <trans-unit id="impAssignedShortNameChangeEn" resname="import.assigned_short_name.change">
+        <source>import.assigned_short_name.change</source>
+        <target>Change</target>
       </trans-unit>
-      <trans-unit id="impOtherHospRowsExistingEn" resname="import.other_hospital_rows.show_existing">
-        <source>import.other_hospital_rows.show_existing</source>
+      <trans-unit id="impNotImportedRowsTitleEn" resname="import.not_imported_rows.title">
+        <source>import.not_imported_rows.title</source>
+        <target>{count, plural, one {# row was not imported} other {# rows were not imported}}</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsColumnSourceEn" resname="import.not_imported_rows.column.source">
+        <source>import.not_imported_rows.column.source</source>
+        <target>In the file</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsColumnRowsEn" resname="import.not_imported_rows.column.rows">
+        <source>import.not_imported_rows.column.rows</source>
+        <target>Rows</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsColumnActionEn" resname="import.not_imported_rows.column.action">
+        <source>import.not_imported_rows.column.action</source>
+        <target>Action</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsOtherHospitalEn" resname="import.not_imported_rows.other_hospital">
+        <source>import.not_imported_rows.other_hospital</source>
+        <target>Another hospital</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsOtherHospitalWithoutImportEn" resname="import.not_imported_rows.other_hospital_without_import">
+        <source>import.not_imported_rows.other_hospital_without_import</source>
+        <target>Another hospital, you cannot create an import for it</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsUnknownAliasEn" resname="import.not_imported_rows.unknown_alias">
+        <source>import.not_imported_rows.unknown_alias</source>
+        <target>Unknown IVENA alias</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsAliasEn" resname="import.not_imported_rows.alias">
+        <source>import.not_imported_rows.alias</source>
+        <target>“{name}”</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsCreateEn" resname="import.not_imported_rows.create">
+        <source>import.not_imported_rows.create</source>
+        <target>Create import</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsShowExistingEn" resname="import.not_imported_rows.show_existing">
+        <source>import.not_imported_rows.show_existing</source>
         <target>View import</target>
       </trans-unit>
-      <trans-unit id="impUnknownShortNamesNoticeEn" resname="import.unknown_short_names.notice">
-        <source>import.unknown_short_names.notice</source>
-        <target>{count, plural, one {One IVENA alias of the file belongs} other {# IVENA aliases of the file belong}} to no hospital:</target>
+      <trans-unit id="impNotImportedRowsAssignEn" resname="import.not_imported_rows.assign">
+        <source>import.not_imported_rows.assign</source>
+        <target>Assign alias</target>
       </trans-unit>
-      <trans-unit id="impUnknownShortNamesRowsEn" resname="import.unknown_short_names.rows">
-        <source>import.unknown_short_names.rows</source>
-        <target>{count, plural, one {# row} other {# rows}}</target>
+      <trans-unit id="impNothingImportedTitleEn" resname="import.nothing_imported.title">
+        <source>import.nothing_imported.title</source>
+        <target>Nothing imported yet:</target>
       </trans-unit>
-      <trans-unit id="impUnknownShortNamesImportedEn" resname="import.unknown_short_names.imported">
-        <source>import.unknown_short_names.imported</source>
-        <target>These rows were imported for this hospital.</target>
+      <trans-unit id="impNothingImportedHintEn" resname="import.nothing_imported.hint">
+        <source>import.nothing_imported.hint</source>
+        <target>We recognise the cases of your hospital by the IVENA alias. {count, plural, one {This alias is still unknown, please assign it if it belongs to your hospital.} other {These aliases are still unknown, please assign the matching ones.}}</target>
       </trans-unit>
-      <trans-unit id="impUnknownShortNamesManageEn" resname="import.unknown_short_names.manage">
-        <source>import.unknown_short_names.manage</source>
-        <target>Manage aliases</target>
+      <trans-unit id="impNotImportedRowsAliasAssignedEn" resname="import.not_imported_rows.alias_assigned">
+        <source>import.not_imported_rows.alias_assigned</source>
+        <target>Assigned to this hospital</target>
       </trans-unit>
-      <trans-unit id="impOtherHospRowsRowsEn" resname="import.other_hospital_rows.rows">
-        <source>import.other_hospital_rows.rows</source>
-        <target>{count, plural, one {# row} other {# rows}}</target>
+      <trans-unit id="impNotImportedRowsAliasAssignedElsewhereEn" resname="import.not_imported_rows.alias_assigned_elsewhere">
+        <source>import.not_imported_rows.alias_assigned_elsewhere</source>
+        <target>Assigned to another hospital</target>
       </trans-unit>
-      <trans-unit id="impOtherHospRowsCreateEn" resname="import.other_hospital_rows.create">
-        <source>import.other_hospital_rows.create</source>
-        <target>Create import</target>
+      <trans-unit id="impAliasesAssignedTitleEn" resname="import.aliases_assigned.title">
+        <source>import.aliases_assigned.title</source>
+        <target>{count, plural, one {The alias is assigned:} other {All aliases are assigned:}}</target>
+      </trans-unit>
+      <trans-unit id="impAliasesAssignedHintEn" resname="import.aliases_assigned.hint">
+        <source>import.aliases_assigned.hint</source>
+        <target>Process the import again.</target>
       </trans-unit>
       <trans-unit id="impSourceFileSharedEn" resname="import.source_file.shared">
         <source>import.source_file.shared</source>

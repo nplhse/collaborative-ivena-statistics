@@ -148,7 +148,7 @@ class Import implements \Stringable
     private bool $hospitalOverride = false;
 
     /**
-     * Rows of other hospitals and rows with unknown IVENA short names found by the last run of an allocation or closure
+     * Rows of other hospitals, rows with unknown IVENA short names and a name assigned by the import, found by the last run of an allocation or closure
      * import (ImportShortNameReport, #2647, #2669). Null for other import types and before a run with this feature.
      *
      * @var array<string, mixed>|null

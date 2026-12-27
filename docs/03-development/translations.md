@@ -48,7 +48,7 @@ These rules reflect how the codebase is structured after the domain split. They 
 | PHP | `$this->translator->trans('key', [], 'statistics', $locale)` |
 | Twig | `{{ 'key'|trans({}, 'statistics') }}` |
 | Forms | `'translation_domain' => 'allocation'` on the form type or field |
-| Flash | `new TranslatableMessage('flash…', domain: 'allocation')` |
+| Flash | `new TranslatableMessage('flash…', domain: 'allocation')`; with a link to the next step `LinkedFlashMessage` |
 | DTOs (deferred) | `public TranslatableMessage $label` → `{{ dto.label|trans }}` in Twig |
 
 Implicit domains (Symfony default `messages`) are only acceptable for truly generic keys. After the split, most missing-translation reports come from **forgotten domain arguments**.

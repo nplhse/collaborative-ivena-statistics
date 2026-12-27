@@ -47,8 +47,9 @@ final readonly class AllocationImporter implements AllocationImporterInterface
 
             foreach ($this->reader->rowsAssoc() as $row) {
                 ++$lineNo;
-                // #2647: a row of another hospital is not imported and not counted; the report names the hospital.
-                if (null !== $this->shortNames->otherHospitalOf($row)) {
+                // #2647, #3404: a row of another hospital or with an unknown short name is not imported and not counted as a
+                // row of the import; the report names it.
+                if ($this->shortNames->skips($row)) {
                     continue;
                 }
                 ++$total;
