@@ -39,7 +39,7 @@ final readonly class MonthlyReminderDistributionSegments
             $segments[] = new MonthlyReminderSegment(
                 $this->translator->trans($case->label(), [], 'messages', $locale),
                 $total > 0 ? 100 * $count / $total : 0.0,
-                $colors[$case->value] ?? '#667382',
+                $colors[$case->value],
             );
         }
 
@@ -65,7 +65,7 @@ final readonly class MonthlyReminderDistributionSegments
             $segments[] = new MonthlyReminderSegment(
                 $this->translator->trans($case->label(), [], 'messages', $locale),
                 $total > 0 ? 100 * $count / $total : 0.0,
-                $colors[$case->value] ?? '#667382',
+                $colors[$case->value],
             );
         }
 
