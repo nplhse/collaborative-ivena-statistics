@@ -6,6 +6,7 @@ namespace App\Tests\Import\Integration\Application\MessageHandler;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\HospitalShortName;
+use App\Allocation\Domain\Entity\HospitalShortNameSighting;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Repository\HospitalShortNameRepository;
 use App\Import\Domain\Entity\Import;
@@ -61,6 +62,22 @@ final class ImportAllocationsMessageHandlerShortNameTest extends ImportAllocatio
         self::assertSame('KH Test', $this->imports->find($id)?->getShortNameReport()?->assignedName);
         self::assertSame($hospitalId, $this->em->getRepository(HospitalShortName::class)->findOneBy(['normalizedName' => 'kh test'])?->getHospital()?->getId());
         self::assertSame(1, $this->countAuditEntriesForEntityClass(HospitalShortName::class));
+    }
+
+    public function testANameFoundBeforeIsAssignedByALaterFileThatHoldsOnlyThisName(): void
+    {
+        ['id' => $id] = $this->arrangeSingleRowSuccessfulCsvImport();
+        $hospital = $this->imports->find($id)?->getHospital();
+        self::assertInstanceOf(Hospital::class, $hospital);
+        $open = new HospitalShortName('KH Test');
+        $this->em->persist($open);
+        $this->em->persist(new HospitalShortNameSighting($open, $hospital, 1, 5));
+        $this->em->flush();
+
+        $this->processInNewRun($id);
+
+        self::assertSame(1, $this->countAllocationsForImport($id));
+        self::assertSame(['KH Test' => [$hospital->getId(), 5]], $this->sightingsOf((int) $hospital->getId()));
     }
 
     public function testAWronglyAssignedNameCanBeMovedAndTheImportLosesItsRows(): void
