@@ -7,8 +7,12 @@ namespace App\Tests\Import\Integration\Application\MessageHandler;
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\DispatchArea;
 use App\Allocation\Domain\Enum\AllocationGender;
+use App\Allocation\Domain\IndicationKey;
+use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
+use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\Import\Domain\Entity\ImportReject;
 use App\Import\Domain\Enum\ImportStatus;
+use PHPUnit\Framework\Attributes\TestWith;
 
 /**
  * What a run stores for the rows of the file.
@@ -69,6 +73,33 @@ final class ImportAllocationsMessageHandlerRowsTest extends ImportAllocationsMes
 
         self::assertSame(1, $this->countAllocationsForImport($id));
         self::assertSame(0, $this->countAssessmentsForImport($id));
+    }
+
+    /**
+     * The export names the vehicle and leaves the CPR column empty. The code of the export is 124, the normalized
+     * indication has code 131.
+     *
+     * @param array<string, string> $columns
+     */
+    #[TestWith([['Transportmittel' => 'RTW', 'Reanimation' => ''], true])]
+    #[TestWith([['Transportmittel' => 'RTW', 'Reanimation' => 'R-'], false])]
+    #[TestWith([['Transportmittel' => 'Boden', 'Reanimation' => ''], false])]
+    #[TestWith([['Transportmittel' => 'RTW', 'Reanimation' => '', 'PZC und Text' => '124 Without normalized indication'], false])]
+    public function testCprComesFromTheNormalizedIndicationWhenTheExportDoesNotRecordIt(array $columns, bool $expected): void
+    {
+        ['id' => $id] = $this->arrangeCsvImport($this->singleRowCsv(['PZC' => '124741', 'PZC und Text' => '124 Rea laufend', ...$columns]));
+        IndicationRawFactory::createOne([
+            'code' => 124,
+            'name' => 'Rea laufend',
+            'hash' => IndicationKey::hashFrom('124', 'Rea laufend'),
+            'normalized' => IndicationNormalizedFactory::createOne(['code' => 131, 'name' => 'CPR in progress']),
+        ]);
+
+        $this->processInNewRun($id);
+
+        $allocation = $this->em->getRepository(Allocation::class)->findOneBy(['import' => $id]);
+        self::assertInstanceOf(Allocation::class, $allocation);
+        self::assertSame($expected, $allocation->isCPR());
     }
 
     /**

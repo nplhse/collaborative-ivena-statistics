@@ -82,7 +82,7 @@ final readonly class MciCaseRowMapper implements MciCaseRowToDtoMapperInterface
         $dto->departmentWasClosed = self::normalizeBoolean(self::getStringOrNull($row, 'fachbereich_war_abgemeldet'));
 
         $dto->occasion = self::getStringOrNull($row, 'anlass');
-        $dto->infection = self::getStringOrNull($row, 'ansteckungsfaehig');
+        $dto->infection = self::normalizeInfection(self::getStringOrNull($row, 'ansteckungsfaehig'));
 
         // Optional indication handling (derived from PZC + PZC text)
         $dto->indicationCode = self::normalizeCodeFromPZC(self::getStringOrNull($row, 'pzc'));

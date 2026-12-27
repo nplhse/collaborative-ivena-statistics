@@ -247,6 +247,13 @@ nothing has to be configured. Aliases apply to new and reprocessed imports.
 Reference packages are exported in format version 3. Packages in version 1 and 2 can still be imported. An older
 release cannot read a version 3 package.
 
+### Infection "I-" (#3413)
+
+`I-` means "not infectious", but it was stored like an infection. The migration removes it from allocations, MCI cases and
+the statistics projection. No rebuild and no command is needed. The infection rate and the filter "infectious" show fewer
+cases afterwards, also for past periods. The migration cannot be undone, so make the usual backup first. The entry `I-`
+stays in the catalog of infections; an administrator can delete it.
+
 ### Installation commands (#3225)
 
 No step for a running installation. Replace these commands in your own scripts:

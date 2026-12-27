@@ -8,6 +8,7 @@ use App\Import\Application\Contracts\RowToDtoMapperInterface;
 use App\Import\Application\DTO\AllocationRowDTO;
 use App\Import\Application\Mapping\DepartmentFromSpecialityFallback;
 use App\Import\Application\Mapping\DispatchAreaNameNormalizer;
+use App\Import\Application\Mapping\FlagsFromOtherColumns;
 
 /**
  * Maps a normalized associative CSV row (snake_case keys produced by
@@ -22,6 +23,8 @@ use App\Import\Application\Mapping\DispatchAreaNameNormalizer;
  *   ambulance codes are mapped to "G"; anything unrecognized becomes null
  * - A missing department falls back to the most general department of the speciality
  *   ({@see DepartmentFromSpecialityFallback})
+ * - Empty columns for physician and ventilation are derived from other columns
+ *   ({@see FlagsFromOtherColumns}); a recorded value always wins
  *
  * Actual validity (required fields, ranges, choices, cross-field rules) is enforced by
  * the DTO's Symfony constraints.
@@ -60,17 +63,26 @@ final readonly class AllocationRowMapper implements RowToDtoMapperInterface
         $dto->arrivalAt = self::combineDateAndTime($date_arrival, $time_arrival);
 
         // Normalized fields
+        $transport = self::getStringOrNull($row, 'transportmittel');
         $dto->gender = self::normalizeGender(self::getStringOrNull($row, 'geschlecht'));
         $dto->age = self::normalizeAge(self::getStringOrNull($row, 'alter'));
         $dto->requiresResus = self::normalizeBoolean(self::getStringOrNull($row, 'schockraum') ?? 'false');
         $dto->requiresCathlab = self::normalizeBoolean(self::getStringOrNull($row, 'herzkatheter') ?? 'false');
-        $dto->isCPR = self::normalizeBoolean(self::getStringOrNull($row, 'reanimation') ?? 'false');
-        $dto->isVentilated = self::normalizeBoolean(self::getStringOrNull($row, 'beatmet') ?? 'false');
+        $cpr = self::getStringOrNull($row, 'reanimation');
+        $dto->isCPR = self::normalizeBoolean($cpr ?? 'false');
+        $dto->isCprDerivable = null === $cpr && FlagsFromOtherColumns::isVehicleType($transport);
+        $ventilated = self::getStringOrNull($row, 'beatmet');
+        $dto->isVentilated = null === $ventilated
+            ? FlagsFromOtherColumns::isVentilated(self::getStringOrNull($row, 'breathing'))
+            : self::normalizeBoolean($ventilated);
         $dto->isShock = self::normalizeBoolean(self::getStringOrNull($row, 'schock') ?? 'false');
         $dto->isPregnant = self::normalizeBoolean(self::getStringOrNull($row, 'schwanger') ?? 'false');
         $dto->isWorkAccident = self::normalizeBoolean(self::getStringOrNull($row, 'arbeits_wege_schulunfall') ?? 'false');
-        $dto->isWithPhysician = self::normalizeBoolean(self::getStringOrNull($row, 'arztbegleitet') ?? 'false');
-        $dto->transportType = self::normalizeTransportType(self::getStringOrNull($row, 'transportmittel'));
+        $withPhysician = self::getStringOrNull($row, 'arztbegleitet');
+        $dto->isWithPhysician = null === $withPhysician
+            ? FlagsFromOtherColumns::isWithPhysician($transport)
+            : self::normalizeBoolean($withPhysician);
+        $dto->transportType = self::normalizeTransportType($transport);
         $dto->urgency = self::normalizeUrgencyFromPZC(self::getStringOrNull($row, 'pzc'));
 
         // Specialities
@@ -86,11 +98,7 @@ final readonly class AllocationRowMapper implements RowToDtoMapperInterface
         $dto->secondaryTransport = self::getStringOrNull($row, 'sekundaeranlass');
 
         // Infections
-        $infection = self::getStringOrNull($row, 'ansteckungsfaehig');
-        $dto->infection = match ($infection) {
-            'k.A.', 'Keine' => null,
-            default => $infection,
-        };
+        $dto->infection = self::normalizeInfection(self::getStringOrNull($row, 'ansteckungsfaehig'));
 
         // Indications
         $dto->indicationCode = self::normalizeCodeFromPZC(self::getStringOrNull($row, 'pzc'));

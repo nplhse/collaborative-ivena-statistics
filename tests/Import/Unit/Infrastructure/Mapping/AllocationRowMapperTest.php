@@ -6,6 +6,7 @@ namespace App\Tests\Import\Unit\Infrastructure\Mapping;
 
 use App\Import\Infrastructure\Mapping\AllocationRowMapper;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class AllocationRowMapperTest extends TestCase
@@ -222,5 +223,47 @@ final class AllocationRowMapperTest extends TestCase
     {
         yield 'missing keys' => [[]];
         yield 'blank values' => [['enr' => '', 'freitext' => '   ']];
+    }
+
+    /**
+     * @param array<string, string> $row
+     */
+    #[TestWith([['transportmittel' => 'NAW', 'arztbegleitet' => ''], true])]
+    #[TestWith([['transportmittel' => 'RTW', 'arztbegleitet' => ''], false])]
+    #[TestWith([['transportmittel' => 'NAW', 'arztbegleitet' => 'N-'], false])]
+    #[TestWith([['transportmittel' => 'RTW', 'arztbegleitet' => 'N+'], true])]
+    public function testAnEmptyPhysicianColumnIsDerivedFromTheVehicle(array $row, bool $expected): void
+    {
+        self::assertSame($expected, $this->mapper->mapAssoc($row)->isWithPhysician);
+    }
+
+    /**
+     * @param array<string, string> $row
+     */
+    #[TestWith([['breathing' => 'B3-INV', 'beatmet' => ''], true])]
+    #[TestWith([['breathing' => 'B3-NIV', 'beatmet' => ''], true])]
+    #[TestWith([['breathing' => 'B1-Spontan', 'beatmet' => ''], false])]
+    #[TestWith([['beatmet' => ''], false])]
+    #[TestWith([['breathing' => 'B3-INV', 'beatmet' => 'B-'], false])]
+    public function testAnEmptyVentilationColumnIsDerivedFromBreathing(array $row, bool $expected): void
+    {
+        self::assertSame($expected, $this->mapper->mapAssoc($row)->isVentilated);
+    }
+
+    /**
+     * @param array<string, string> $row
+     */
+    #[TestWith([['transportmittel' => 'RTW', 'reanimation' => ''], true])]
+    #[TestWith([['transportmittel' => 'KTW', 'reanimation' => ''], true])]
+    #[TestWith([['transportmittel' => 'NAW', 'reanimation' => ''], true])]
+    #[TestWith([['transportmittel' => 'Boden', 'reanimation' => ''], false])]
+    #[TestWith([['reanimation' => ''], false])]
+    #[TestWith([['transportmittel' => 'RTW', 'reanimation' => 'R-'], false])]
+    public function testCprIsDerivableOnlyForVehicleTypesWithAnEmptyColumn(array $row, bool $expected): void
+    {
+        $dto = $this->mapper->mapAssoc($row);
+
+        self::assertFalse($dto->isCPR);
+        self::assertSame($expected, $dto->isCprDerivable);
     }
 }

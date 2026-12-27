@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Import\Unit\Infrastructure\Mapping;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class AllocationRowNormalizationTraitTest extends TestCase
@@ -152,6 +153,17 @@ final class AllocationRowNormalizationTraitTest extends TestCase
         yield 'other' => ['unknown', 'X'];
     }
 
+    #[TestWith([null, null])]
+    #[TestWith(['k.A.', null])]
+    #[TestWith(['Keine', null])]
+    #[TestWith(['I-', null])]
+    #[TestWith(['I+', 'I+'])]
+    #[TestWith(['MRSA', 'MRSA'])]
+    public function testNormalizeInfection(?string $input, ?string $expected): void
+    {
+        self::assertSame($expected, ExposedAllocationRowNormalization::normalizeInfection($input));
+    }
+
     #[DataProvider('transportProvider')]
     public function testNormalizeTransportType(?string $input, ?string $expected): void
     {
@@ -172,6 +184,7 @@ final class AllocationRowNormalizationTraitTest extends TestCase
         yield 'Luft mixed' => ['Luft', 'A'];
         yield 'luft lower' => ['luft', 'A'];
         yield 'NAW -> Boden' => ['NAW', 'G'];
+        yield 'KTW -> Boden' => ['KTW', 'G'];
         yield 'ITW -> Boden' => ['ITW', 'G'];
         yield 'MZF -> Boden' => ['MZF', 'G'];
         yield 'RTW -> Boden' => ['RTW', 'G'];
