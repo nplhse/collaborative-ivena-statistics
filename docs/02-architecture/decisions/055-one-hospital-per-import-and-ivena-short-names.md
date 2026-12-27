@@ -50,7 +50,17 @@ of other hospitals are reported, so that the same stored file can be imported fo
   similar hospital by at least 0.2, and the name was found in that hospital's own files.
 - Everything else stays unassigned. A name that is a catalog name but was found only in files of other hospitals is
   reported as a conflict with the catalog; the command does not change the catalog.
-- Names stored before keep their assignment when the command runs again; only their counts are replaced.
+- Names assigned before keep their hospital when the command runs again; only their counts are replaced.
+
+**The only name of a file is assigned to the hospital of the import** (#3404), because most files hold the rows of one
+hospital. This applies when the name belongs to no hospital yet and either clearly belongs to the hospital by the rule
+above, or resembles no hospital clearly and is the first name of the hospital. A name that clearly belongs to another
+hospital is not assigned. The backfill uses the same rule for a name that is the only one in the files of a hospital. The
+assignment is audited and shown on the import page.
+
+**A row is imported only when its name belongs to the hospital of the import** (#3404). Rows with an unknown name are
+counted on the import and not stored: they can be cases of a hospital that does not take part. Until #3404 these rows
+stayed with the selected hospital.
 
 A name the rule leaves unassigned costs one manual assignment; a wrong assignment would drop correct rows from imports.
 In a dry run on the stored files of the production data the rule assigned about two thirds of the names, all of them
@@ -60,11 +70,13 @@ clash with catalog entries; weighting rare words higher assigned none of them ei
 ## Consequences
 
 - Allocation imports tell the rows of the selected hospital from rows of other hospitals by the stored names (#2647):
-  a row with another hospital's name is not imported and is counted on the import; rows with an unknown or unassigned
-  name stay with the selected hospital, which keeps new hospitals and new spellings from losing rows. Every run checks,
+  a row with another hospital's name, or with an unknown or unassigned name, is not imported and is counted on the
+  import. A new spelling can therefore miss in the statistics until its name is assigned and the import is processed
+  again. Every run checks,
   reprocessing included, so a reprocessed import can lose rows it had before; nothing is requeued automatically. The
   same stored file can be imported for the other hospital as an import of its own. Unknown names are added to the
-  list unassigned. Closure imports check their rows the same way since #2669; their former check against the catalog
+  list unassigned. When the first file of a hospital was uploaded for the wrong hospital and its name resembles no catalog
+  name, the name is assigned wrongly; the name has to be released and the import deleted by hand. Closure imports check their rows the same way since #2669; their former check against the catalog
   names (`HOSPITAL_CONFLICT`, `HOSPITAL_MISMATCH`) is gone.
 - Imports with the same file content share one stored file (#2648): when an allocation or closure import whose
   content (SHA-256) is already stored for an older import of the same type is processed, it refers to that file and its
@@ -74,8 +86,8 @@ clash with catalog entries; weighting rare words higher assigned none of them ei
   owner created it (#3287). Only the uploader of the file or an administrator can create it (#3403).
 - Rows already stored for a wrong hospital are not moved by this decision; correcting them is a separate data
   correction.
-- A new hospital or a new IVENA spelling needs its name assigned once, by an administrator or a user with import
-  permission.
+- A new hospital gets its name with its first file. A new IVENA spelling that does not resemble the catalog name, and
+  the names of a file with several unknown names, are assigned once by an administrator or a user with import permission.
 - Removing a hospital's data removes the counts of names found in its files; the names assigned to the hospital stay,
   like its name.
 - Later, an upload for a whole dispatch area (for example for a medical director of the EMS, after 1.0) would make the

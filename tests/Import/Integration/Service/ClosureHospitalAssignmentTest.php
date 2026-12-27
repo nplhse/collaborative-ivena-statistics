@@ -68,6 +68,7 @@ final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
         self::assertSame(ImportStatus::COMPLETED, $import->getStatus());
         self::assertSame(1, $import->getRowsPassed());
         self::assertSame(0, $import->getRowsRejected());
+        self::assertSame('Universitätsklinikum Südstadt', $import->getShortNameReport()?->assignedName);
 
         $intervals = $this->em->getRepository(ClosureInterval::class)->findBy(['import' => $id]);
         self::assertCount(1, $intervals);
@@ -103,10 +104,10 @@ final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
     }
 
     /**
-     * Several short names (#2491, #2669): rows with the selected hospital's short name and with an unknown name are
-     * stored on the selected hospital, the row with another hospital's short name is skipped and reported.
+     * Several short names (#2491, #2669): only rows with the selected hospital's short name are stored; the row
+     * with another hospital's short name and the row with an unknown name (#3404) are skipped and reported.
      */
-    public function testSeveralShortNamesKeepTheSelectedHospitalsRowsAndSkipAnotherHospital(): void
+    public function testSeveralShortNamesKeepOnlyTheSelectedHospitalsRows(): void
     {
         $owner = $this->betaOwner();
         $marburg = $this->hospitalOwnedBy($owner, 'Universitätsklinikum Nordstadt und Südstadt, Standort Südstadt');
@@ -124,24 +125,24 @@ final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
 
         $import = $this->freshImport($id);
         self::assertSame(ImportStatus::COMPLETED, $import->getStatus());
-        self::assertSame(3, $import->getRowCount(), 'the skipped row is not counted');
-        self::assertSame(3, $import->getRowsPassed());
+        self::assertSame(2, $import->getRowCount(), 'the skipped rows are not counted');
+        self::assertSame(2, $import->getRowsPassed());
         self::assertSame(0, $import->getRowsRejected());
         self::assertSame([$kassel->getId() => 1], $import->getShortNameReport()?->otherHospitalRows);
         self::assertSame(['UKS Standort Süd' => 1], $import->getShortNameReport()->unknownNameRows);
 
         $intervals = $this->em->getRepository(ClosureInterval::class)->findBy(['import' => $id]);
-        self::assertCount(3, $intervals);
+        self::assertCount(2, $intervals);
         foreach ($intervals as $interval) {
             self::assertSame($marburg->getId(), $interval->getHospital()?->getId());
         }
     }
 
     /**
-     * The catalog name of another hospital is no longer a reason to reject a row (#2669): only the stored short names
-     * decide, so a name that is no stored short name stays with the selected hospital and is reported as unknown.
+     * The only name of the file is the catalog name of another hospital, so it is not assigned to the selected one: a
+     * file uploaded for the wrong hospital is reported and not imported (#3404).
      */
-    public function testACatalogNameThatIsNoStoredShortNameStaysWithTheSelectedHospital(): void
+    public function testTheOnlyNameOfAFileIsNotAssignedWhenItIsTheNameOfAnotherHospital(): void
     {
         $owner = $this->betaOwner();
         $marburg = $this->hospitalOwnedBy($owner, 'Universitätsklinikum Nordstadt und Südstadt, Standort Südstadt');
@@ -153,9 +154,9 @@ final class ClosureHospitalAssignmentTest extends DatabaseKernelTestCase
         $this->handler->__invoke($this->uploadMessage($id));
 
         $import = $this->freshImport($id);
-        self::assertSame(ImportStatus::COMPLETED, $import->getStatus());
-        self::assertSame(1, $import->getRowsPassed());
-        self::assertSame([], $import->getShortNameReport()?->otherHospitalRows);
+        self::assertSame(ImportStatus::FAILED, $import->getStatus());
+        self::assertSame(0, $import->getRowCount());
+        self::assertNull($import->getShortNameReport()?->assignedName);
         self::assertSame(['Klinikum Weststadt' => 1], $import->getShortNameReport()->unknownNameRows);
     }
 

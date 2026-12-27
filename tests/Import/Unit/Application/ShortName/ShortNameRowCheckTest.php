@@ -30,10 +30,10 @@ final class ShortNameRowCheckTest extends TestCase
         ];
         $skipped = [];
         foreach ($names as $name) {
-            $skipped[] = $check->otherHospitalOf(['krankenhaus_kurzname' => $name]);
+            $skipped[] = $check->skips(['krankenhaus_kurzname' => $name]);
         }
 
-        self::assertSame([null, self::SUED, null, self::SUED, null, null, self::WEST, self::SUED, null, null, null, null], $skipped);
+        self::assertSame([false, true, false, true, true, false, true, true, true, true, false, false], $skipped);
 
         $report = $check->report();
         self::assertSame([self::SUED => 3, self::WEST => 1], $report->otherHospitalRows);
@@ -47,7 +47,7 @@ final class ShortNameRowCheckTest extends TestCase
     {
         $check = new ShortNameRowCheck(self::NORD, ['kkh süd' => self::SUED]);
 
-        self::assertNull($check->otherHospitalOf(['zuweisungsgrund' => 'x']));
+        self::assertFalse($check->skips(['zuweisungsgrund' => 'x']));
         self::assertTrue($check->report()->isEmpty());
     }
 
@@ -60,5 +60,11 @@ final class ShortNameRowCheckTest extends TestCase
         self::assertNull($check->otherHospitalOfName('Praxis Ost'), 'unassigned');
         self::assertNull($check->otherHospitalOfName('Unbekannt'));
         self::assertTrue($check->report()->isEmpty());
+    }
+
+    public function testAnAssignedNameIsReportedOnlyWhileItBelongsToTheHospital(): void
+    {
+        self::assertSame('KH Nord', new ShortNameRowCheck(self::NORD, ['kh nord' => self::NORD], 'KH Nord')->report()->assignedName);
+        self::assertNull(new ShortNameRowCheck(self::NORD, ['kh nord' => null], 'KH Nord')->report()->assignedName, 'released');
     }
 }

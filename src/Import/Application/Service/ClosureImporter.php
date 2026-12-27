@@ -61,8 +61,8 @@ final readonly class ClosureImporter
                 try {
                     $rows = $this->processor->split($record);
                 } catch (RowRejectException $e) {
-                    // #2669: a record of another hospital is skipped, even when it cannot be split.
-                    if ($this->isOtherHospital($record, $profile)) {
+                    // #2669, #3404: a record of another hospital or with an unknown short name is skipped, even when it cannot be split.
+                    if ($this->isSkipped($record, $profile)) {
                         continue;
                     }
 
@@ -75,8 +75,9 @@ final readonly class ClosureImporter
                 }
 
                 foreach ($rows as $row) {
-                    // #2669: a row of another hospital is not imported and not counted; the report names the hospital.
-                    if ($this->isOtherHospital($row, $profile)) {
+                    // #2669, #3404: a row of another hospital or with an unknown short name is not imported and not
+                    // counted as a row of the import; the report names it.
+                    if ($this->isSkipped($row, $profile)) {
                         continue;
                     }
 
@@ -143,9 +144,9 @@ final readonly class ClosureImporter
     }
 
     /** @param array<string, string> $row */
-    private function isOtherHospital(array $row, ClosureHospitalProfile $profile): bool
+    private function isSkipped(array $row, ClosureHospitalProfile $profile): bool
     {
-        return $profile->checkRows && null !== $this->shortNames->otherHospitalOf($row);
+        return $profile->checkRows && $this->shortNames->skips($row);
     }
 
     /**

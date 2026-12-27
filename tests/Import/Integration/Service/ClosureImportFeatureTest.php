@@ -86,7 +86,7 @@ final class ClosureImportFeatureTest extends DatabaseKernelTestCase
             (int) $hospital->getId(),
             self::getContainer()->get(HospitalRepository::class)->findIdNameMap(),
             $guard->distinctShortNames($scanReader->rowsAssoc()),
-            $shortNames = new ShortNameRowCheck((int) $hospital->getId(), [HospitalShortName::normalize('Andere Klinik') => (int) $other->getId()]),
+            $shortNames = new ShortNameRowCheck((int) $hospital->getId(), [HospitalShortName::normalize('Klinikum Beispiel') => (int) $hospital->getId(), HospitalShortName::normalize('Andere Klinik') => (int) $other->getId()]),
         );
         $reader = self::getContainer()->get(RowReaderFactory::class)->createFromCsvFile($path);
         $rejectWriter = new InMemoryRejectWriter();
@@ -144,7 +144,7 @@ final class ClosureImportFeatureTest extends DatabaseKernelTestCase
         $rejectWriter = new InMemoryRejectWriter();
 
         $summary = self::getContainer()->get(ClosureImporterFactory::class)
-            ->create($readers->createFromCsvFile($path), $rejectWriter, new ShortNameRowCheck($profile->selectedHospitalId, []))
+            ->create($readers->createFromCsvFile($path), $rejectWriter, new ShortNameRowCheck($profile->selectedHospitalId, [HospitalShortName::normalize('Klinikum Beispiel') => $profile->selectedHospitalId]))
             ->import($import, $profile);
 
         self::assertSame(7, $summary->total);
@@ -199,7 +199,7 @@ final class ClosureImportFeatureTest extends DatabaseKernelTestCase
     {
         [$hospitalId, $import, $profile, $path] = $this->prepareGroupedExport();
         self::getContainer()->get(ClosureImporterFactory::class)
-            ->create(self::getContainer()->get(RowReaderFactory::class)->createFromCsvFile($path), new InMemoryRejectWriter(), new ShortNameRowCheck($hospitalId, []))
+            ->create(self::getContainer()->get(RowReaderFactory::class)->createFromCsvFile($path), new InMemoryRejectWriter(), new ShortNameRowCheck($hospitalId, [HospitalShortName::normalize('Klinikum Beispiel') => $hospitalId]))
             ->import($import, $profile);
         // The importer clears the entity manager, so set the status directly.
         $this->em->getConnection()->executeStatement(
@@ -280,7 +280,7 @@ final class ClosureImportFeatureTest extends DatabaseKernelTestCase
             $hospitalId,
             self::getContainer()->get(HospitalRepository::class)->findIdNameMap(),
             $guard->distinctShortNames(self::getContainer()->get(RowReaderFactory::class)->createFromCsvFile($path)->rowsAssoc()),
-            new ShortNameRowCheck($hospitalId, []),
+            new ShortNameRowCheck($hospitalId, [HospitalShortName::normalize('Klinikum Beispiel') => $hospitalId]),
         );
 
         return [$hospitalId, $import, $profile, $path];

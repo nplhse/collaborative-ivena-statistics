@@ -84,7 +84,7 @@
                         </div>
                     {% endif %}
 
-                    {# #2647: rows of other hospitals (not imported) and unknown IVENA aliases (imported) in the file. #}
+                    {# #2647: rows of other hospitals and of unknown IVENA aliases in the file; neither are imported (#3404). #}
                     {% if other_hospital_rows is not empty %}
                         <div class="alert alert-warning mt-3 mb-0" role="status" data-test="import-other-hospital-rows">
                             <div class="d-flex align-items-start gap-2">
@@ -112,9 +112,25 @@
                             </div>
                         </div>
                     {% endif %}
+                    {% if import.shortNameReport.assignedName|default %}
+                        <div class="alert alert-info mt-3 mb-0" role="status" data-test="import-assigned-short-name">
+                            <div class="d-flex align-items-start gap-2">
+                                <twig:ux:icon name="tabler:tag" class="w-4 h-4 mt-1 flex-shrink-0" />
+                                <div class="flex-fill">
+                                    <div class="fw-bold">{{ 'import.assigned_short_name.notice'|trans({name: import.shortNameReport.assignedName}, 'import') }}</div>
+                                    <div class="text-secondary small">{{ 'import.assigned_short_name.hint'|trans({}, 'import') }}</div>
+                                    {% if is_granted(constant('App\\Allocation\\Infrastructure\\Security\\Voter\\HospitalVoter::MANAGE_SHORT_NAMES'), import.hospital) %}
+                                        <a class="btn btn-sm btn-outline-secondary mt-2" href="{{ path('app_hospitals_edit_short_names', {id: import.hospital.id}) }}">
+                                            {{ 'import.unknown_short_names.manage'|trans({}, 'import') }}
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
                     {% set unknown_names = import.shortNameReport ? import.shortNameReport.unknownNameRows : [] %}
                     {% if unknown_names is not empty %}
-                        <div class="alert alert-info mt-3 mb-0" role="status" data-test="import-unknown-short-names">
+                        <div class="alert alert-warning mt-3 mb-0" role="status" data-test="import-unknown-short-names">
                             <div class="d-flex align-items-start gap-2">
                                 <twig:ux:icon name="tabler:tag" class="w-4 h-4 mt-1 flex-shrink-0" />
                                 <div class="flex-fill">
@@ -124,7 +140,7 @@
                                             <li>{{ name }} · {{ 'import.unknown_short_names.rows'|trans({count: rows}, 'import') }}</li>
                                         {% endfor %}
                                     </ul>
-                                    <div class="text-secondary small">{{ 'import.unknown_short_names.imported'|trans({}, 'import') }}</div>
+                                    <div class="text-secondary small">{{ 'import.unknown_short_names.not_imported'|trans({}, 'import') }}</div>
                                     {% if is_granted(constant('App\\Allocation\\Infrastructure\\Security\\Voter\\HospitalVoter::MANAGE_SHORT_NAMES'), import.hospital) %}
                                         <a class="btn btn-sm btn-outline-secondary mt-2" href="{{ path('app_hospitals_edit_short_names', {id: import.hospital.id}) }}">
                                             {{ 'import.unknown_short_names.manage'|trans({}, 'import') }}

@@ -63,6 +63,9 @@ final class BackfillHospitalShortNamesCommandTest extends KernelTestCase
         self::assertStringContainsString('Files read: 2, missing: 1. Names: 4 (new: 4, of them assigned: 2, unassigned: 2). Conflicts with catalog names: 1.', $display);
         self::assertStringContainsString('unassigned: no similar catalog name', $display);
         self::assertStringContainsString('The short name "Kreiskrankenhaus Süd" is the catalog name of Kreiskrankenhaus Süd', $display);
+        // One row each of the two names that stay unassigned; both are in the file of Klinikum Nord.
+        self::assertStringContainsString('Unassigned names per hospital', $display);
+        self::assertMatchesRegularExpression('/Klinikum Nord \[\d+\] Kreiskrankenhaus Süd \(1\), Unbekanntes Haus \(1\) 2 /', $display);
         self::assertStringNotContainsString('Removed Name', $display);
         self::assertStringContainsString('Dry run', $display);
         self::assertSame(0, $this->shortNames()->count([]));

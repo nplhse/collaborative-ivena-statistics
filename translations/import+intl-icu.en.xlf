@@ -797,6 +797,14 @@
         <source>import.other_hospital_rows.show_existing</source>
         <target>View import</target>
       </trans-unit>
+      <trans-unit id="impAssignedShortNameNoticeEn" resname="import.assigned_short_name.notice">
+        <source>import.assigned_short_name.notice</source>
+        <target>The IVENA alias "{name}" was assigned to this hospital.</target>
+      </trans-unit>
+      <trans-unit id="impAssignedShortNameHintEn" resname="import.assigned_short_name.hint">
+        <source>import.assigned_short_name.hint</source>
+        <target>It was the only alias in the file and belonged to no hospital. If it is not an alias of this hospital, release it and delete this import.</target>
+      </trans-unit>
       <trans-unit id="impUnknownShortNamesNoticeEn" resname="import.unknown_short_names.notice">
         <source>import.unknown_short_names.notice</source>
         <target>{count, plural, one {One IVENA alias of the file belongs} other {# IVENA aliases of the file belong}} to no hospital:</target>
@@ -805,9 +813,9 @@
         <source>import.unknown_short_names.rows</source>
         <target>{count, plural, one {# row} other {# rows}}</target>
       </trans-unit>
-      <trans-unit id="impUnknownShortNamesImportedEn" resname="import.unknown_short_names.imported">
-        <source>import.unknown_short_names.imported</source>
-        <target>These rows were imported for this hospital.</target>
+      <trans-unit id="impUnknownShortNamesNotImportedEn" resname="import.unknown_short_names.not_imported">
+        <source>import.unknown_short_names.not_imported</source>
+        <target>These rows were not imported. Assign the alias to its hospital, then process the import again.</target>
       </trans-unit>
       <trans-unit id="impUnknownShortNamesManageEn" resname="import.unknown_short_names.manage">
         <source>import.unknown_short_names.manage</source>

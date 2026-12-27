@@ -64,6 +64,8 @@ final readonly class BackfillHospitalShortNamesCommand
             ));
         }
 
+        $this->reportSkippedRows($io, $entries, $hospitalNames);
+
         $new = array_filter($entries, static fn (ShortNameBackfillEntry $entry): bool => !$entry->existing);
         $io->writeln(\sprintf(
             'Files read: %d, missing: %d. Names: %d (new: %d, of them assigned: %d, unassigned: %d). Conflicts with catalog names: %d.',
@@ -83,8 +85,48 @@ final readonly class BackfillHospitalShortNamesCommand
         return Command::SUCCESS;
     }
 
+    /**
+     * Imports skip rows with an unassigned name (#3404), so the report shows per hospital what is still open.
+     *
+     * @param list<ShortNameBackfillEntry> $entries
+     * @param array<int, string>           $hospitalNames
+     */
+    private function reportSkippedRows(SymfonyStyle $io, array $entries, array $hospitalNames): void
+    {
+        $open = [];
+        foreach ($entries as $entry) {
+            if (null !== $entry->hospitalId) {
+                continue;
+            }
+            foreach ($entry->rowsByHospital as $hospitalId => $rows) {
+                $open[$hospitalId]['names'][] = \sprintf('%s (%d)', $entry->name, $rows);
+                $open[$hospitalId]['rows'] = ($open[$hospitalId]['rows'] ?? 0) + $rows;
+            }
+        }
+
+        if ([] === $open) {
+            $io->success('Every short name in the stored files belongs to a hospital.');
+
+            return;
+        }
+
+        $io->section('Unassigned names per hospital');
+        $io->writeln('Imports skip rows with these names until the names are assigned.');
+        $io->table(
+            ['Imported for', 'Unassigned names (rows)', 'Rows'],
+            array_map(
+                fn (int $hospitalId, array $found): array => [$this->hospitalLabel($hospitalNames, $hospitalId), implode(', ', $found['names']), $found['rows']],
+                array_keys($open),
+                $open,
+            ),
+        );
+    }
+
     private function decision(ShortNameBackfillEntry $entry): string
     {
+        if ($entry->assignedAsOnlyName) {
+            return 'assigned: only name in the files of the hospital';
+        }
         if ($entry->existing) {
             return 'kept';
         }

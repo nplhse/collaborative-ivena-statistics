@@ -12,8 +12,10 @@ final readonly class ShortNameBackfillEntry
     public function __construct(
         public string $name,
         public ShortNameMatch $match,
-        /** The name was stored before; its assignment is kept as it is. */
+        /** The name was stored before; an assignment to a hospital is kept as it is. */
         public bool $existing,
+        /** Assigned by this run because it is the only name in the files of the hospital (#3404). */
+        public bool $assignedAsOnlyName,
         /** The hospital the name belongs to after the run, null when unassigned. */
         public ?int $hospitalId,
         public array $rowsByHospital,

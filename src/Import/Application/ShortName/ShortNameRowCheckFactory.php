@@ -15,8 +15,8 @@ final readonly class ShortNameRowCheckFactory
     {
     }
 
-    public function forHospital(int $hospitalId): ShortNameRowCheck
+    public function forHospital(int $hospitalId, ?string $assignedName = null): ShortNameRowCheck
     {
-        return new ShortNameRowCheck($hospitalId, $this->shortNameRepository->findHospitalIdsByNormalizedName());
+        return new ShortNameRowCheck($hospitalId, $this->shortNameRepository->findHospitalIdsByNormalizedName(), $assignedName);
     }
 }
