@@ -88,7 +88,7 @@
                         <twig:Alert type="info" icon="tabler:tag" class="mt-3 mb-0" data-test="import-assigned-short-name">
                             {{ 'import.assigned_short_name.notice'|trans({name: import.shortNameReport.assignedName}, 'import') }}
                             {% if is_granted(constant('App\\Allocation\\Infrastructure\\Security\\Voter\\HospitalVoter::MANAGE_SHORT_NAMES'), import.hospital) %}
-                                <a class="alert-link" href="{{ path('app_hospitals_edit_short_names', {id: import.hospital.id}) }}">{{ 'import.assigned_short_name.change'|trans({}, 'import') }}</a>
+                                <a class="alert-link m-0" href="{{ path('app_hospitals_edit_short_names', {id: import.hospital.id}) }}">{{ 'import.assigned_short_name.change'|trans({}, 'import') }}</a>
                             {% endif %}
                         </twig:Alert>
                     {% endif %}

@@ -4333,6 +4333,10 @@
         <source>hospital_short_names.flash.assigned</source>
         <target>„{name}“ ist jetzt diesem Krankenhaus zugeordnet. Verarbeiten Sie den Import mit diesem Alias erneut, damit seine Zeilen importiert werden.</target>
       </trans-unit>
+      <trans-unit id="hospitalShortNamesFlashShowImportsDe" resname="hospital_short_names.flash.show_imports">
+        <source>hospital_short_names.flash.show_imports</source>
+        <target>Importe dieses Krankenhauses ansehen</target>
+      </trans-unit>
       <trans-unit id="allocationHospitalShortNames15De" resname="hospital_short_names.flash.released">
         <source>hospital_short_names.flash.released</source>
         <target>„{name}“ ist diesem Krankenhaus nicht mehr zugeordnet.</target>
