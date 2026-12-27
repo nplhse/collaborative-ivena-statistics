@@ -1,6 +1,6 @@
 {% set showDiff = showDiff|default(false) %}
 
-<div class="h-100" data-testid="{{ testId }}">
+<div data-testid="{{ testId }}">
     <div class="d-flex align-items-center px-3 py-2 stats-top-lists-comparison-side-header {{ showDiff ? 'bg-secondary-lt' : 'bg-primary-lt' }}">
         <h2 class="card-title mb-0">{{ titleKey|trans({}, 'statistics') }}</h2>
     </div>
