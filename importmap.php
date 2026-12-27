@@ -50,8 +50,8 @@ return [
     'bignumber.js' => ['version' => '9.3.1'],
     'splaytree-ts' => ['version' => '1.0.2'],
     'es-module-shims' => ['version' => '2.8.4'],
-    '@tabler/core' => ['version' => '1.8.3'],
-    '@tabler/core/dist/css/tabler.min.css' => ['version' => '1.8.3', 'type' => 'css'],
+    '@tabler/core' => ['version' => '1.8.4'],
+    '@tabler/core/dist/css/tabler.min.css' => ['version' => '1.8.4', 'type' => 'css'],
     'apexcharts/core' => ['version' => '8.10.1'],
     // Sentry browser SDK (#974): loaded with a dynamic import only for signed-in users with the performance consent
     // (assets/lib/sentry-browser.js). Added by hand with its dependencies; keep the versions in step.
