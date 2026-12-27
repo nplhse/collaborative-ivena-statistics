@@ -36,15 +36,15 @@ enum BenchmarkMetricKey: string
     case ClinicalFeatures = 'clinical_features';
 
     /**
-     * How a change of the figure is rated (#1230, product decision). Null: the figure describes volume or case mix,
-     * and a change is neither favourable nor unfavourable.
+     * Whether a higher value is favourable and a lower one unfavourable (#1230, #3298, product decision). All other
+     * figures have no rating. The volume is only rated against an earlier period of the same scope, see
+     * `_kpi_compare_tiles.html.twig`.
      */
-    public function higherIsFavourable(): ?bool
+    public function isRated(): bool
     {
         return match ($this) {
             self::WithPhysician, self::Resus, self::Cathlab => true,
-            self::MeanTransport => false,
-            default => null,
+            default => false,
         };
     }
 }

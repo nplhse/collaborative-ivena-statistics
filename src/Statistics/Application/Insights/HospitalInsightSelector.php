@@ -164,13 +164,12 @@ final readonly class HospitalInsightSelector
     /** The same rating as the tile of the figure, which follows the difference as shown with one decimal place. */
     private function isFavourable(BenchmarkMetricKey $key, float $absoluteDelta): ?bool
     {
-        $higherIsFavourable = $key->higherIsFavourable();
         $shownDelta = round($absoluteDelta, 1);
-        if (null === $higherIsFavourable || 0.0 === $shownDelta) {
+        if (!$key->isRated() || 0.0 === $shownDelta) {
             return null;
         }
 
-        return ($shownDelta > 0.0) === $higherIsFavourable;
+        return $shownDelta > 0.0;
     }
 
     private function indicationInsight(

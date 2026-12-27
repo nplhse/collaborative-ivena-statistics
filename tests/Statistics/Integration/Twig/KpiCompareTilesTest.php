@@ -186,10 +186,8 @@ final class KpiCompareTilesTest extends KernelTestCase
      */
     public static function assessedMetrics(): iterable
     {
-        // Mean transport time 30 vs. 25 min: +5,0 min, ratio 1,2 — longer is unfavourable.
-        yield 'longer transport' => [new BenchmarkMetric(BenchmarkMetricKey::MeanTransport, 30.0, 25.0, 5.0, 20.0, 1.2, BenchmarkMetricFormat::Minutes), 'text-danger', 'bg-red-lt'];
-        // 20 vs. 25 min: -5,0 min, ratio 0,8 — shorter is favourable.
-        yield 'shorter transport' => [new BenchmarkMetric(BenchmarkMetricKey::MeanTransport, 20.0, 25.0, -5.0, -20.0, 0.8, BenchmarkMetricFormat::Minutes), 'text-success', 'bg-green-lt'];
+        // Mean transport time 30 vs. 25 min: no rating, neutral.
+        yield 'longer transport' => [new BenchmarkMetric(BenchmarkMetricKey::MeanTransport, 30.0, 25.0, 5.0, 20.0, 1.2, BenchmarkMetricFormat::Minutes), 'text-secondary', 'bg-secondary-lt'];
         // Physician share 25,0 % vs. 20,0 %: +5,0 pp, ratio 1,25 — more is favourable.
         yield 'more physician' => [new BenchmarkMetric(BenchmarkMetricKey::WithPhysician, 25.0, 20.0, 5.0, 25.0, 1.25, BenchmarkMetricFormat::Percent), 'text-success', 'bg-green-lt'];
         // Cath lab share 4,0 % vs. 6,0 %: -2,0 pp, ratio 0,67 — less is unfavourable.
@@ -204,8 +202,6 @@ final class KpiCompareTilesTest extends KernelTestCase
         yield 'more weekend' => [new BenchmarkMetric(BenchmarkMetricKey::Weekend, 30.0, 28.0, 2.0, 7.1, 1.07, BenchmarkMetricFormat::Percent), 'text-secondary', 'bg-secondary-lt'];
         // Physician share 20,04 % vs. 20,0 %: shown as +0,0 pp, so no change.
         yield 'physician rounds to zero' => [new BenchmarkMetric(BenchmarkMetricKey::WithPhysician, 20.04, 20.0, 0.04, 0.2, 1.002, BenchmarkMetricFormat::Percent), 'text-secondary', 'bg-secondary-lt'];
-        // Mean transport 25 vs. 25 min: no change.
-        yield 'same transport' => [new BenchmarkMetric(BenchmarkMetricKey::MeanTransport, 25.0, 25.0, 0.0, 0.0, 1.0, BenchmarkMetricFormat::Minutes), 'text-secondary', 'bg-secondary-lt'];
     }
 
     #[DataProvider('assessedMetrics')]
@@ -221,6 +217,16 @@ final class KpiCompareTilesTest extends KernelTestCase
             }
         }
         self::assertStringContainsString($badgeClass, (string) $tile->filter('.h2 + .badge')->attr('class'));
+    }
+
+    public function testTheVolumeIsRatedAgainstAnEarlierPeriodOfTheSameScope(): void
+    {
+        // 5.0 vs. 4.0 cases per day: +1.0.
+        $tiles = new Crawler($this->render('en', [
+            new BenchmarkMetric(BenchmarkMetricKey::CasesPerDay, 5.0, 4.0, 1.0, 25.0, 1.25, BenchmarkMetricFormat::Decimal),
+        ], rateVolume: true));
+
+        self::assertStringContainsString('text-success', (string) $tiles->filter('[data-testid="test-cases_per_day"] .h2')->attr('class'));
     }
 
     private function physicianShare(): BenchmarkMetric
@@ -268,7 +274,7 @@ final class KpiCompareTilesTest extends KernelTestCase
     /**
      * @param list<BenchmarkMetric> $metrics
      */
-    private function render(string $locale, array $metrics, bool $suppressRatios = false): string
+    private function render(string $locale, array $metrics, bool $suppressRatios = false, bool $rateVolume = false): string
     {
         self::bootKernel();
         // The switcher sets the translator and the PHP default locale, which format_number reads (#2003).
@@ -280,6 +286,7 @@ final class KpiCompareTilesTest extends KernelTestCase
             'metrics' => $metrics,
             'metricLabelKeys' => [],
             'suppressRatios' => $suppressRatios,
+            'rateVolume' => $rateVolume,
             'sideAShortKey' => 'stats.insights.compare.side_a_short',
             'sideBShortKey' => 'stats.insights.compare.side_b_short',
             'testIdPrefix' => 'test',

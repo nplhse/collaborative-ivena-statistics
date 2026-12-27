@@ -55,10 +55,11 @@ A cell is blue when its share is higher than the overall share and orange when i
 | Metric | Assessment |
 |------|------|
 | Share with physician (`with_physician`), resuscitation room (`resus`), cath lab (`cathlab`) | more is favourable |
-| Mean transport time (`mean_transport`) | less is favourable |
-| Allocations, cases per day, median age, 80+, night, weekend, forced allocations and their share (#3199) | neutral (grey) |
+| Cases per day (`cases_per_day`) on the overview | more is favourable: the scope is compared with its own earlier period (`rateVolume`) |
+| Allocations, cases per day in benchmarking and insights compare | neutral (grey): a hospital always has fewer cases than a larger scope |
+| Mean transport time (#3298), median age, 80+, night, weekend, forced allocations and their share (#3199) | neutral (grey) |
 
-The assessment is defined once, in `BenchmarkMetricKey::higherIsFavourable()`.
+The assessment of the shares is defined once, in `BenchmarkMetricKey::isRated()`. The monthly report also shows the mean transport time in grey.
 
 The tone follows the difference as shown, rounded to its display precision: `+0,04` pp is shown as `+0,0` and stays grey. A ratio above 1 always comes with a positive difference, so the badge shares the tone. When the comparison value is 0 the ratio is undefined (`BenchmarkMetric::hasRatio()` is false); the badge then shows a grey `n/a` with “Ratio not computable” as title and hidden text instead of `0,0×` (#1231).
 
