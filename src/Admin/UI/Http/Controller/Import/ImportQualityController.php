@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Admin\UI\Http\Controller\Import;
 
+use App\Admin\UI\Http\Controller\Assignment\AssignmentAliasCrudController;
 use App\Admin\UI\Http\Controller\Assignment\AssignmentCrudController;
+use App\Admin\UI\Http\Controller\Department\DepartmentAliasCrudController;
 use App\Admin\UI\Http\Controller\Department\DepartmentCrudController;
 use App\Admin\UI\Http\Controller\DispatchArea\DispatchAreaCrudController;
 use App\Admin\UI\Http\Controller\Infection\InfectionCrudController;
 use App\Admin\UI\Http\Controller\Occasion\OccasionCrudController;
 use App\Admin\UI\Http\Controller\SecondaryTransport\SecondaryTransportCrudController;
+use App\Admin\UI\Http\Controller\Speciality\SpecialityAliasCrudController;
 use App\Admin\UI\Http\Controller\Speciality\SpecialityCrudController;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Import\Application\DTO\Quality\ImportQualityScope;
@@ -64,6 +67,17 @@ final class ImportQualityController extends AbstractController
         'infection' => InfectionCrudController::class,
     ];
 
+    /**
+     * CRUDs that add a rejected value as an alias of an existing entry, by field.
+     *
+     * @var array<string, class-string>
+     */
+    private const array ALIAS_CRUDS = [
+        'department' => DepartmentAliasCrudController::class,
+        'speciality' => SpecialityAliasCrudController::class,
+        'assignment' => AssignmentAliasCrudController::class,
+    ];
+
     public function __construct(
         private readonly ImportQualityQuery $query,
         private readonly HospitalRepository $hospitalRepository,
@@ -87,6 +101,7 @@ final class ImportQualityController extends AbstractController
             'periods' => ImportQualityPeriod::cases(),
             'hospitals' => $hospitals,
             'catalog_cruds' => self::CATALOG_CRUDS,
+            'alias_cruds' => self::ALIAS_CRUDS,
             'prefill_parameter' => self::PREFILL_NAME,
         ]);
     }

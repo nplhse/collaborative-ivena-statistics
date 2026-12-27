@@ -95,6 +95,7 @@ final class ImportQualityControllerTest extends WebTestCase
         $create = $crawler->filter('[data-import-quality-value="Geriatrie"] [data-import-quality-action="create"]');
         self::assertCount(1, $create);
         self::assertStringContainsString('prefillName=Geriatrie', (string) $create->attr('href'));
+        self::assertStringContainsString('prefillName=Geriatrie', (string) $crawler->filter('[data-import-quality-value="Geriatrie"] [data-import-quality-action="alias"]')->attr('href'));
         self::assertCount(0, $crawler->filter('[data-import-quality-reason="caseId"] [data-import-quality-action="create"]'), 'no catalog for case numbers');
 
         $imports = (string) $crawler->filter('[data-import-quality-value="Geriatrie"] [data-import-quality-action="imports"]')->attr('href');

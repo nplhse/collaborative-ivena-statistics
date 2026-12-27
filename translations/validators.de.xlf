@@ -1057,6 +1057,18 @@
         <source>page.validation.statistic_view_required</source>
         <target>Wählen Sie eine gespeicherte Ansicht aus.</target>
       </trans-unit>
+      <trans-unit id="refAlias00de" resname="reference_name.is_name">
+        <source>reference_name.is_name</source>
+        <target>„{{ entry }}“ ist bereits der Name eines Eintrags.</target>
+      </trans-unit>
+      <trans-unit id="refAlias01de" resname="reference_name.is_alias">
+        <source>reference_name.is_alias</source>
+        <target>Diese Bezeichnung ist bereits ein Alias von „{{ entry }}“.</target>
+      </trans-unit>
+      <trans-unit id="refAlias02de" resname="reference_name.variant">
+        <source>reference_name.variant</source>
+        <target>Isolierung und Beatmung müssen zum Eintrag „{{ entry }}“ passen.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

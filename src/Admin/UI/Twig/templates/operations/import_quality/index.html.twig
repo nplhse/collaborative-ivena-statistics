@@ -14,7 +14,7 @@
     {% endif %}
 {% endmacro %}
 
-{% macro reason_actions(reason, value, scope, catalog_cruds, prefill_parameter) %}
+{% macro reason_actions(reason, value, scope, catalog_cruds, alias_cruds, prefill_parameter) %}
     {% set filter_query = {
         rejectField: reason.field,
         rejectReason: reason.reason,
@@ -31,6 +31,14 @@
                             variant="outline"
                             icon="fas fa-plus"
                             data-import-quality-action="create">{{ 'import_quality.action.create'|trans({}, 'admin') }}</twig:ea:Button>
+        {% endif %}
+        {% if value is not null and not value.masked and alias_cruds[reason.field] is defined %}
+            <twig:ea:Button htmlElement="a"
+                            href="{{ ea_url().unsetAll().setController(alias_cruds[reason.field]).setAction('new').set(prefill_parameter, value.value) }}"
+                            size="sm"
+                            variant="outline"
+                            icon="fas fa-tag"
+                            data-import-quality-action="alias">{{ 'import_quality.action.alias'|trans({}, 'admin') }}</twig:ea:Button>
         {% endif %}
         <twig:ea:Button htmlElement="a"
                         href="{{ path('app_import_index', filter_query) }}"
@@ -138,7 +146,7 @@
                                 <td class="text-end fw-semibold">{{ reason.rows|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
                                 <td class="text-end">{{ reason.importCount }}</td>
                                 <td class="text-end">{{ reason.hospitalCount }}</td>
-                                <td>{{ _self.reason_actions(reason, null, scope, catalog_cruds, prefill_parameter) }}</td>
+                                <td>{{ _self.reason_actions(reason, null, scope, catalog_cruds, alias_cruds, prefill_parameter) }}</td>
                             </tr>
                             {% for value in reason.values %}
                                 <tr class="small" data-import-quality-value="{{ value.masked ? '' : value.value }}">
@@ -150,7 +158,7 @@
                                     <td class="text-end">{{ value.rows|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
                                     <td class="text-end">{{ value.importCount }}</td>
                                     <td></td>
-                                    <td>{{ _self.reason_actions(reason, value, scope, catalog_cruds, prefill_parameter) }}</td>
+                                    <td>{{ _self.reason_actions(reason, value, scope, catalog_cruds, alias_cruds, prefill_parameter) }}</td>
                                 </tr>
                             {% endfor %}
                             <tr class="small">

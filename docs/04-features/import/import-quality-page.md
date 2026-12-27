@@ -69,6 +69,10 @@ Each reason line and each value line offers:
   (department, speciality, dispatch area, assignment, occasion, secondary transport, infection) with the value
   prefilled as name (`?prefillName=`, `CatalogNamePrefill`). The entry is only saved when the form is submitted.
   Creating an entry never starts a reprocess.
+- **Add as alias** (value lines of department, speciality and assignment with a value only): opens the admin *New* form
+  of the alias with the value prefilled. Use it when the value is another spelling of an existing entry, for example a
+  name used in another federal state. The import then resolves the value to that entry
+  ([reference-catalog.md](reference-catalog.md)). Saving an alias never starts a reprocess.
 - **Affected imports:** opens the import list (`/import`) with the filter *Rejection reason* (`rejectField`,
   `rejectReason`, optionally `rejectValue`), the type Allocation, the period as data period (`periodFrom`,
   `periodUntil`) and the hospital. The filter itself matches imports of any status and type with at least one rejected

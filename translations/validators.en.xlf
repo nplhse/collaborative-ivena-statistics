@@ -1057,6 +1057,18 @@
         <source>page.validation.statistic_view_required</source>
         <target>Choose a saved view.</target>
       </trans-unit>
+      <trans-unit id="refAlias00en" resname="reference_name.is_name">
+        <source>reference_name.is_name</source>
+        <target>"{{ entry }}" is already the name of an entry.</target>
+      </trans-unit>
+      <trans-unit id="refAlias01en" resname="reference_name.is_alias">
+        <source>reference_name.is_alias</source>
+        <target>This name is already an alias of "{{ entry }}".</target>
+      </trans-unit>
+      <trans-unit id="refAlias02en" resname="reference_name.variant">
+        <source>reference_name.variant</source>
+        <target>Isolation and ventilation must match the entry "{{ entry }}".</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
