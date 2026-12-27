@@ -46,7 +46,7 @@ final readonly class ImportOtherHospitalRowsViewFactory
                 hospitalName: $names[$hospitalId] ?? '#'.$hospitalId,
                 rows: $count,
                 existingImportId: null === $checksum ? null : $this->importRepository->findIdWithChecksum($type, $hospitalId, $checksum),
-                canCreate: $this->uploadTargets->canUpload($viewer, $type, $hospitalId),
+                canCreate: $this->uploadTargets->canImportFileFor($viewer, $import, $hospitalId),
             );
         }
 
