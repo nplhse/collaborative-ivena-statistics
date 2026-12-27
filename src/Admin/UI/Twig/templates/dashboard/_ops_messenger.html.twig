@@ -7,7 +7,7 @@
                 <span class="text-secondary small">{{ 'ops.messenger.card.title'|trans({}, 'admin') }}</span>
                 <twig:ea:Badge color="{{ statusColor }}">{{ ('ops.health.status.' ~ ops_messenger.status.value)|trans({}, 'admin') }}</twig:ea:Badge>
             </div>
-            <twig:ea:Button htmlElement="a" href="{{ ops_messenger.detailUrl }}" size="sm" icon="fas fa-arrow-right" withTrailingIcon>
+            <twig:ea:Button htmlElement="a" href="{{ ops_messenger.detailUrl }}" size="sm" endIcon="fas fa-arrow-right">
                 {{ 'ops.messenger.card.details'|trans({}, 'admin') }}
             </twig:ea:Button>
         </div>
