@@ -103,6 +103,7 @@ jobs:
                   tools: composer:v2
 
             - name: Install dependencies
+              id: composer
               uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
               with:
                   composer-options: --no-scripts
@@ -114,7 +115,7 @@ jobs:
             # Fails on a known advisory in importmap.php. The token raises the GitHub API rate limit, which runners
             # share per IP (#3400); only this step gets it.
             - name: Audit importmap.php
-              if: ${{ !cancelled() }}
+              if: ${{ !cancelled() && steps.composer.outcome == 'success' }}
               env:
                   GITHUB_TOKEN: ${{ github.token }}
               run: make -s audit-importmap
