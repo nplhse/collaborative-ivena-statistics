@@ -4233,6 +4233,14 @@
         <source>onboarding_overview.table.last_activity</source>
         <target>Letzte Aktivität</target>
       </trans-unit>
+      <trans-unit id="onbOverviewCard1De" resname="onboarding_overview.card.last_activity">
+        <source>onboarding_overview.card.last_activity</source>
+        <target>Aktivität</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewCard2De" resname="onboarding_overview.card.done">
+        <source>onboarding_overview.card.done</source>
+        <target>Erledigt</target>
+      </trans-unit>
       <trans-unit id="onbOverview20De" resname="onboarding_overview.table.all_done">
         <source>onboarding_overview.table.all_done</source>
         <target>Alle Schritte erledigt</target>
