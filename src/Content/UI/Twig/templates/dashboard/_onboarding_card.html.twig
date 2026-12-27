@@ -68,7 +68,7 @@
                         </div>
                         {% if step.isActionable %}
                             <p class="text-secondary small mb-2">{{ step.description|trans }}</p>
-                            <div class="d-flex align-items-center justify-content-between gap-2">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                                 <div class="d-flex flex-wrap align-items-center gap-2">
                                     {% if step.actionUrl %}
                                         {% set stepActionIcon = {
