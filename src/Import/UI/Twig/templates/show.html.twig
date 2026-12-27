@@ -92,7 +92,6 @@
                             {% endif %}
                         </twig:Alert>
                     {% endif %}
-                    {% set unknown_names = import.shortNameReport ? import.shortNameReport.unknownNameRows : [] %}
                     {% if other_hospital_rows is not empty or unknown_names is not empty %}
                         {{ include('@Import/_not_imported_rows.html.twig') }}
                     {% endif %}

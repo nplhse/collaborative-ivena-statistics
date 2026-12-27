@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Import\Functional\Controller;
 
 use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Entity\HospitalShortName;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
@@ -161,7 +162,36 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         $em->find(Import::class, $import->getId())?->setRowCount(0);
         $em->flush();
         $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
-        self::assertSelectorTextContains('[data-test="import-nothing-imported"]', 'Nothing imported yet: Assign the aliases');
+        self::assertSelectorTextContains('[data-test="import-nothing-imported"]', 'Nothing imported yet: First assign the unknown IVENA aliases.');
+    }
+
+    public function testNamesAssignedSinceTheRunAreMarkedAsDone(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord, $sued] = $this->arrangeHospitals();
+        $import = $this->arrangeImport($owner, $nord, $sued);
+        $import->applyShortNameReport(new ImportShortNameReport(unknownNameRows: ['KH Nord' => 9, 'KKH Süd' => 5, 'Praxis Ost' => 3]));
+        $open = new HospitalShortName('Praxis Ost', null);
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->persist(new HospitalShortName('KH Nord', $nord));
+        $em->persist(new HospitalShortName('KKH Süd', $sued));
+        $em->persist($open);
+        $em->flush();
+        $openId = $open->getId();
+        $client->loginUser($owner);
+
+        $rows = $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()))->filter('[data-test="import-unknown-short-name"]');
+        self::assertStringContainsString('Assigned to this hospital', $rows->eq(0)->text());
+        self::assertStringContainsString('Assigned to another hospital', $rows->eq(1)->text());
+        self::assertStringContainsString('Unknown IVENA alias', $rows->eq(2)->text());
+        self::assertCount(0, $rows->eq(0)->filter('a'));
+        self::assertSelectorNotExists('[data-test="import-aliases-assigned"]', 'one name is still open');
+
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->find(HospitalShortName::class, $openId)?->setHospital($em->find(Hospital::class, $nord->getId()));
+        $em->flush();
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
+        self::assertSelectorTextContains('[data-test="import-aliases-assigned"]', 'All aliases are assigned: Process the import again.');
     }
 
     public function testTheAssignedNameIsShownWithALinkToChangeIt(): void

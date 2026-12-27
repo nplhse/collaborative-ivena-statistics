@@ -11,6 +11,7 @@ use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Security\Voter\ImportVoter;
 use App\Import\UI\Http\Presenter\ImportDetailViewFactory;
 use App\Import\UI\Http\Presenter\ShortName\ImportOtherHospitalRowsViewFactory;
+use App\Import\UI\Http\Presenter\ShortName\ImportUnknownShortNameViewFactory;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -25,6 +26,7 @@ final class ShowImportController extends AbstractController
         private readonly ImportDetailViewFactory $detailViewFactory,
         private readonly ImportFileStorage $fileStorage,
         private readonly ImportOtherHospitalRowsViewFactory $otherHospitalRows,
+        private readonly ImportUnknownShortNameViewFactory $unknownShortNames,
         private readonly ImportFileSharing $fileSharing,
         #[Autowire(param: 'app.import.raw_data_retention.retention_period')]
         private readonly string $rawDataRetentionPeriod,
@@ -45,6 +47,7 @@ final class ShowImportController extends AbstractController
             'detail' => $this->detailViewFactory->create($import),
             'source_file_available' => $this->fileStorage->exists($import->getFilePath()),
             'other_hospital_rows' => $user instanceof User ? $this->otherHospitalRows->create($import, $user) : [],
+            'unknown_names' => $this->unknownShortNames->create($import),
             'shared_file' => ['count' => \count($sharedWith), 'visible' => $sharedVisible],
             'raw_data_retention' => RawDataRetentionPeriod::fromString($this->rawDataRetentionPeriod),
         ]);

@@ -843,7 +843,23 @@
       </trans-unit>
       <trans-unit id="impNothingImportedHintEn" resname="import.nothing_imported.hint">
         <source>import.nothing_imported.hint</source>
-        <target>Assign the aliases.</target>
+        <target>First assign the unknown IVENA aliases.</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsAliasAssignedEn" resname="import.not_imported_rows.alias_assigned">
+        <source>import.not_imported_rows.alias_assigned</source>
+        <target>Assigned to this hospital</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsAliasAssignedElsewhereEn" resname="import.not_imported_rows.alias_assigned_elsewhere">
+        <source>import.not_imported_rows.alias_assigned_elsewhere</source>
+        <target>Assigned to another hospital</target>
+      </trans-unit>
+      <trans-unit id="impAliasesAssignedTitleEn" resname="import.aliases_assigned.title">
+        <source>import.aliases_assigned.title</source>
+        <target>All aliases are assigned:</target>
+      </trans-unit>
+      <trans-unit id="impAliasesAssignedHintEn" resname="import.aliases_assigned.hint">
+        <source>import.aliases_assigned.hint</source>
+        <target>Process the import again.</target>
       </trans-unit>
       <trans-unit id="impSourceFileSharedEn" resname="import.source_file.shared">
         <source>import.source_file.shared</source>
