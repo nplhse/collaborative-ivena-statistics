@@ -24,6 +24,8 @@ final readonly class ImportUnknownShortNameViewFactory
      */
     public function create(Import $import): array
     {
+        // PHP turns a name of digits into an int key.
+        /** @var array<int|string, int> $rows */
         $rows = $import->getShortNameReport()->unknownNameRows ?? [];
         if ([] === $rows) {
             return [];
