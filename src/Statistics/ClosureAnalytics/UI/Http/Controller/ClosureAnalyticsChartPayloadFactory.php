@@ -6,6 +6,7 @@ namespace App\Statistics\ClosureAnalytics\UI\Http\Controller;
 
 use App\Shared\Application\Locale\ShareFormatter;
 use App\Statistics\ClosureAnalytics\Application\ClosureDurationFormatter;
+use App\Statistics\ClosureAnalytics\Application\ClosureDurationLabel;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureDevelopmentSeries;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureDurationDistributionGroup;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureDurationLoad;
@@ -18,6 +19,7 @@ final readonly class ClosureAnalyticsChartPayloadFactory
     public function __construct(
         private TranslatorInterface $translator,
         private ShareFormatter $shareFormatter,
+        private ClosureDurationLabel $durationLabel,
     ) {
     }
 
@@ -88,6 +90,11 @@ final readonly class ClosureAnalyticsChartPayloadFactory
     {
         return [
             'axisLabel' => $this->translator->trans('stats.closure.duration_load.axis_duration', domain: 'statistics'),
+            'units' => [
+                'day' => $this->durationLabel->unit('day'),
+                'hour' => $this->durationLabel->unit('hour'),
+                'minute' => $this->durationLabel->unit('minute'),
+            ],
             'boxName' => $this->translator->trans('stats.closure.duration_load.median', domain: 'statistics'),
             'pointName' => $this->translator->trans('stats.closure.duration_load.individual_values', domain: 'statistics'),
             'outlierName' => $this->translator->trans('stats.closure.duration_load.outliers', domain: 'statistics'),
@@ -120,7 +127,7 @@ final readonly class ClosureAnalyticsChartPayloadFactory
             'key' => $key,
             'name' => $this->translator->trans($label, domain: 'statistics'),
             'seconds' => $seconds,
-            'duration' => ClosureDurationFormatter::humanize(ClosureDurationFormatter::minutesFromSeconds($seconds)),
+            'duration' => $this->durationLabel->format(ClosureDurationFormatter::minutesFromSeconds($seconds)),
             'percent' => $percent,
             'percentLabel' => $this->shareFormatter->format($percent, $this->translator->getLocale(), short: true),
         ];
@@ -170,6 +177,6 @@ final readonly class ClosureAnalyticsChartPayloadFactory
 
     private function humanize(int|float $seconds): string
     {
-        return ClosureDurationFormatter::humanize(ClosureDurationFormatter::minutesFromSeconds($seconds));
+        return $this->durationLabel->format(ClosureDurationFormatter::minutesFromSeconds($seconds));
     }
 }

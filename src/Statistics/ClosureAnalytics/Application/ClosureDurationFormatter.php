@@ -11,36 +11,36 @@ final class ClosureDurationFormatter
         return (int) round(max(0.0, (float) $seconds) / 60.0);
     }
 
+    /**
+     * Text for the CSV export, the same in every language. Pages use ClosureDurationLabel.
+     */
     public static function humanize(int|float $minutes): string
     {
+        $units = ['week' => 'w', 'day' => 'd', 'hour' => 'h', 'minute' => 'min'];
+        $texts = [];
+        foreach (self::parts($minutes) as $unit => $value) {
+            $texts[] = $value.' '.$units[$unit];
+        }
+
+        return implode(' ', $texts);
+    }
+
+    /**
+     * Parts that are zero are left out. From one day on, the minutes are left out as well.
+     *
+     * @return array<'week'|'day'|'hour'|'minute', int>
+     */
+    public static function parts(int|float $minutes): array
+    {
         $minutes = max(0, (int) round($minutes));
-        $weeks = intdiv($minutes, 10_080);
-        $days = intdiv($minutes % 10_080, 1_440);
-        $hours = intdiv($minutes % 1_440, 60);
-        $remainingMinutes = $minutes % 60;
+        $parts = [
+            'week' => intdiv($minutes, 10_080),
+            'day' => intdiv($minutes % 10_080, 1_440),
+            'hour' => intdiv($minutes % 1_440, 60),
+            'minute' => $minutes < 1_440 ? $minutes % 60 : 0,
+        ];
+        $parts = array_filter($parts, static fn (int $value): bool => $value > 0);
 
-        $parts = [];
-        if ($weeks > 0 || $days > 0) {
-            if ($weeks > 0) {
-                $parts[] = $weeks.' w';
-            }
-            if ($days > 0) {
-                $parts[] = $days.' d';
-            }
-            if ($hours > 0) {
-                $parts[] = $hours.' h';
-            }
-
-            return implode(' ', $parts);
-        }
-
-        if ($hours > 0) {
-            $parts[] = $hours.' h';
-        }
-        if ($remainingMinutes > 0 || [] === $parts) {
-            $parts[] = $remainingMinutes.' min';
-        }
-
-        return implode(' ', $parts);
+        return [] === $parts ? ['minute' => 0] : $parts;
     }
 }

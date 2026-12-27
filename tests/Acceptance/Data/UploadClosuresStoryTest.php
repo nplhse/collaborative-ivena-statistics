@@ -42,7 +42,7 @@ final class UploadClosuresStoryTest extends AcceptanceTestCase
 
         $browser
             ->visit($durationFrame)
-            ->assertSeeIn('turbo-frame#stats-closure-duration', 'Actual closure time 1 h 30 min')
+            ->assertSeeIn('turbo-frame#stats-closure-duration', "Actual closure time 1\u{a0}h 30\u{a0}min")
             ->visit($analysisFrame)
             ->assertSee('Individual closure 100.0% 2 events · 1 h 30 min')
         ;

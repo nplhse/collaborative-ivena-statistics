@@ -73,7 +73,7 @@ final class OverviewCapacityControllerTest extends WebTestCase
         self::assertSelectorTextSame(self::FORCED.' .h1', '1');
         self::assertSelectorTextSame('[data-testid="stats-overview-capacity-forced-share"] .h1', '25%');
         self::assertSelectorTextSame(self::CLOSURES.' .h1', '2');
-        self::assertSelectorTextSame('[data-testid="stats-overview-capacity-closed-time"] .h1', '5 h');
+        self::assertSelectorTextSame('[data-testid="stats-overview-capacity-closed-time"] .h1', "5\u{a0}h");
         self::assertSelectorTextSame('[data-testid="stats-overview-capacity-coverage"]', 'Data for 2 of 6 months');
         $payload = json_decode((string) $crawler->filter('[data-controller="closure-analytics-charts"]')->attr('data-closure-analytics-charts-payload-value'), true, flags: \JSON_THROW_ON_ERROR);
         self::assertSame(['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06'], $payload['timeSeries']['labels']);

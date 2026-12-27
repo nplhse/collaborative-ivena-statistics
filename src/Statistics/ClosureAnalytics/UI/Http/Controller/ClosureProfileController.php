@@ -363,6 +363,7 @@ final class ClosureProfileController extends AbstractController
             'anchorCategory' => ClosureProfileCourseBandBuilder::anchorCategory($points),
             'anchorLabel' => $this->translator->trans($alignToEnd ? 'stats.closure.volume.marker.end' : 'stats.closure.volume.marker.start', domain: 'statistics'),
             'offsetAxisLabel' => $this->translator->trans($alignToEnd ? 'stats.closure.profile.course.end_axis' : 'stats.closure.profile.course.start_axis', domain: 'statistics'),
+            'hourUnit' => $this->translator->trans('stats.closure.duration.unit.hour', domain: 'statistics'),
             'alignToEnd' => $alignToEnd,
             'chartId' => ($alignToEnd ? 'end' : 'start').'-'.$seriesId,
             'barSeries' => $this->courses->courseBarSeries($criteria, $alignToEnd, $seriesId),

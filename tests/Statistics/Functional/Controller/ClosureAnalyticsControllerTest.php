@@ -395,7 +395,7 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-closure-tab-duration"].active');
         $this->assertSelectorTextContains('[data-testid="stats-closure-tab-duration"]', 'Duration and time burden');
         $this->assertSelectorTextContains('[data-testid="stats-closure-duration-median"]', 'Median duration');
-        $this->assertSelectorTextContains('[data-testid="stats-closure-duration-median"]', '2 h');
+        $this->assertSelectorTextContains('[data-testid="stats-closure-duration-median"]', "2\u{a0}h");
         $this->assertSelectorTextNotContains('[data-testid="stats-closure-duration-median"]', 'Typical duration of an event');
         $this->assertSelectorNotExists('[data-testid="stats-closure-duration-clipping"]');
         $this->assertSelectorTextContains('[data-testid="stats-closure-duration-shares"]', 'No department closed');
@@ -412,8 +412,8 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $this->assertSelectorTextNotContains('[data-testid="stats-closure-duration-specialities"]', 'individual values instead of a box');
         $this->assertSelectorTextContains('[data-testid="stats-closure-duration-pauses"]', 'Median gap without a closure');
         $this->assertSelectorTextNotContains('[data-testid="stats-closure-duration-pauses"]', 'Not computable');
-        $this->assertSelectorTextContains('[data-testid="stats-closure-duration-pauses"]', 'Per 24 h without a closure');
-        $this->assertSelectorTextContains('[data-testid="stats-closure-duration-pauses"]', 'Per 24 h with at least one closure');
+        $this->assertSelectorTextContains('[data-testid="stats-closure-duration-pauses"]', "Per 24\u{a0}h without a closure");
+        $this->assertSelectorTextContains('[data-testid="stats-closure-duration-pauses"]', "Per 24\u{a0}h with at least one closure");
     }
 
     /**
@@ -456,17 +456,17 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-event_type"]', 'Event types');
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-event_type"]', 'Source group');
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-event_type"]', '100.0%');
-        $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-event_type"]', '2 events · 4 h');
+        $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-event_type"]', "2 events · 4\u{a0}h");
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-event_type"]', 'Cluster');
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-event_type"]', 'Individual closure');
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-event_type"]', '0 events');
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-reason"]', 'No bed capacity');
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-reason"]', '100.0%');
-        $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-reason"]', '4 closures · 4 h');
+        $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-reason"]', "4 closures · 4\u{a0}h");
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-care_level"]', 'SC1');
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-care_level"]', '25.0%');
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-care_level"]', '75.0%');
-        $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-care_level"]', '1 closure · 2 h');
+        $this->assertSelectorTextContains('[data-testid="stats-closure-breakdown-care_level"]', "1 closure · 2\u{a0}h");
         $this->assertSelectorNotExists('[data-testid^="stats-closure-breakdown-"] .card-footer');
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdowns"]', 'Functional Closure Hospital');
         $this->assertSelectorTextContains('[data-testid="stats-closure-breakdowns"]', 'Functional Closure Department A');
@@ -772,10 +772,10 @@ final class ClosureAnalyticsControllerTest extends WebTestCase
 
         $crawler = $client->request(Request::METHOD_GET, '/statistics/closure-analytics/timeline/frame?scope=public&period=year&year=2026&'.$filterQuery);
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextSame('[data-testid="closure-timeline-total"]', '2 h · 1 event');
+        $this->assertSelectorTextSame('[data-testid="closure-timeline-total"]', "2\u{a0}h · 1 event");
         $this->assertSelectorCount(12, '[data-testid="closure-timeline-month-table"] [data-month]');
         $may = $crawler->filter('[data-month="2026-05"]');
-        self::assertSame('May 2026: 2 h · 1 event', $may->attr('aria-label'));
+        self::assertSame("May 2026: 2\u{a0}h · 1 event", $may->attr('aria-label'));
 
         $crawler = $client->request(Request::METHOD_GET, (string) $may->attr('href'));
         $this->assertResponseIsSuccessful();

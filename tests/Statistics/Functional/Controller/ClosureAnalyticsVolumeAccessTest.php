@@ -104,7 +104,7 @@ final class ClosureAnalyticsVolumeAccessTest extends WebTestCase
 
         $volume = $this->chartPayload($client)['volume'];
         self::assertSame(18, $volume['hiddenHours']);
-        self::assertSame('18 h hidden', $volume['gapLabel']);
+        self::assertSame("18\u{a0}h hidden", $volume['gapLabel']);
         self::assertCount(6 + 3 + 1 + 3 + 6, $volume['categories']);
         self::assertSame(9, $volume['gapIndex']);
     }

@@ -7303,8 +7303,8 @@
       <trans-unit id="statsClosureDuration13" resname="stats.closure.duration_load.share_none"><source>stats.closure.duration_load.share_none</source><target>Keine Abteilung geschlossen</target></trans-unit>
       <trans-unit id="statsClosureDuration14" resname="stats.closure.duration_load.share_single"><source>stats.closure.duration_load.share_single</source><target>Genau eine Abteilung geschlossen</target></trans-unit>
       <trans-unit id="statsClosureDuration15" resname="stats.closure.duration_load.share_multiple"><source>stats.closure.duration_load.share_multiple</source><target>Mehrere Abteilungen gleichzeitig geschlossen</target></trans-unit>
-      <trans-unit id="statsClosureDuration17" resname="stats.closure.duration_load.normalized_none"><source>stats.closure.duration_load.normalized_none</source><target>Je 24 h ohne Schließung</target></trans-unit>
-      <trans-unit id="statsClosureDuration18" resname="stats.closure.duration_load.normalized_any"><source>stats.closure.duration_load.normalized_any</source><target>Je 24 h mit mindestens einer Schließung</target></trans-unit>
+      <trans-unit id="statsClosureDuration17" resname="stats.closure.duration_load.normalized_none"><source>stats.closure.duration_load.normalized_none</source><target>Je 24 Std. ohne Schließung</target></trans-unit>
+      <trans-unit id="statsClosureDuration18" resname="stats.closure.duration_load.normalized_any"><source>stats.closure.duration_load.normalized_any</source><target>Je 24 Std. mit mindestens einer Schließung</target></trans-unit>
       <trans-unit id="statsClosureDuration20" resname="stats.closure.duration_load.no_evaluable"><source>stats.closure.duration_load.no_evaluable</source><target>In dieser Auswahl gibt es keine auswertbare Krankenhauszeit.</target></trans-unit>
       <trans-unit id="statsClosureDuration21" resname="stats.closure.duration_load.pauses_title"><source>stats.closure.duration_load.pauses_title</source><target>Krankenhausphasen im geschätzten Importzeitraum</target></trans-unit>
       <trans-unit id="statsClosureDuration23" resname="stats.closure.duration_load.median_pause"><source>stats.closure.duration_load.median_pause</source><target>Mediane schließungsfreie Pause</target></trans-unit>
@@ -7372,8 +7372,8 @@
       <trans-unit id="statsClosureVolumeMarkerStartDe" resname="stats.closure.volume.marker.start"><source>stats.closure.volume.marker.start</source><target>Beginn</target></trans-unit>
       <trans-unit id="statsClosureVolumeMarkerEndDe" resname="stats.closure.volume.marker.end"><source>stats.closure.volume.marker.end</source><target>Ende</target></trans-unit>
       <trans-unit id="statsClosureVolumeMarkerOngoingDe" resname="stats.closure.volume.marker.ongoing"><source>stats.closure.volume.marker.ongoing</source><target>läuft noch</target></trans-unit>
-      <trans-unit id="statsClosureVolumeGapLabelDe" resname="stats.closure.volume.gap_label"><source>stats.closure.volume.gap_label</source><target>{hours} h ausgeblendet</target></trans-unit>
-      <trans-unit id="statsClosureVolumeGapShortLabelDe" resname="stats.closure.volume.gap_short_label"><source>stats.closure.volume.gap_short_label</source><target>{hours} h</target></trans-unit>
+      <trans-unit id="statsClosureVolumeGapLabelDe" resname="stats.closure.volume.gap_label"><source>stats.closure.volume.gap_label</source><target>{hours} Std. ausgeblendet</target></trans-unit>
+      <trans-unit id="statsClosureVolumeGapShortLabelDe" resname="stats.closure.volume.gap_short_label"><source>stats.closure.volume.gap_short_label</source><target>{hours} Std.</target></trans-unit>
       <trans-unit id="statsClosureVolumeGapHintDe" resname="stats.closure.volume.gap_hint"><source>stats.closure.volume.gap_hint</source><target>Die Diagramme zeigen {outside} Stunden vor dem Beginn, die ersten und letzten {inside} Stunden der Schließung und {outside} Stunden nach dem Ende. Die {hours} Stunden dazwischen sind ausgeblendet und grau markiert. Die Kennzahlen oben und die Tabelle unten zählen die ganze Schließung.</target></trans-unit>
       <trans-unit id="statsClosureChartHelpSummaryDe" resname="stats.closure.chart_help.summary"><source>stats.closure.chart_help.summary</source><target>So lesen Sie das Diagramm</target></trans-unit>
       <trans-unit id="statsClosureVolumeHelpPointDe" resname="stats.closure.volume.help.point"><source>stats.closure.volume.help.point</source><target>Jeder Punkt ist eine Uhrstunde. Beginnt oder endet die Schließung mitten in einer Stunde, ist der Punkt kürzer und der Erwartungswert entsprechend kleiner.</target></trans-unit>
@@ -7383,12 +7383,12 @@
       <trans-unit id="statsClosureVolumeHelpRatioDe" resname="stats.closure.volume.help.ratio"><source>stats.closure.volume.help.ratio</source><target>Wert = beobachtete ÷ erwartete Zuweisungen derselben Stunde × 100. Der Nenner ist der Erwartungswert dieser Stunde; fehlt er, bleibt der Punkt leer.</target></trans-unit>
       <trans-unit id="statsClosureVolumeHelpRatioLinesDe" resname="stats.closure.volume.help.ratio_lines"><source>stats.closure.volume.help.ratio_lines</source><target>Betroffener Bereich: die Zuweisungen aus dem oberen Diagramm. Gesamtes Krankenhaus: alle Zuweisungen des Krankenhauses. Fachrichtung (Referenz), falls angezeigt: die ganze Fachrichtung der geschlossenen Abteilungen.</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseLeadDe" resname="stats.closure.profile.course.lead"><source>stats.closure.profile.course.lead</source><target>Die Diagramme legen alle Ereignisse übereinander, einmal am Beginn und einmal am Ende der Schließung ausgerichtet. Sie zeigen {outside} Stunden außerhalb und {inside} Stunden innerhalb der Schließung.</target></trans-unit>
-      <trans-unit id="statsClosureProfileCourseStartHintDe" resname="stats.closure.profile.course.start_hint"><source>stats.closure.profile.course.start_hint</source><target>0 h = Beginn. Links davon vor der Schließung, rechts davon während der Schließung.</target></trans-unit>
-      <trans-unit id="statsClosureProfileCourseEndHintDe" resname="stats.closure.profile.course.end_hint"><source>stats.closure.profile.course.end_hint</source><target>0 h = Ende. Links davon während der Schließung, rechts davon danach.</target></trans-unit>
+      <trans-unit id="statsClosureProfileCourseStartHintDe" resname="stats.closure.profile.course.start_hint"><source>stats.closure.profile.course.start_hint</source><target>0 Std. = Beginn. Links davon vor der Schließung, rechts davon während der Schließung.</target></trans-unit>
+      <trans-unit id="statsClosureProfileCourseEndHintDe" resname="stats.closure.profile.course.end_hint"><source>stats.closure.profile.course.end_hint</source><target>0 Std. = Ende. Links davon während der Schließung, rechts davon danach.</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseStartAxisDe" resname="stats.closure.profile.course.start_axis"><source>stats.closure.profile.course.start_axis</source><target>Stunden relativ zum Beginn</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseEndAxisDe" resname="stats.closure.profile.course.end_axis"><source>stats.closure.profile.course.end_axis</source><target>Stunden relativ zum Ende</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseLegendDe" resname="stats.closure.profile.course.legend"><source>stats.closure.profile.course.legend</source><target>Blau hinterlegt: Stunden, in denen die Ereignisse geschlossen waren. Die gestrichelte Linie markiert Beginn bzw. Ende.</target></trans-unit>
-      <trans-unit id="statsClosureProfileCourseHelpPointDe" resname="stats.closure.profile.course.help.point"><source>stats.closure.profile.course.help.point</source><target>Jeder Punkt ist eine Stunde relativ zu Beginn oder Ende, zum Beispiel −2 h = zwei Stunden davor.</target></trans-unit>
+      <trans-unit id="statsClosureProfileCourseHelpPointDe" resname="stats.closure.profile.course.help.point"><source>stats.closure.profile.course.help.point</source><target>Jeder Punkt ist eine Stunde relativ zu Beginn oder Ende, zum Beispiel −2 Std. = zwei Stunden davor.</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseHelpMedianDe" resname="stats.closure.profile.course.help.median"><source>stats.closure.profile.course.help.median</source><target>Beobachtet und Erwartet sind Mittelwerte über die beitragenden Ereignisse, in Zuweisungen je Stunde; jedes Ereignis zählt gleich. Erwartet ist der übliche Wert derselben Wochentage und Uhrzeiten.</target></trans-unit>
       <trans-unit id="statsClosureProfileCourseHelpBandDe" resname="stats.closure.profile.course.help.band"><source>stats.closure.profile.course.help.band</source><target>Kurze Schließungen können innerhalb der gezeigten Stunden schon enden. Der Tooltip zeigt, welcher Anteil der Ereignisse in dieser Stunde geschlossen war.</target></trans-unit>
       <trans-unit id="statsClosureVolumeClosureBandDe" resname="stats.closure.volume.closure_band"><source>stats.closure.volume.closure_band</source><target>Schließungszeitraum (dieses Ereignis)</target></trans-unit>
@@ -7431,8 +7431,8 @@
       <trans-unit id="statsClosureVolume44" resname="stats.closure.volume.window.pre_12"><source>stats.closure.volume.window.pre_12</source><target>12 Stunden davor</target></trans-unit>
       <trans-unit id="statsClosureVolume45" resname="stats.closure.volume.window.during"><source>stats.closure.volume.window.during</source><target>Während der Schließung</target></trans-unit>
       <trans-unit id="statsClosureVolumeDuringShortDe" resname="stats.closure.volume.window.during.short"><source>stats.closure.volume.window.during.short</source><target>Währenddessen</target></trans-unit>
-      <trans-unit id="statsClosureVolumeHoursBeforeDe" resname="stats.closure.volume.window.hours_before"><source>stats.closure.volume.window.hours_before</source><target>−{hours} Std.</target></trans-unit>
-      <trans-unit id="statsClosureVolumeHoursAfterDe" resname="stats.closure.volume.window.hours_after"><source>stats.closure.volume.window.hours_after</source><target>+{hours} Std.</target></trans-unit>
+      <trans-unit id="statsClosureVolumeHoursBeforeDe" resname="stats.closure.volume.window.hours_before"><source>stats.closure.volume.window.hours_before</source><target>−{hours} Std.</target></trans-unit>
+      <trans-unit id="statsClosureVolumeHoursAfterDe" resname="stats.closure.volume.window.hours_after"><source>stats.closure.volume.window.hours_after</source><target>+{hours} Std.</target></trans-unit>
       <trans-unit id="statsClosureVolumeColumnMetricDe" resname="stats.closure.volume.column.metric"><source>stats.closure.volume.column.metric</source><target>Kennzahl</target></trans-unit>
       <trans-unit id="statsClosureVolume46" resname="stats.closure.volume.window.post_1"><source>stats.closure.volume.window.post_1</source><target>1 Stunde danach</target></trans-unit>
       <trans-unit id="statsClosureVolume47" resname="stats.closure.volume.window.post_2"><source>stats.closure.volume.window.post_2</source><target>2 Stunden danach</target></trans-unit>
@@ -7984,6 +7984,22 @@
       <trans-unit id="statsWidgetLoadingDe" resname="stats.widget.loading">
         <source>stats.widget.loading</source>
         <target>Weitere Statistiken werden geladen</target>
+      </trans-unit>
+      <trans-unit id="statsClosureDurationUnitWeek" resname="stats.closure.duration.unit.week">
+        <source>stats.closure.duration.unit.week</source>
+        <target>Wo.</target>
+      </trans-unit>
+      <trans-unit id="statsClosureDurationUnitDay" resname="stats.closure.duration.unit.day">
+        <source>stats.closure.duration.unit.day</source>
+        <target>Tg.</target>
+      </trans-unit>
+      <trans-unit id="statsClosureDurationUnitHour" resname="stats.closure.duration.unit.hour">
+        <source>stats.closure.duration.unit.hour</source>
+        <target>Std.</target>
+      </trans-unit>
+      <trans-unit id="statsClosureDurationUnitMinute" resname="stats.closure.duration.unit.minute">
+        <source>stats.closure.duration.unit.minute</source>
+        <target>min</target>
       </trans-unit>
     </body>
   </file>

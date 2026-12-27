@@ -178,8 +178,8 @@ final class ClosureAnalyticsOverviewFramesTest extends WebTestCase
         ]);
 
         self::assertSame(['–not available', '–not available', '–not available'], $this->keyFigures('period=year&year=2020'));
-        self::assertSame(['0 min', 'n/anot applicable', 'n/anot applicable'], $this->keyFigures('period=month&year=2026&month=4'));
-        self::assertSame('2 h', $this->keyFigures('period=month&year=2026&month=5')[0]);
+        self::assertSame(["0\u{a0}min", 'n/anot applicable', 'n/anot applicable'], $this->keyFigures('period=month&year=2026&month=4'));
+        self::assertSame("2\u{a0}h", $this->keyFigures('period=month&year=2026&month=5')[0]);
     }
 
     /**

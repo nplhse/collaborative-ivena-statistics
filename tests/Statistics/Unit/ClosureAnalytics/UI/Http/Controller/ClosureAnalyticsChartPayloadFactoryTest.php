@@ -11,6 +11,7 @@ use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
+use App\Statistics\ClosureAnalytics\Application\ClosureDurationLabel;
 use App\Statistics\ClosureAnalytics\Application\ClosureMonthCoverage;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureDevelopmentSeries;
@@ -67,6 +68,6 @@ final class ClosureAnalyticsChartPayloadFactoryTest extends TestCase
     {
         $translator = new Translator('en');
 
-        return new ClosureAnalyticsChartPayloadFactory($translator, new ShareFormatter($translator));
+        return new ClosureAnalyticsChartPayloadFactory($translator, new ShareFormatter($translator), new ClosureDurationLabel($translator));
     }
 }
