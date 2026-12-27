@@ -32,6 +32,7 @@ final readonly class ReferenceCatalogFromRejectsProposer
         'keine',
         'k.a.',
         'k. a.',
+        'i-',
     ];
 
     public function __construct(

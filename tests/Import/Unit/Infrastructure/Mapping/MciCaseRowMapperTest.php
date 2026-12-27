@@ -158,4 +158,17 @@ final class MciCaseRowMapperTest extends TestCase
         yield 'urgency digit outside 1 to 3' => ['123450', 'Ohne Code', 123, null, 'Ohne Code'];
         yield 'pzc not six digits' => ['12345', '', null, null, null];
     }
+
+    public function testNotInfectiousIsNoInfection(): void
+    {
+        self::assertNull($this->mapper->mapAssoc(['ansteckungsfaehig' => 'I-'])->infection);
+    }
+
+    public function testEmptyFlagsStayUnknownWhenOtherColumnsHintAtThem(): void
+    {
+        $dto = $this->mapper->mapAssoc(['transportmittel' => 'NAW', 'breathing' => 'B3-INV', 'arztbegleitet' => '', 'beatmet' => '']);
+
+        self::assertNull($dto->isWithPhysician);
+        self::assertNull($dto->isVentilated);
+    }
 }

@@ -242,6 +242,28 @@ Some IVENA exports leave fields empty (#127). The allocation mapper and `Allocat
 - **Still rejected, with a message that names the cause** (`import.reject.*` in the `validators` domain): no valid
   PZC (urgency and indication code are derived from it), no indication text, and no department that can be derived.
 
+### Values of other federal states
+
+Exports from outside Hesse fill some columns differently (first seen in an export from Bavaria):
+
+- **Transport type:** the vehicle types `RTW`, `KTW`, `NAW`, `ITW` and `MZF` count as ground transport, like `Boden`.
+- **Infection:** `I-` means "not infectious" and is stored as no infection, like `k.A.` and `Keine` (#3413). MCI rows
+  use the same rule.
+- **Empty columns for physician, ventilation and CPR** are derived for allocations. A recorded value always wins, also
+  a recorded "no":
+
+| Flag | "Yes" when its column is empty and |
+|---|---|
+| With physician | the transport type is `NAW` |
+| Ventilated | Breathing is `B3-INV` or `B3-NIV` |
+| CPR | the normalized indication has code 131 to 134, and the transport type is `RTW`, `KTW` or `NAW` |
+
+The first two rules are in `FlagsFromOtherColumns`, the CPR rule is in `AllocationCprFromIndicationResolver`. The CPR rule
+does not apply to `Boden` and `Luft`, because these exports record CPR and an empty column means "no". An indication text
+without a normalized indication gives "no" until it is assigned and the import is reprocessed. The application does not
+store whether a "yes" was recorded or derived. MCI rows keep an empty column as unknown. Shock and work accident cannot be
+derived: an empty column is stored as "no".
+
 Imports rejected before this change keep their rejects until they are reprocessed ([Reprocessing](#reprocessing)).
 
 ## Order and error handling

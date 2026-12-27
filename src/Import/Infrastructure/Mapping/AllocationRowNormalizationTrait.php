@@ -168,7 +168,7 @@ trait AllocationRowNormalizationTrait
         }
 
         // Known ground-transport aliases
-        $groundAliases = ['Naw', 'Itw', 'Mzf', 'Rtw'];
+        $groundAliases = ['Naw', 'Itw', 'Ktw', 'Mzf', 'Rtw'];
         if (in_array($normalized, $groundAliases, true)) {
             return 'G';
         }
@@ -238,6 +238,17 @@ trait AllocationRowNormalizationTrait
         }
 
         return $clean;
+    }
+
+    /**
+     * "I-" is the IVENA short form for "not infectious" (#3413).
+     */
+    protected static function normalizeInfection(?string $value): ?string
+    {
+        return match ($value) {
+            'k.A.', 'Keine', 'I-' => null,
+            default => $value,
+        };
     }
 
     protected static function normalizeDispatchArea(?string $value): ?string
