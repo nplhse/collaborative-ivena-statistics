@@ -87,6 +87,7 @@ Not for production. Most are set per command, for example `FIXTURES_PROFILE=larg
 | `FIXTURES_PATTERNS` | Distribution patterns of the synthetic allocations | default `defaults` (code defaults), or a pattern package as a file name in `var/patterns/` or a path; see [../03-development/synthetic-data-generator.md](../03-development/synthetic-data-generator.md#pattern-packages) |
 | `FIXTURES_REFERENCE_PACKAGE` | Reference package (JSON) whose catalog replaces the synthetic one; states, dispatch areas and hospitals stay synthetic | default empty; see [../03-development/synthetic-data-generator.md](../03-development/synthetic-data-generator.md#composed-catalog) |
 | `FIXTURES_CATALOG_MAPPING` | Mapping file (JSON) that binds the generator's names to another catalog | default empty; see [../03-development/synthetic-data-generator.md](../03-development/synthetic-data-generator.md#mapping-file) |
+| `GITHUB_TOKEN` | Token that `importmap:audit` sends to the GitHub advisory API | default empty: requests without a token, which GitHub limits to 60 per hour and IP. The weekly dependency audit passes the workflow token (#3400). A read-only token is enough |
 | `TEST_TOKEN`, `TEST_DATABASE_SUFFIX` | Separate databases, caches and locks of parallel test runs and worktrees | set by ParaTest and `bin/worktree-init`; see [testing.md](../03-development/testing.md) |
 | `KERNEL_CLASS` | Kernel of the PHPUnit kernel tests | `App\Kernel` in `.env.test` |
 | `VAR_DUMPER_SERVER`, `SYMFONY_IDE` | Dump server and editor links of the debug tools | dev only |

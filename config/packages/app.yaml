@@ -54,6 +54,9 @@ parameters:
     # eu, us or self_hosted; empty: derived from the DSN host.
     env(SENTRY_DATA_LOCATION): ''
 
+    # GitHub API token for importmap:audit (config/packages/http_client.yaml); empty: unauthenticated requests.
+    env(GITHUB_TOKEN): ''
+
     # Storage monitoring (ADR 017): budget in bytes (0: none, level unknown); capacity reference budget or
     # filesystem (only on a dedicated server or VPS).
     env(STORAGE_BUDGET_BYTES): '0'
