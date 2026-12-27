@@ -312,6 +312,8 @@ export default class extends Controller {
             series.push({ name: durationLoad.pointName ?? '', type: 'scatter', data: [] });
             colors.push('#206bc4');
         }
+        // ApexCharts does not reserve enough room for slanted labels: about 6 px per character at 60 degrees.
+        const slantedLabelHeight = Math.max(...groups.map((group) => group.label.length)) * 6;
         const paint = (chart) => {
             paintDurationPoints(
                 chart,
@@ -363,6 +365,25 @@ export default class extends Controller {
                     style: { fontFamily: 'inherit' },
                 },
             },
+            responsive: [
+                {
+                    // #3401: below this width the wrapped names overlap.
+                    breakpoint: 768,
+                    options: {
+                        chart: { height: 300 + slantedLabelHeight },
+                        grid: { padding: { left: 24 } },
+                        xaxis: {
+                            labels: {
+                                rotate: -60,
+                                rotateAlways: true,
+                                minHeight: slantedLabelHeight,
+                                maxHeight: slantedLabelHeight,
+                                formatter: (value) => value,
+                            },
+                        },
+                    },
+                },
+            ],
             yaxis: durationValueAxis(groups, axisLabel, durationLoad.units),
             legend: { position: 'bottom', horizontalAlign: 'left' },
             dataLabels: { enabled: false },
