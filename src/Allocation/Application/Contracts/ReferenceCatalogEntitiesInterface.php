@@ -15,7 +15,9 @@ use App\Allocation\Domain\Entity\IndicationGroup;
 use App\Allocation\Domain\Entity\IndicationNormalized;
 use App\Allocation\Domain\Entity\IndicationRaw;
 use App\Allocation\Domain\Entity\Infection;
+use App\Allocation\Domain\Entity\InfectionAlias;
 use App\Allocation\Domain\Entity\Occasion;
+use App\Allocation\Domain\Entity\OccasionAlias;
 use App\Allocation\Domain\Entity\SecondaryTransport;
 use App\Allocation\Domain\Entity\Speciality;
 use App\Allocation\Domain\Entity\SpecialityAlias;
@@ -27,7 +29,7 @@ use App\Allocation\Domain\Entity\State;
 interface ReferenceCatalogEntitiesInterface
 {
     /**
-     * @template T of Assignment|AssignmentAlias|Department|DepartmentAlias|DispatchArea|District|Hospital|IndicationGroup|IndicationNormalized|IndicationRaw|Infection|Occasion|SecondaryTransport|Speciality|SpecialityAlias|State
+     * @template T of Assignment|AssignmentAlias|InfectionAlias|OccasionAlias|Department|DepartmentAlias|DispatchArea|District|Hospital|IndicationGroup|IndicationNormalized|IndicationRaw|Infection|Occasion|SecondaryTransport|Speciality|SpecialityAlias|State
      *
      * @param class-string<T> $class
      *

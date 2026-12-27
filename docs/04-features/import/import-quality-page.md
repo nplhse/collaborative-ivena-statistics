@@ -69,7 +69,7 @@ Each reason line and each value line offers:
   (department, speciality, dispatch area, assignment, occasion, secondary transport, infection) with the value
   prefilled as name (`?prefillName=`, `CatalogNamePrefill`). The entry is only saved when the form is submitted.
   Creating an entry never starts a reprocess.
-- **Add as alias** (value lines of department, speciality and assignment with a value only): opens the admin *New* form
+- **Add as alias** (value lines of department, speciality, assignment, occasion and infection with a value only): opens the admin *New* form
   of the alias with the value prefilled. Use it when the value is another spelling of an existing entry, for example a
   name used in another federal state. The import then resolves the value to that entry
   ([reference-catalog.md](reference-catalog.md)). Saving an alias never starts a reprocess.

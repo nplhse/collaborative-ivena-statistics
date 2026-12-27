@@ -58,6 +58,8 @@ final class ValidReferenceCatalogPackageValidator extends ConstraintValidator
         $this->checkAliases('departments', $value->departments);
         $this->checkAliases('specialities', $value->specialities);
         $this->checkAliases('assignments', $value->assignments);
+        $this->checkAliases('occasions', $value->occasions);
+        $this->checkAliases('infections', $value->infections);
     }
 
     /**

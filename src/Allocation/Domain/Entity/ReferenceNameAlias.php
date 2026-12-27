@@ -62,7 +62,7 @@ abstract class ReferenceNameAlias implements \Stringable
     }
 
     /** The catalog entry the alias belongs to; null only in an unsaved form. */
-    abstract public function getOwner(): Department|Speciality|Assignment|null;
+    abstract public function getOwner(): Department|Speciality|Assignment|Occasion|Infection|null;
 
     /**
      * One line per alias, sorted by name.

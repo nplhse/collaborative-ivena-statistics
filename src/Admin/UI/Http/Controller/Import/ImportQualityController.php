@@ -9,7 +9,9 @@ use App\Admin\UI\Http\Controller\Assignment\AssignmentCrudController;
 use App\Admin\UI\Http\Controller\Department\DepartmentAliasCrudController;
 use App\Admin\UI\Http\Controller\Department\DepartmentCrudController;
 use App\Admin\UI\Http\Controller\DispatchArea\DispatchAreaCrudController;
+use App\Admin\UI\Http\Controller\Infection\InfectionAliasCrudController;
 use App\Admin\UI\Http\Controller\Infection\InfectionCrudController;
+use App\Admin\UI\Http\Controller\Occasion\OccasionAliasCrudController;
 use App\Admin\UI\Http\Controller\Occasion\OccasionCrudController;
 use App\Admin\UI\Http\Controller\SecondaryTransport\SecondaryTransportCrudController;
 use App\Admin\UI\Http\Controller\Speciality\SpecialityAliasCrudController;
@@ -76,6 +78,8 @@ final class ImportQualityController extends AbstractController
         'department' => DepartmentAliasCrudController::class,
         'speciality' => SpecialityAliasCrudController::class,
         'assignment' => AssignmentAliasCrudController::class,
+        'occasion' => OccasionAliasCrudController::class,
+        'infection' => InfectionAliasCrudController::class,
     ];
 
     public function __construct(

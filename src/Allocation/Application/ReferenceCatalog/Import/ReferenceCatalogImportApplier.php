@@ -28,7 +28,9 @@ use App\Allocation\Domain\Entity\IndicationGroup;
 use App\Allocation\Domain\Entity\IndicationNormalized;
 use App\Allocation\Domain\Entity\IndicationRaw;
 use App\Allocation\Domain\Entity\Infection;
+use App\Allocation\Domain\Entity\InfectionAlias;
 use App\Allocation\Domain\Entity\Occasion;
+use App\Allocation\Domain\Entity\OccasionAlias;
 use App\Allocation\Domain\Entity\SecondaryTransport;
 use App\Allocation\Domain\Entity\Speciality;
 use App\Allocation\Domain\Entity\SpecialityAlias;
@@ -122,7 +124,9 @@ final readonly class ReferenceCatalogImportApplier
                 $owner instanceof Department => new DepartmentAlias($owner, $alias->name, $alias->classification, $alias->source, $alias->note, $alias->validFrom, $alias->validTo),
                 $owner instanceof Speciality => new SpecialityAlias($owner, $alias->name, $alias->classification, $alias->source, $alias->note, $alias->validFrom, $alias->validTo),
                 $owner instanceof Assignment => new AssignmentAlias($owner, $alias->name, $alias->classification, $alias->source, $alias->note, $alias->validFrom, $alias->validTo),
-                default => throw new \LogicException(sprintf('Aliases belong to departments, specialities or assignments, not to %s.', $planned->ownerType->value)),
+                $owner instanceof Occasion => new OccasionAlias($owner, $alias->name, $alias->classification, $alias->source, $alias->note, $alias->validFrom, $alias->validTo),
+                $owner instanceof Infection => new InfectionAlias($owner, $alias->name, $alias->classification, $alias->source, $alias->note, $alias->validFrom, $alias->validTo),
+                default => throw new \LogicException(sprintf('Aliases belong to departments, specialities, assignments, occasions or infections, not to %s.', $planned->ownerType->value)),
             });
         }
 
@@ -144,7 +148,7 @@ final readonly class ReferenceCatalogImportApplier
             $entry instanceof AliasedEntry => $this->aliasedEntity($type)
                 ->setName($entry->name)
                 ->setCreatedBy($user),
-            $entry instanceof NamedEntry => $this->namedEntity($type)->setName($entry->name)->setCreatedBy($user),
+            $entry instanceof NamedEntry => new SecondaryTransport()->setName($entry->name)->setCreatedBy($user),
             $entry instanceof NormalizedIndicationEntry => new IndicationNormalized()
                 ->setCode((int) $entry->code)
                 ->setName($entry->name)
@@ -157,23 +161,15 @@ final readonly class ReferenceCatalogImportApplier
         };
     }
 
-    private function aliasedEntity(ReferenceCatalogType $type): Department|Speciality|Assignment
+    private function aliasedEntity(ReferenceCatalogType $type): Department|Speciality|Assignment|Occasion|Infection
     {
         return match ($type) {
             ReferenceCatalogType::Department => new Department(),
             ReferenceCatalogType::Speciality => new Speciality(),
             ReferenceCatalogType::Assignment => new Assignment(),
-            default => throw new \LogicException(sprintf('%s has no aliases.', $type->value)),
-        };
-    }
-
-    private function namedEntity(ReferenceCatalogType $type): Occasion|Infection|SecondaryTransport
-    {
-        return match ($type) {
             ReferenceCatalogType::Occasion => new Occasion(),
             ReferenceCatalogType::Infection => new Infection(),
-            ReferenceCatalogType::SecondaryTransport => new SecondaryTransport(),
-            default => throw new \LogicException(sprintf('%s is not a plain named type.', $type->value)),
+            default => throw new \LogicException(sprintf('%s has no aliases.', $type->value)),
         };
     }
 

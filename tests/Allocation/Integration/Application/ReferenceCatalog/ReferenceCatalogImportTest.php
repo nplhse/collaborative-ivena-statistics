@@ -22,6 +22,8 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\IndicationGroup;
 use App\Allocation\Domain\Entity\IndicationNormalized;
 use App\Allocation\Domain\Entity\IndicationRaw;
+use App\Allocation\Domain\Entity\InfectionAlias;
+use App\Allocation\Domain\Entity\OccasionAlias;
 use App\Allocation\Domain\Entity\State;
 use App\Allocation\Domain\Enum\IndicationRawReviewStatus;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
@@ -86,6 +88,8 @@ final class ReferenceCatalogImportTest extends KernelTestCase
 
         $assignmentAlias = $this->em()->getRepository(AssignmentAlias::class)->findOneBy(['name' => 'Selbsteinweiser']);
         self::assertSame('Patient', $assignmentAlias?->getAssignment()?->getName());
+        self::assertSame('aus Klinik', $this->em()->getRepository(OccasionAlias::class)->findOneBy(['name' => 'aus Krankenhaus'])?->getOccasion()?->getName());
+        self::assertSame('MRSA', $this->em()->getRepository(InfectionAlias::class)->findOneBy(['name' => 'ITK A'])?->getInfection()?->getName());
     }
 
     public function testASecondImportCreatesNothing(): void

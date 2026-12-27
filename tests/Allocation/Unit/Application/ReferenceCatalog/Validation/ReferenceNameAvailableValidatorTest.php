@@ -9,7 +9,7 @@ use App\Allocation\Application\ReferenceCatalog\Validation\ReferenceNameAvailabl
 use App\Allocation\Application\ReferenceCatalog\Validation\ReferenceNameAvailableValidator;
 use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\DepartmentAlias;
-use App\Allocation\Domain\Entity\Occasion;
+use App\Allocation\Domain\Entity\SecondaryTransport;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\Validator\Constraints\NotNull;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
@@ -77,7 +77,7 @@ final class ReferenceNameAvailableValidatorTest extends ConstraintValidatorTestC
     {
         $this->expectException(UnexpectedValueException::class);
 
-        $this->validate(new Occasion(), new ReferenceNameAvailable());
+        $this->validate(new SecondaryTransport(), new ReferenceNameAvailable());
     }
 
     public function testAnAliasMustNotRepeatAnotherAlias(): void

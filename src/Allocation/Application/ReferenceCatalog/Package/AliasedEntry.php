@@ -7,7 +7,7 @@ namespace App\Allocation\Application\ReferenceCatalog\Package;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Department, speciality or assignment with its aliases.
+ * Department, speciality, assignment, occasion or infection with its aliases.
  */
 final readonly class AliasedEntry implements CatalogEntry
 {

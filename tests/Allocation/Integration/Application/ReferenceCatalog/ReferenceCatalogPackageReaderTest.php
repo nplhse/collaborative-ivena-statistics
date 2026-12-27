@@ -76,7 +76,7 @@ final class ReferenceCatalogPackageReaderTest extends KernelTestCase
         $sections = $normalizer->normalize($denormalizer->denormalize($data, ReferenceCatalogPackage::class, 'json'), 'json');
         self::assertIsArray($sections);
         // The sections as the older format had them.
-        unset($sections['meta'], $sections['assignments'][0]['aliases']);
+        unset($sections['meta'], $sections['assignments'][0]['aliases'], $sections['occasions'][0]['aliases'], $sections['infections'][0]['aliases']);
         if (!$hasDistricts) {
             unset($sections['districts']);
         }
@@ -89,6 +89,8 @@ final class ReferenceCatalogPackageReaderTest extends KernelTestCase
         self::assertTrue($result->package->meta->complete);
         self::assertSame($hasDistricts, [] !== $result->package->districts);
         self::assertSame([], $result->package->assignments[0]->aliases);
+        self::assertSame([], $result->package->occasions[0]->aliases);
+        self::assertSame([], $result->package->infections[0]->aliases);
     }
 
     /**

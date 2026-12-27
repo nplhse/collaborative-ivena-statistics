@@ -16,7 +16,7 @@ This page lists every type of reference data, how each field is classified, whic
 
 ## Reference types
 
-All entities below live in `src/Allocation/Domain/Entity/`. Except for the three alias entities, all use `HasRequiredPublicId` (UUID `public_id`, required and unique, created on persist unless set before) and are audited.
+All entities below live in `src/Allocation/Domain/Entity/`. Except for the five alias entities, all use `HasRequiredPublicId` (UUID `public_id`, required and unique, created on persist unless set before) and are audited.
 
 Fields that every type has and that are never exported:
 
@@ -48,13 +48,13 @@ Fields that every type has and that are never exported:
 | `public_id` | Portable | Identity |
 | `name` | Portable | Natural key |
 
-### Department, speciality and assignment aliases (`department_alias`, `speciality_alias`, `assignment_alias`)
+### Aliases (`department_alias`, `speciality_alias`, `assignment_alias`, `occasion_alias`, `infection_alias`)
 
-No public id. `normalized_name` has a unique index per table, so one alias spelling belongs to exactly one department (or speciality, or assignment).
+No public id. `normalized_name` has a unique index per table, so one alias spelling belongs to exactly one entry of its type.
 
 | Field | Class | Notes |
 |-------|-------|-------|
-| owner (`department` / `speciality` / `assignment`) | Portable | Reference to the owner |
+| owner (`department` / `speciality` / `assignment` / `occasion` / `infection`) | Portable | Reference to the owner |
 | `name` | Portable | Spelling as found in source files |
 | `normalizedName` | Derived | Computed from `name`; identity of the alias within its type |
 | `classification` | Portable | `ReferenceNameAliasClassification` |
@@ -136,7 +136,7 @@ Decision: the package carries `target` only. On import, `normalized` is set to `
 
 ## Constraints that matter for import
 
-- The only unique indexes on reference tables are `public_id` and `normalized_name` on the three alias tables. Names, the raw indication hash and `state + name` of dispatch areas are unique only by convention. The package validation checks them; existing duplicates in a database surface as export warnings.
+- The only unique indexes on reference tables are `public_id` and `normalized_name` on the five alias tables. Names, the raw indication hash and `state + name` of dispatch areas are unique only by convention. The package validation checks them; existing duplicates in a database surface as export warnings.
 - `public_id` is required since migration `Version20261026215253`, which filled missing values (step 2 of #740).
 
 ## Tables that depend on the catalog
@@ -156,7 +156,7 @@ From the database schema (foreign keys, `on delete`: `c` = cascade, `a` = no act
 | `hospital_access_grant` | `hospital_id` | hospital | **c** | permissions |
 | `hospital` | `owner_id` → `user` | user | — | environment field on the catalog row |
 
-Inside the catalog: `dispatch_area.state_id`, `hospital.state_id`, `hospital.dispatch_area_id` (a); `department_alias`, `speciality_alias`, `assignment_alias`, the group join table (c); `indication_raw.target_id`, `indication_raw.normalized_id` (a).
+Inside the catalog: `dispatch_area.state_id`, `hospital.state_id`, `hospital.dispatch_area_id` (a); `department_alias`, `speciality_alias`, `assignment_alias`, `occasion_alias`, `infection_alias`, the group join table (c); `indication_raw.target_id`, `indication_raw.normalized_id` (a).
 
 Tables and views that store catalog ids **without** a foreign key:
 

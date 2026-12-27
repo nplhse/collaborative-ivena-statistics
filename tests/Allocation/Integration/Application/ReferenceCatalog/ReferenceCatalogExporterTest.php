@@ -11,6 +11,8 @@ use App\Allocation\Application\ReferenceCatalog\ReferenceCatalogExporter;
 use App\Allocation\Application\ReferenceCatalog\ReferenceCatalogType;
 use App\Allocation\Domain\Entity\AssignmentAlias;
 use App\Allocation\Domain\Entity\DepartmentAlias;
+use App\Allocation\Domain\Entity\InfectionAlias;
+use App\Allocation\Domain\Entity\OccasionAlias;
 use App\Allocation\Domain\Enum\HospitalLocation;
 use App\Allocation\Domain\Enum\HospitalSize;
 use App\Allocation\Domain\Enum\HospitalTier;
@@ -23,6 +25,8 @@ use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\IndicationGroupFactory;
 use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
+use App\Allocation\Infrastructure\Factory\InfectionFactory;
+use App\Allocation\Infrastructure\Factory\OccasionFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -53,6 +57,8 @@ final class ReferenceCatalogExporterTest extends KernelTestCase
         self::assertSame($fixture['state'], $area->state);
 
         self::assertSame('Selbsteinweiser', $package->assignments[0]->aliases[0]->name);
+        self::assertSame('aus Krankenhaus', $package->occasions[0]->aliases[0]->name);
+        self::assertSame('ITK A', $package->infections[0]->aliases[0]->name);
         $department = $package->departments[0];
         self::assertSame('Allgemeine Innere Medizin', $department->name);
         self::assertCount(1, $department->aliases);
@@ -136,6 +142,8 @@ final class ReferenceCatalogExporterTest extends KernelTestCase
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $em->persist(new DepartmentAlias($department, 'Allgem. Innere Medizin', 'faulty_catalog', 'local-catalog', 'typo in source', '2024-01-01'));
         $em->persist(new AssignmentAlias(AssignmentFactory::createOne(['name' => 'Patient']), 'Selbsteinweiser', 'unambiguous_alias', 'test'));
+        $em->persist(new OccasionAlias(OccasionFactory::createOne(['name' => 'aus Klinik']), 'aus Krankenhaus', 'unambiguous_alias', 'test'));
+        $em->persist(new InfectionAlias(InfectionFactory::createOne(['name' => 'MRSA']), 'ITK A', 'unambiguous_alias', 'test'));
 
         $ecmo = IndicationNormalizedFactory::createOne(['code' => 143, 'name' => 'vaECMO Abholung', 'note' => 'PZC 143']);
         IndicationNormalizedFactory::createOne(['code' => 143, 'name' => 'ECMO Sekundärtransport']);

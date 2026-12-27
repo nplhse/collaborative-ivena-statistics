@@ -2,7 +2,7 @@
 
 **Audience:** Operators and developers who move allocation master data between environments.
 
-The reference catalog is the master data that imports resolve against: states and dispatch areas, hospitals, departments, specialities and assignments with their aliases, occasions, infections, secondary transports, normalized and raw indications, and indication groups. The production database is its source of truth; it is curated there through the admin pages ([ADR 020](../../02-architecture/decisions/020-portable-reference-catalog.md)).
+The reference catalog is the master data that imports resolve against: states and dispatch areas, hospitals, departments, specialities, assignments, occasions and infections with their aliases, secondary transports, normalized and raw indications, and indication groups. The production database is its source of truth; it is curated there through the admin pages ([ADR 020](../../02-architecture/decisions/020-portable-reference-catalog.md)).
 
 The catalog moves between environments as **one JSON package**. The package format and its validation are described in [reference-catalog-format.md](reference-catalog-format.md).
 
@@ -162,8 +162,8 @@ city and the district of Offenbach have separate Leitstellen, so a name that say
 `Leitstelle Offenbach`, so rows that take their area from it go to the city. Kassel is one Leitstelle for city and
 district and stays one area. Lookup stays name-based. The maps join by dispatch area id, so a name no longer decides whether an area has a shape; an area needs assigned districts with boundaries ([ADR 041](../../02-architecture/decisions/041-dispatch-area-geography-as-master-data.md)).
 
-Aliases of departments, specialities and assignments live in the `department_alias`, `speciality_alias` and
-`assignment_alias` tables and travel with the package. Administrators add, change and delete them in the admin area
+Aliases of departments, specialities, assignments, occasions and infections live in the `department_alias`,
+`speciality_alias`, `assignment_alias`, `occasion_alias` and `infection_alias` tables and travel with the package. Administrators add, change and delete them in the admin area
 (*Manage aliases* in the list of the catalog, or *Add as alias* on the
 [import quality page](import-quality-page.md#actions-per-reason-and-value)). An alias added there has the
 classification `unambiguous_alias` and the source `admin`. `ReferenceNameAvailable` refuses an alias that is already

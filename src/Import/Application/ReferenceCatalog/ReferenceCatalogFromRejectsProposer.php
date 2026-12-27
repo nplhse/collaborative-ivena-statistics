@@ -11,7 +11,9 @@ use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\DepartmentAlias;
 use App\Allocation\Domain\Entity\DispatchArea;
 use App\Allocation\Domain\Entity\Infection;
+use App\Allocation\Domain\Entity\InfectionAlias;
 use App\Allocation\Domain\Entity\Occasion;
+use App\Allocation\Domain\Entity\OccasionAlias;
 use App\Allocation\Domain\Entity\SecondaryTransport;
 use App\Allocation\Domain\Entity\Speciality;
 use App\Allocation\Domain\Entity\SpecialityAlias;
@@ -232,8 +234,8 @@ final readonly class ReferenceCatalogFromRejectsProposer
             'department' => $this->nameKeys(Department::class) + $this->aliasKeys(DepartmentAlias::class),
             'speciality' => $this->nameKeys(Speciality::class) + $this->aliasKeys(SpecialityAlias::class),
             'assignment' => $this->nameKeys(Assignment::class) + $this->aliasKeys(AssignmentAlias::class),
-            'occasion' => $this->nameKeys(Occasion::class),
-            'infection' => $this->nameKeys(Infection::class),
+            'occasion' => $this->nameKeys(Occasion::class) + $this->aliasKeys(OccasionAlias::class),
+            'infection' => $this->nameKeys(Infection::class) + $this->aliasKeys(InfectionAlias::class),
             'secondary-transport' => $this->nameKeys(SecondaryTransport::class),
         ];
     }
@@ -254,7 +256,7 @@ final readonly class ReferenceCatalogFromRejectsProposer
     }
 
     /**
-     * @param class-string<AssignmentAlias|DepartmentAlias|SpecialityAlias> $class
+     * @param class-string<AssignmentAlias|DepartmentAlias|InfectionAlias|OccasionAlias|SpecialityAlias> $class
      *
      * @return array<string, true>
      */
