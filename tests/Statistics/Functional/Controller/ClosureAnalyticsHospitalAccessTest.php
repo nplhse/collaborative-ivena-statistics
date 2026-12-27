@@ -45,7 +45,7 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics/duration?scope=public&period=all');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('[data-testid="stats-closure-tab-duration"].active');
-        $this->assertSelectorTextContains('[data-testid="stats-closure-duration-median"]', '2 h');
+        $this->assertSelectorTextContains('[data-testid="stats-closure-duration-median"]', "2\u{a0}h");
         $this->assertSelectorTextContains('[data-testid="stats-closure-duration-pauses"]', 'Not computable');
         $this->assertSelectorTextNotContains('[data-testid="stats-closure-duration-load"]', 'Foreign Closure Hospital');
         $this->assertSelectorNotExists('[data-testid="stats-analysis-context-scope-group"]');
@@ -85,7 +85,7 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
             $foreign['hospitalId'],
         ));
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('[data-testid="stats-closure-duration-median"]', '2 h');
+        $this->assertSelectorTextContains('[data-testid="stats-closure-duration-median"]', "2\u{a0}h");
         $this->assertSelectorTextNotContains('[data-testid="stats-closure-duration-load"]', 'Foreign Closure Hospital');
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=my_hospitals&closureHospitalsSubmitted=1&period=all');

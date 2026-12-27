@@ -65,12 +65,12 @@ export function slotData(values) {
     return (values ?? []).map((value, index) => [index + 0.5, value ?? null]);
 }
 
-function formatOffset(offset) {
+function formatOffset(offset, hourUnit) {
     if (offset === 0) {
-        return '0 h';
+        return `0\u00a0${hourUnit}`;
     }
 
-    return `${offset > 0 ? '+' : '−'}${Math.abs(offset)} h`;
+    return `${offset > 0 ? '+' : '−'}${Math.abs(offset)}\u00a0${hourUnit}`;
 }
 
 function formatClock(value, previous) {
@@ -92,7 +92,7 @@ function slotBoundaries(chartData) {
         const offsets = points.map((point) => Number(point.offset));
         offsets.push(offsets[offsets.length - 1] + 1);
 
-        return { kind: 'offset', values: offsets };
+        return { kind: 'offset', values: offsets, hourUnit: chartData.hourUnit };
     }
     const starts = chartData.starts ?? [];
     const ends = chartData.ends ?? [];
@@ -110,7 +110,7 @@ function slotBoundaries(chartData) {
  * Labels for the slot boundaries; boundaries not in `shown` stay empty. A clock label repeats the
  * date only where it differs from the previous shown label.
  */
-function formatSlotBoundaries({ kind, values }, shown = null) {
+function formatSlotBoundaries({ kind, values, hourUnit }, shown = null) {
     let previous = null;
 
     return values.map((value, index) => {
@@ -118,7 +118,7 @@ function formatSlotBoundaries({ kind, values }, shown = null) {
             return '';
         }
         if (kind === 'offset') {
-            return formatOffset(value);
+            return formatOffset(value, hourUnit);
         }
         if (typeof value !== 'string' || value.length < 16) {
             return '';

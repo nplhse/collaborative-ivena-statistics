@@ -517,6 +517,7 @@ A reader needs to know what a share refers to. There are four cases:
 | Count and share | count first, share in parentheses | 75 (55,6 %) | 75 (55.6%) |
 | Change of a share | percentage points | +1,7 %-Punkte | +1.7 pp |
 | Duration | `min`, no point | 40 min | 40 min |
+| Long duration (closures) | largest units first, filter `closure_duration` (#3300) | 1 Wo. 5 Tg. 14 Std. | 1 w 5 d 14 h |
 | Median (tables, charts) | with IQR and `n` where space allows | 40 min (IQR 24 – 61, n = 304) | same |
 | Date | `format_date('medium')` | 21.12.2026 | Dec 21, 2026 |
 
