@@ -123,25 +123,7 @@
                             {% endfor %}
                         {% endif %}
                     </tr>
-                {% else %}
-                    <tr>
-                        <td colspan="{{ table.columnCount() }}" class="p-3" data-testid="stats-analysis-explorer-table-empty">
-                            {{ include('@Statistics/analysis_explorer/_empty_state.html.twig', {
-                                emptyReason: emptyReason,
-                                canImport: canImport|default(false),
-                            }) }}
-                        </td>
-                    </tr>
                 {% endfor %}
-            {% else %}
-                <tr>
-                    <td colspan="2" class="p-3" data-testid="stats-analysis-explorer-table-empty">
-                        {{ include('@Statistics/analysis_explorer/_empty_state.html.twig', {
-                            emptyReason: emptyReason,
-                            canImport: canImport|default(false),
-                        }) }}
-                    </td>
-                </tr>
             {% endif %}
         </tbody>
         {% if table and table.hasData and table.hasSeries and not table.hasMetricSubRows %}

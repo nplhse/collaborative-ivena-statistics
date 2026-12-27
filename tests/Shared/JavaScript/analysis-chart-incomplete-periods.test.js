@@ -26,6 +26,19 @@ describe('analysis explorer charts: incomplete periods', () => {
         );
     });
 
+    it('gives only the bar of an incomplete period a pale fill', () => {
+        const [series] = buildAnalysisChartOptions({ ...data, chartType: 'bar' }).series;
+
+        assert.deepEqual(
+            series.data.map((point) => [point.y, point.fillColor]),
+            [
+                [4, undefined],
+                [null, undefined],
+                [2, 'rgba(38, 160, 252, 0.15)'],
+            ],
+        );
+    });
+
     it('names the mark in the tooltip title', () => {
         const title = buildAnalysisChartOptions({ ...data, chartType: 'bar' }).tooltip.x.formatter;
 

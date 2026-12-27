@@ -133,6 +133,39 @@ final class AnalysisExecutionTest extends KernelTestCase
         self::assertNotSame('', $execution->result->rows[0]->bucketLabel, 'The bucket has its label "No".');
     }
 
+    /** #3303: two allocations without a secondary indication in 2024, none at all in 2023. */
+    public function testAnEmptyResultTellsMissingValuesFromMissingAllocations(): void
+    {
+        self::bootKernel();
+        $hospital = HospitalFactory::createOne();
+        $owner = $hospital->getOwner();
+        $this->insertProjectionRow('2024-03-10 08:00:00', ['hospital_id' => (int) $hospital->getId()]);
+        $this->insertProjectionRow('2024-03-11 08:00:00', ['hospital_id' => (int) $hospital->getId()]);
+
+        $reasonIn = static function (int $year) use ($hospital, $owner): ?string {
+            $config = self::getContainer()->get(ExplorerConfigMapper::class)->viewConfigFromState([
+                'schemaVersion' => 5,
+                'dataSource' => 'allocations',
+                'query' => [
+                    'scope' => ['group' => 'hospital', 'detail' => (string) $hospital->getId()],
+                    'period' => ['type' => 'year', 'year' => $year, 'quarter' => null, 'month' => null],
+                    'metrics' => ['allocation_count'],
+                    'visualMetric' => 'allocation_count',
+                    'rows' => ['dimension' => 'secondary_indication', 'grain' => 'total'],
+                    'columns' => null,
+                    'filters' => [],
+                ],
+                'presentation' => ['chartType' => 'bar', 'tableLayout' => 'flat'],
+                'title' => '',
+            ], $owner);
+
+            return self::getContainer()->get(AnalysisExecution::class)->execute($config, $owner)->emptyReason;
+        };
+
+        self::assertSame('no_values', $reasonIn(2024));
+        self::assertSame('no_data', $reasonIn(2023));
+    }
+
     public function testEmbeddedAgeGroupChartUsesAllocationCount(): void
     {
         self::bootKernel();

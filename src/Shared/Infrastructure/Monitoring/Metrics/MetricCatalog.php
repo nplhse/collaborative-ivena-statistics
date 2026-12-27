@@ -79,7 +79,7 @@ final class MetricCatalog
     public const array LOGIN_FAILURE_REASONS = ['invalid_credentials', 'throttled', 'locked', 'other'];
     public const array FEEDBACK_SPAM_DECISIONS = ['rejected', 'quarantined'];
     /** `ok` or the empty reason of AnalysisExecution. */
-    public const array EXPLORER_OUTCOMES = ['ok', 'unsupported', 'scope_forbidden', 'query_error', 'withheld', 'filtered', 'no_source', 'no_data'];
+    public const array EXPLORER_OUTCOMES = ['ok', 'unsupported', 'scope_forbidden', 'query_error', 'withheld', 'filtered', 'no_source', 'no_values', 'no_data'];
     public const array CACHE_RESULTS = ['hit', 'miss'];
     public const array COMPARISON_RESULTS = ['shown', 'withheld'];
     public const array EXPORTS = ['allocations', 'explorer_table', 'top_list', 'closure_analytics', 'data_request', 'personal_data', 'import_source_file'];

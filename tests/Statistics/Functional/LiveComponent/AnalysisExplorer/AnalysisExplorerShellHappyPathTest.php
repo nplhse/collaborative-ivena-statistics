@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Functional\LiveComponent\AnalysisExplorer;
 
+use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Statistics\AnalysisExplorer\Application\SavedExplorerViewLoader;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
@@ -59,6 +60,7 @@ final class AnalysisExplorerShellHappyPathTest extends AnalysisExplorerShellTest
     public function testOpenEditShowsPercentCheckboxForGenderOverTime(): void
     {
         self::bootKernel();
+        $this->seedCasesOfThreeHospitals();
         $this->seedExplorerSystemViews('gender-over-time');
         $loader = self::getContainer()->get(SavedExplorerViewLoader::class);
         $filter = new StatisticsFilter(
@@ -159,6 +161,7 @@ final class AnalysisExplorerShellHappyPathTest extends AnalysisExplorerShellTest
 
     public function testOpenEditGroupsHospitalAdditionalTableMetrics(): void
     {
+        HospitalFactory::createMany(3);
         $testComponent = $this->createHospitalsShellComponent();
         $testComponent->render();
         $testComponent->call('openEdit');
@@ -297,6 +300,7 @@ final class AnalysisExplorerShellHappyPathTest extends AnalysisExplorerShellTest
 
     public function testAddingAColumnDefaultsTheTableLayoutToMatrix(): void
     {
+        $this->seedCasesOfThreeHospitals();
         $testComponent = $this->createShellComponent();
         $testComponent->render();
         $testComponent->call('openEdit');
@@ -417,12 +421,12 @@ final class AnalysisExplorerShellHappyPathTest extends AnalysisExplorerShellTest
         self::assertSame('5', $testComponent->component()->appliedConfigState['presentation']['chartRowLimit'] ?? null);
     }
 
-    /** Ten men in April 2026 at each of three hospitals: enough for a chart that hides nothing. */
+    /** Ten men of 40 years in April 2026 at each of three hospitals: enough for a chart that hides nothing. */
     private function seedCasesOfThreeHospitals(): void
     {
         self::mockTime('2026-05-15 10:00:00');
         for ($i = 0; $i < 30; ++$i) {
-            $this->insertProjectionRow('2026-04-15 08:00:00', ['hospital_id' => $i % 3 + 1, 'gender_code' => 1]);
+            $this->insertProjectionRow('2026-04-15 08:00:00', ['hospital_id' => $i % 3 + 1, 'gender_code' => 1, 'age' => 40]);
         }
     }
 }

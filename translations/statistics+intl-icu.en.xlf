@@ -2097,6 +2097,14 @@
         <source>stats.time_series.no_data</source>
         <target>No data</target>
       </trans-unit>
+      <trans-unit id="statsTimeSeriesIncBar" resname="stats.time_series.incomplete_legend.bar">
+        <source>stats.time_series.incomplete_legend.bar</source>
+        <target>Pale bar with an outline: incomplete period</target>
+      </trans-unit>
+      <trans-unit id="statsTimeSeriesIncLine" resname="stats.time_series.incomplete_legend.line">
+        <source>stats.time_series.incomplete_legend.line</source>
+        <target>Hollow point: incomplete period</target>
+      </trans-unit>
       <trans-unit id="statsTimeSeries04" resname="stats.time_series.incomplete">
         <source>stats.time_series.incomplete</source>
         <target>incomplete</target>
@@ -4124,6 +4132,14 @@
       <trans-unit id="statsAex36h" resname="stats.analysis_explorer.empty_state.no_data_help">
         <source>stats.analysis_explorer.empty_state.no_data_help</source>
         <target>Change the period or scope. Importing more data will not fill a period that simply has no allocations.</target>
+      </trans-unit>
+      <trans-unit id="statsAexNoValues" resname="stats.analysis_explorer.empty_state.no_values">
+        <source>stats.analysis_explorer.empty_state.no_values</source>
+        <target>No values are recorded for this analysis.</target>
+      </trans-unit>
+      <trans-unit id="statsAexNoValuesHelp" resname="stats.analysis_explorer.empty_state.no_values_help">
+        <source>stats.analysis_explorer.empty_state.no_values_help</source>
+        <target>There are allocations in the selected period, but none of them has a value for the selected attribute. Choose another attribute or another period.</target>
       </trans-unit>
       <trans-unit id="statsAexNs" resname="stats.analysis_explorer.empty_state.no_source">
         <source>stats.analysis_explorer.empty_state.no_source</source>

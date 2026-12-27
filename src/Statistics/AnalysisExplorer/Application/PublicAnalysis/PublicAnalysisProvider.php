@@ -105,7 +105,7 @@ final readonly class PublicAnalysisProvider
                 computedAt: $this->clock->now(),
             ),
             'withheld' => new PublicAnalysis(PublicAnalysisStatus::Withheld),
-            'no_data', 'no_source' => new PublicAnalysis(PublicAnalysisStatus::NoData),
+            'no_data', 'no_values', 'no_source' => new PublicAnalysis(PublicAnalysisStatus::NoData),
             // AnalysisExecution has logged the cause.
             'query_error' => new PublicAnalysis(PublicAnalysisStatus::Failed),
             default => new PublicAnalysis(PublicAnalysisStatus::NotAllowed),

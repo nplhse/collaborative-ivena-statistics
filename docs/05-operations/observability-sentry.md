@@ -209,7 +209,7 @@ Operational counters and distributions go to Sentry as metrics (`\Sentry\traceMe
 | `notification.delivery_failed` | counter | `reason` (`recipient_unavailable`, `transport_failed`, `delivery_job_failed`) | `DeliverNotificationMessageHandler`, `NotificationDeliveryStatusSubscriber` |
 | `mail.sent` | counter | none | `MailMetricSubscriber` (`SentMessageEvent`) |
 | `mail.failed` | counter | none | `MailMetricSubscriber` (`FailedMessageEvent`, each failed attempt; retries in `messenger.messages` with `transport:async_mail`) |
-| `statistics.explorer.runs` | counter | `data_source` (`allocations`, `hospitals`), `outcome` (`ok`, `unsupported`, `scope_forbidden`, `query_error`, `withheld`, `filtered`, `no_source`, `no_data`) | `AnalysisExecution::execute()` |
+| `statistics.explorer.runs` | counter | `data_source` (`allocations`, `hospitals`), `outcome` (`ok`, `unsupported`, `scope_forbidden`, `query_error`, `withheld`, `filtered`, `no_source`, `no_values`, `no_data`) | `AnalysisExecution::execute()` |
 | `statistics.explorer.duration` | distribution, ms | `data_source`, `outcome` | `AnalysisExecution::execute()` |
 | `statistics.projection_cache` | counter | `query` (name of the cached query before the first dot, e.g. `overview_dashboard_metrics`, `scope_cases`, `closure_volume_burden`, `closure_overview`, `closure_metrics`), `result` (`hit`, `miss`) | `ProjectionResultCache::get()`, `ClosureVolumeBurdenCache::burden()`, `ClosureOverviewCache` |
 | `statistics.comparison_rule` | counter | `result` (`shown`, `withheld`) | `ComparisonPrivacyGate::isWithheld()`, once per distinct check of a request; administrators are exempt and not counted. Withheld Explorer results are `statistics.explorer.runs` with `outcome:withheld` |

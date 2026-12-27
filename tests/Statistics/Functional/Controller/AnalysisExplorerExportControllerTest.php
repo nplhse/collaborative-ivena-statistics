@@ -98,7 +98,7 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         $title = static fn (string $locale): string => self::getContainer()->get('translator')->trans('stats.comparison_withheld.title', [], 'statistics', $locale);
-        self::assertSame(2, substr_count($html, $title('en')) + substr_count($html, $title('de')), 'Chart card and table.');
+        self::assertSame(1, substr_count($html, $title('en')) + substr_count($html, $title('de')), 'Only in the chart card (#3303).');
 
         $filter = new StatisticsFilter(
             scope: StatisticsFilterScope::Public,
