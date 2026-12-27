@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Shared\Integration\Infrastructure\Scheduler;
 
+use App\Allocation\Application\Message\DeleteUnusedReferringTermsMessage;
 use App\Analytics\Application\Message\AggregateDailyAnalyticsMessage;
 use App\Content\Application\Message\CheckMediaIntegrityMessage;
 use App\Content\Application\Message\CleanUpReactionsMessage;
@@ -75,6 +76,7 @@ final class DefaultScheduleProviderKernelTest extends KernelTestCase
                 CleanUpReactionsMessage::class,
                 RefreshPageStatisticsMessage::class,
                 AggregateLoginFailuresMessage::class,
+                DeleteUnusedReferringTermsMessage::class,
                 CheckOverviewMaterializedViews::class,
                 RunCommandMessage::class,
                 RefreshStatisticsCaches::class,

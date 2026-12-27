@@ -1433,6 +1433,10 @@
         <source>admin.job_run.job.import_cycle_check</source>
         <target>Import upload cycle check</target>
       </trans-unit>
+      <trans-unit id="admJobRunJobReferringTermCleanup" resname="admin.job_run.job.referring_term_cleanup">
+        <source>admin.job_run.job.referring_term_cleanup</source>
+        <target>Cleanup of unused referring terms</target>
+      </trans-unit>
       <trans-unit id="admJobRunJobMessengerQueueSample" resname="admin.job_run.job.messenger_queue_sample">
         <source>admin.job_run.job.messenger_queue_sample</source>
         <target>Messenger queue sample</target>
@@ -1736,6 +1740,10 @@
       <trans-unit id="admJobRunMetricReactionsDeleted" resname="admin.job_run.metric.reactions_deleted">
         <source>admin.job_run.metric.reactions_deleted</source>
         <target>Reactions deleted</target>
+      </trans-unit>
+      <trans-unit id="admJobRunMetricTermsDeleted" resname="admin.job_run.metric.terms_deleted">
+        <source>admin.job_run.metric.terms_deleted</source>
+        <target>Terms deleted</target>
       </trans-unit>
       <trans-unit id="admJobRunMetricViewsDrifted" resname="admin.job_run.metric.views_drifted">
         <source>admin.job_run.metric.views_drifted</source>

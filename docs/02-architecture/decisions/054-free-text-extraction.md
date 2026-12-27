@@ -252,6 +252,7 @@ the display step, #2557).
 - Referring hospital terms are words of the free text outside a fixed positive list. Only the words directly after a
   strong pattern are stored, which almost always name a place, a hospital or an abbreviation; a person's name cannot
   be ruled out (`Klinik Dr. …`). They are visible only in the review, and rejecting a term deletes all its links.
+  An open term that no allocation links to any more is deleted by a daily job; decided terms stay (amended with #3279).
 - Tests and fixtures use invented strings only; real free texts never enter the repository, issues or logs.
 - The synthetic data generator may produce invented free texts with call signs to exercise the extractor.
 

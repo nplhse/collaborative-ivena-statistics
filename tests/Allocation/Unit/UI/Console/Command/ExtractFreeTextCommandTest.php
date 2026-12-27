@@ -225,6 +225,12 @@ final class ExtractFreeTextCommandTest extends TestCase
             }
 
             #[\Override]
+            public function deleteUnusedOpenTerms(): int
+            {
+                throw new \LogicException('The backfill must not delete terms.');
+            }
+
+            #[\Override]
             public function createdCount(): int
             {
                 return \count($this->created);

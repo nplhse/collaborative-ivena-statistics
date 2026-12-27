@@ -96,6 +96,10 @@ cannot leave the assessments behind. Import runs write no entries for allocation
 and rejected rows, so these entries come from manual and administrator edits. Catalog rows the hospital's allocations
 referred to (for example raw indications) are shared by all hospitals and stay, with their entries.
 
+Referring hospital terms from the free text (`referring_term`) are shared as well. The daily job `referring_term_cleanup`
+deletes the open terms that no allocation links to any more, so they are gone at most one day after the removal. Terms
+decided in the review stay ([ADR 054](../02-architecture/decisions/054-free-text-extraction.md#7-referring-hospital-candidate), #3279).
+
 ## Beyond the database
 
 | Place | Assessment |
