@@ -41,6 +41,15 @@ final class ReferenceNameAvailableValidatorTest extends ConstraintValidatorTestC
         $this->assertNoViolation();
     }
 
+    #[TestWith(['Kardiologie'])]
+    #[TestWith(['Kardiologie Nord'])]
+    public function testAnEntryKeepsItsNameOrGetsAFreeOne(string $name): void
+    {
+        $this->validator->validate($this->cardiology->setName($name), new ReferenceNameAvailable());
+
+        $this->assertNoViolation();
+    }
+
     public function testAnAliasDoesNotCollideWithItself(): void
     {
         $this->validator->validate($this->heart, new ReferenceNameAvailable());

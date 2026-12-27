@@ -45,14 +45,11 @@ final class AllocationAssignmentResolver implements AllocationEntityResolverInte
             $this->assignmentIdByKey[$key] = $assignmentId;
         }
 
-        foreach ($this->em->getRepository(AssignmentAlias::class)->findAll() as $alias) {
-            $assignmentId = $alias->getAssignment()?->getId();
-            if (null === $assignmentId) {
-                throw new \DomainException('Assignment id must not be null.');
-            }
-
+        /** @var list<array{key: string, assignmentId: int}> $aliases */
+        $aliases = $this->em->createQuery('SELECT a.normalizedName AS key, o.id AS assignmentId FROM '.AssignmentAlias::class.' a JOIN a.assignment o')->getArrayResult();
+        foreach ($aliases as $alias) {
             // A name wins over an alias with the same spelling.
-            $this->assignmentIdByKey[$alias->getNormalizedName()] ??= $assignmentId;
+            $this->assignmentIdByKey[$alias['key']] ??= $alias['assignmentId'];
         }
     }
 
