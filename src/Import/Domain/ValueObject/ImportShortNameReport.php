@@ -10,7 +10,8 @@ namespace App\Import\Domain\ValueObject;
  *
  * - `other_hospitals`: rows whose short name belongs to another hospital, per hospital id. These rows were not imported.
  * - `unknown_names`: rows whose short name belongs to no hospital (not in the list or unassigned), per name as first
- *   seen in the file. These rows were imported for the selected hospital.
+ *   seen in the file. These rows were not imported either (#3404).
+ * - `assigned_name`: the only short name of the file, when the import assigned it to its hospital (#3404).
  *
  * Only hospital ids, names and counts; no rows.
  *
@@ -18,6 +19,7 @@ namespace App\Import\Domain\ValueObject;
  *     version: int,
  *     other_hospitals: array<int|string, int>,
  *     unknown_names: array<string, int>,
+ *     assigned_name: string|null,
  * }
  */
 final readonly class ImportShortNameReport
@@ -27,10 +29,12 @@ final readonly class ImportShortNameReport
     /**
      * @param array<int, int>    $otherHospitalRows hospital id => rows
      * @param array<string, int> $unknownNameRows   name => rows
+     * @param string|null        $assignedName      name the import assigned to its hospital (#3404)
      */
     public function __construct(
         public array $otherHospitalRows = [],
         public array $unknownNameRows = [],
+        public ?string $assignedName = null,
     ) {
     }
 
@@ -52,7 +56,9 @@ final readonly class ImportShortNameReport
             $unknown[(string) $name] = (int) $rows;
         }
 
-        return new self($other, $unknown);
+        $assignedName = $data['assigned_name'] ?? null;
+
+        return new self($other, $unknown, \is_string($assignedName) ? $assignedName : null);
     }
 
     /**
@@ -64,6 +70,7 @@ final readonly class ImportShortNameReport
             'version' => self::VERSION,
             'other_hospitals' => $this->otherHospitalRows,
             'unknown_names' => $this->unknownNameRows,
+            'assigned_name' => $this->assignedName,
         ];
     }
 
@@ -77,6 +84,7 @@ final readonly class ImportShortNameReport
         return array_sum($this->unknownNameRows);
     }
 
+    /** Whether the run skipped no row because of its short name. */
     public function isEmpty(): bool
     {
         return [] === $this->otherHospitalRows && [] === $this->unknownNameRows;

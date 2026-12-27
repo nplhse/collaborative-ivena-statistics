@@ -63,9 +63,26 @@ final class BackfillHospitalShortNamesCommandTest extends KernelTestCase
         self::assertStringContainsString('Files read: 2, missing: 1. Names: 4 (new: 4, of them assigned: 2, unassigned: 2). Conflicts with catalog names: 1.', $display);
         self::assertStringContainsString('unassigned: no similar catalog name', $display);
         self::assertStringContainsString('The short name "Kreiskrankenhaus Süd" is the catalog name of Kreiskrankenhaus Süd', $display);
+        // One row each of the two names that stay unassigned; both are in the file of Klinikum Nord.
+        self::assertStringContainsString('Unassigned names per hospital', $display);
+        self::assertMatchesRegularExpression('/Klinikum Nord \[\d+\] Kreiskrankenhaus Süd \(1\), Unbekanntes Haus \(1\) 2 /', $display);
         self::assertStringNotContainsString('Removed Name', $display);
         self::assertStringContainsString('Dry run', $display);
         self::assertSame(0, $this->shortNames()->count([]));
+    }
+
+    public function testTheReportSaysWhenNoNameIsOpen(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->createQuery('DELETE FROM '.\App\Import\Domain\Entity\Import::class.' i WHERE i.hospital = :nord')->execute(['nord' => $this->nord]);
+        $west = HospitalFactory::createOne(['name' => 'Haus West']);
+        $this->import($west, ImportType::ALLOCATION, $this->csv('west.csv', ['Klinik am See', 'Klinik am See']));
+
+        $display = (string) preg_replace('/\s+/', ' ', $this->backfill([])->getDisplay());
+
+        self::assertStringContainsString('assigned: only name in the files of the hospital', $display);
+        self::assertStringContainsString('Every short name in the stored files belongs to a hospital.', $display);
+        self::assertStringNotContainsString('Unassigned names per hospital', $display);
     }
 
     public function testForceStoresTheNamesAndASecondRunKeepsThem(): void

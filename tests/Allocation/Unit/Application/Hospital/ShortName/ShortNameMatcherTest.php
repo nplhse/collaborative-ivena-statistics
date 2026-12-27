@@ -99,4 +99,23 @@ final class ShortNameMatcherTest extends TestCase
         self::assertTrue($match->isCatalogName());
         self::assertNull($match->assignedHospitalId());
     }
+
+    /**
+     * @return iterable<string, array{string, bool, bool}> name, hospital 2 has names, accepted for hospital 2
+     */
+    public static function onlyNameProvider(): iterable
+    {
+        yield 'first name, resembles no hospital' => ['Klinik am See', false, true];
+        yield 'further name, resembles no hospital' => ['Klinik am See', true, false];
+        yield 'further name, clearly this hospital' => ['KSK Südstadt', true, true];
+        yield 'first name, clearly another hospital' => ['KH Nordstadt', false, false];
+        // Words shared with 3 and 4: 1.0 and 0.75, exactly the name of 3.
+        yield 'first name, catalog name of another hospital' => ['St. Marien Krankenhaus Weststadt', false, false];
+    }
+
+    #[DataProvider('onlyNameProvider')]
+    public function testTheOnlyNameOfAFileIsAcceptedUnlessItDoesNotFit(string $name, bool $hasNames, bool $accepted): void
+    {
+        self::assertSame($accepted, new ShortNameMatcher()->match($name, self::CATALOG, [2])->acceptsOnlyNameOf(2, $hasNames));
+    }
 }

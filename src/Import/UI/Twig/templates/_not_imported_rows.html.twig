@@ -1,0 +1,85 @@
+{# #2647, #3404: rows of other hospitals and of unknown IVENA aliases in the file; neither are imported. #}
+{% set total = other_hospital_rows|reduce((sum, other) => sum + other.rows, 0) + unknown_names|reduce((sum, unknown) => sum + unknown.rows, 0) %}
+{% set all_assigned = unknown_names is not empty and unknown_names|filter(unknown => not unknown.assigned) is empty %}
+{% set can_assign = is_granted(constant('App\\Allocation\\Infrastructure\\Security\\Voter\\HospitalVoter::MANAGE_SHORT_NAMES'), import.hospital) %}
+{% set entries = [] %}
+{% for other in other_hospital_rows %}
+    {% set entries = entries|merge([{
+        name: other.hospitalName,
+        rows: other.rows,
+        reason: other.existingImportId or other.canCreate ? 'import.not_imported_rows.other_hospital' : 'import.not_imported_rows.other_hospital_without_import',
+        url: other.existingImportId
+            ? path('app_import_show', {id: other.existingImportId})
+            : (other.canCreate ? path('app_import_for_other_hospital', {id: import.id, hospitalId: other.hospitalId}) : null),
+        action: other.existingImportId ? 'import.not_imported_rows.show_existing' : 'import.not_imported_rows.create',
+        testId: 'import-other-hospital',
+    }]) %}
+{% endfor %}
+{% for unknown in unknown_names %}
+    {% set entries = entries|merge([{
+        name: 'import.not_imported_rows.alias'|trans({name: unknown.name}, 'import'),
+        rows: unknown.rows,
+        done: unknown.assigned,
+        reason: unknown.assignedToImportHospital
+            ? 'import.not_imported_rows.alias_assigned'
+            : (unknown.assigned ? 'import.not_imported_rows.alias_assigned_elsewhere' : 'import.not_imported_rows.unknown_alias'),
+        url: can_assign and not unknown.assigned ? path('app_hospitals_edit_short_names', {id: import.hospital.id}) : null,
+        action: 'import.not_imported_rows.assign',
+        testId: 'import-unknown-short-name',
+    }]) %}
+{% endfor %}
+<div class="border rounded overflow-hidden mt-3" data-test="import-not-imported-rows">
+    <div class="d-flex align-items-start gap-2 px-3 py-2 bg-warning-lt">
+        <twig:ux:icon name="tabler:alert-triangle" class="icon flex-shrink-0" />
+        <div>
+            {% if all_assigned %}
+                <div data-test="import-aliases-assigned">
+                    <span class="fw-bold" id="import-not-imported-rows-title">{{ 'import.aliases_assigned.title'|trans({count: unknown_names|length}, 'import') }}</span>
+                    {{ 'import.aliases_assigned.hint'|trans({}, 'import') }}
+                </div>
+            {% elseif unknown_names is not empty and import.rowCount == 0 %}
+                <div class="text-balance" data-test="import-nothing-imported">
+                    <span class="fw-bold" id="import-not-imported-rows-title">{{ 'import.nothing_imported.title'|trans({}, 'import') }}</span>
+                    {{ 'import.nothing_imported.hint'|trans({count: unknown_names|length}, 'import') }}
+                </div>
+            {% else %}
+                <div class="fw-bold" id="import-not-imported-rows-title">{{ 'import.not_imported_rows.title'|trans({count: total}, 'import') }}</div>
+            {% endif %}
+        </div>
+    </div>
+    <table class="table table-vcenter mb-0" aria-labelledby="import-not-imported-rows-title">
+        <thead>
+            <tr>
+                <th scope="col" class="ps-3">{{ 'import.not_imported_rows.column.source'|trans({}, 'import') }}</th>
+                <th scope="col" class="text-end pe-3">{{ 'import.not_imported_rows.column.rows'|trans({}, 'import') }}</th>
+                <th scope="col" class="pe-3 d-none d-md-table-cell"><span class="visually-hidden">{{ 'import.not_imported_rows.column.action'|trans({}, 'import') }}</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for entry in entries %}
+                {% set action %}
+                    {% if entry.url %}
+                        <a class="btn btn-sm btn-outline-primary" href="{{ entry.url }}">{{ entry.action|trans({}, 'import') }}</a>
+                    {% endif %}
+                {% endset %}
+                {% set border = loop.last ? ' border-bottom-0' : '' %}
+                <tr data-test="{{ entry.testId }}">
+                    <td class="ps-3{{ border }}">
+                        <div class="fw-medium">{{ entry.name }}</div>
+                        {% if entry.done|default(false) %}
+                            <div class="text-success small">
+                                <twig:ux:icon name="tabler:circle-check" class="icon icon-inline" />
+                                {{ entry.reason|trans({}, 'import') }}
+                            </div>
+                        {% else %}
+                            <div class="text-secondary small">{{ entry.reason|trans({}, 'import') }}</div>
+                        {% endif %}
+                        {% if entry.url %}<div class="d-md-none mt-2">{{ action }}</div>{% endif %}
+                    </td>
+                    <td class="text-end text-nowrap pe-3{{ border }}">{{ entry.rows|format_number }}</td>
+                    <td class="text-end text-nowrap pe-3 d-none d-md-table-cell{{ border }}">{{ action }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

@@ -108,6 +108,19 @@ php bin/console app:import:backfill-short-names
 php bin/console app:import:backfill-short-names --force
 ```
 
+**Do this before the next import.** Imports skip rows whose short name belongs to no hospital (#3404), so a hospital
+with unassigned names loses these rows in new and reprocessed imports:
+
+1. Stop the worker of `async_priority_high`, or make sure that nobody uploads or reprocesses a file.
+2. Run the command as above.
+3. Read the section "Unassigned names per hospital" of the report. It lists each hospital with its open names and the
+   rows that imports would skip.
+4. Assign the names that belong to the hospital, and leave names of hospitals that do not take part unassigned.
+5. Run the command again without `--force` until only names remain that are left out on purpose. Then start the worker.
+
+The report covers only hospitals with stored files. For another hospital, the next import assigns the name if it is the
+only one in the file and does not clearly belong to another hospital; otherwise the import page lists the open names.
+
 Check the report: names it leaves unassigned are assigned in the admin area (Data › IVENA aliases; the interface
 calls the short names aliases) or by users with the import permission in the hospital settings; warnings name catalog
 entries that carry another hospital's IVENA short name. The command reads every stored file once and changes no
@@ -117,13 +130,13 @@ import. The hospital data removal now also deletes the short name counts of the 
 ### After the deploy: rows of other hospitals in allocation files (#2647)
 
 The migration adds the column `import.short_name_report`. Run the backfill above **before** allocation imports run
-again: from now on every allocation run skips rows whose IVENA short name belongs to another hospital, so names left
-unassigned keep their rows with the selected hospital, and wrongly assigned names drop correct rows.
+again: from now on every allocation run skips rows whose IVENA short name belongs to another hospital or to no hospital
+(#3404), so names left unassigned and wrongly assigned names drop correct rows.
 
 - Reprocessing an existing import (also bulk reprocess and `app:import:start`) applies the check, so its row count
   and the statistics of the hospital can go down. Nothing is requeued automatically; correcting imports stored for
   the wrong hospital stays a separate data correction.
-- The import page names the other hospitals and offers **Create import for …** to administrators and to the user
+- The import page names the other hospitals and offers **Create import** to administrators and to the user
   who uploaded the file, if they have the import permission for them (#3403).
 - After a run with unknown names the worker on `async_priority_low` stores them unassigned
   (`StoreUnknownShortNamesMessage`).
@@ -135,14 +148,13 @@ unassigned keep their rows with the selected hospital, and wrongly assigned name
 No migration and no command. Closure imports now check rows against the IVENA short names like allocation imports
 (run the backfill above first): rows of another hospital are skipped and reported on the import page, with **Create
 import for …** for a closure import of the same file. The former closure rejects `HOSPITAL_CONFLICT` and
-`HOSPITAL_MISMATCH` are no longer written; a row whose name is only the catalog name of another hospital is stored on
-the selected hospital. Reprocessing an existing closure import applies the check, so its rows and the closure
+`HOSPITAL_MISMATCH` are no longer written. Reprocessing an existing closure import applies the check, so its rows and the closure
 statistics of the hospital can go down or, for formerly rejected rows, up. Nothing is requeued automatically.
 
 ### Shared source files (#2648)
 
 No migration and no command. From now on an allocation or closure upload with the same content as a stored file of
-the same type refers to that file instead of storing it again, and **Create import for …** uses the source import's
+the same type refers to that file instead of storing it again, and **Create import** uses the source import's
 file. Deleting an import, removing a hospital's data and the raw data retention keep a file as long as another import
 with raw data uses it. Files stored twice before stay as they are.
 

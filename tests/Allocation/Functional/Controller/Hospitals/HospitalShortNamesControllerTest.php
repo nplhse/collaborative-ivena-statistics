@@ -82,6 +82,10 @@ final class HospitalShortNamesControllerTest extends WebTestCase
         $this->entityManager->clear();
         self::assertSame($this->nord->getId(), $this->entityManager->find(HospitalShortName::class, $name->getId())?->getHospital()?->getId());
         self::assertSame(1, $this->entityManager->getRepository(AuditEntry::class)->count(['intent' => 'hospital.short_name.assigned']));
+
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert-success', '"Nord Klinikum" is now assigned to this hospital.');
+        self::assertSelectorExists(\sprintf('.alert-success a[href="/import?hospitalId=%d"]', $this->nord->getId()));
     }
 
     public function testNameFoundOnlyInFilesOfAnotherHospitalCannotBeAssigned(): void

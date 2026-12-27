@@ -11,9 +11,9 @@ use App\Import\Domain\ValueObject\ImportShortNameReport;
  * Checks the IVENA short name of each row of one allocation or closure run against the stored short names (#2647,
  * #2669, ADR 055).
  *
- * A row whose short name belongs to another hospital is not imported. A row with the selected hospital's short name,
- * an unknown or unassigned short name, or no short name is imported; unknown names are counted for the report. An
- * empty name is left to the row validation, which rejects it.
+ * Only a row with a short name of the selected hospital is imported. Rows of another hospital and rows with an unknown
+ * or unassigned short name (#3404) are skipped and counted for the report. An empty name is left to the row
+ * validation, which rejects it.
  */
 final class ShortNameRowCheck
 {
@@ -27,42 +27,42 @@ final class ShortNameRowCheck
 
     /**
      * @param array<string, int|null> $hospitalByName normalized short name => hospital id, null when unassigned
+     * @param string|null             $assignedName   name an earlier step or run assigned to the hospital (#3404)
      */
     public function __construct(
         private readonly int $hospitalId,
         private readonly array $hospitalByName,
+        private readonly ?string $assignedName = null,
     ) {
     }
 
     /**
      * @param array<string, mixed> $row
-     *
-     * @return int|null the id of the other hospital the row belongs to, or null when the row is imported
      */
-    public function otherHospitalOf(array $row): ?int
+    public function skips(array $row): bool
     {
         $value = $row[self::COLUMN] ?? null;
         $name = \is_string($value) ? trim($value) : '';
         if ('' === $name) {
-            return null;
+            return false;
         }
 
         $key = HospitalShortName::normalize($name);
         $owner = $this->hospitalByName[$key] ?? null;
         if ($owner === $this->hospitalId) {
-            return null;
+            return false;
         }
 
         if (null === $owner) {
             $this->unknownNames[$key] ??= ['name' => $name, 'rows' => 0];
             ++$this->unknownNames[$key]['rows'];
 
-            return null;
+            return true;
         }
 
         $this->otherHospitalRows[$owner] = ($this->otherHospitalRows[$owner] ?? 0) + 1;
 
-        return $owner;
+        return true;
     }
 
     /** The other hospital this short name belongs to, or null; counts nothing (#2669). */
@@ -83,6 +83,9 @@ final class ShortNameRowCheck
         }
         arsort($unknown);
 
-        return new ImportShortNameReport($otherHospitalRows, $unknown);
+        // The name can have been released since the import assigned it.
+        $assigned = null !== $this->assignedName && $this->hospitalId === ($this->hospitalByName[HospitalShortName::normalize($this->assignedName)] ?? null);
+
+        return new ImportShortNameReport($otherHospitalRows, $unknown, $assigned ? $this->assignedName : null);
     }
 }

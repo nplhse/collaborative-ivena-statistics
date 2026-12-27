@@ -38,6 +38,6 @@ final class ShortNameBackfillEntryTest extends TestCase
      */
     private function entry(ShortNameMatch $match, array $rowsByHospital): ShortNameBackfillEntry
     {
-        return new ShortNameBackfillEntry('KH Nord', $match, existing: false, hospitalId: null, rowsByHospital: $rowsByHospital);
+        return new ShortNameBackfillEntry('KH Nord', $match, existing: false, assignedAsOnlyName: false, hospitalId: null, rowsByHospital: $rowsByHospital);
     }
 }

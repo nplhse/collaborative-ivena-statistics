@@ -84,6 +84,26 @@ final class HospitalShortNameBackfillTest extends KernelTestCase
         self::assertSame([3, 15], [$sighting?->getImportCount(), $sighting?->getRowCount()]);
     }
 
+    public function testTheOnlyNameOfAHospitalIsAssignedAlsoWhenItWasStoredUnassigned(): void
+    {
+        $west = $this->hospital('Haus West');
+        $this->entityManager->persist(new HospitalShortName('Klinik am See'));
+        $this->entityManager->flush();
+
+        // "Praxis Ost" is in the files of two hospitals, so it says nothing about either.
+        $report = $this->byName($this->backfill->run([
+            new ShortNameObservation($this->nord, 'Klinik am See', 1, 5),
+            new ShortNameObservation($west, 'Praxis Ost', 1, 3),
+            new ShortNameObservation($this->hospital('Haus Mitte'), 'Praxis Ost', 1, 2),
+        ], write: true));
+
+        self::assertTrue($report['Klinik am See']->assignedAsOnlyName);
+        self::assertNull($report['Praxis Ost']->hospitalId);
+        $this->entityManager->clear();
+        self::assertSame($this->nord, $this->stored('klinik am see')->getHospital()?->getId());
+        self::assertNull($this->stored('praxis ost')->getHospital());
+    }
+
     /**
      * @return list<ShortNameObservation>
      */

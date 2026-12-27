@@ -15,8 +15,9 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Stores the short names found in stored import files (#2646, ADR 055). New names are assigned when the matcher
- * finds a clear hospital and stay unassigned otherwise; names stored before keep their assignment. The sightings
- * of every name found are replaced by the counts of this run.
+ * finds a clear hospital, or when they are the only name in the files of one hospital and fit it (#3404), and stay
+ * unassigned otherwise; names assigned before keep their hospital. The sightings of every name found are replaced by the
+ * counts of this run.
  */
 final readonly class HospitalShortNameBackfill
 {
@@ -59,6 +60,17 @@ final readonly class HospitalShortNameBackfill
         $existingNames = $this->shortNameRepository->findAllByNormalizedName();
         $existingSightings = $write ? $this->sightingRepository->findAllByKey() : [];
 
+        $nameCounts = [];
+        foreach ($byName as $entry) {
+            foreach (array_keys($entry['byHospital']) as $hospitalId) {
+                $nameCounts[$hospitalId] = ($nameCounts[$hospitalId] ?? 0) + 1;
+            }
+        }
+        $hospitalsWithNames = [];
+        foreach ($existingNames as $existingName) {
+            $hospitalsWithNames[(int) $existingName->getHospital()?->getId()] = true;
+        }
+
         $report = [];
         foreach ($byName as $key => $entry) {
             $match = $this->matcher->match($entry['name'], $catalog, array_keys($entry['byHospital']));
@@ -67,8 +79,21 @@ final readonly class HospitalShortNameBackfill
                 ? $existing->getHospital()?->getId()
                 : $match->assignedHospitalId();
 
+            // #3404: the same rule as for the only name of an imported file.
+            $foundIn = 1 === \count($entry['byHospital']) ? array_key_first($entry['byHospital']) : null;
+            $assignedAsOnlyName = null === $hospitalId
+                && null !== $foundIn
+                && 1 === $nameCounts[$foundIn]
+                && $match->acceptsOnlyNameOf($foundIn, isset($hospitalsWithNames[$foundIn]));
+            if ($assignedAsOnlyName) {
+                $hospitalId = $foundIn;
+            }
+
             if ($write) {
                 $shortName = $existing ?? $this->create($entry['name'], $hospitalId);
+                if (null !== $hospitalId && !$shortName->getHospital() instanceof Hospital) {
+                    $shortName->setHospital($this->hospital($hospitalId));
+                }
                 $this->replaceSightings($shortName, $entry['byHospital'], $existingSightings);
             }
 
@@ -76,6 +101,7 @@ final readonly class HospitalShortNameBackfill
                 name: $existing?->getName() ?? $entry['name'],
                 match: $match,
                 existing: $existing instanceof HospitalShortName,
+                assignedAsOnlyName: $assignedAsOnlyName,
                 hospitalId: $hospitalId,
                 rowsByHospital: array_map(static fn (array $counts): int => $counts['rows'], $entry['byHospital']),
             );

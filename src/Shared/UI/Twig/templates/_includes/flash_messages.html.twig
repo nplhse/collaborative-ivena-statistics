@@ -6,7 +6,14 @@
                     <div class="messages">
                         {% for type, flashMessages in app.flashes %}
                             {% for flashMessage in flashMessages %}
-                                <twig:Alert type="{{ type }}" :message="flashMessage|trans" :dismissible="true" :important="true" />
+                                {% if flashMessage.url is defined %}
+                                    <twig:Alert type="{{ type }}" :dismissible="true" :important="true">
+                                        {{ flashMessage.message|trans }}
+                                        <a class="alert-link m-0" href="{{ flashMessage.url }}">{{ flashMessage.linkLabel|trans }}</a>
+                                    </twig:Alert>
+                                {% else %}
+                                    <twig:Alert type="{{ type }}" :message="flashMessage|trans" :dismissible="true" :important="true" />
+                                {% endif %}
                             {% endfor %}
                         {% endfor %}
                     </div>

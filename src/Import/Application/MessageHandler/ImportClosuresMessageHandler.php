@@ -31,6 +31,7 @@ use App\Import\Application\Service\ImportRunLifecycle;
 use App\Import\Application\Service\ImportRunPermissionCheck;
 use App\Import\Application\ShortName\ShortNameRowCheck;
 use App\Import\Application\ShortName\ShortNameRowCheckFactory;
+use App\Import\Application\ShortName\SingleShortNameAssigner;
 use App\Import\Application\ShortName\UnknownShortNameDispatcher;
 use App\Import\Application\Structure\ImportFileStructureGuard;
 use App\Import\Domain\Entity\Import;
@@ -79,6 +80,7 @@ final readonly class ImportClosuresMessageHandler
         private DurationClockInterface $durations,
         private ShortNameRowCheckFactory $shortNameRowCheckFactory,
         private UnknownShortNameDispatcher $unknownShortNames,
+        private SingleShortNameAssigner $singleShortName,
     ) {
     }
 
@@ -146,13 +148,18 @@ final readonly class ImportClosuresMessageHandler
 
             $import->markAsRunning();
             $this->flushWithImportIntent('import.run.started', $import);
+            // The override loads a real export into a demo hospital, whose name does not belong to it (#878).
+            if (!$this->allowsHospitalOverride($import)
+                && $this->singleShortName->assign($import, $this->rowReaderFactory->createFromCsvFile($source)->rowsAssoc())) {
+                $this->flushWithImportIntent('hospital.short_name.assigned_by_import', $import);
+            }
 
             $writer = $this->telemetry->timedRejectWriter($this->rejectWriterFactory->create());
             $writer->start($import);
 
             $this->telemetry->startSpan('import.profile', ['hospital_id' => $hospitalId]);
             // The short names are read once per run, so names assigned during the run apply from the next run.
-            $shortNames = $this->shortNameRowCheckFactory->forHospital($hospitalId);
+            $shortNames = $this->shortNameRowCheckFactory->forHospital($hospitalId, $import->getShortNameReport()?->assignedName);
             $profile = $this->hospitalProfile($import, $hospitalId, $source, $shortNames);
             $this->telemetry->finishSpan();
             $reader = $this->telemetry->timedReader($this->rowReaderFactory->createFromCsvFile($source));
