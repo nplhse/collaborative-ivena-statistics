@@ -55,6 +55,9 @@ services:
             - '../src/**/Infrastructure/Faker/'
             - '../src/User/Domain/Factory/'
 
+    # importmap:audit uses the GitHub API client with its token (config/packages/http_client.yaml, #3400).
+    asset_mapper.http_client: '@github_api.client'
+
     App\Allocation\Application\Contracts\HospitalIsochroneProviderInterface: '@App\Allocation\Infrastructure\Geo\HospitalIsochroneFileStore'
     App\Allocation\Application\Contracts\HospitalIsochroneStoreInterface: '@App\Allocation\Infrastructure\Geo\HospitalIsochroneFileStore'
     App\Allocation\Application\Contracts\HospitalIsochroneClientInterface: '@App\Allocation\Infrastructure\Http\OpenRouteServiceIsochroneClient'
