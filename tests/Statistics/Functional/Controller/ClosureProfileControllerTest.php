@@ -14,7 +14,7 @@ use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileRef;
-use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileQuery;
+use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileListQuery;
 use App\Tests\Statistics\Support\ClosureVolumeHourRows;
 use App\Tests\Statistics\Support\LoadsLazyFrames;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
@@ -41,7 +41,7 @@ final class ClosureProfileControllerTest extends WebTestCase
         $foreignOwner = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT]]);
         $foreign = $this->seed($foreignOwner, 'Foreign Profile Hospital', 'foreign-profile-group');
         $eventId = $this->closureEventId($seed['hospitalId'], 'profile-page-group');
-        $links = self::getContainer()->get(ClosureProfileQuery::class)->linksForEvent($eventId, $seed['hospitalId']);
+        $links = self::getContainer()->get(ClosureProfileListQuery::class)->linksForEvent($eventId, $seed['hospitalId']);
         self::assertNotNull($links->groupKey);
         self::assertCount(2, $links->specialities);
 
@@ -338,7 +338,7 @@ final class ClosureProfileControllerTest extends WebTestCase
             );
             $eventIds[] = $eventId;
         }
-        $groupKey = (string) self::getContainer()->get(ClosureProfileQuery::class)
+        $groupKey = (string) self::getContainer()->get(ClosureProfileListQuery::class)
             ->linksForEvent($eventIds[0], $seed['hospitalId'])->groupKey;
         self::assertNotSame('', $groupKey);
 

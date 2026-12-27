@@ -32,6 +32,9 @@ use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeMetricKind;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeStratum;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureEventAllocationQuery;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureEventQuery;
+use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileCourseQuery;
+use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileListQuery;
+use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfilePhaseQuery;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileQuery;
 use App\Tests\Statistics\Support\ClosureVolumeHourRows;
 use App\User\Domain\Factory\UserFactory;
@@ -65,10 +68,11 @@ final class ClosureProfileQueryTest extends KernelTestCase
 
         $this->rebuildProjection((int) $seed['importId']);
         $profiles = self::getContainer()->get(ClosureProfileQuery::class);
-        $same = $profiles->linksForEvent($short, $seed['hospitalId']);
-        $sameOtherUnit = $profiles->linksForEvent($long, $seed['hospitalId']);
-        $different = $profiles->linksForEvent($otherDepartment, $seed['hospitalId']);
-        $twoSpecialities = $profiles->linksForEvent($both, $seed['hospitalId']);
+        $lists = self::getContainer()->get(ClosureProfileListQuery::class);
+        $same = $lists->linksForEvent($short, $seed['hospitalId']);
+        $sameOtherUnit = $lists->linksForEvent($long, $seed['hospitalId']);
+        $different = $lists->linksForEvent($otherDepartment, $seed['hospitalId']);
+        $twoSpecialities = $lists->linksForEvent($both, $seed['hospitalId']);
 
         self::assertNotNull($same->groupKey);
         self::assertSame($same->groupKey, $sameOtherUnit->groupKey);
@@ -109,7 +113,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
         self::assertTrue($closed->fromAssignment);
         self::assertSame(4, $this->yearCount($specialityA, 2026));
         self::assertSame(0, $this->yearCount($specialityA, 2025));
-        $overview = $profiles->overview($criteria);
+        $overview = $lists->overview($criteria);
         $repeated = null;
         $once = null;
         foreach ($overview->groups as $item) {
@@ -177,20 +181,20 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $this->insertInterval($connection, $mixedUnit, $seed, $seed['specialityB'], $seed['departmentB'], '2026-07-03 10:00:00', '2026-07-03 10:30:00', 'unit-other');
 
         $this->rebuildProjection((int) $seed['importId']);
-        $profiles = self::getContainer()->get(ClosureProfileQuery::class);
+        $lists = self::getContainer()->get(ClosureProfileListQuery::class);
         $criteria = $this->criteria($seed['hospitalId'], '2026-01-01', '2027-01-01');
-        $homogeneousKey = $profiles->linksForEvent($first, $seed['hospitalId'])->groupKey;
+        $homogeneousKey = $lists->linksForEvent($first, $seed['hospitalId'])->groupKey;
         self::assertNotNull($homogeneousKey);
-        self::assertSame($homogeneousKey, $profiles->linksForEvent($second, $seed['hospitalId'])->groupKey);
-        self::assertNull($profiles->linksForEvent($first, $seed['hospitalId'], $criteria)->groupKey);
-        self::assertNotNull($profiles->linksForEvent($first, $seed['hospitalId'])->groupKey);
+        self::assertSame($homogeneousKey, $lists->linksForEvent($second, $seed['hospitalId'])->groupKey);
+        self::assertNull($lists->linksForEvent($first, $seed['hospitalId'], $criteria)->groupKey);
+        self::assertNotNull($lists->linksForEvent($first, $seed['hospitalId'])->groupKey);
 
-        $overview = $profiles->overview($criteria);
+        $overview = $lists->overview($criteria);
         foreach ($overview->groups as $item) {
             self::assertNotSame($homogeneousKey, $item->key);
         }
 
-        $otherKey = $profiles->linksForEvent($mixedUnit, $seed['hospitalId'])->groupKey;
+        $otherKey = $lists->linksForEvent($mixedUnit, $seed['hospitalId'])->groupKey;
         self::assertNotSame($homogeneousKey, $otherKey);
         $mixedListed = false;
         foreach ($overview->groups as $item) {
@@ -215,16 +219,16 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $this->insertInterval($connection, $hidden, $seed, $seed['specialityB'], $seed['departmentB'], '2026-08-03 10:00:00', '2026-08-03 10:30:00', 'unit-only');
 
         $this->rebuildProjection((int) $seed['importId']);
-        $profiles = self::getContainer()->get(ClosureProfileQuery::class);
+        $lists = self::getContainer()->get(ClosureProfileListQuery::class);
         $criteria = $this->criteria($seed['hospitalId'], '2026-01-01', '2027-01-01');
-        $rows = $profiles->recurringGroupRows($criteria, new ClosureRecurringProfileTableQuery('eventCount', 'desc', ''));
+        $rows = $lists->recurringGroupRows($criteria, new ClosureRecurringProfileTableQuery('eventCount', 'desc', ''));
         self::assertNotEmpty($rows);
         self::assertSame('Profile Speciality A', $rows[0]->specialities[0]);
 
-        $filtered = $profiles->recurringGroupRows($criteria, new ClosureRecurringProfileTableQuery('eventCount', 'desc', 'Closed Profile Department'));
+        $filtered = $lists->recurringGroupRows($criteria, new ClosureRecurringProfileTableQuery('eventCount', 'desc', 'Closed Profile Department'));
         self::assertNotEmpty($filtered);
 
-        $missing = $profiles->recurringGroupRows($criteria, new ClosureRecurringProfileTableQuery('eventCount', 'desc', 'Does Not Exist'));
+        $missing = $lists->recurringGroupRows($criteria, new ClosureRecurringProfileTableQuery('eventCount', 'desc', 'Does Not Exist'));
         self::assertSame([], $missing);
 
         $withoutHospitals = new ClosureAnalyticsCriteria(
@@ -233,7 +237,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
             $criteria->timeSeriesGrain,
             $criteria->filter,
         );
-        self::assertSame([], $profiles->recurringGroupRows($withoutHospitals, new ClosureRecurringProfileTableQuery('eventCount', 'desc', '')));
+        self::assertSame([], $lists->recurringGroupRows($withoutHospitals, new ClosureRecurringProfileTableQuery('eventCount', 'desc', '')));
     }
 
     public function testCourseWeightsEventsExcludesMissingValuesAndDedupesOverlap(): void
@@ -268,10 +272,13 @@ final class ClosureProfileQueryTest extends KernelTestCase
 
         $this->rebuildProjection((int) $seed['importId']);
         $profiles = self::getContainer()->get(ClosureProfileQuery::class);
+        $lists = self::getContainer()->get(ClosureProfileListQuery::class);
+        $courses = self::getContainer()->get(ClosureProfileCourseQuery::class);
+        $phases = self::getContainer()->get(ClosureProfilePhaseQuery::class);
         $criteria = $this->criteria($seed['hospitalId'], '2026-01-01', '2027-01-01');
-        $rateKey = (string) $profiles->linksForEvent($rates[0], $seed['hospitalId'])->groupKey;
-        $partialKey = (string) $profiles->linksForEvent($partial, $seed['hospitalId'])->groupKey;
-        $overlapKey = (string) $profiles->linksForEvent($overlapA, $seed['hospitalId'])->groupKey;
+        $rateKey = (string) $lists->linksForEvent($rates[0], $seed['hospitalId'])->groupKey;
+        $partialKey = (string) $lists->linksForEvent($partial, $seed['hospitalId'])->groupKey;
+        $overlapKey = (string) $lists->linksForEvent($overlapA, $seed['hospitalId'])->groupKey;
 
         $rated = $profiles->view($criteria->withProfile(ClosureProfileRef::group($seed['hospitalId'], $rateKey)), ClosureVolumeStratum::Sk1);
         $partialView = $profiles->view($criteria->withProfile(ClosureProfileRef::group($seed['hospitalId'], $partialKey)), ClosureVolumeStratum::Sk1);
@@ -302,11 +309,11 @@ final class ClosureProfileQueryTest extends KernelTestCase
         );
 
         $profileCriteria = $criteria->withProfile(ClosureProfileRef::group($seed['hospitalId'], $rateKey));
-        $barSeries = $profiles->courseBarSeries($profileCriteria, false, 0);
+        $barSeries = $courses->courseBarSeries($profileCriteria, false, 0);
         self::assertArrayHasKey('sk1', $barSeries);
         self::assertCount(9, $barSeries['sk1']);
-        self::assertCount(9, $profiles->courseBarSeries($profileCriteria, true, 0)['sk1']);
-        $phaseBreakdown = $profiles->assignmentPhaseBreakdown($profileCriteria);
+        self::assertCount(9, $courses->courseBarSeries($profileCriteria, true, 0)['sk1']);
+        $phaseBreakdown = $phases->assignmentPhaseBreakdown($profileCriteria);
         self::assertCount(\count(ClosureVolumeStratum::choices()), $phaseBreakdown);
     }
 
@@ -339,12 +346,13 @@ final class ClosureProfileQueryTest extends KernelTestCase
         }
 
         $this->rebuildProjection((int) $seed['importId']);
-        $profiles = self::getContainer()->get(ClosureProfileQuery::class);
-        $key = (string) $profiles->linksForEvent($eventId, $seed['hospitalId'])->groupKey;
+        $lists = self::getContainer()->get(ClosureProfileListQuery::class);
+        $phases = self::getContainer()->get(ClosureProfilePhaseQuery::class);
+        $key = (string) $lists->linksForEvent($eventId, $seed['hospitalId'])->groupKey;
         $from = new \DateTimeImmutable($month.'-01');
         $criteria = $this->criteria($seed['hospitalId'], $from->format('Y-m-d'), $from->modify('+1 month')->format('Y-m-d'))
             ->withProfile(ClosureProfileRef::group($seed['hospitalId'], $key));
-        $profile = $profiles->assignmentPhaseBreakdown($criteria)[0];
+        $profile = $phases->assignmentPhaseBreakdown($criteria)[0];
 
         $berlin = new \DateTimeZone('Europe/Berlin');
         $event = self::getContainer()->get(ClosureEventAllocationQuery::class)->phaseBreakdown(
@@ -400,11 +408,12 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $this->insertAllocation($seed, '2026-07-15 11:00:00');
 
         $this->rebuildProjection((int) $seed['importId']);
-        $profiles = self::getContainer()->get(ClosureProfileQuery::class);
-        $key = (string) $profiles->linksForEvent($events[0], $seed['hospitalId'])->groupKey;
+        $lists = self::getContainer()->get(ClosureProfileListQuery::class);
+        $phases = self::getContainer()->get(ClosureProfilePhaseQuery::class);
+        $key = (string) $lists->linksForEvent($events[0], $seed['hospitalId'])->groupKey;
         $criteria = $this->criteria($seed['hospitalId'], '2026-06-01', '2026-08-01')
             ->withProfile(ClosureProfileRef::group($seed['hospitalId'], $key));
-        $all = $profiles->assignmentPhaseBreakdown($criteria)[0];
+        $all = $phases->assignmentPhaseBreakdown($criteria)[0];
 
         self::assertSame(
             [$evaluable, $totals, $means],
@@ -425,7 +434,8 @@ final class ClosureProfileQueryTest extends KernelTestCase
 
         $this->rebuildProjection((int) $seed['importId']);
         $profiles = self::getContainer()->get(ClosureProfileQuery::class);
-        $key = (string) $profiles->linksForEvent($eventId, $seed['hospitalId'])->groupKey;
+        $lists = self::getContainer()->get(ClosureProfileListQuery::class);
+        $key = (string) $lists->linksForEvent($eventId, $seed['hospitalId'])->groupKey;
         $view = $profiles->view(
             $this->criteria($seed['hospitalId'], '2026-01-01', '2027-01-01')->withProfile(ClosureProfileRef::group($seed['hospitalId'], $key)),
             ClosureVolumeStratum::Sk1,
@@ -453,7 +463,8 @@ final class ClosureProfileQueryTest extends KernelTestCase
 
         $this->rebuildProjection((int) $seed['importId']);
         $profiles = self::getContainer()->get(ClosureProfileQuery::class);
-        $key = (string) $profiles->linksForEvent($eventId, $seed['hospitalId'])->groupKey;
+        $lists = self::getContainer()->get(ClosureProfileListQuery::class);
+        $key = (string) $lists->linksForEvent($eventId, $seed['hospitalId'])->groupKey;
         $view = $profiles->view(
             $this->criteria($seed['hospitalId'], '2026-01-01', '2027-01-01')->withProfile(ClosureProfileRef::group($seed['hospitalId'], $key)),
             ClosureVolumeStratum::Sk1,

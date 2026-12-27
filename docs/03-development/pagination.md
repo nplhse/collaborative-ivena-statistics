@@ -44,4 +44,4 @@ Top lists have two separate controls. The **ranking limit** (top 10/25/50/100/al
 
 ### Closure recurring profiles
 
-`ClosureProfileQuery::recurringGroupRows()` returns every matching profile, already filtered and sorted. The controller pages that list with `fromCallbacks` and takes the total from `count()`. Before #647, rows and total each ran the grouping query, so the page paid for it twice (about 245 ms each on the demo database).
+`ClosureProfileListQuery::recurringGroupRows()` returns every matching profile, already filtered and sorted. The controller pages that list with `fromCallbacks` and takes the total from `count()`. Before #647, rows and total each ran the grouping query, so the page paid for it twice (about 245 ms each on the demo database).

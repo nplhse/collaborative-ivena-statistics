@@ -38,7 +38,7 @@ use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureCoverageQuery;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureEventAllocationQuery;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureEventQuery;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureIntervalDetailQuery;
-use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileQuery;
+use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileListQuery;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureTemporalQuery;
 use App\Statistics\ClosureAnalytics\UI\Twig\ClosureEventTableColumns;
 use App\Statistics\ClosureAnalytics\UI\Twig\ClosureIntervalTableColumns;
@@ -92,7 +92,7 @@ final class ClosureAnalyticsController extends AbstractController
         private readonly ClosureOverlappingAllocationsFinder $overlappingAllocationsFinder,
         private readonly ClosureVolumeReadModel $volume,
         private readonly ClosureEventAllocationQuery $eventAllocations,
-        private readonly ClosureProfileQuery $profiles,
+        private readonly ClosureProfileListQuery $profiles,
         private readonly ClosureEventLocalGroupResolver $localGroupResolver,
         private readonly ClosureCoverageQuery $coverage,
         private readonly ClosureTemporalQuery $temporalQuery,
