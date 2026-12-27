@@ -16,6 +16,8 @@ use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileCourseSeri
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileRef;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileView;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeStratum;
+use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileCourseQuery;
+use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfilePhaseQuery;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileQuery;
 use App\Statistics\UI\Http\Controller\AnalysisContextScopeMode;
 use App\Statistics\UI\Http\Controller\AnalysisContextViewModelFactory;
@@ -38,6 +40,8 @@ final class ClosureProfileController extends AbstractController
 {
     public function __construct(
         private readonly ClosureProfileQuery $profiles,
+        private readonly ClosureProfileCourseQuery $courses,
+        private readonly ClosureProfilePhaseQuery $phases,
         private readonly ClosureAnalyticsCriteriaFactory $criteriaFactory,
         private readonly ClosureAnalyticsHospitalScope $hospitalScope,
         private readonly ClosureAnalyticsScopeRedirector $scopeRedirector,
@@ -280,7 +284,7 @@ final class ClosureProfileController extends AbstractController
             ],
             'startCourses' => array_map(fn (ClosureProfileCourseSeries $series): array => $this->coursePayload($series, false, $profileCriteria), $view->startCourse),
             'endCourses' => array_map(fn (ClosureProfileCourseSeries $series): array => $this->coursePayload($series, true, $profileCriteria), $view->endCourse),
-            'assignmentPhaseBreakdown' => $this->profiles->assignmentPhaseBreakdown($profileCriteria),
+            'assignmentPhaseBreakdown' => $this->phases->assignmentPhaseBreakdown($profileCriteria),
             'assignmentPhaseBreakdownProfile' => true,
             'profileTab' => StatisticsQueryValue::oneOf($request->query, 'tab', ['overview', 'composition'], 'overview'),
             'compositionRows' => $this->compositionRows($view),
@@ -368,7 +372,7 @@ final class ClosureProfileController extends AbstractController
             'offsetAxisLabel' => $this->translator->trans($alignToEnd ? 'stats.closure.profile.course.end_axis' : 'stats.closure.profile.course.start_axis', domain: 'statistics'),
             'alignToEnd' => $alignToEnd,
             'chartId' => ($alignToEnd ? 'end' : 'start').'-'.$seriesId,
-            'barSeries' => $this->profiles->courseBarSeries($criteria, $alignToEnd, $seriesId),
+            'barSeries' => $this->courses->courseBarSeries($criteria, $alignToEnd, $seriesId),
             'barNames' => [
                 'sk1' => $this->translator->trans('label.urgency.code.emergency', domain: 'messages'),
                 'sk2' => $this->translator->trans('label.urgency.code.inpatient', domain: 'messages'),

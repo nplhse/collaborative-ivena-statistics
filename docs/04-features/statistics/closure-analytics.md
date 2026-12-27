@@ -329,7 +329,7 @@ explains one point, observed, expected (reference weeks, minimum slots) and the
 denominator. The wording avoids “Rate”; the unit is “Zuweisungen je Stunde”.
 
 Profile course charts use the same window: −6 h … +2 h around the start and
-−3 h … +5 h around the end (`ClosureProfileQuery::courseOffsets()`). The line at
+−3 h … +5 h around the end (`ClosureProfileCourseQuery::courseOffsets()`). The line at
 0 h is labelled “Beginn” or “Ende”, the x-axis says “Stunden relativ zum Beginn”
 or “… Ende”, and the values are means in assignments per hour, every event
 weighted the same. A median of sparse counts is 0 in most hours and hid the
