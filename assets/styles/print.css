@@ -273,8 +273,6 @@
     }
 
     .stats-aex-print-landscape .stats-aex-table .table-sort {
-        margin: 0;
-        padding: 0 !important;
         font-size: 6.5pt;
         white-space: normal !important;
     }
@@ -357,9 +355,12 @@
         left: calc((100% - var(--print-map-width, 100%)) / 2) !important;
     }
 
-    /* The heading of a sortable column is a button; without it the values have no meaning. */
-    .table-sort.btn {
-        display: inline !important;
+    /*
+     * The heading of a sortable column is a button. Chromium repeats a table head on every page, but not the
+     * buttons in it. Without a box of its own, the button prints as the text of its cell (#3396).
+     */
+    .table-sort {
+        display: contents !important;
         color: inherit !important;
     }
 
