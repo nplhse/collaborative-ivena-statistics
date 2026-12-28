@@ -14,7 +14,38 @@ Commands that write data preview by default. Run them without `--apply` first, r
 
 ## v0.4.x-beta → v0.5-beta
 
-This section is completed on the release branch. Collected so far:
+This release needs PHP 8.5. It contains database migrations (two of them from the plugin `ed-visit`), a renamed
+environment variable, and one-time commands after the deploy. Two migrations cannot be reverted: they remove the
+infection "I-" ([#3413](#infection-i--3413)) and old storage notifications
+([#2742](#storage-notifications-in-the-readers-language-2742)), so take the backup before the deploy.
+
+Deploy with the [maintenance mode](deployment.md#maintenance-mode) kept on until the short names are assigned. Imports skip
+rows with an unknown short name, so no hospital should import before that:
+
+```bash
+vendor/bin/dep deploy -o keep_maintenance=true
+```
+
+Run the deploy from an up-to-date checkout of `main`: Deployer uses the `deploy.php` of the local checkout.
+
+In this order:
+
+1. **Before the deploy**
+   - Switch the account to PHP 8.5.14 or newer ([#1744](#before-the-deploy-php-85-1744)) and check the extensions ([#2633](#before-the-deploy-php-extensions-2633)).
+   - Rename `APP_URL` to `DEFAULT_URI` in `shared/.env.local` ([#2685](#before-the-deploy-rename-app_url-to-default_uri-2685)).
+   - Check that the queues hold no old messages ([#2837](#before-the-deploy-empty-queues-2837)).
+   - **Back up** the database and files ([backup-restore.md](backup-restore.md)).
+2. **Deploy** `main` with `-o keep_maintenance=true`. The migrations need no input. The deploy stops if a plugin has a problem ([#3107](#deploy-check-of-the-plugins-3107)).
+3. **After the deploy, during the maintenance**
+   - Fill and assign the short names ([#2646](#after-the-deploy-ivena-short-names-2646)). This is required.
+   - Process imports with rows of other hospitals again ([#2647](#after-the-deploy-rows-of-other-hospitals-in-allocation-files-2647)).
+   - Update the system views of the Analysis Explorer ([#2997](#after-the-deploy-system-views-of-the-analysis-explorer-2997)).
+   - Read the facts from the stored free texts ([#2557](#after-the-deploy-facts-from-the-free-text-2557)).
+   - Check the content icons ([#2569](#after-the-deploy-content-icons-from-a-list-2569)).
+   - Publish a homepage if guests should see one ([#433](#after-the-deploy-the-homepage-is-a-page-of-the-editor-433)).
+4. **Check** the installation ([check](#after-the-deploy-check)) and switch the maintenance mode off with `vendor/bin/dep maintenance:off`.
+
+The sections below describe each step. The sections after the check describe changed behaviour that needs no step.
 
 ### Before the deploy: PHP 8.5 (#1744)
 
@@ -58,45 +89,23 @@ point to `http://localhost`. `bin/console app:check:environment` names a leftove
 from the worker and console commands also build their links from it (`.env`: `http://127.0.0.1:8000`, `.env.demo`:
 `http://127.0.0.1:8001`).
 
-### Before the deploy: no import message without a run (#2837)
+### Before the deploy: empty queues (#2837)
 
 Import messages without a run id, queued before import runs existed, are no longer processed. Check that the import
 queue holds none: `php bin/console messenger:stats` shows no pending `async_priority_high` messages, and
 `php bin/console messenger:failed:show` lists no `ImportAllocationsMessage` or `ImportClosuresMessage`. Drain the queue
 as usual before the deploy ([import-runs.md](../04-features/import/import-runs.md#deployment)).
 
-### Behaviour changes with Symfony 8.2 (#654)
+`messenger:failed:show` must not list `App\Encounter\Application\Message\MatchEncountersMessage` either. This is the old
+name of a message of the ED visit plugin, and v0.5-beta no longer knows it. Remove such an entry with
+`php bin/console messenger:failed:remove <id>`.
 
-- **4xx errors are logged as `warning`**, no longer as `error`. In production they no longer trigger the
-  `fingers_crossed` handler, so a 404, for example, no longer writes the buffered log of the request. Server errors (5xx)
-  are logged as before.
-- **"Make participant" links from older registration mails stop working.** The signed link in the admin mail about a
-  new registration now carries Symfony's own expiry (`_expiration`) instead of our `expires` parameter. Links sent
-  before the deploy are rejected; grant the role in the admin area instead.
+### Deploy: check of the plugins (#3107)
 
-### Sign-out only by POST (#2461)
-
-- **`/logout` no longer signs out on GET.** The user menu, the two-factor code form and the terms page send a POST with
-  a CSRF token. Bookmarks or scripts that open `/logout` get a 404 and stay signed in.
-- **The admin area has no logout entry any more.** Sign out from the user menu of the application.
-
-### Impersonation only by POST (#2572)
-
-- **Links with `?_switch_user=` no longer switch the user.** Impersonation starts with the button on the user's detail
-  page in the admin area and ends with the button in the user menu; both send a POST to `/impersonate` with a CSRF
-  token. Old links or bookmarks do nothing, and the user list no longer offers the action.
-- **Administrators without two-factor authentication** who must set it up and impersonate someone now see a page with
-  the button that ends the impersonation, instead of being signed out of the impersonation by a redirect.
-
-### Re-authentication through the login page (#2455)
-
-No action needed. Sensitive actions (two-factor and sign-in settings, deleting the own account, the personal data
-downloads, access grants, hospital data removal, deleting imports, account removal and two-factor reset in the admin
-area, comment redactions) now need a sign-in within the last two hours. Open sessions that signed in earlier, and
-sessions restored from the remember-me cookie, are asked for the password on the login page before such an action,
-and for the code of the second factor when it is on. The page `/login/confirm` is gone. Reprocessing imports and
-granting the participant role no longer ask for the password. See
-[authentication.md](../04-features/user/authentication.md#re-authentication).
+The deploy now runs `app:plugin:status --strict` after the migrations. When it finds a problem, the deploy stops before
+the switch to the new release. The migrations have already run then, and the maintenance mode stays on. Read the
+output, correct the problem and deploy again ([plugins.md](plugins.md#apppluginstatus)). The plugin `ed-visit` of this
+repository needs no preparation. A plugin of your own must declare the plugin API range it supports (#3278).
 
 ### After the deploy: IVENA short names (#2646)
 
@@ -111,12 +120,14 @@ php bin/console app:import:backfill-short-names --apply
 **Do this before the next import.** Imports skip rows whose short name belongs to no hospital (#3404), so a hospital
 with unassigned names loses these rows in new and reprocessed imports:
 
-1. Stop the worker of `async_priority_high`, or make sure that nobody uploads or reprocesses a file.
+1. Keep the maintenance mode on, so that no hospital uploads or reprocesses a file. As an administrator, do not start an
+   import either.
 2. Run the command as above.
 3. Read the section "Unassigned names per hospital" of the report. It lists each hospital with its open names and the
    rows that imports would skip.
 4. Assign the names that belong to the hospital, and leave names of hospitals that do not take part unassigned.
-5. Run the command again without `--apply` until only names remain that are left out on purpose. Then start the worker.
+5. Run the command again without `--apply` until only names remain that are left out on purpose. Imports can run again
+   from then on.
 
 The report covers only hospitals with stored files. For another hospital, the next import assigns the name if it is the
 only one in the file and does not clearly belong to another hospital; otherwise the import page lists the open names.
@@ -148,22 +159,49 @@ again: from now on every allocation run skips rows whose IVENA short name belong
 - Sentry gets the warning log `import.other_hospital_rows` and the `import.rows` results
   `other_hospital` and `unknown_short_name`; add an alert on them if wanted.
 
-### Rows of other hospitals in closure files (#2669)
+### After the deploy: system views of the Analysis Explorer (#2997)
 
-No migration and no command. Closure imports now check rows against the IVENA short names like allocation imports
-(run the backfill above first): rows of another hospital are skipped and reported on the import page, with **Create
-import for …** for a closure import of the same file. The former closure rejects `HOSPITAL_CONFLICT` and
-`HOSPITAL_MISMATCH` are no longer written. Reprocessing an existing closure import applies the check, so its rows and the closure
-statistics of the hospital can go down or, for formerly rejected rows, up. Nothing is requeued automatically.
+Two system views, "Allocations over time" and "Allocations by gender over time", use the new chronological month. Update
+them, first as a preview:
 
-### Shared source files (#2648)
+```bash
+php bin/console app:statistics:explorer-views:sync
+php bin/console app:statistics:explorer-views:sync --apply
+```
 
-No migration and no command. From now on an allocation or closure upload with the same content as a stored file of
-the same type refers to that file instead of storing it again, and **Create import** uses the source import's
-file. Deleting an import, removing a hospital's data and the raw data retention keep a file as long as another import
-with raw data uses it. Files stored twice before stay as they are.
+Views saved by users are not changed ([behaviour change](#time-units-in-the-analysis-explorer-2997)).
 
-### The homepage is a page of the editor (#433)
+### After the deploy: facts from the free text (#2557)
+
+The migrations add empty tables and columns for vehicles, pathogens and referring hospitals that are named in the IVENA
+free text. New imports fill them. Fill them once for the stored allocations, first as a dry run:
+
+```bash
+php bin/console app:allocation:extract-free-text
+php bin/console app:allocation:extract-free-text --apply
+```
+
+The commands print counts only, never text. On a copy of the mirror with 654,000 filled free texts the dry run took about
+20 seconds and the run with `--apply` 2.5 minutes. It can be stopped and repeated. No existing number in the statistics
+changes.
+
+Tell the hospital owners about the two new review tools for vehicles and referring terms. The filter by vehicle type
+finds nothing until vehicle spellings are confirmed there. See
+[free-text-extraction.md](../04-features/allocation/free-text-extraction.md).
+
+### After the deploy: content icons from a list (#2569)
+
+Editors now choose the icons of pages, help articles, highlight blocks and cards from a list instead of typing the
+name. No migration. Stored icons outside the list stay as they are. After the deploy, run:
+
+```bash
+bin/console app:content:check-icons
+```
+
+It lists stored icons that are not in the list (they stay valid) and icons that are not installed (exit code 1). An
+icon that is not installed cannot be saved again; choose another icon for that page in the admin area.
+
+### After the deploy: the homepage is a page of the editor (#433)
 
 The built-in public start page is gone. Until a homepage is published, guests who open `/` are redirected to the sign-in
 page. Signed-in users see the dashboard as before.
@@ -175,10 +213,119 @@ To have a public start page, create it after the deploy:
 2. Upload the images to the media library with the visibility "public".
 3. Create a page with the page key "Homepage" and the visibility "public", fill in and publish its translations
    ([homepage.md](../04-features/content/homepage.md)). The blocks "Hero", "Key figures" and "Features" are made for it.
-4. Check it as an administrator at its own path, then switch the maintenance mode off with `dep maintenance:off`.
+4. Check it as an administrator at its own path, then switch the maintenance mode off with `vendor/bin/dep maintenance:off`.
 
 The texts of the old start page are in `translations/content+intl-icu.*.xlf` of v0.4 under `public.home`, its images in
 `assets/images/home/`.
+
+### After the deploy: check
+
+- `GET /health` reports `ok` and the footer shows `v0.5-beta`.
+- **Admin → System → Plugins** shows no problem.
+- The dashboard, a statistics page and the Analysis Explorer open without an error. The first call of a statistics page can
+  be slow until the worker has filled the cache. The deploy queues this work (#3205).
+- An import with a known short name runs to the end.
+
+### Infection "I-" (#3413)
+
+`I-` means "not infectious", but it was stored like an infection. The migration removes it from allocations, MCI cases and
+the statistics projection. No rebuild and no command is needed. The infection rate and the filter "infectious" show fewer
+cases afterwards, also for past periods. The migration cannot be undone, so make the usual backup first. The entry `I-`
+stays in the catalog of infections; an administrator can delete it.
+
+### Time units in the Analysis Explorer (#2997)
+
+- **Month, week and quarter with their year** are new and the default for new analyses.
+- **The former units are called "seasonal".** They add up the same month, week or quarter of all years, as before. Saved
+  views keep this unit and their numbers. Their titles are not rewritten, so a seasonal view can still be called "over
+  time".
+- **A period without data** is a gap in the chart and "–" in the table, no longer 0.
+
+### More values are hidden in the statistics (#2869, #3292)
+
+Means, medians and percentiles are now judged by the number of their valid values, and more lists and charts follow the
+rule for small groups. Some figures that were shown before are hidden, and charts mark them as hidden. The rules are in
+[statistics-filter-and-scope.md](../04-features/statistics/statistics-filter-and-scope.md#small-cells-1858).
+
+### Benchmarking needs the benchmarking permission (#3029)
+
+On the benchmarking page a hospital counts only for users who have the benchmarking permission for it. Before, the statistics
+permission was enough. For users with the statistics permission only, "My hospitals" has fewer cases there or is not
+offered. Grant the benchmarking permission in the access settings of the hospital if they need it. Owners and
+administrators see the same figures as before.
+
+### Rows of other hospitals in closure files (#2669)
+
+No migration and no command. Closure imports now check rows against the IVENA short names like allocation imports
+(run the backfill above first): rows of another hospital are skipped and reported on the import page, with **Create
+import** for a closure import of the same file. The former closure rejects `HOSPITAL_CONFLICT` and
+`HOSPITAL_MISMATCH` are no longer written. Reprocessing an existing closure import applies the check, so its rows and the closure
+statistics of the hospital can go down or, for formerly rejected rows, up. Nothing is requeued automatically.
+
+### Shared source files (#2648)
+
+No migration and no command. From now on an allocation or closure upload with the same content as a stored file of
+the same type refers to that file instead of storing it again, and **Create import** uses the source import's
+file. Deleting an import, removing a hospital's data and the raw data retention keep a file as long as another import
+with raw data uses it. Files stored twice before stay as they are.
+
+### Aliases of catalog entries
+
+Aliases of departments and specialities can be edited in the admin area, and assignments, occasions and infections can
+have aliases now. The migrations add the empty tables `assignment_alias`, `occasion_alias` and `infection_alias`;
+nothing has to be configured. Aliases apply to new and reprocessed imports.
+
+Reference packages are exported in format version 3. Packages in version 1 and 2 can still be imported. An older
+release cannot read a version 3 package.
+
+### Account status is checked on every request (#3289)
+
+A disabled account, or an account whose email address is not verified, is signed out on its next request.
+
+### Sign-out only by POST (#2461)
+
+- **`/logout` no longer signs out on GET.** The user menu, the two-factor code form and the terms page send a POST with
+  a CSRF token. Bookmarks or scripts that open `/logout` get a 404 and stay signed in.
+- **The admin area has no logout entry any more.** Sign out from the user menu of the application.
+
+### Impersonation only by POST (#2572)
+
+- **Links with `?_switch_user=` no longer switch the user.** Impersonation starts with the button on the user's detail
+  page in the admin area and ends with the button in the user menu; both send a POST to `/impersonate` with a CSRF
+  token. Old links or bookmarks do nothing, and the user list no longer offers the action.
+- **Administrators without two-factor authentication** who must set it up and impersonate someone now see a page with
+  the button that ends the impersonation, instead of being signed out of the impersonation by a redirect.
+
+### Re-authentication through the login page (#2455)
+
+No action needed. Sensitive actions (two-factor and sign-in settings, deleting the own account, the personal data
+downloads, access grants, hospital data removal, deleting imports, account removal and two-factor reset in the admin
+area, comment redactions) now need a sign-in within the last two hours. Open sessions that signed in earlier, and
+sessions restored from the remember-me cookie, are asked for the password on the login page before such an action,
+and for the code of the second factor when it is on. The page `/login/confirm` is gone. Reprocessing imports and
+granting the participant role no longer ask for the password. See
+[authentication.md](../04-features/user/authentication.md#re-authentication).
+
+### Email change waits for the confirmation (#2712)
+
+The migration adds the empty column `user.pending_email`; no command. A new address entered in the settings is now
+kept as pending until the link sent to it is opened, and the current address gets a notice. Accounts that changed
+their address before the deploy keep the old behaviour: they stay unverified until the link from that time is opened,
+or an administrator marks them as verified. See [authentication.md](../04-features/user/authentication.md#email-change).
+
+### ED visit files: `gender` instead of `sex` (#2934)
+
+The column `sex` of the exchange format is called `gender`. Files with the old column name are still accepted. The
+migrations rename the stored column; no command is needed.
+
+### Symfony 8.2 (#654)
+
+- **4xx errors are logged as `warning`**, no longer as `error`. In production they no longer trigger the
+  `fingers_crossed` handler, so a 404, for example, no longer writes the buffered log of the request. Server errors (5xx)
+  are logged as before.
+- **"Make participant" links from older registration mails stop working.** The signed link in the admin mail about a
+  new registration now carries Symfony's own expiry (`_expiration`) instead of our `expires` parameter. Links sent
+  before the deploy are rejected; grant the role in the admin area instead.
 
 ### Health status in Sentry (#2588)
 
@@ -194,30 +341,11 @@ No migration and no command.
   Add an issue alert for them if wanted. See
   [observability-sentry.md](observability-sentry.md#health-watch).
 
-### Email change waits for the confirmation (#2712)
-
-The migration adds the empty column `user.pending_email`; no command. A new address entered in the settings is now
-kept as pending until the link sent to it is opened, and the current address gets a notice. Accounts that changed
-their address before the deploy keep the old behaviour: they stay unverified until the link from that time is opened,
-or an administrator marks them as verified. See [authentication.md](../04-features/user/authentication.md#email-change).
-
 ### Peak memory per message type (#2702)
 
 A migration adds `messenger_metric.memory_peak_bytes_max`; no command. Existing rows start at 0, and **Admin → System
 → Monitoring → Messenger** shows "–" for them. The worker records the peak of each handling attempt from the deploy
 on, so the value fills in for the new hours only.
-
-### Content icons from a list (#2569)
-
-Editors now choose the icons of pages, help articles, highlight blocks and cards from a list instead of typing the
-name. No migration. Stored icons outside the list stay as they are. After the deploy, run:
-
-```bash
-bin/console app:content:check-icons
-```
-
-It lists stored icons that are not in the list (they stay valid) and icons that are not installed (exit code 1). An
-icon that is not installed cannot be saved again; choose another icon for that page in the admin area.
 
 ### Correlation id for background runs (#2701)
 
@@ -242,22 +370,6 @@ the deploy runs after the migrations, stores the data tables of every installed 
 removal of a hospital's data and *Settings → Privacy* also cover a plugin that is removed with its data kept, and the
 removal no longer refuses to start while such a plugin exists. Remove a plugin only after this deploy, so that its list
 is stored. The hospital data removal has a new first step for these tables (routine version 3).
-
-### Aliases of catalog entries
-
-Aliases of departments and specialities can be edited in the admin area, and assignments, occasions and infections can
-have aliases now. The migrations add the empty tables `assignment_alias`, `occasion_alias` and `infection_alias`;
-nothing has to be configured. Aliases apply to new and reprocessed imports.
-
-Reference packages are exported in format version 3. Packages in version 1 and 2 can still be imported. An older
-release cannot read a version 3 package.
-
-### Infection "I-" (#3413)
-
-`I-` means "not infectious", but it was stored like an infection. The migration removes it from allocations, MCI cases and
-the statistics projection. No rebuild and no command is needed. The infection rate and the filter "infectious" show fewer
-cases afterwards, also for past periods. The migration cannot be undone, so make the usual backup first. The entry `I-`
-stays in the catalog of infections; an administrator can delete it.
 
 ### Installation commands (#3225)
 
