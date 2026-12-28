@@ -174,7 +174,9 @@ php bin/console app:statistics:explorer-views:sync
 php bin/console app:statistics:explorer-views:sync --apply
 ```
 
-Views saved by users are not changed ([behaviour change](#time-units-in-the-analysis-explorer-2997)).
+The command can report more than two updated views (44 in the upgrade test), because it compares the whole stored
+configuration of every system view. Views saved by users are not changed
+([behaviour change](#time-units-in-the-analysis-explorer-2997)).
 
 ### After the deploy: facts from the free text (#2557)
 
