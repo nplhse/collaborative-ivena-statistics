@@ -274,6 +274,22 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         self::assertSame('KH Nordstadt', $import->getShortNameReport()?->assignedName);
     }
 
+    public function testTheNoticeIsNotClosedWithoutAValidToken(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord, $sued] = $this->arrangeHospitals();
+        $import = $this->arrangeImport($owner, $nord, $sued);
+        $import->applyShortNameReport(new ImportShortNameReport(assignedName: 'KH Nordstadt'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $client->loginUser($owner);
+
+        $client->request(Request::METHOD_POST, \sprintf('/import/%d/assigned-short-name/dismiss', $import->getId()), ['_token' => 'invalid']);
+
+        self::assertResponseStatusCodeSame(403);
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
+        self::assertSelectorExists('[data-test="import-assigned-short-name"]');
+    }
+
     public function testWithoutTheImportPermissionForTheOtherHospitalThereIsNoButton(): void
     {
         $client = self::createClient();
