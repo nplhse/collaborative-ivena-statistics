@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Import\Integration\Service\Mapping;
 
+use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Infrastructure\Factory\AssignmentFactory;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
@@ -98,6 +99,27 @@ final class DispatchAreaImportMappingTest extends KernelTestCase
         $this->expectException(ReferenceNotFoundException::class);
 
         $this->factory->fromDto($dto, $this->import);
+    }
+
+    public function testTheNextImportKnowsAreasThatWereAddedOrChangedSinceTheLastOne(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $bavaria = StateFactory::createOne(['name' => 'Bayern']);
+        DispatchAreaFactory::createOne(['name' => 'Kassel', 'state' => $bavaria]);
+        DispatchAreaFactory::find(['name' => 'Frankfurt'])->setName('Main')->setState($bavaria);
+        $em->flush();
+
+        $this->factory->warm();
+
+        self::assertSame('Kassel', $this->import('Leitstelle Kassel')->getDispatchArea()->getName());
+        self::assertSame('Bayern', $this->import('Leitstelle Main')->getState()->getName());
+        $this->expectException(ReferenceNotFoundException::class);
+        $this->import('Leitstelle Frankfurt');
+    }
+
+    private function import(string $assignedBy): Allocation
+    {
+        return $this->factory->fromDto($this->mapper->mapAssoc($this->baseRow(['zuweisung_durch' => $assignedBy])), $this->import);
     }
 
     /**
