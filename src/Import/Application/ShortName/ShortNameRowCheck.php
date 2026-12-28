@@ -18,9 +18,13 @@ use App\Import\Domain\ValueObject\ImportShortNameReport;
 final class ShortNameRowCheck
 {
     public const string COLUMN = 'krankenhaus_kurzname';
+    private const string CREATED_ON_COLUMN = 'datum_erstellungsdatum';
 
     /** @var array<int, int> */
     private array $otherHospitalRows = [];
+
+    /** @var array<int, array{string, string}> hospital id => first and last creation day */
+    private array $otherHospitalPeriods = [];
 
     /** @var array<string, array{name: string, rows: int}> keyed by normalized name */
     private array $unknownNames = [];
@@ -61,6 +65,7 @@ final class ShortNameRowCheck
         }
 
         $this->otherHospitalRows[$owner] = ($this->otherHospitalRows[$owner] ?? 0) + 1;
+        $this->extendPeriod($owner, $row[self::CREATED_ON_COLUMN] ?? null);
 
         return true;
     }
@@ -86,6 +91,22 @@ final class ShortNameRowCheck
         // The name can have been released since the import assigned it.
         $assigned = null !== $this->assignedName && $this->hospitalId === ($this->hospitalByName[HospitalShortName::normalize($this->assignedName)] ?? null);
 
-        return new ImportShortNameReport($otherHospitalRows, $unknown, $assigned ? $this->assignedName : null);
+        return new ImportShortNameReport($otherHospitalRows, $unknown, $assigned ? $this->assignedName : null, $this->otherHospitalPeriods);
+    }
+
+    private function extendPeriod(int $hospitalId, mixed $value): void
+    {
+        $value = \is_string($value) ? trim($value) : '';
+        // The two date formats of the exports; a row with another value is rejected by its own import as well.
+        $day = 1 === preg_match('/\.\d{4}$/', $value)
+            ? \DateTimeImmutable::createFromFormat('!d.m.Y', $value)
+            : \DateTimeImmutable::createFromFormat('!d.m.y', $value);
+        if (false === $day) {
+            return;
+        }
+
+        $day = $day->format('Y-m-d');
+        [$first, $last] = $this->otherHospitalPeriods[$hospitalId] ?? [$day, $day];
+        $this->otherHospitalPeriods[$hospitalId] = [min($first, $day), max($last, $day)];
     }
 }

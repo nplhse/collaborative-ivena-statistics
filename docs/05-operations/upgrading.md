@@ -136,6 +136,11 @@ again: from now on every allocation run skips rows whose IVENA short name belong
 - Reprocessing an existing import (also bulk reprocess and `app:import:start`) applies the check, so its row count
   and the statistics of the hospital can go down. Nothing is requeued automatically; correcting imports stored for
   the wrong hospital stays a separate data correction.
+- Imports from before this version can still hold rows of other hospitals. After step 5 of the backfill, its report lists
+  them under "Imports with rows of other hospitals" (#3448). Process them again so that the rows no longer count for the
+  wrong hospital: allocation imports with the printed `app:import:requeue-all --import=<ids>` (preview first, then
+  `--apply`), closure imports one by one with `app:import:start <id>`. Afterwards the import page says whether the other
+  hospital already has these allocations. Imports without a stored file are not listed.
 - The import page names the other hospitals and offers **Create import** to administrators and to the user
   who uploaded the file, if they have the import permission for them (#3403).
 - After a run with unknown names the worker on `async_priority_low` stores them unassigned

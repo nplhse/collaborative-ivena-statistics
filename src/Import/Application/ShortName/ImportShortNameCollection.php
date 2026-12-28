@@ -10,11 +10,13 @@ final readonly class ImportShortNameCollection
 {
     /**
      * @param list<ShortNameObservation> $observations
+     * @param list<StoredFileShortNames> $files
      */
     public function __construct(
         public array $observations,
         public int $filesRead,
         public int $filesMissing,
+        public array $files,
     ) {
     }
 }

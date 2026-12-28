@@ -833,6 +833,22 @@
         <source>import.not_imported_rows.show_existing</source>
         <target>Import ansehen</target>
       </trans-unit>
+      <trans-unit id="impNotImportedRowsAlreadyImportedDe" resname="import.not_imported_rows.already_imported">
+        <source>import.not_imported_rows.already_imported</source>
+        <target>Bereits importiert</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsShowImportsDe" resname="import.not_imported_rows.show_imports">
+        <source>import.not_imported_rows.show_imports</source>
+        <target>Importe ansehen</target>
+      </trans-unit>
+      <trans-unit id="impOtherRowsImportedTitleDe" resname="import.other_rows_imported.title">
+        <source>import.other_rows_imported.title</source>
+        <target>Nichts zu tun:</target>
+      </trans-unit>
+      <trans-unit id="impOtherRowsImportedHintDe" resname="import.other_rows_imported.hint">
+        <source>import.other_rows_imported.hint</source>
+        <target>{count, plural, one {Die Datei enthält auch # Zeile eines anderen Krankenhauses. Sie ist dort bereits importiert.} other {Die Datei enthält auch # Zeilen anderer Krankenhäuser. Sie sind dort bereits importiert.}}</target>
+      </trans-unit>
       <trans-unit id="impNotImportedRowsAssignDe" resname="import.not_imported_rows.assign">
         <source>import.not_imported_rows.assign</source>
         <target>Alias zuordnen</target>

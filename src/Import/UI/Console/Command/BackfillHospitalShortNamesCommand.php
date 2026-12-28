@@ -7,8 +7,11 @@ namespace App\Import\UI\Console\Command;
 use App\Allocation\Application\Hospital\ShortName\HospitalShortNameBackfill;
 use App\Allocation\Application\Hospital\ShortName\ShortNameBackfillEntry;
 use App\Allocation\Application\Hospital\ShortName\ShortNameMatchOutcome;
+use App\Allocation\Domain\Entity\HospitalShortName;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Import\Application\ShortName\ImportShortNameCollector;
+use App\Import\Application\ShortName\StoredFileShortNames;
+use App\Import\Domain\Enum\ImportType;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
@@ -65,6 +68,7 @@ final readonly class BackfillHospitalShortNamesCommand
         }
 
         $this->reportSkippedRows($io, $entries, $hospitalNames);
+        $this->reportRowsOfOtherHospitals($io, $collection->files, $entries, $hospitalNames);
 
         $new = array_filter($entries, static fn (ShortNameBackfillEntry $entry): bool => !$entry->existing);
         $io->writeln(\sprintf(
@@ -120,6 +124,56 @@ final readonly class BackfillHospitalShortNamesCommand
                 $open,
             ),
         );
+    }
+
+    /**
+     * Imports from before the short name check can hold rows of other hospitals; a new run removes them (#3448).
+     *
+     * @param list<StoredFileShortNames>   $files
+     * @param list<ShortNameBackfillEntry> $entries
+     * @param array<int, string>           $hospitalNames
+     */
+    private function reportRowsOfOtherHospitals(SymfonyStyle $io, array $files, array $entries, array $hospitalNames): void
+    {
+        $hospitalByName = [];
+        foreach ($entries as $entry) {
+            if (null !== $entry->hospitalId) {
+                $hospitalByName[HospitalShortName::normalize($entry->name)] = $entry->hospitalId;
+            }
+        }
+
+        $table = [];
+        $allocationImportIds = [];
+        foreach ($files as $file) {
+            $rows = $file->rowsStoredForOtherHospitals($hospitalByName);
+            if ([] === $rows) {
+                continue;
+            }
+            if (ImportType::ALLOCATION === $file->type) {
+                $allocationImportIds[] = $file->importId;
+            }
+            $table[] = [
+                $file->importId,
+                $file->type->value,
+                $this->hospitalLabel($hospitalNames, $file->hospitalId),
+                implode(', ', array_map(
+                    fn (int $hospitalId, int $count): string => \sprintf('%s (%d)', $this->hospitalLabel($hospitalNames, $hospitalId), $count),
+                    array_keys($rows),
+                    $rows,
+                )),
+            ];
+        }
+
+        if ([] === $table) {
+            return;
+        }
+
+        $io->section('Imports with rows of other hospitals');
+        $io->writeln('These imports did not run since the names are assigned. Process them again to remove the rows.');
+        $io->table(['Import', 'Type', 'Imported for', 'Rows of'], $table);
+        if ([] !== $allocationImportIds) {
+            $io->writeln('Allocation imports: app:import:requeue-all --import='.implode(',', $allocationImportIds));
+        }
     }
 
     private function decision(ShortNameBackfillEntry $entry): string

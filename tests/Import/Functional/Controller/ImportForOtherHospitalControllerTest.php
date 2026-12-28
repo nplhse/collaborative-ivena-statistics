@@ -6,8 +6,14 @@ namespace App\Tests\Import\Functional\Controller;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\HospitalShortName;
+use App\Allocation\Infrastructure\Factory\AllocationFactory;
+use App\Allocation\Infrastructure\Factory\AssignmentFactory;
+use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
+use App\Allocation\Infrastructure\Factory\MciCaseFactory;
+use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Domain\Entity\Import;
@@ -226,6 +232,54 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    /** #3448: Süd imported its rows from a file of its own. */
+    public function testRowsTheOtherHospitalAlreadyHasNeedNoImport(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord, $sued] = $this->arrangeHospitals();
+        $import = $this->arrangeImport($owner, $nord, $sued);
+        $import->applyShortNameReport(new ImportShortNameReport([(int) $sued->getId() => 3], otherHospitalPeriods: [(int) $sued->getId() => ['2026-01-01', '2026-03-31']]));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $first = ImportFactory::createOne(['hospital' => $sued, 'createdBy' => $owner, 'type' => ImportType::ALLOCATION]);
+        // The first and the last minute count, the days before and after the period do not.
+        $this->arrangeRecords($sued, $first, ['2025-12-31 23:59', '2026-01-01 00:00', '2026-02-10 12:00', '2026-04-01 00:00']);
+        $url = \sprintf('/import/%d', $import->getId());
+        $row = '[data-test="import-other-hospital"]';
+        $client->loginUser($owner);
+
+        // Two of three rows: an import is still offered.
+        $client->request(Request::METHOD_GET, $url);
+        self::assertSelectorTextContains($row, 'Create import');
+        self::assertSelectorNotExists('[data-test="import-other-rows-imported"]');
+
+        MciCaseFactory::createOne(['hospital' => $sued, 'import' => $first, 'createdAt' => new \DateTimeImmutable('2026-03-31 23:59')]);
+        $client->request(Request::METHOD_GET, $url);
+        self::assertSelectorTextContains($row, 'Already imported');
+        self::assertSelectorTextContains('[data-test="import-other-rows-imported"]', 'Nothing to do');
+        self::assertSelectorTextNotContains($row, 'Create import');
+        self::assertSelectorExists($row.\sprintf(' a[href="/import/%d"]', $first->getId()));
+    }
+
+    public function testRowsInSeveralImportsOfTheOtherHospitalLinkToItsImportList(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord, $sued] = $this->arrangeHospitals();
+        $import = $this->arrangeImport($owner, $nord, $sued);
+        $import->applyShortNameReport(new ImportShortNameReport([(int) $sued->getId() => 2], otherHospitalPeriods: [(int) $sued->getId() => ['2026-01-01', '2026-03-31']]));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        foreach (['2026-01-05 10:00', '2026-02-05 10:00'] as $createdAt) {
+            $this->arrangeRecords($sued, ImportFactory::createOne(['hospital' => $sued, 'createdBy' => $owner, 'type' => ImportType::ALLOCATION]), [$createdAt]);
+        }
+        $client->loginUser($owner);
+
+        $crawler = $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
+
+        self::assertStringEndsWith(
+            \sprintf('?hospitalId=%d&type=allocation&periodFrom=2026-01-01&periodUntil=2026-03-31', $sued->getId()),
+            (string) $crawler->filter('[data-test="import-other-hospital"] a')->attr('href'),
+        );
+    }
+
     /** #3406: the link would reveal that the other hospital imported the same file. */
     public function testAnExistingImportOfTheOtherHospitalIsLinkedOnlyForUsersWhoMayOpenIt(): void
     {
@@ -235,11 +289,16 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         $foreign = $this->hospital('Klinik West', $otherOwner);
         $import = $this->arrangeImport($owner, $nord, $foreign);
         $existing = $this->arrangeImport($otherOwner, $foreign, $nord);
+        // The same number of records in the period (#3448) must not be visible either.
+        $import->applyShortNameReport(new ImportShortNameReport([(int) $foreign->getId() => 1], otherHospitalPeriods: [(int) $foreign->getId() => ['2026-01-01', '2026-03-31']]));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->arrangeRecords($foreign, $existing, ['2026-01-05 10:00']);
         $url = \sprintf('/import/%d', $import->getId());
 
         $client->loginUser($owner);
         $client->request(Request::METHOD_GET, $url);
         self::assertSelectorTextContains('[data-test="import-other-hospital"]', 'Klinik West');
+        self::assertSelectorTextNotContains('[data-test="import-other-hospital"]', 'Already imported');
         self::assertSelectorNotExists('[data-test="import-other-hospital"] a');
 
         $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_ADMIN']]));
@@ -313,6 +372,24 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         $owner = $this->participant();
 
         return [$owner, $this->hospital('Klinikum Nord', $owner), $this->hospital('Kreiskrankenhaus Süd', $owner)];
+    }
+
+    /**
+     * @param list<string> $createdAt
+     */
+    private function arrangeRecords(Hospital $hospital, Import $import, array $createdAt): void
+    {
+        foreach ($createdAt as $time) {
+            AllocationFactory::createOne([
+                'hospital' => $hospital,
+                'import' => $import,
+                'createdAt' => new \DateTimeImmutable($time),
+                'speciality' => SpecialityFactory::randomOrCreate(),
+                'department' => DepartmentFactory::randomOrCreate(),
+                'assignment' => AssignmentFactory::randomOrCreate(),
+                'indicationRaw' => IndicationRawFactory::randomOrCreate(),
+            ]);
+        }
     }
 
     private function arrangeImport(User $owner, Hospital $nord, Hospital $other, ImportType $type = ImportType::ALLOCATION): Import

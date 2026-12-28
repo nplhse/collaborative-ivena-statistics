@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Import\Application\Contracts;
 
 use App\Import\Domain\Enum\ImportType;
+use App\Import\Domain\ValueObject\ImportShortNameReport;
 
 interface ImportSourceFileReaderInterface
 {
@@ -13,7 +14,7 @@ interface ImportSourceFileReaderInterface
      *
      * @param list<ImportType> $types
      *
-     * @return list<array{id: int, hospital_id: int, file_path: string}>
+     * @return list<array{id: int, hospital_id: int, type: ImportType, file_path: string, short_name_report: ImportShortNameReport|null}>
      */
     public function sourceFiles(array $types): array;
 }
