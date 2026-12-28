@@ -51,6 +51,7 @@
         {{ include('@Shared/_includes/all_values_hidden.html.twig', {chart: 'bar-horizontal', rows: 7, columns: 1, actions: hiddenActions}, with_context: false) }}
     {% else %}
         <div class="chart-sm" data-closed-department-assignments-charts-target="transportChart"></div>
+        {{ include('@Statistics/_hidden_values_legend.html.twig', {spec: {chartType: 'bar', barGrouped: true, series: [{suppressedLabels: chartPayload.transport.closedSuppressedLabels}, {suppressedLabels: chartPayload.transport.totalSuppressedLabels}]}}, with_context: false) }}
     {% endif %}
 </twig:ChartCard>
 

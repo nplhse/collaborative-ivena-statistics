@@ -14,6 +14,7 @@ use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentT
 use App\Statistics\HospitalPopulation\Application\DTO\AllocationBasisSummary;
 use App\Statistics\HospitalPopulation\Application\DTO\AllocationCrossTable;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Translation\LocaleSwitcher;
@@ -28,6 +29,8 @@ final class HiddenChartTemplateTest extends KernelTestCase
     /** One hidden value next to a zero, and two zeros. */
     private const array HIDDEN = [[null, 0], ['< 10', null]];
     private const array ZEROS = [[0, 0], [null, null]];
+
+    private const string HIDDEN_BARS_NOTE = '[data-testid="stats-hidden-values-legend"]';
 
     #[\Override]
     protected function setUp(): void
@@ -73,6 +76,19 @@ final class HiddenChartTemplateTest extends KernelTestCase
 
         self::assertCount(0, $card->filter('[data-testid="chart-card-all-hidden"]'));
         self::assertCount(1, $card->filter($this->chart()));
+    }
+
+    /** #3441 */
+    #[TestWith(['stats-monthly-report-chart', 'monthly'])]
+    #[TestWith(['stats-closed-department-transport', 'closedTransport'])]
+    #[TestWith(['stats-hospital-population-chart-tier', 'population'])]
+    public function testABarChartExplainsTheMarkOfAHiddenBar(string $testId, string $page): void
+    {
+        $oneHidden = $this->card($testId, $page, [[12, null], [null, '< 10']]);
+        $zeros = $this->card($testId, $page, self::ZEROS);
+
+        self::assertSame('Grey line: value hidden', trim($oneHidden->filter(self::HIDDEN_BARS_NOTE)->text()));
+        self::assertCount(0, $zeros->filter(self::HIDDEN_BARS_NOTE));
     }
 
     public function testAHiddenHeatmapDoesNotSayThatThereAreNoCases(): void

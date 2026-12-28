@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { withHiddenBarMarks } from '../lib/build-analysis-chart-options.js';
 import { registerExportableChart } from '../lib/chart-export-registry.js';
 import { buildHeatmapColorScale } from '../lib/build-analysis-heatmap-options.js';
 import {
@@ -270,10 +271,15 @@ export default class extends Controller {
                 zoom: { enabled: false },
                 stacked: false,
             },
-            series: [
-                { name: transport.closedLabel ?? 'Closed', data: closedShares },
-                { name: transport.totalLabel ?? 'Total', data: totalShares },
-            ],
+            series: withHiddenBarMarks(
+                [
+                    { name: transport.closedLabel ?? 'Closed', data: closedShares },
+                    { name: transport.totalLabel ?? 'Total', data: totalShares },
+                ],
+                labels,
+                true,
+                (seriesIndex, index) => Boolean(suppressedLabels[seriesIndex]?.[index]),
+            ),
             colors: ['#206bc4', chartColors(this.element).neutralSeries],
             plotOptions: {
                 bar: {

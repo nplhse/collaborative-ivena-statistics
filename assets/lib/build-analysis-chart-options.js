@@ -225,7 +225,7 @@ const HIDDEN_BAR_COLOR = '#8a94a3';
  * @param {boolean} horizontal
  * @param {(seriesIndex: number, dataPointIndex: number) => boolean} isHidden
  */
-function withHiddenBarMarks(series, labels, horizontal, isHidden) {
+export function withHiddenBarMarks(series, labels, horizontal, isHidden) {
     const mark = {
         name: '',
         value: 0,
