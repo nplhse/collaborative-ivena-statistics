@@ -7,18 +7,18 @@ and appreciate any reports of vulnerabilities.
 
 The project is in its beta phase. During the beta only the latest released beta
 receives hotfixes, for security problems as well as critical bugs. Hotfixes are
-released as patch versions of that beta (for example `v0.2.1-beta`). Only the
+released as patch versions of that beta (for example `v0.5.1-beta`). Only the
 newest patch version is supported: install it to receive a fix. Earlier betas
 and earlier patch versions get no fixes.
 
 | Version                              | Supported                                          |
 | ------------------------------------ | -------------------------------------------------- |
-| v0.4-beta, newest patch (`v0.4.x`)   | :white_check_mark: security and critical bug fixes |
-| earlier v0.4 patch versions          | :x: upgrade to the newest patch version            |
-| v0.3-beta, v0.2-beta and v0.1-beta   | :x:                                                |
+| v0.5-beta, newest patch (`v0.5.x`)   | :white_check_mark: security and critical bug fixes |
+| earlier v0.5 patch versions          | :x: upgrade to the newest patch version            |
+| v0.4-beta (`v0.4.x`) and older betas | :x: upgrade to v0.5-beta                           |
 | alpha (v0.0.x)                       | :x:                                                |
 
-When v0.5-beta is released, it becomes the only supported version. The support
+When v0.6-beta is released, it becomes the only supported version. The support
 policy for v1.0 and later will be defined before the v1.0 release.
 
 ## How we keep the project secure
