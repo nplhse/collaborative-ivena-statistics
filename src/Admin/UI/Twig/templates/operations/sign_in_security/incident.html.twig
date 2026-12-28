@@ -23,7 +23,7 @@
         locks: incident.accountsLocked + incident.lockThresholdsReached,
     } %}
     <div class="card mb-4" data-testid="incident-facts">
-        <table class="table datagrid mb-0">
+        <table class="table mb-0">
             <tbody>
                 {% for key, value in facts %}
                     <tr>
@@ -67,10 +67,10 @@
             <tbody>
                 {% for account in affected.accounts %}
                     <tr>
-                        <td><a href="{{ path('app_admin_dashboard_user_detail', {entityId: account.id}) }}">{{ account.username }}</a></td>
-                        <td class="text-end">{{ account.attempts|format_number }}</td>
-                        <td class="text-end">{{ account.ips|format_number }}</td>
-                        <td>
+                        <td data-label="{{ 'sign_in_security.small_screen.username'|trans({}, 'admin') }}"><a href="{{ path('app_admin_dashboard_user_detail', {entityId: account.id}) }}">{{ account.username }}</a></td>
+                        <td class="text-end" data-label="{{ 'sign_in_security.incident.attempts'|trans({}, 'admin') }}">{{ account.attempts|format_number }}</td>
+                        <td class="text-end" data-label="{{ 'sign_in_security.column.ips'|trans({}, 'admin') }}">{{ account.ips|format_number }}</td>
+                        <td data-label="{{ 'sign_in_security.incident.lock'|trans({}, 'admin') }}">
                             {% if account.locked %}
                                 <twig:ea:Badge color="danger">{{ 'sign_in_security.incident.locked'|trans({}, 'admin') }}</twig:ea:Badge>
                             {% elseif account.lockThresholdReached %}
@@ -104,9 +104,9 @@
                 <tbody>
                     {% for ip in ips %}
                         <tr>
-                            <td>IP {{ ip.number }}</td>
-                            <td class="text-end">{{ ip.attempts|format_number }}</td>
-                            <td class="text-end">{{ ip.identifiers|format_number }}</td>
+                            <td data-label="IP">IP {{ ip.number }}</td>
+                            <td class="text-end" data-label="{{ 'sign_in_security.incident.attempts'|trans({}, 'admin') }}">{{ ip.attempts|format_number }}</td>
+                            <td class="text-end" data-label="{{ 'sign_in_security.small_screen.identifiers'|trans({}, 'admin') }}">{{ ip.identifiers|format_number }}</td>
                         </tr>
                     {% endfor %}
                 </tbody>
