@@ -50,7 +50,7 @@ A cell is blue when its share is higher than the overall share and orange when i
 
 ## Heatmap and indication mix of a comparison
 
-The weekday heatmap of Benchmarking and Insights compare shows the relative difference of the shares in the blue levels of the other heatmaps: light is lower on side A, medium blue is about equal, dark is higher (#3377). The legend names both directions. The ratio badges of the indication mix are grey. A higher share is not better or worse.
+The weekday heatmap of Benchmarking and Insights compare shows the difference of the shares in percentage points: orange is lower on side A, blue is higher, grey is about equal (less than 0.2 points). The strong colours start at half of the largest difference, but not below 0.5 points, so that small differences look small (#3460). The legend names both directions. The ratio badges of the indication mix are grey. A higher share is not better or worse.
 
 ## Compare tiles
 

@@ -1,0 +1,15 @@
+{#
+    Legend of a heatmap that shows a difference between side A and side B (#3460). The colours match `muchLower` to
+    `muchHigher` in assets/lib/chart-colors.js. The PNG export writes the note below its context line.
+#}
+<div class="stats-heatmap-legend d-flex flex-wrap align-items-center gap-2 small text-secondary mt-2"
+     data-chart-export-note="{{ 'stats.heatmap.legend.comparison.export_note'|trans({}, 'statistics') }}"
+     data-testid="stats-heatmap-legend">
+    <span>{{ 'stats.heatmap.legend.comparison.less'|trans({}, 'statistics') }}</span>
+    <span class="d-inline-flex" aria-hidden="true">
+        {%- for light, dark in {'#f0a868': '#a8692f', '#fae0c8': '#5e432c', '#eef1f4': '#333638', '#bcd7f5': '#2c4a6b', '#5b9bdc': '#3f7fc0'} -%}
+            <span class="d-inline-block" style="width: 1.5rem; height: .75rem; background: light-dark({{ light }}, {{ dark }});"></span>
+        {%- endfor -%}
+    </span>
+    <span>{{ 'stats.heatmap.legend.comparison.more'|trans({}, 'statistics') }}</span>
+</div>
