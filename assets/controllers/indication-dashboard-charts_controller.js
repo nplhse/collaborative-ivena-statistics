@@ -10,6 +10,7 @@ import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
 import { isolatedPointMarkers, lineMarkers } from '../lib/chart-markers.js';
 import { registerExportableChart } from '../lib/chart-export-registry.js';
+import { formatCount } from '../lib/format-number.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
 import { pointTooltip } from '../lib/suppressed-cells.js';
 import {
@@ -20,6 +21,9 @@ import {
     partialWindows,
 } from '../lib/time-series-levels.js';
 import { categoryTooltipTitle } from '../lib/chart-tooltip-title.js';
+
+// ApexCharts also passes the names of the categories of a horizontal bar chart.
+const formatAxisValue = (value) => (typeof value === 'number' ? formatCount(value) : value);
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -255,7 +259,7 @@ export default class extends Controller {
                 forceNiceScale: true,
                 decimalsInFloat: 0,
                 labels: {
-                    formatter: (value) => Math.round(value).toString(),
+                    formatter: (value) => formatCount(value),
                 },
             },
             legend: {
@@ -292,10 +296,12 @@ export default class extends Controller {
                 labels: {
                     rotate: options.labelRotate ?? 0,
                     hideOverlappingLabels: true,
-                    formatter: (value) =>
-                        options.sparseTicks ? formatChartMonthLabel(value) : value,
+                    formatter: options.horizontal
+                        ? formatAxisValue
+                        : (value) => (options.sparseTicks ? formatChartMonthLabel(value) : value),
                 },
             },
+            ...(options.horizontal ? {} : { yaxis: { labels: { formatter: formatAxisValue } } }),
             dataLabels: { enabled: false },
             stroke: {
                 curve: 'smooth',

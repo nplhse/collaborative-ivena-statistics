@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
 import { registerExportableChart } from '../lib/chart-export-registry.js';
+import { formatCount } from '../lib/format-number.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
 import { pointTooltip } from '../lib/suppressed-cells.js';
 import { wrapAxisLabel } from '../lib/wrap-axis-label.js';
@@ -168,7 +169,7 @@ export default class extends Controller {
             },
             yaxis: {
                 labels: {
-                    formatter: (value) => Math.round(value),
+                    formatter: (value) => formatCount(value),
                 },
             },
             legend: { show: false },
@@ -206,7 +207,7 @@ export default class extends Controller {
             dataLabels: { enabled: false },
             yaxis: {
                 labels: {
-                    formatter: (value) => Math.round(value),
+                    formatter: (value) => formatCount(value),
                 },
             },
             tooltip: {

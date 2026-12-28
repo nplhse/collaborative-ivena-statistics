@@ -140,7 +140,7 @@ export default class extends Controller {
             },
             yaxis: {
                 min: 0,
-                ...(compact ? { forceNiceScale: true } : {}),
+                forceNiceScale: true,
                 labels: {
                     formatter: (value) =>
                         formatWholeHours(value, compact ? 'h' : payload.tooltipSuffix),

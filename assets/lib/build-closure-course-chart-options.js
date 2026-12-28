@@ -1,3 +1,4 @@
+import { roundAxis } from './axis-steps.js';
 import { categoryColor } from './chart-colors.js';
 import { lineMarkers, seriesPointCount } from './chart-markers.js';
 import { formatShare } from './format-number.js';
@@ -424,41 +425,14 @@ function seriesDataMax(series) {
     return max;
 }
 
-function yAxisMaxWithHeadroom(dataMax) {
-    if (!Number.isFinite(dataMax) || dataMax <= 0) {
-        return undefined;
-    }
-    const padded = dataMax * 1.2;
-    if (padded <= 6) {
-        return Math.ceil(padded * 2) / 2;
-    }
-    if (padded <= 24) {
-        return Math.ceil(padded);
-    }
-
-    return Math.ceil(padded / 5) * 5;
-}
-
-export function assignmentsYAxis(series, title) {
-    const max = yAxisMaxWithHeadroom(seriesDataMax(series));
+/** A value axis with space above the highest value, for the labels of the closure (#3452: round steps). */
+function valueAxis(series, title, decimalsInFloat = 1) {
+    const dataMax = seriesDataMax(series);
 
     return {
-        min: 0,
-        max,
-        forceNiceScale: max === undefined,
-        decimalsInFloat: 1,
-        title: { text: title },
-        labels: { formatter: (value) => formatClosureChartCount(value) },
-    };
-}
-
-function countYAxis(series, title, decimalsInFloat = 1) {
-    const max = yAxisMaxWithHeadroom(seriesDataMax(series));
-
-    return {
-        min: 0,
-        max,
-        forceNiceScale: max === undefined,
+        ...(dataMax > 0
+            ? roundAxis(Math.max(dataMax * 1.2, 0.5), 5)
+            : { min: 0, forceNiceScale: true }),
         decimalsInFloat,
         title: { text: title },
         labels: { formatter: (value) => formatClosureChartCount(value) },
@@ -483,11 +457,11 @@ export function mixedAssignmentYAxes(lineSeries, barEntries, lineAxisLabel, barA
 
     return [
         {
-            ...countYAxis(lineSeries, lineAxisLabel, 2),
+            ...valueAxis(lineSeries, lineAxisLabel, 2),
             seriesName: yAxisSeriesNames(lineNames),
         },
         {
-            ...countYAxis(barSeries, barAxisLabel, 1),
+            ...valueAxis(barSeries, barAxisLabel, 1),
             opposite: true,
             show: barEntries.length > 0,
             seriesName: yAxisSeriesNames(barNames),
@@ -705,9 +679,7 @@ export function volumeRatioStrokeDash(volume) {
  * The axis always reaches past 100 % so the expectation line stays visible.
  */
 export function ratioYAxisRange(series) {
-    const dataMax = seriesDataMax(series);
-
-    return { min: 0, max: Math.max(120, Math.ceil((dataMax * 1.1) / 20) * 20), tickAmount: 6 };
+    return roundAxis(Math.max(120, seriesDataMax(series) * 1.1), 6);
 }
 
 export function buildVolumeRatioChartOptions(volume, otherClosures, chartRoot, tooltip) {

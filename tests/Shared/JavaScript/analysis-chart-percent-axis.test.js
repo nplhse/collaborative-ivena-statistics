@@ -20,6 +20,6 @@ describe('analysis chart: axis of stacked percent bars', () => {
     });
 
     it('goes above 100 % when stacked rates add up to more', () => {
-        assert.equal(axisMax(70, 50), 126);
+        assert.equal(axisMax(70, 50), 120);
     });
 });

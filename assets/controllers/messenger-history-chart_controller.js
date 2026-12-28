@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { lineMarkers } from '../lib/chart-markers.js';
+import { formatCount, formatDecimal } from '../lib/format-number.js';
 import { applyChartNonce, loadApexCharts } from '../lib/load-apexcharts.js';
 
 const COLORS = {
@@ -21,7 +22,7 @@ export function formatDuration(ms) {
         return '–';
     }
 
-    return ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`;
+    return ms >= 1000 ? `${formatDecimal(ms / 1000)} s` : `${Math.round(ms)} ms`;
 }
 
 /**
@@ -78,7 +79,7 @@ export default class extends Controller {
             yaxis: {
                 min: 0,
                 forceNiceScale: true,
-                labels: { formatter: (value) => `${Math.round(value)}` },
+                labels: { formatter: (value) => formatCount(value) },
             },
             tooltip: { ...base.tooltip, y: { formatter: (value) => `${value ?? 0}` } },
         });
@@ -96,6 +97,7 @@ export default class extends Controller {
             yaxis: [
                 {
                     min: 0,
+                    forceNiceScale: true,
                     title: { text: labels.duration ?? 'Average duration' },
                     labels: { formatter: formatDuration },
                 },
@@ -104,7 +106,7 @@ export default class extends Controller {
                     opposite: true,
                     forceNiceScale: true,
                     title: { text: labels.backlog ?? 'Backlog' },
-                    labels: { formatter: (value) => `${Math.round(value)}` },
+                    labels: { formatter: (value) => formatCount(value) },
                 },
             ],
             tooltip: {
