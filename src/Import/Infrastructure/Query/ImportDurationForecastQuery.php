@@ -6,6 +6,7 @@ namespace App\Import\Infrastructure\Query;
 
 use App\Import\Application\Contracts\ImportDurationForecastReaderInterface;
 use App\Import\Application\DTO\ImportDurationForecast;
+use App\Import\Application\Service\ImportCurrentStatus;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportRunStatus;
 use App\Import\Domain\Enum\ImportType;
@@ -24,6 +25,7 @@ final readonly class ImportDurationForecastQuery implements ImportDurationForeca
         private Connection $connection,
         private ImportRunRepository $runs,
         private ClockInterface $clock,
+        private ImportCurrentStatus $currentStatus,
     ) {
     }
 
@@ -31,7 +33,7 @@ final readonly class ImportDurationForecastQuery implements ImportDurationForeca
     public function forImport(Import $import): ?ImportDurationForecast
     {
         $type = $import->getType();
-        if ($import->isFinalStatus() || !$type instanceof ImportType) {
+        if ($this->currentStatus->of($import)->isFinal() || !$type instanceof ImportType) {
             return null;
         }
 

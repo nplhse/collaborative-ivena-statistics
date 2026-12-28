@@ -119,6 +119,10 @@ not finished, the page shows how long the processing will probably take (#3365):
 - **Limit:** the estimate does not include the time in the queue. One worker processes all messages one after another
   ([messenger workers](../../05-operations/messenger-workers.md)).
 
+When an existing import is processed again, the import keeps the result of the previous run until a worker starts the new
+one. `ImportCurrentStatus` therefore reports the import as pending while its current run is open, so the page waits for
+the new run (#3451). The import list and the detail page still show the previous result during that time.
+
 ## Import options and the target hospital override
 
 The upload form has an **Options** section below the file field, right above the submit button (#1352). It lists only the options the current user can use in the current environment and is missing when there is none. A quiet toggle with a chevron opens it, like an accordion; it starts collapsed and opens on its own when an option is set or has a validation error. The fields of other contexts' import types (for example the encounter fields of `ed_visit`) keep their own fieldset.

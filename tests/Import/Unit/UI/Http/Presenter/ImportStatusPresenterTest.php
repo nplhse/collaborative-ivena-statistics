@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Import\Unit\UI\Http\Presenter;
 
+use App\Import\Application\Contracts\ImportRunLookupInterface;
 use App\Import\Application\DTO\ImportDurationForecast;
+use App\Import\Application\Service\ImportCurrentStatus;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\UI\Http\Presenter\ImportStatusPresenter;
@@ -31,7 +33,7 @@ final class ImportStatusPresenterTest extends TestCase
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $urlGenerator->method('generate')->willReturn('/import/42');
 
-        $presenter = new ImportStatusPresenter($translator, $urlGenerator);
+        $presenter = new ImportStatusPresenter($translator, $urlGenerator, new ImportCurrentStatus($this->createStub(ImportRunLookupInterface::class)));
         $view = $presenter->present($import, null);
 
         self::assertSame($stepsModifier, $view['stepsModifier']);
@@ -54,7 +56,7 @@ final class ImportStatusPresenterTest extends TestCase
         $translator->method('trans')->willReturnCallback(static fn (string $id): string => $id);
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $urlGenerator->method('generate')->willReturn('/import/42');
-        $presenter = new ImportStatusPresenter($translator, $urlGenerator);
+        $presenter = new ImportStatusPresenter($translator, $urlGenerator, new ImportCurrentStatus($this->createStub(ImportRunLookupInterface::class)));
 
         $view = $presenter->present($import, null);
 
@@ -82,7 +84,7 @@ final class ImportStatusPresenterTest extends TestCase
         $translator->method('trans')->willReturnCallback(static fn (string $id, array $parameters): string => implode(' ', [$id, ...$parameters]));
         $forecast = ImportDurationForecast::fromRecentRuns(array_fill(0, 5, ['fileSize' => 1, 'seconds' => $expectedSeconds]), 1, $elapsedSeconds);
 
-        $view = new ImportStatusPresenter($translator, $this->createStub(UrlGeneratorInterface::class))->present($import, $forecast);
+        $view = new ImportStatusPresenter($translator, $this->createStub(UrlGeneratorInterface::class), new ImportCurrentStatus($this->createStub(ImportRunLookupInterface::class)))->present($import, $forecast);
 
         self::assertSame($note, $view['durationNote']);
     }

@@ -31,7 +31,7 @@ final class ProcessingImportController extends AbstractController
         return $this->render('@Import/processing.html.twig', [
             'import' => $import,
             'statusView' => $statusView,
-            'startPolling' => !$import->isFinalStatus(),
+            'startPolling' => !$statusView['isFinal'],
         ]);
     }
 }
