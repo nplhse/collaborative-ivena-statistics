@@ -43,6 +43,18 @@ final class ShortNameRowCheckTest extends TestCase
         self::assertSame(3, $report->unknownNameRowCount());
     }
 
+    public function testThePeriodOfTheRowsOfAnotherHospitalIsReported(): void
+    {
+        $check = new ShortNameRowCheck(self::NORD, ['klinikum nord' => self::NORD, 'kkh süd' => self::SUED, 'klinik west' => self::WEST]);
+        foreach ([['KKH Süd', '15.02.2026'], ['KKH Süd', '03.01.26'], ['Klinikum Nord', '01.01.2026'], ['KKH Süd', ''], ['KKH Süd', '31.03.2026'], ['Klinik West', 'x']] as [$name, $day]) {
+            $check->skips(['krankenhaus_kurzname' => $name, 'datum_erstellungsdatum' => $day]);
+        }
+
+        $report = $check->report();
+        self::assertSame([self::SUED => ['2026-01-03', '2026-03-31']], $report->otherHospitalPeriods);
+        self::assertSame([self::SUED => 4, self::WEST => 1], $report->otherHospitalRows);
+    }
+
     public function testARowWithoutTheColumnIsImported(): void
     {
         $check = new ShortNameRowCheck(self::NORD, ['kkh süd' => self::SUED]);

@@ -33,6 +33,7 @@ final readonly class ImportShortNameCollector
         $counts = [];
         $filesRead = 0;
         $filesMissing = 0;
+        $files = [];
 
         foreach ($this->sourceFiles->sourceFiles([ImportType::ALLOCATION, ImportType::CLOSURE]) as $file) {
             $path = $this->existingPath($file['file_path']);
@@ -43,7 +44,15 @@ final readonly class ImportShortNameCollector
 
             ++$filesRead;
             $hospitalId = $file['hospital_id'];
-            foreach ($this->countNames($path) as $key => $found) {
+            $names = $this->countNames($path);
+            $files[] = new StoredFileShortNames(
+                $file['id'],
+                $hospitalId,
+                $file['type'],
+                array_keys($file['short_name_report']->otherHospitalRows ?? []),
+                array_map(static fn (array $found): int => $found['rows'], $names),
+            );
+            foreach ($names as $key => $found) {
                 $entry = $counts[$hospitalId][$key] ?? ['name' => $found['name'], 'imports' => 0, 'rows' => 0];
                 ++$entry['imports'];
                 $entry['rows'] += $found['rows'];
@@ -58,7 +67,7 @@ final readonly class ImportShortNameCollector
             }
         }
 
-        return new ImportShortNameCollection($observations, $filesRead, $filesMissing);
+        return new ImportShortNameCollection($observations, $filesRead, $filesMissing, $files);
     }
 
     /**

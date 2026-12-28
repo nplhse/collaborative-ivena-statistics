@@ -8,6 +8,7 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\HospitalShortName;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Import\Domain\Enum\ImportType;
+use App\Import\Domain\ValueObject\ImportShortNameReport;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -99,6 +100,22 @@ final class BackfillHospitalShortNamesCommandTest extends KernelTestCase
         self::assertStringContainsString('Names: 4 (new: 0, of them assigned: 0, unassigned: 0)', $display);
         self::assertStringContainsString('kept', $display);
         self::assertSame(4, $this->shortNames()->count([]));
+    }
+
+    public function testImportsThatStillHoldRowsOfAnotherHospitalAreListedUntilTheyRunAgain(): void
+    {
+        $import = $this->import($this->nord, ImportType::ALLOCATION, $this->csv('mixed.csv', ['Klinikum Nord', 'KKH Süd', 'KKH Süd']));
+
+        $display = (string) preg_replace('/\s+/', ' ', $this->backfill([])->getDisplay());
+        self::assertMatchesRegularExpression(\sprintf('/ %d Allocation Klinikum Nord \[\d+\] Kreiskrankenhaus Süd \[\d+\] \(2\) /', $import->getId()), $display);
+        self::assertStringContainsString('app:import:requeue-all --import='.$import->getId(), $display);
+
+        // The next run skips the two rows and reports them.
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->find(\App\Import\Domain\Entity\Import::class, $import->getId())?->applyShortNameReport(new ImportShortNameReport([(int) $this->sued->getId() => 2]));
+        $em->flush();
+
+        self::assertStringNotContainsString('Imports with rows of other hospitals', $this->backfill([])->getDisplay());
     }
 
     /**

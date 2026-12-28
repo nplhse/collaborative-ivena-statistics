@@ -9,6 +9,7 @@ use App\Import\Application\Contracts\ImportSourceFileReaderInterface;
 use App\Import\Application\Factory\RowReaderFactory;
 use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Application\ShortName\ImportShortNameCollector;
+use App\Import\Domain\Enum\ImportType;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -40,9 +41,9 @@ final class ImportShortNameCollectorTest extends KernelTestCase
         $first = $this->csv('first.csv', ['KH Nord', 'KH Nord', ' kh  nord ', 'KKH Süd', '']);
         $second = $this->csv('second.csv', ['KH Nord']);
         $collector = $this->collector([
-            ['id' => 1, 'hospital_id' => 7, 'file_path' => $first],
-            ['id' => 2, 'hospital_id' => 7, 'file_path' => $second],
-            ['id' => 3, 'hospital_id' => 8, 'file_path' => $this->directory.'/missing.csv'],
+            ['id' => 1, 'hospital_id' => 7, 'type' => ImportType::ALLOCATION, 'file_path' => $first, 'short_name_report' => null],
+            ['id' => 2, 'hospital_id' => 7, 'type' => ImportType::ALLOCATION, 'file_path' => $second, 'short_name_report' => null],
+            ['id' => 3, 'hospital_id' => 8, 'type' => ImportType::ALLOCATION, 'file_path' => $this->directory.'/missing.csv', 'short_name_report' => null],
         ]);
 
         $collection = $collector->collect();
@@ -70,7 +71,7 @@ final class ImportShortNameCollectorTest extends KernelTestCase
     }
 
     /**
-     * @param list<array{id: int, hospital_id: int, file_path: string}> $files
+     * @param list<array{id: int, hospital_id: int, type: ImportType, file_path: string, short_name_report: null}> $files
      */
     private function collector(array $files): ImportShortNameCollector
     {

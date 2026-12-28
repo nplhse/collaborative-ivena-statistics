@@ -833,6 +833,22 @@
         <source>import.not_imported_rows.show_existing</source>
         <target>View import</target>
       </trans-unit>
+      <trans-unit id="impNotImportedRowsAlreadyImportedEn" resname="import.not_imported_rows.already_imported">
+        <source>import.not_imported_rows.already_imported</source>
+        <target>Allocations already imported</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsShowImportsEn" resname="import.not_imported_rows.show_imports">
+        <source>import.not_imported_rows.show_imports</source>
+        <target>View imports</target>
+      </trans-unit>
+      <trans-unit id="impOtherRowsImportedTitleEn" resname="import.other_rows_imported.title">
+        <source>import.other_rows_imported.title</source>
+        <target>Nothing to do:</target>
+      </trans-unit>
+      <trans-unit id="impOtherRowsImportedHintEn" resname="import.other_rows_imported.hint">
+        <source>import.other_rows_imported.hint</source>
+        <target>{count, plural, one {The file also holds # row of another hospital. It is already imported there.} other {The file also holds # rows of other hospitals. They are already imported there.}}</target>
+      </trans-unit>
       <trans-unit id="impNotImportedRowsAssignEn" resname="import.not_imported_rows.assign">
         <source>import.not_imported_rows.assign</source>
         <target>Assign alias</target>

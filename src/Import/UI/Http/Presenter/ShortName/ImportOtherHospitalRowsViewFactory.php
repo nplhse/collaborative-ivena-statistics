@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Import\UI\Http\Presenter\ShortName;
 
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
+use App\Import\Application\Contracts\HospitalRecordsInPeriodReaderInterface;
 use App\Import\Application\Service\ImportListAccess;
 use App\Import\Application\Service\ImportUploadTargets;
 use App\Import\Domain\Entity\Import;
@@ -22,6 +23,7 @@ final readonly class ImportOtherHospitalRowsViewFactory
         private ImportRepository $importRepository,
         private ImportUploadTargets $uploadTargets,
         private ImportListAccess $importListAccess,
+        private HospitalRecordsInPeriodReaderInterface $recordsInPeriod,
     ) {
     }
 
@@ -30,7 +32,8 @@ final readonly class ImportOtherHospitalRowsViewFactory
      */
     public function create(Import $import, User $viewer): array
     {
-        $rows = $import->getShortNameReport()->otherHospitalRows ?? [];
+        $report = $import->getShortNameReport();
+        $rows = $report->otherHospitalRows ?? [];
         if ([] === $rows) {
             return [];
         }
@@ -43,14 +46,22 @@ final readonly class ImportOtherHospitalRowsViewFactory
 
         $views = [];
         foreach ($rows as $hospitalId => $count) {
+            $canAccess = $this->importListAccess->canAccessImportHospital($viewer, $hospitalId);
+            $period = $canAccess ? $report->otherHospitalPeriods[$hospitalId] ?? null : null;
+            $records = null === $period ? null : $this->recordsInPeriod->count($hospitalId, new \DateTimeImmutable($period[0]), new \DateTimeImmutable($period[1]));
+            $alreadyImported = $records?->records === $count;
+
             $views[] = new ImportOtherHospitalRowsView(
                 hospitalId: $hospitalId,
                 hospitalName: $names[$hospitalId] ?? '#'.$hospitalId,
                 rows: $count,
-                existingImportId: null !== $checksum && $this->importListAccess->canAccessImportHospital($viewer, $hospitalId)
-                    ? $this->importRepository->findIdWithChecksum($type, $hospitalId, $checksum)
-                    : null,
+                existingImportId: match (true) {
+                    $alreadyImported => $records->onlyImportId,
+                    $canAccess && null !== $checksum => $this->importRepository->findIdWithChecksum($type, $hospitalId, $checksum),
+                    default => null,
+                },
                 canCreate: $this->uploadTargets->canImportFileFor($viewer, $import, $hospitalId),
+                importedPeriod: $alreadyImported ? $period : null,
             );
         }
 

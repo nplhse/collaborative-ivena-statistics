@@ -11,7 +11,7 @@ final class ImportShortNameReportTest extends TestCase
 {
     public function testRoundTripThroughTheStoredArray(): void
     {
-        $report = new ImportShortNameReport([2 => 240, 3 => 1], ['Praxis Ost' => 5], 'KH Nord');
+        $report = new ImportShortNameReport([2 => 240, 3 => 1], ['Praxis Ost' => 5], 'KH Nord', [2 => ['2026-01-01', '2026-03-31']]);
 
         // jsonb returns object keys as strings.
         $stored = json_decode((string) json_encode($report->toArray()), true);

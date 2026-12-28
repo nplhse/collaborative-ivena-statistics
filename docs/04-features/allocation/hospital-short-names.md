@@ -82,7 +82,8 @@ level it splits into, so each of its rows counts; a record that cannot be split 
 | empty | left to the row validation, which rejects the row as before |
 
 The counts are stored on the import (`import.short_name_report`, `ImportShortNameReport`): rows per other hospital and
-rows per unknown name, and the name the import assigned, nothing else. Names assigned by a user while a run is in
+rows per unknown name, the first and last creation day of the rows per other hospital (allocation files, #3448), and the
+name the import assigned, nothing else. Names assigned by a user while a run is in
 progress apply from the next run. A file that holds no row of the selected hospital ends as failed, like an empty file.
 
 ### The only name of a file
@@ -122,6 +123,11 @@ The import page shows, to everyone who may view the import:
   same stored file ([shared source files](../import/import-pipeline.md#shared-source-files)). The new import has the type of the
   source import. When an import of that type and hospital with the same file content (checksum) exists, the line
   links to it instead, for users who may open that import (#3406).
+  When the hospital already has as many allocations and MCI cases as the file held rows of it, counted from the first to
+  the last creation day of these rows, the line says "Allocations already imported" and links to the import, or to the filtered import
+  list when several imports hold them (#3448). Only users with access to that hospital see this. The comparison uses the
+  number and the period, not the single allocations. With another number, **Create import** stays; the run removes
+  duplicates. Closure imports and imports that did not run since v0.5.0-beta store no period, so they are not compared.
 - in the same table one line per unknown name, with a link to the alias settings for users
   who may manage them. After the name is assigned, the import has to be processed again;
   the message after the assignment says so and links to the imports of the hospital. Until then the line shows
