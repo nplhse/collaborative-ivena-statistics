@@ -91,7 +91,7 @@ final class OverviewSelfBenchmarkFrameFactoryTest extends DatabaseKernelTestCase
 
         self::assertNotSame([], $frame->hospitalInsights);
         self::assertSame('Allocation volume', $frame->hospitalInsights[0]->title);
-        self::assertSame('+25.0% allocations over the same days of the previous month.', $frame->hospitalInsights[0]->body);
+        self::assertSame('+25.0% allocations compared with the same days of the previous month.', $frame->hospitalInsights[0]->body);
     }
 
     public function testAPreviousPeriodWithoutDataIsLeftOut(): void

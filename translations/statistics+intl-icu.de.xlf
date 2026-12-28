@@ -4873,6 +4873,34 @@
         <source>stats.overview.comparison.month_to_date</source>
         <target>dieselben Tage im Vormonat</target>
       </trans-unit>
+      <trans-unit id="statsOvCmpInsightLast12MonthsDe" resname="stats.overview.insight.comparison.last_12_months">
+        <source>stats.overview.insight.comparison.last_12_months</source>
+        <target>12 Monate davor</target>
+      </trans-unit>
+      <trans-unit id="statsOvCmpInsightYearDe" resname="stats.overview.insight.comparison.year">
+        <source>stats.overview.insight.comparison.year</source>
+        <target>Vorjahr</target>
+      </trans-unit>
+      <trans-unit id="statsOvCmpInsightQuarterDe" resname="stats.overview.insight.comparison.quarter">
+        <source>stats.overview.insight.comparison.quarter</source>
+        <target>Vorquartal</target>
+      </trans-unit>
+      <trans-unit id="statsOvCmpInsightMonthDe" resname="stats.overview.insight.comparison.month">
+        <source>stats.overview.insight.comparison.month</source>
+        <target>Vormonat</target>
+      </trans-unit>
+      <trans-unit id="statsOvCmpInsightYearToDateDe" resname="stats.overview.insight.comparison.year_to_date">
+        <source>stats.overview.insight.comparison.year_to_date</source>
+        <target>derselbe Zeitraum im Vorjahr</target>
+      </trans-unit>
+      <trans-unit id="statsOvCmpInsightQuarterToDateDe" resname="stats.overview.insight.comparison.quarter_to_date">
+        <source>stats.overview.insight.comparison.quarter_to_date</source>
+        <target>derselbe Zeitraum im Vorquartal</target>
+      </trans-unit>
+      <trans-unit id="statsOvCmpInsightMonthToDateDe" resname="stats.overview.insight.comparison.month_to_date">
+        <source>stats.overview.insight.comparison.month_to_date</source>
+        <target>dieselben Tage im Vormonat</target>
+      </trans-unit>
       <trans-unit id="statsOvCmpInsightVolumeTitleDe" resname="stats.overview.insight.volume.title">
         <source>stats.overview.insight.volume.title</source>
         <target>Zuweisungsvolumen</target>

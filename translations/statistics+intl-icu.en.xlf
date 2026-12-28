@@ -1665,13 +1665,41 @@
         <source>stats.overview.comparison.month_to_date</source>
         <target>the same days of the previous month</target>
       </trans-unit>
+      <trans-unit id="statsOvCmpInsightLast12MonthsEn" resname="stats.overview.insight.comparison.last_12_months">
+        <source>stats.overview.insight.comparison.last_12_months</source>
+        <target>12 months before</target>
+      </trans-unit>
+      <trans-unit id="statsOvCmpInsightYearEn" resname="stats.overview.insight.comparison.year">
+        <source>stats.overview.insight.comparison.year</source>
+        <target>previous year</target>
+      </trans-unit>
+      <trans-unit id="statsOvCmpInsightQuarterEn" resname="stats.overview.insight.comparison.quarter">
+        <source>stats.overview.insight.comparison.quarter</source>
+        <target>previous quarter</target>
+      </trans-unit>
+      <trans-unit id="statsOvCmpInsightMonthEn" resname="stats.overview.insight.comparison.month">
+        <source>stats.overview.insight.comparison.month</source>
+        <target>previous month</target>
+      </trans-unit>
+      <trans-unit id="statsOvCmpInsightYearToDateEn" resname="stats.overview.insight.comparison.year_to_date">
+        <source>stats.overview.insight.comparison.year_to_date</source>
+        <target>same part of the previous year</target>
+      </trans-unit>
+      <trans-unit id="statsOvCmpInsightQuarterToDateEn" resname="stats.overview.insight.comparison.quarter_to_date">
+        <source>stats.overview.insight.comparison.quarter_to_date</source>
+        <target>same part of the previous quarter</target>
+      </trans-unit>
+      <trans-unit id="statsOvCmpInsightMonthToDateEn" resname="stats.overview.insight.comparison.month_to_date">
+        <source>stats.overview.insight.comparison.month_to_date</source>
+        <target>same days of the previous month</target>
+      </trans-unit>
       <trans-unit id="statsOvCmpInsightVolumeTitle" resname="stats.overview.insight.volume.title">
         <source>stats.overview.insight.volume.title</source>
         <target>Allocation volume</target>
       </trans-unit>
       <trans-unit id="statsOvCmpInsightVolumeBody" resname="stats.overview.insight.volume.body">
         <source>stats.overview.insight.volume.body</source>
-        <target>{percent} allocations over {comparison}.</target>
+        <target>{percent} allocations compared with {comparison}.</target>
       </trans-unit>
       <trans-unit id="statsNavHmHr" resname="stats.nav.overview_allocations_by_hour">
         <source>stats.nav.overview_allocations_by_hour</source>
