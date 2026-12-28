@@ -88,7 +88,7 @@ final class BackfillHospitalShortNamesCommandTest extends KernelTestCase
 
     public function testForceStoresTheNamesAndASecondRunKeepsThem(): void
     {
-        $this->backfill(['--force' => true]);
+        $this->backfill(['--apply' => true]);
 
         $nord = $this->shortNames()->findOneBy(['normalizedName' => 'klinikum nord']);
         $sued = $this->shortNames()->findOneBy(['normalizedName' => 'kkh süd']);
@@ -96,7 +96,7 @@ final class BackfillHospitalShortNamesCommandTest extends KernelTestCase
         self::assertSame($this->sued->getId(), $sued?->getHospital()?->getId());
         self::assertNull($this->shortNames()->findOneBy(['normalizedName' => 'unbekanntes haus'])?->getHospital());
 
-        $display = (string) preg_replace('/\s+/', ' ', $this->backfill(['--force' => true])->getDisplay());
+        $display = (string) preg_replace('/\s+/', ' ', $this->backfill(['--apply' => true])->getDisplay());
         self::assertStringContainsString('Names: 4 (new: 0, of them assigned: 0, unassigned: 0)', $display);
         self::assertStringContainsString('kept', $display);
         self::assertSame(4, $this->shortNames()->count([]));
