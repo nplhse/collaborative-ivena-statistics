@@ -1694,8 +1694,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-28T15:37:14+00:00",
-            "published-time": "2026-12-28T15:38:22+00:00"
+            "time": "2026-12-28T15:37:14+00:00"
         },
         {
             "name": "guzzlehttp/psr7",
@@ -10643,16 +10642,16 @@
         },
         {
             "name": "symfonycasts/reset-password-bundle",
-            "version": "v1.26.1",
+            "version": "v1.27.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/SymfonyCasts/reset-password-bundle.git",
-                "reference": "58d7c18cdb7aca8520b8bd7b57a2bc18d8089889"
+                "reference": "89d6bd0eebeb21da6349292171882d2cbeaf3530"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/SymfonyCasts/reset-password-bundle/zipball/58d7c18cdb7aca8520b8bd7b57a2bc18d8089889",
-                "reference": "58d7c18cdb7aca8520b8bd7b57a2bc18d8089889",
+                "url": "https://api.github.com/repos/SymfonyCasts/reset-password-bundle/zipball/89d6bd0eebeb21da6349292171882d2cbeaf3530",
+                "reference": "89d6bd0eebeb21da6349292171882d2cbeaf3530",
                 "shasum": ""
             },
             "require": {
@@ -10686,7 +10685,7 @@
             "description": "Symfony bundle that adds password reset functionality.",
             "support": {
                 "issues": "https://github.com/SymfonyCasts/reset-password-bundle/issues",
-                "source": "https://github.com/SymfonyCasts/reset-password-bundle/tree/v1.26.1"
+                "source": "https://github.com/SymfonyCasts/reset-password-bundle/tree/v1.27.0"
             },
             "funding": [
                 {
@@ -10694,7 +10693,7 @@
                     "type": "custom"
                 }
             ],
-            "time": "2026-10-30T13:10:27+00:00"
+            "time": "2026-12-23T18:46:17+00:00"
         },
         {
             "name": "symfonycasts/verify-email-bundle",
@@ -19412,5 +19411,5 @@
     "platform-overrides": {
         "php": "8.5.14"
     },
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.9.0"
 }
