@@ -179,6 +179,18 @@ final class UserRepository extends ServiceEntityRepository implements PasswordUp
     }
 
     /**
+     * The active administrator with the lowest id: the default author of console commands that write records in the
+     * name of the installation (#3485). Active means the same as in {@see self::hasOtherActiveAdministrator()}.
+     */
+    public function findFirstActiveAdministrator(): ?User
+    {
+        return array_find(
+            $this->findBy(['isEnabled' => true, 'isVerified' => true, 'deletedAt' => null], ['id' => 'ASC']),
+            static fn (User $candidate): bool => \in_array(UserRole::ADMIN, $candidate->getRoles(), true),
+        );
+    }
+
+    /**
      * Usernames that are $prefix itself or $prefix followed by digits, such as demo, demo2, demo3.
      *
      * @return list<string>

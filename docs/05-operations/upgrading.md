@@ -225,7 +225,7 @@ The texts of the old start page are in `translations/content+intl-icu.*.xlf` of 
 
 ### After the deploy: check
 
-- `GET /health` reports `ok` and the footer shows `v0.5.0-beta`.
+- `GET /health` reports `healthy` and the footer shows `v0.5.0-beta`.
 - **Admin → System → Plugins** shows no problem.
 - The dashboard, a statistics page and the Analysis Explorer open without an error. The first call of a statistics page can
   be slow until the worker has filled the cache. The deploy queues this work (#3205).
