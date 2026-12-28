@@ -466,6 +466,7 @@ Existing installations: the release needs PHP 8.5.14 and has 21 migrations (two 
 - **upgrading:** Complete the upgrade guide for v0.5-beta ([#3476](https://github.com/nplhse/collaborative-ivena-statistics/pull/3476))
 - Renew the screenshot of the README (#3231) ([#3479](https://github.com/nplhse/collaborative-ivena-statistics/pull/3479))
 - **changelog:** Add the fixes of the upgrade test to the v0.5.0-beta section ([#3491](https://github.com/nplhse/collaborative-ivena-statistics/pull/3491))
+- **changelog:** Add the closure row repair to the v0.5.0-beta section ([#3494](https://github.com/nplhse/collaborative-ivena-statistics/pull/3494))
 
 ### Tests
 
