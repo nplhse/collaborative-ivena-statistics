@@ -35,7 +35,7 @@ In this order:
    - Rename `APP_URL` to `DEFAULT_URI` in `shared/.env.local` ([#2685](#before-the-deploy-rename-app_url-to-default_uri-2685)).
    - Check that the queues hold no old messages ([#2837](#before-the-deploy-empty-queues-2837)).
    - **Back up** the database and files ([backup-restore.md](backup-restore.md)).
-2. **Deploy** `main` with `-o keep_maintenance=true`. The migrations need no input. The deploy stops if a plugin has a problem ([#3107](#deploy-check-of-the-plugins-3107)).
+2. **Deploy** `main` with `-o keep_maintenance=true`. The migrations need no input. The deploy stops if a plugin has a problem ([#3107](#deploy-check-of-the-plugins-3107)). The What's new card for v0.5 starts with the migration ([card](#deploy-whats-new-card-for-v05)).
 3. **After the deploy, during the maintenance**
    - Fill and assign the short names ([#2646](#after-the-deploy-ivena-short-names-2646)). This is required.
    - Process imports with rows of other hospitals again ([#2647](#after-the-deploy-rows-of-other-hospitals-in-allocation-files-2647)).
@@ -106,6 +106,11 @@ The deploy now runs `app:plugin:status --strict` after the migrations. When it f
 the switch to the new release. The migrations have already run then, and the maintenance mode stays on. Read the
 output, correct the problem and deploy again ([plugins.md](plugins.md#apppluginstatus)). The plugin `ed-visit` of this
 repository needs no preparation. A plugin of your own must declare the plugin API range it supports (#3278).
+
+### Deploy: What's new card for v0.5
+
+A migration installs the card for v0.5 on the dashboard. It replaces the card for v0.4 for every account that exists at this
+time. No step is needed. Items and audience: [whats-new.md](../04-features/onboarding/whats-new.md#items-of-v05).
 
 ### After the deploy: IVENA short names (#2646)
 
