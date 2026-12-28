@@ -494,6 +494,29 @@ today.
   required check. It was a make target, not a job of the GitHub workflows. Since #2890 the job "Without the ED
   visit plugin" of `tests.yml` runs it on every pull request that changes code.
 
+## Amendment (December 2026, #2755, #2758): minimum application version and migration baseline
+
+The separate plugin package needs application 0.6.0 or later. In application 0.5.0 the plugin is part of the
+application, so nobody has to install it separately there. The migration baseline (#2755) also rules out 0.5.0: its
+core migrations create tables that the plugin baseline creates as well, so the plugin baseline would abort.
+
+- **Requirement of the plugin.** With the move, the plugin requires the application range `~0.6.0` instead of
+  `~0.5.0`. Composer then refuses application 0.5.x. The range of the plugin API changes only if the plugin needs a
+  newer API version.
+- **Plugin CI.** There is no check against v0.5.0. Until application 0.6.0 is released, the required check runs
+  against `develop`. After that, it runs against the latest supported application release, starting with 0.6.0, and
+  the check against `develop` becomes the non-blocking early warning. This replaces the CI target in
+  [Versions, CI and release order](#versions-ci-and-release-order), including step 2 of the release order. The other
+  steps of the release order stay.
+- **Baseline.** The core baseline and the plugin baseline describe the schema of application 0.5.0. Existing
+  installations have this schema already. They mark the baselines as executed and do not run them.
+- **Later migrations.** Migrations added after application 0.5.0, also in a 0.5.x hotfix, are not part of the
+  baselines. They stay normal migrations and run on new and existing installations. If a baseline contained them,
+  existing installations would never run them.
+- **Old core migrations.** The core migrations up to application 0.5.0 are removed with #2755, including those that
+  created ED tables before #1300. This replaces the statement in
+  [Migrations and reinstallation](#migrations-and-reinstallation) that they stay as they are.
+
 ## Risks
 
 - **Composer and the build check disagree:** both read the same declaration in Composer's metadata, which keeps
