@@ -20,7 +20,8 @@ interface ReferringTermRegistryInterface
 
     /**
      * Deletes the open terms that no allocation links to any more, because a term can contain a person's name (#3279).
-     * Decided terms stay, so that a rejected term is not proposed again.
+     * Decided terms stay, so that a rejected term is not proposed again. Terms younger than one day stay as well: a
+     * running backfill creates a term before it writes the link (#3486).
      *
      * @return int number of deleted terms
      */
