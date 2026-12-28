@@ -9,11 +9,11 @@
             }) }}
         {% endif %}
         <div class="dropdown">
-            <a class="btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-testid="stats-top-lists-page-size-trigger">
+            <button type="button" class="btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-testid="stats-top-lists-page-size-trigger">
                 <span class="me-1">
                     {{ 'label.pagination_results'|trans({pageSize: currentPageSize}, 'messages') }}
                 </span>
-            </a>
+            </button>
             <div class="dropdown-menu">
                 {% for size, url in pageSizeUrls %}
                     <a class="dropdown-item{% if size == currentPageSize %} active{% endif %}"
