@@ -46,8 +46,9 @@
 {% block page_content %}
     {% import _self as review %}
     {% set show_approval = raw.reviewStatus.value == 'needs_review' %}
-    {% set show_assignment = can_edit_match and raw.reviewStatus.value == 'unreviewed' %}
-    {% set show_close_without_match = can_review and raw.reviewStatus.value in ['unreviewed', 'needs_review'] %}
+    {% set show_correct = can_edit_match and raw.reviewStatus.value == 'matched' %}
+    {% set show_assignment = show_correct or (can_edit_match and raw.reviewStatus.value == 'unreviewed') %}
+    {% set show_close_without_match = can_review and raw.reviewStatus.value in ['unreviewed', 'needs_review'] and not raw.hasPendingCorrection %}
     {% set show_reject = show_approval and can_review %}
     {% set show_propose = can_edit_match and not is_admin and raw.reviewStatus.value == 'unreviewed' %}
     {% set show_accept = show_approval and can_review and not is_admin %}
@@ -55,7 +56,7 @@
     {% set show_match_and_approve = is_admin and can_edit_match and raw.reviewStatus.value == 'unreviewed' %}
     {% set show_reopen_in_header = can_edit_match and raw.reviewStatus.value in ['ignored', 'not_matchable'] %}
     {% set show_save_comment = can_edit_match or can_review %}
-    {% set show_actions = show_close_without_match or show_reject or show_propose or show_accept or show_admin_approve or show_match_and_approve %}
+    {% set show_actions = show_close_without_match or show_reject or show_propose or show_accept or show_admin_approve or show_match_and_approve or show_correct %}
 
     {{ form_start(form, {attr: {id: 'indication-raw-review-form'}}) }}
     {% set listId = form.target.vars.id ~ '-datalist' %}
@@ -64,11 +65,11 @@
     {# The candidates: the proposed target first, then the suggestions that are not that target. #}
     {% set candidates = [] %}
     {% if raw.target %}
-        {% set candidates = candidates|merge([{id: raw.target.id, label: raw.target.name ~ ' (' ~ raw.target.code ~ ')', proposed: true}]) %}
+        {% set candidates = candidates|merge([{id: raw.target.id, label: raw.target.name ~ ' (' ~ raw.target.code ~ ')', proposed: raw.reviewStatus.value == 'needs_review', current: raw.reviewStatus.value == 'matched'}]) %}
     {% endif %}
     {% for suggestion in suggestions %}
         {% if not raw.target or suggestion.id != raw.target.id %}
-            {% set candidates = candidates|merge([{id: suggestion.id, label: suggestion.label, proposed: false}]) %}
+            {% set candidates = candidates|merge([{id: suggestion.id, label: suggestion.label, proposed: false, current: false}]) %}
         {% endif %}
     {% endfor %}
 
@@ -79,7 +80,9 @@
                     <h2 class="card-title">{{ 'title.indication.review_decision'|trans({}, 'allocation') }}</h2>
                 </div>
                 <div class="card-body">
-                    {% if show_approval and not can_review %}
+                    {% if raw.hasPendingCorrection %}
+                        <twig:Alert type="info" :message="'help.indication.review.correction_pending'|trans({'%name%': raw.normalized.name, '%code%': raw.normalized.code}, 'allocation')" data-testid="indication-review-pending-correction" />
+                    {% elseif show_approval and not can_review %}
                         <twig:Alert type="warning" :message="'help.indication.review.awaiting_other_reviewer'|trans({}, 'allocation')" />
                     {% endif %}
 
@@ -166,11 +169,14 @@
                                 <label class="form-selectgroup-item w-100" data-test="indication-review-candidate">
                                     <input type="radio" class="form-selectgroup-input{{ show_assignment ? ' suggestion-pick' }}" name="indication-review-candidate" value="{{ candidate.id }}"
                                         data-label="{{ candidate.label }}" data-id="{{ candidate.id }}"
-                                        {{ candidate.proposed or (initial_label ?? '') == candidate.label ? 'checked' }} {{ not show_assignment ? 'disabled' }}>
+                                        {{ candidate.proposed or candidate.current or (initial_label ?? '') == candidate.label ? 'checked' }} {{ not show_assignment ? 'disabled' }}>
                                     <span class="form-selectgroup-label d-flex align-items-start gap-2 text-start p-3">
                                         {% if show_assignment %}<span class="me-1"><span class="form-selectgroup-check"></span></span>{% endif %}
                                         <span class="flex-fill">
                                             <strong>{{ candidate.label }}</strong>
+                                            {% if candidate.current %}
+                                                <span class="d-flex flex-wrap gap-1 mt-1"><twig:Badge variant="green">{{ 'label.indication.current_target'|trans({}, 'messages') }}</twig:Badge></span>
+                                            {% endif %}
                                             {% if candidate.proposed %}
                                                 <span class="d-flex flex-wrap gap-1 mt-1"><twig:Badge variant="yellow">{{ 'label.indication.proposed_target'|trans({}, 'messages') }}</twig:Badge></span>
                                             {% endif %}
@@ -224,6 +230,13 @@
                 translation_domain: false,
                 attr: {class: 'btn btn-success'},
             }) }}
+        {% elseif show_correct %}
+            {{ form_widget(form.correct, {
+                label: review.button_label_after((is_admin ? 'btn.indication.correct_match' : 'btn.indication.propose_correction')|trans({}, 'allocation'), is_admin ? 'tabler:bolt' : 'tabler:send'),
+                label_html: true,
+                translation_domain: false,
+                attr: {class: 'btn btn-success'},
+            }) }}
         {% elseif show_admin_approve %}
             {{ form_widget(form.approve, {
                 label: review.button_label_after('btn.indication.approve_match'|trans({}, 'allocation'), 'tabler:circle-check'),
@@ -244,6 +257,8 @@
                 <p class="mb-1">{{ 'help.indication.review.admin_fast_path'|trans({}, 'allocation') }}</p>
             {% elseif show_propose %}
                 <p class="mb-1">{{ 'help.indication.review.submit_for_approval'|trans({}, 'allocation') }}</p>
+            {% elseif show_correct %}
+                <p class="mb-1">{{ (is_admin ? 'help.indication.review.correct_match' : 'help.indication.review.propose_correction')|trans({}, 'allocation') }}</p>
             {% elseif show_accept or show_admin_approve %}
                 <p class="mb-1">{{ 'help.indication.review.approval_actions'|trans({}, 'allocation') }}</p>
             {% endif %}
@@ -262,6 +277,9 @@
         {% endif %}
         {% if not show_match_and_approve %}
             {{ form_widget(form.matchAndApprove) }}
+        {% endif %}
+        {% if not show_correct %}
+            {{ form_widget(form.correct) }}
         {% endif %}
         {% if not show_propose %}
             {{ form_widget(form.propose) }}

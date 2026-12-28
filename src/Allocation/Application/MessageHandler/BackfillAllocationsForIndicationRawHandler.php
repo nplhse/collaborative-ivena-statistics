@@ -26,6 +26,7 @@ final readonly class BackfillAllocationsForIndicationRawHandler
             'indication_raw_id' => $message->indicationRawId,
             'allocations_primary' => $result->allocationsPrimaryUpdated,
             'allocations_secondary' => $result->allocationsSecondaryUpdated,
+            'mci_cases' => $result->mciCasesUpdated,
             'projection_rows' => $result->projectionRowsUpdated,
         ]);
     }

@@ -769,6 +769,10 @@
         <source>label.indication.proposed_target</source>
         <target>Vorgeschlagenes Match</target>
       </trans-unit>
+      <trans-unit id="Indff7b76f396" resname="label.indication.current_target">
+        <source>label.indication.current_target</source>
+        <target>Freigegebenes Match</target>
+      </trans-unit>
       <trans-unit id="De3a186786" resname="label.indication.raw">
         <source>label.indication.raw</source>
         <target>Indikation (original)</target>

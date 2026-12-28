@@ -48,11 +48,15 @@ final readonly class BackfillAllocationIndicationNormalizedService
         );
     }
 
+    /**
+     * Brings all rows of one raw indication to its approved match, also rows that already have another one (#3456).
+     */
     public function runForIndicationRawId(int $indicationRawId): BackfillAllocationIndicationNormalizedResult
     {
         $this->store->syncRawNormalizedFromTargetForRawId($indicationRawId);
         $primaryUpdated = $this->store->updateAllocationPrimaryForRawId($indicationRawId);
         $secondaryUpdated = $this->store->updateAllocationSecondaryForRawId($indicationRawId);
+        $mciCasesUpdated = $this->store->updateMciCasesForRawId($indicationRawId);
         $projectionUpdated = $this->store->updateProjectionForRawId($indicationRawId);
 
         return new BackfillAllocationIndicationNormalizedResult(
@@ -60,6 +64,7 @@ final readonly class BackfillAllocationIndicationNormalizedService
             $primaryUpdated,
             $secondaryUpdated,
             $projectionUpdated,
+            $mciCasesUpdated,
         );
     }
 }

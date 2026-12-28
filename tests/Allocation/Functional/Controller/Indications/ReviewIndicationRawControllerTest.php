@@ -203,6 +203,31 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
         self::assertSame(IndicationRawReviewStatus::Matched, $reloaded->getReviewStatus());
     }
 
+    public function testAReviewerProposesACorrectionOfAnApprovedMatch(): void
+    {
+        $client = self::createClient();
+        $raw = IndicationRawFactory::createOne([
+            'code' => 334,
+            'name' => 'Matched Raw',
+            'target' => IndicationNormalizedFactory::createOne(['code' => 334, 'name' => 'Old Norm']),
+            'reviewStatus' => IndicationRawReviewStatus::Matched,
+        ]);
+        $new = IndicationNormalizedFactory::createOne(['code' => 335, 'name' => 'New Norm']);
+        $client->loginUser(UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS]]));
+
+        $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $raw->getPublicIdString()));
+        self::assertStringContainsString('Approved match', $crawler->filter('[data-test="indication-review-candidate"]')->first()->text());
+        $form = $crawler->selectButton('Propose correction')->form();
+        $form['indication_raw_review[target_label]'] = 'New Norm (335)';
+        $form['indication_raw_review[target]'] = (string) $new->getId();
+        $client->submit($form);
+        $client->followRedirect();
+
+        self::assertSelectorTextContains('[data-testid="indication-review-pending-correction"]', 'The approved match Old Norm (334) applies until another person approves the correction.');
+        self::assertSelectorTextContains('[data-test="indication-review-candidate"]', 'New Norm (335)');
+        self::assertSelectorTextNotContains('body', 'four-eyes principle', 'one notice is enough');
+    }
+
     public function testANotMatchableItemOffersReopening(): void
     {
         $client = self::createClient();

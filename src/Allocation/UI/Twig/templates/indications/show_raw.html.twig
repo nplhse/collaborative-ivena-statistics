@@ -44,6 +44,12 @@
                     {% if raw.target %}{{ explore_entity_link(raw.target) }} ({{ raw.target.code }}){% else %}–{% endif %}
                 </div>
             </div>
+            {% if raw.hasPendingCorrection %}
+                <div class="datagrid-item">
+                    <div class="datagrid-title">{{ 'label.indication.current_target'|trans({}, 'messages') }}</div>
+                    <div class="datagrid-content">{{ explore_entity_link(raw.normalized) }} ({{ raw.normalized.code }})</div>
+                </div>
+            {% endif %}
             {% if occurrence_count is not null %}
                 <div class="datagrid-item">
                     <div class="datagrid-title">{{ 'label.indication.occurrences'|trans({}, 'messages') }}</div>

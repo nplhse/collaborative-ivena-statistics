@@ -11,6 +11,7 @@ use App\Allocation\Application\Indication\IndicationRawReviewRefused;
 use App\Allocation\Application\Indication\IndicationRawReviewService;
 use App\Allocation\Domain\Entity\IndicationNormalized;
 use App\Allocation\Domain\Entity\IndicationRaw;
+use App\Allocation\Domain\Enum\IndicationRawReviewStatus;
 use App\Allocation\Domain\Enum\IndicationRawReviewWorklistSegment;
 use App\Allocation\Infrastructure\Query\IndicationRawOccurrenceQuery;
 use App\Allocation\Infrastructure\Repository\IndicationNormalizedRepository;
@@ -203,6 +204,23 @@ final class ReviewIndicationRawController extends AbstractReviewController
             $this->addFlash('success', $this->translator->trans('flash.indication.review.matched_and_approved', [], 'allocation'));
 
             return $this->redirectToNext($raw, $context);
+        }
+
+        if ($this->isClicked($form, 'correct')) {
+            if (!$postedTarget instanceof IndicationNormalized) {
+                throw new \InvalidArgumentException($this->translator->trans('flash.indication.review.target_required', [], 'allocation'));
+            }
+            $this->reviewService->correctMatch($raw, $postedTarget, $user, $comment);
+            $this->addFlash('success', $this->translator->trans(
+                IndicationRawReviewStatus::Matched === $raw->getReviewStatus() ? 'flash.indication.review.corrected' : 'flash.indication.review.correction_proposed',
+                [],
+                'allocation',
+            ));
+
+            return $this->redirectToRoute('app_tools_indication_review_item', [
+                'publicId' => $raw->getPublicIdString(),
+                ...$this->contextQueryParams($context),
+            ]);
         }
 
         if ($this->isClicked($form, 'approve')) {

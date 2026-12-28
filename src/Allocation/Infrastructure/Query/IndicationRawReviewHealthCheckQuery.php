@@ -80,6 +80,7 @@ FROM indication_raw
 WHERE target_id IS NOT NULL
   AND normalized_id IS NOT NULL
   AND target_id <> normalized_id
+  AND review_status <> 'needs_review'
 SQL),
                 IndicationRawReviewHealthCheckSeverity::Fail,
                 'Align target_id and normalized_id',
@@ -329,6 +330,7 @@ SELECT id FROM indication_raw
 WHERE target_id IS NOT NULL
   AND normalized_id IS NOT NULL
   AND target_id <> normalized_id
+  AND review_status <> 'needs_review'
 ORDER BY id ASC
 LIMIT :limit
 SQL,

@@ -16,6 +16,7 @@ use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
+use App\Allocation\Infrastructure\Factory\MciCaseFactory;
 use App\Allocation\Infrastructure\Factory\OccasionFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
@@ -29,10 +30,14 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class BackfillAllocationsForIndicationRawHandlerTest extends KernelTestCase
 {
-    public function testHandlerBackfillsAllocationForMatchedRaw(): void
+    /**
+     * After a correction the rows already have the previous match (#3456). MCI cases follow as well.
+     */
+    public function testHandlerBringsAllRowsToTheApprovedMatch(): void
     {
         self::bootKernel();
 
+        $previous = IndicationNormalizedFactory::createOne(['code' => 776, 'name' => 'Previous Norm']);
         $normalized = IndicationNormalizedFactory::createOne(['code' => 777, 'name' => 'Handler Norm']);
         $raw = IndicationRawFactory::createOne([
             'code' => 777,
@@ -62,10 +67,21 @@ final class BackfillAllocationsForIndicationRawHandlerTest extends KernelTestCas
             'state' => $state,
             'dispatchArea' => $dispatchArea,
             'indicationRaw' => $raw,
-            'indicationNormalized' => null,
+            'indicationNormalized' => $previous,
+            'secondaryIndicationRaw' => $raw,
+            'secondaryIndicationNormalized' => $previous,
             'gender' => AllocationGender::MALE,
             'transportType' => AllocationTransportType::GROUND,
             'urgency' => AllocationUrgency::EMERGENCY,
+        ]);
+
+        $mciCase = MciCaseFactory::createOne([
+            'import' => $import,
+            'hospital' => $hospital,
+            'state' => $state,
+            'dispatchArea' => $dispatchArea,
+            'indicationRaw' => $raw,
+            'indicationNormalized' => null,
         ]);
 
         /** @var MessageBusInterface $bus */
@@ -74,11 +90,13 @@ final class BackfillAllocationsForIndicationRawHandlerTest extends KernelTestCas
 
         /** @var Connection $connection */
         $connection = self::getContainer()->get(Connection::class);
-        $normalizedId = $connection->fetchOne(
-            'SELECT indication_normalized_id FROM allocation WHERE id = :id',
-            ['id' => $allocation->getId()],
+        self::assertSame(
+            ['indication_normalized_id' => $normalized->getId(), 'secondary_indication_normalized_id' => $normalized->getId()],
+            $connection->fetchAssociative('SELECT indication_normalized_id, secondary_indication_normalized_id FROM allocation WHERE id = :id', ['id' => $allocation->getId()]),
         );
-
-        self::assertSame($normalized->getId(), (int) $normalizedId);
+        self::assertSame(
+            $normalized->getId(),
+            $connection->fetchOne('SELECT indication_normalized_id FROM mci_case WHERE id = :id', ['id' => $mciCase->getId()]),
+        );
     }
 }

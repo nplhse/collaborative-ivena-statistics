@@ -293,6 +293,46 @@
         <source>help.indication.review.close_without_match</source>
         <target>Ohne Zuordnung zu einer normalisierten Indikation abschließen.</target>
       </trans-unit>
+      <trans-unit id="Ind28344b5462" resname="btn.indication.correct_match">
+        <source>btn.indication.correct_match</source>
+        <target>Match korrigieren</target>
+      </trans-unit>
+      <trans-unit id="Inde764e99556" resname="btn.indication.propose_correction">
+        <source>btn.indication.propose_correction</source>
+        <target>Korrektur vorschlagen</target>
+      </trans-unit>
+      <trans-unit id="Ind2d54203148" resname="flash.indication.review.corrected">
+        <source>flash.indication.review.corrected</source>
+        <target>Match korrigiert. Zuweisungen und MANV-Fälle werden im Hintergrund aktualisiert.</target>
+      </trans-unit>
+      <trans-unit id="Ind87f02046b4" resname="flash.indication.review.correction_proposed">
+        <source>flash.indication.review.correction_proposed</source>
+        <target>Korrektur vorgeschlagen und zur Freigabe vorgelegt. Bis dahin gilt das freigegebene Match.</target>
+      </trans-unit>
+      <trans-unit id="Indfe5de0c2d5" resname="flash.indication.review.refused.not_matched">
+        <source>flash.indication.review.refused.not_matched</source>
+        <target>Nur ein freigegebenes Match kann korrigiert werden. Vielleicht wurde es inzwischen geändert.</target>
+      </trans-unit>
+      <trans-unit id="Ind61e462aa4b" resname="flash.indication.review.refused.same_target">
+        <source>flash.indication.review.refused.same_target</source>
+        <target>Das ist bereits das freigegebene Match. Bitte wählen Sie eine andere normalisierte Indikation.</target>
+      </trans-unit>
+      <trans-unit id="Ind349dabf1b5" resname="flash.indication.review.refused.correction_pending">
+        <source>flash.indication.review.refused.correction_pending</source>
+        <target>Eine vorgeschlagene Korrektur kann nur freigegeben oder abgelehnt werden.</target>
+      </trans-unit>
+      <trans-unit id="Indcfe4f5b6d5" resname="help.indication.review.correction_pending">
+        <source>help.indication.review.correction_pending</source>
+        <target>Vorgeschlagene Korrektur. Das freigegebene Match {name} ({code}) gilt, bis eine andere Person die Korrektur freigibt.</target>
+      </trans-unit>
+      <trans-unit id="Ind09ef3013cc" resname="help.indication.review.correct_match">
+        <source>help.indication.review.correct_match</source>
+        <target>Ersetzt das freigegebene Match für alle Fälle mit dieser Indikation, auch in den Statistiken.</target>
+      </trans-unit>
+      <trans-unit id="Indac0d831837" resname="help.indication.review.propose_correction">
+        <source>help.indication.review.propose_correction</source>
+        <target>Eine andere Person muss die Korrektur freigeben. Bis dahin gilt das freigegebene Match.</target>
+      </trans-unit>
       <trans-unit id="HlpIndNoSug" resname="help.indication.review.no_suggestions">
         <source>help.indication.review.no_suggestions</source>
         <target>Keine Vorschläge. Die normalisierte Indikation im Feld links wählen.</target>

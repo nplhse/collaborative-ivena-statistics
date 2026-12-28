@@ -85,9 +85,25 @@ approving accepts exactly that target; a posted target that differs is refused. 
 rejects the proposal, which returns the item to `unreviewed` for a new proposal. The voter refuses the review
 when the first matcher or the reviewer has no id (#1870).
 
+### Correct an approved match
+
+An approved match can be changed on the decision page of the item (#3456, `IndicationRawReviewService::correctMatch()`):
+
+- **Administrators** choose the new target with "Correct match". It applies at once.
+- **Reviewers** choose it with "Propose correction". The item is `needs_review` again, and another person approves or
+  rejects the correction. Until then `target_id` holds the proposed target and `normalized_id` the approved one. Imports
+  and the backfill read `normalized_id`, so the approved match stays in use. A rejected correction restores it. While a
+  correction is pending, the item cannot be ignored or marked as not matchable. The lists of raw indications per
+  normalized indication and the reference catalogue export show the proposed target, as for every open proposal.
+
+After the approval the job below moves all allocations (primary and secondary indication), their projection rows and
+the MCI cases of the raw indication to the new target. Numbers by indication and by indication group can therefore
+change for past periods. A resuscitation value that the import derived from the indication stays as it is until the
+import is processed again.
+
 ## Backfill command
 
-Matching a raw in the review UI sets `indication_raw.normalized_id` immediately and dispatches `BackfillAllocationsForIndicationRawMessage` on `async_priority_low`. Until that job runs, allocations keep `indication_normalized_id` NULL and statistics stay empty. Consume the queue or run this command with `--rebuild-projection`.
+Matching a raw in the review UI sets `indication_raw.normalized_id` immediately and dispatches `BackfillAllocationsForIndicationRawMessage` on `async_priority_low`. Until that job runs, allocations and MCI cases keep their previous `indication_normalized_id` (NULL after the first match), and the statistics do not follow yet. The command fills only empty values of allocations; the job also replaces a previous match and updates MCI cases. Consume the queue or run this command with `--rebuild-projection`.
 
 ```bash
 php bin/console app:allocation:backfill-indications          # preview: rows that would change

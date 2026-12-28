@@ -48,7 +48,7 @@ final class IndicationRawReviewType extends AbstractType
                     'data-controller' => 'datalist-chooser',
                 ],
             ])
-            // Not mapped: only "propose" and "match and approve" may set a target, the controller passes it
+            // Not mapped: only "propose", "match and approve" and "correct" may set a target, the controller passes it
             // on. Mapped, every button would store a posted target and bypass the four-eyes review (#1868).
             ->add('target', HiddenType::class, [
                 'mapped' => false,
@@ -71,6 +71,10 @@ final class IndicationRawReviewType extends AbstractType
             ])
             ->add('matchAndApprove', SubmitType::class, [
                 'label' => 'btn.indication.match_and_approve',
+                'translation_domain' => 'allocation',
+            ])
+            ->add('correct', SubmitType::class, [
+                'label' => 'btn.indication.correct_match',
                 'translation_domain' => 'allocation',
             ])
             ->add('approve', SubmitType::class, [
