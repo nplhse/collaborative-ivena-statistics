@@ -359,6 +359,7 @@ Existing installations: the release needs PHP 8.5.14 and has 21 migrations (two 
 - **admin:** Label the values of sign-in security on phones (#3422) ([#3470](https://github.com/nplhse/collaborative-ivena-statistics/pull/3470))
 - **statistics:** Use the first active administrator instead of the username "admin" (#3485) ([#3487](https://github.com/nplhse/collaborative-ivena-statistics/pull/3487))
 - **allocation:** Keep new referring terms in the daily cleanup (#3486) ([#3488](https://github.com/nplhse/collaborative-ivena-statistics/pull/3488))
+- **import:** Repair closure rows torn apart by a multi-line remark (#3492) ([#3493](https://github.com/nplhse/collaborative-ivena-statistics/pull/3493))
 
 ### Performance
 
