@@ -552,6 +552,7 @@ Existing installations: the release needs PHP 8.5.14 and has 21 migrations (two 
 - **config:** Move Cache, Router and AssetMapper config to their root keys (#648) ([#2791](https://github.com/nplhse/collaborative-ivena-statistics/pull/2791))
 - **config:** Move HtmlSanitizer, PropertyInfo, Validation and Translation config to their root keys (#648) ([#2793](https://github.com/nplhse/collaborative-ivena-statistics/pull/2793))
 - **content:** Remove carousel properties that tabler does not read (#3433) ([#3438](https://github.com/nplhse/collaborative-ivena-statistics/pull/3438))
+- **release:** Prepare v0.5.0-beta ([#3481](https://github.com/nplhse/collaborative-ivena-statistics/pull/3481))
 
 ### Dependencies
 
