@@ -379,6 +379,7 @@
     }
 
     /* The legend of a chart reaches a little below its canvas on paper. */
+    .hidden-values-legend,
     .incomplete-periods-legend {
         margin-top: 0.75rem !important;
     }

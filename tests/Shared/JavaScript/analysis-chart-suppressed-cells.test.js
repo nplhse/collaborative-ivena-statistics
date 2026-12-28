@@ -25,6 +25,36 @@ describe('analysis explorer charts: hidden cells', () => {
         assert.equal(options.tooltip.y.formatter(11, { seriesIndex: 1, dataPointIndex: 1 }), 11);
     });
 
+    it('marks the place of a hidden bar, but not a zero or a value that does not exist', () => {
+        const markedPlaces = (chart) =>
+            buildAnalysisChartOptions({ labels: ['A', 'B', 'C', 'D'], ...chart }).series.map(
+                (entry) => entry.data.map((point) => Boolean(point?.goals)),
+            );
+        const values = [12, 0, null, null];
+        const suppressedLabels = [null, null, '< 10', null];
+        const absentLabels = [null, null, null, 'n/a'];
+        const series = [
+            { name: 'Male', data: values, suppressedLabels, absentLabels },
+            { name: 'Female', data: [1, 2, 3, 4], suppressedLabels: [null, null, null, null] },
+        ];
+
+        assert.deepEqual(
+            markedPlaces({ chartType: 'bar', values, suppressedLabels, absentLabels }),
+            [[false, false, true, false]],
+        );
+        assert.deepEqual(markedPlaces({ chartType: 'bar', barGrouped: true, series }), [
+            [false, false, true, false],
+            [false, false, false, false],
+        ]);
+        // A part of a stacked bar has no place of its own, and a line already has a gap.
+        const noMarks = [
+            [false, false, false, false],
+            [false, false, false, false],
+        ];
+        assert.deepEqual(markedPlaces({ chartType: 'bar', stacked: true, series }), noMarks);
+        assert.deepEqual(markedPlaces({ chartType: 'line', series }), noMarks);
+    });
+
     it('names hidden points of a percent chart and formats the others as percent', () => {
         const options = buildAnalysisChartOptions({
             chartType: 'bar',
@@ -78,7 +108,10 @@ describe('analysis explorer charts: hidden cells', () => {
             absentLabels: [null, null, 'not applicable'],
         });
 
-        assert.deepEqual(bar.series[0].data, [0, null, null]);
+        assert.deepEqual(
+            bar.series[0].data.map((point) => point.y),
+            [0, null, null],
+        );
         const tooltip = bar.tooltip.y.formatter;
         assert.equal(tooltip(null, { seriesIndex: 0, dataPointIndex: 1 }), '< 10');
         assert.equal(tooltip(null, { seriesIndex: 0, dataPointIndex: 2 }), 'not applicable');

@@ -8021,6 +8021,18 @@
         <source>stats.print.period_dates</source>
         <target>{from, date, ::yMMMd} – {to, date, ::yMMMd}</target>
       </trans-unit>
+      <trans-unit id="statsChartHiddenLegendBar" resname="stats.chart.hidden_values_legend.bar">
+        <source>stats.chart.hidden_values_legend.bar</source>
+        <target>Grey line: value hidden</target>
+      </trans-unit>
+      <trans-unit id="statsChartHiddenLegendLine" resname="stats.chart.hidden_values_legend.line">
+        <source>stats.chart.hidden_values_legend.line</source>
+        <target>Gap: value hidden or not available</target>
+      </trans-unit>
+      <trans-unit id="statsChartHiddenLegendStacked" resname="stats.chart.hidden_values_legend.stacked">
+        <source>stats.chart.hidden_values_legend.stacked</source>
+        <target>Some values are hidden. Bars can therefore be too low.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

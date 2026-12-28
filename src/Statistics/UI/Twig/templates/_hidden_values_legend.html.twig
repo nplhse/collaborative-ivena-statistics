@@ -1,0 +1,18 @@
+{#
+    Explains how a bar or line chart shows hidden values (#3311). `spec`: chart spec of ExplorerChartPresenter.
+    A heatmap has its own legend (_heatmap_hidden_legend.html.twig).
+#}
+{% set hidden = spec.suppressedLabels|default([])|filter(label => label is not null)|length > 0
+    or spec.series|default([])|filter(series => series.suppressedLabels|default([])|filter(label => label is not null)|length > 0)|length > 0 %}
+{% if hidden and spec.chartType != 'heatmap' %}
+    {# The same rule as `stackedBars` in assets/lib/build-analysis-chart-options.js. #}
+    {% set grouped = spec.seriesShare|default(false) or (spec.barGrouped|default(false) and not spec.percentScale|default(false)) %}
+    {% set mark = spec.chartType == 'line' ? 'line' : (spec.series|default([])|length > 1 and not grouped ? 'stacked' : 'bar') %}
+    {% set label = ('stats.chart.hidden_values_legend.' ~ mark)|trans({}, 'statistics') %}
+    <div class="hidden-values-legend small text-secondary mt-1"
+         data-chart-export-note="{{ label }}"
+         data-testid="stats-hidden-values-legend">
+        {% if mark == 'bar' %}<span class="hidden-value-swatch" aria-hidden="true"></span>{% endif %}
+        {{ label }}
+    </div>
+{% endif %}
