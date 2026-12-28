@@ -245,6 +245,42 @@
         <source>whats_new.items.personal_data.action</source>
         <target>Datenschutz-Einstellungen öffnen</target>
       </trans-unit>
+      <trans-unit id="WhatsNewDeV0501" resname="whats_new.items.allocation_list.title">
+        <source>whats_new.items.allocation_list.title</source>
+        <target>Zuweisungen direkt öffnen</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewDeV0502" resname="whats_new.items.allocation_list.description">
+        <source>whats_new.items.allocation_list.description</source>
+        <target>Klicken Sie in der Liste auf eine Zeile, um die Zuweisung zu öffnen. Das Augen-Symbol gibt es nicht mehr.</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewDeV0503" resname="whats_new.items.allocation_list.action">
+        <source>whats_new.items.allocation_list.action</source>
+        <target>Zuweisungen öffnen</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewDeV0504" resname="whats_new.items.overview_closures.title">
+        <source>whats_new.items.overview_closures.title</source>
+        <target>Notzuweisungen und Schließungen in der Übersicht</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewDeV0505" resname="whats_new.items.overview_closures.description">
+        <source>whats_new.items.overview_closures.description</source>
+        <target>Sehen Sie, wie sich Notzuweisungen und Schließungen Ihres Krankenhauses entwickeln. Schließungen erscheinen, wenn Daten dazu vorliegen.</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewDeV0506" resname="whats_new.items.overview_closures.action">
+        <source>whats_new.items.overview_closures.action</source>
+        <target>Übersicht öffnen</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewDeV0507" resname="whats_new.items.explorer_months.title">
+        <source>whats_new.items.explorer_months.title</source>
+        <target>Verlauf über echte Monate</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewDeV0508" resname="whats_new.items.explorer_months.description">
+        <source>whats_new.items.explorer_months.description</source>
+        <target>Der Analyse-Explorer zeigt Monate jetzt einzeln mit Jahr. Die bisherige Summe über alle Jahre heißt „saisonal“.</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewDeV0509" resname="whats_new.items.explorer_months.action">
+        <source>whats_new.items.explorer_months.action</source>
+        <target>Analyse-Explorer öffnen</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

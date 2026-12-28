@@ -4481,6 +4481,18 @@
         <source>onboarding_overview.whats_new.item.personal_data</source>
         <target>Transparenz über Ihre Daten</target>
       </trans-unit>
+      <trans-unit id="onbOverviewItemAllocationListDe" resname="onboarding_overview.whats_new.item.allocation_list">
+        <source>onboarding_overview.whats_new.item.allocation_list</source>
+        <target>Zuweisungen aus der Liste öffnen</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewItemOverviewClosuresDe" resname="onboarding_overview.whats_new.item.overview_closures">
+        <source>onboarding_overview.whats_new.item.overview_closures</source>
+        <target>Notzuweisungen und Schließungen</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewItemExplorerMonthsDe" resname="onboarding_overview.whats_new.item.explorer_months">
+        <source>onboarding_overview.whats_new.item.explorer_months</source>
+        <target>Echte Monate im Analyse-Explorer</target>
+      </trans-unit>
       <trans-unit id="admHospitalShortName01De" resname="menu.data.hospital_short_names">
         <source>menu.data.hospital_short_names</source>
         <target>IVENA-Aliase</target>
