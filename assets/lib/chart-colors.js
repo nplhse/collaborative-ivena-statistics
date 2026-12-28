@@ -11,7 +11,10 @@ import { isDarkTheme } from './chart-theme.js';
  * `emptyCell` is a heatmap cell with the value 0, `hiddenCell` a cell without a value that may be shown (#2996).
  * `.heatmap-hidden-swatch` in charts.css shows `hiddenCell` in the legend.
  *
- * @typedef {{ emptyCell: string, hiddenCell: string, neutralSeries: string, surface: string }} ChartColors
+ * `muchLower` to `muchHigher` show a difference between two sides (#3460): orange is lower, blue is higher.
+ * `@Statistics/_heatmap_difference_legend.html.twig` shows them.
+ *
+ * @typedef {{ emptyCell: string, hiddenCell: string, neutralSeries: string, surface: string, muchLower: string, lower: string, aboutEqual: string, higher: string, muchHigher: string }} ChartColors
  */
 
 /** @type {Readonly<ChartColors>} */
@@ -20,6 +23,11 @@ export const LIGHT_CHART_COLORS = Object.freeze({
     hiddenCell: '#bfc5cb',
     neutralSeries: '#495057',
     surface: '#ffffff',
+    muchLower: '#f0a868',
+    lower: '#fae0c8',
+    aboutEqual: '#eef1f4',
+    higher: '#bcd7f5',
+    muchHigher: '#5b9bdc',
 });
 
 /** @type {Readonly<ChartColors>} */
@@ -28,6 +36,11 @@ export const DARK_CHART_COLORS = Object.freeze({
     hiddenCell: '#6b6b6b',
     neutralSeries: '#adb5bd',
     surface: '#262626',
+    muchLower: '#a8692f',
+    lower: '#5e432c',
+    aboutEqual: '#333638',
+    higher: '#2c4a6b',
+    muchHigher: '#3f7fc0',
 });
 
 /**

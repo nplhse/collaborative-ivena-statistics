@@ -13,6 +13,7 @@ import {
     buildHeatmapColorScale,
     HEATMAP_COLORS,
 } from '../../../assets/lib/build-analysis-heatmap-options.js';
+import { DARK_CHART_COLORS, LIGHT_CHART_COLORS } from '../../../assets/lib/chart-colors.js';
 
 const EMPTY = '#f1f5f9';
 const LIGHTEST = '#abd0fd';
@@ -95,21 +96,56 @@ describe('buildHeatmapColorScale', () => {
     });
 });
 
-// #3377: the colour of a cell is the one of the first range that holds its value.
+// #3460: differences in percentage points with one decimal.
 describe('buildDifferenceHeatmapColorScale', () => {
-    const colorOf = (value, maxAbsDelta) =>
-        buildDifferenceHeatmapColorScale(maxAbsDelta).ranges.find(
-            ({ from, to }) => value >= from && value <= to,
-        )?.color;
+    const levelsOf = (values, maxAbsDelta, colors = LIGHT_CHART_COLORS) => {
+        const { ranges } = buildDifferenceHeatmapColorScale(maxAbsDelta, colors);
 
-    it('goes from light for lower to dark for higher, with the middle level for about equal', () => {
+        return values.map((value) => {
+            const matches = ranges.filter(({ from, to }) => value >= from && value <= to);
+            assert.equal(matches.length, 1, `${value} belongs to one range`);
+
+            return Object.keys(colors).find((key) => colors[key] === matches[0].color);
+        });
+    };
+
+    it('shows the direction, with a neutral middle and strong colours from half of the largest difference', () => {
         assert.deepEqual(
-            [-20, -11, -9, 0, 9, 11, 20].map((value) => colorOf(value, 20)),
-            [LIGHTEST, LIGHTEST, LIGHT, MIDDLE, DARK, DARKEST, DARKEST],
+            levelsOf([-2.7, -1.4, -1.3, -0.2, -0.1, 0, 0.1, 0.2, 1.3, 1.4, 2.7], 2.7),
+            [
+                'muchLower',
+                'muchLower',
+                'lower',
+                'lower',
+                'aboutEqual',
+                'aboutEqual',
+                'aboutEqual',
+                'higher',
+                'higher',
+                'muchHigher',
+                'muchHigher',
+            ],
         );
     });
 
-    it('shows no difference at all as about equal', () => {
-        assert.equal(colorOf(0, 0), MIDDLE);
+    it('keeps small differences weak', () => {
+        assert.deepEqual(levelsOf([-0.4, 0.3, 0.4], 0.4), ['lower', 'higher', 'higher']);
+        assert.deepEqual(levelsOf([-0.5, 0.5], 0.5), ['muchLower', 'muchHigher']);
+    });
+
+    it('has the same colours in the legend', () => {
+        const legend = readFileSync(
+            new URL(
+                '../../../src/Statistics/UI/Twig/templates/_heatmap_difference_legend.html.twig',
+                import.meta.url,
+            ),
+            'utf8',
+        );
+        const keys = ['muchLower', 'lower', 'aboutEqual', 'higher', 'muchHigher'];
+
+        assert.deepEqual(
+            legend.match(/#[0-9a-f]{6}/g),
+            keys.flatMap((key) => [LIGHT_CHART_COLORS[key], DARK_CHART_COLORS[key]]),
+        );
     });
 });
