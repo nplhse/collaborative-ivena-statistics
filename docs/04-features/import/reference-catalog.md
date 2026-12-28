@@ -18,7 +18,7 @@ No real reference data is stored in this repository.
 
 A package holds the catalog only. It holds no users, permissions, hospital owners or participation, allocations, imports, rejects, closures or projections. Use the [database backup](../../05-operations/backup-restore.md) for those.
 
-Since format version 2 a package also holds districts (`districts`: AGS, name, kind, state key, dispatch area), **never their boundaries**. Geometries move through the database backup or the admin action "fetch boundary" ([ADR 041](../../02-architecture/decisions/041-dispatch-area-geography-as-master-data.md)). Exports always use version 2; version 1 packages can still be validated and imported.
+Since format version 2 a package also holds districts (`districts`: AGS, name, kind, state key, dispatch area), **never their boundaries**. Geometries move through the database backup or the admin action "fetch boundary" ([ADR 041](../../02-architecture/decisions/041-dispatch-area-geography-as-master-data.md)). Exports always use version 3; packages in version 1 and 2 can still be validated and imported.
 
 Public ids are stable across environments; database ids are not. After a restore, rows get new local ids. Bookmarked statistics URLs with ids, saved Explorer views and hospital notifications refer to local ids; that is why the restore refuses while they exist (see below and the [inventory](reference-catalog-inventory.md)).
 
@@ -67,7 +67,7 @@ A restore replaces the whole catalog with a **complete** package (`meta.complete
 
    Several of these foreign keys cascade; the restore never lets them delete rows silently. Access grants are a blocker, never deleted.
 4. Without blockers it deletes the catalog (including aliases and the group join table) and inserts the package in **one transaction**, keeping the package ids. A failure rolls back and leaves the old catalog in place.
-5. District rows and their geometries are **not** deleted. A version 2 package sets name, kind and assignment of the districts it lists and adds missing ones; districts it does not list stay without an area. A version 1 package keeps each assignment whose dispatch area is still in the package.
+5. District rows and their geometries are **not** deleted. A package in version 2 or later sets name, kind and assignment of the districts it lists and adds missing ones; districts it does not list stay without an area. A version 1 package keeps each assignment whose dispatch area is still in the package.
 6. Afterwards it refreshes the materialized views and clears the reference data cache.
 
 Without `--apply` the restore shows rows to delete and create per type and the blockers, and writes nothing.
