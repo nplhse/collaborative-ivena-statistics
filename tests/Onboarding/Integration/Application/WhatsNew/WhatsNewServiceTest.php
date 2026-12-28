@@ -22,7 +22,8 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * The release v0.3 is installed on 2026-11-01 00:00; v0.4 is removed in setUp() and installed by the tests that need it.
+ * The release v0.3 is installed on 2026-11-01 00:00; v0.4 and v0.5 are removed in setUp() and installed by the tests that
+ * need them.
  */
 final class WhatsNewServiceTest extends DatabaseKernelTestCase
 {
@@ -36,8 +37,8 @@ final class WhatsNewServiceTest extends DatabaseKernelTestCase
         self::mockTime('2026-11-22 10:00:00');
         self::bootKernel();
         $this->installRelease('v0.3', self::INSTALLED_AT);
-        // The v0.4 tests install v0.4 themselves; its migration installs it when the test database is built.
-        self::getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement("DELETE FROM whats_new_release WHERE release_key = 'v0.4'");
+        // The migrations install v0.4 and v0.5 when the test database is built; tests that need them install them.
+        self::getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement("DELETE FROM whats_new_release WHERE release_key IN ('v0.4', 'v0.5')");
     }
 
     public function testAccountOlderThanTheUpdateSeesTheCard(): void
@@ -311,6 +312,51 @@ final class WhatsNewServiceTest extends DatabaseKernelTestCase
         HospitalFactory::createOne(['owner' => $owner, 'createdBy' => $owner, 'submissionRhythm' => null]);
 
         self::assertNull($this->service()->buildCardForUser($owner));
+    }
+
+    /**
+     * v0.5 is installed on 2027-01-10; now is 2027-01-15. The owner has the statistics permission of the hospital.
+     */
+    public function testOwnerSeesEveryItemOfV05(): void
+    {
+        $this->installV05();
+        $owner = $this->userCreatedAt('2026-12-01 00:00:00', ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        HospitalFactory::createOne(['owner' => $owner, 'createdBy' => $owner, 'submissionRhythm' => null]);
+
+        $card = $this->service()->buildCardForUser($owner);
+
+        self::assertSame('v0.5', $card?->releaseKey);
+        self::assertSame([WhatsNewItemKey::AllocationList, WhatsNewItemKey::OverviewClosures, WhatsNewItemKey::ExplorerMonths, WhatsNewItemKey::SubmissionRhythm], $this->itemKeys($card->items));
+        self::assertSame('/explore/allocation', $card->items[0]->actionUrl);
+        self::assertSame('/statistics/', $card->items[1]->actionUrl);
+        self::assertSame('/statistics/analysis/explorer', $card->items[2]->actionUrl);
+    }
+
+    /** @return iterable<string, array{list<string>, list<WhatsNewItemKey>}> */
+    public static function accountsWithoutHospital(): iterable
+    {
+        yield 'participant' => [['ROLE_USER', 'ROLE_PARTICIPANT'], [WhatsNewItemKey::AllocationList, WhatsNewItemKey::ExplorerMonths]];
+        yield 'user without the participant role' => [['ROLE_USER'], [WhatsNewItemKey::ExplorerMonths]];
+    }
+
+    /**
+     * @param list<string>          $roles
+     * @param list<WhatsNewItemKey> $expected
+     */
+    #[DataProvider('accountsWithoutHospital')]
+    public function testV05WithoutHospitalLeavesOutTheOverviewItem(array $roles, array $expected): void
+    {
+        $this->installV05();
+
+        $card = $this->service()->buildCardForUser($this->userCreatedAt('2026-12-01 00:00:00', ['roles' => $roles]));
+
+        self::assertSame($expected, $this->itemKeys($card->items ?? []));
+    }
+
+    private function installV05(): void
+    {
+        self::mockTime('2027-01-15 10:00:00');
+        $this->installRelease('v0.5', '2027-01-10 00:00:00');
     }
 
     private function installV04(): void

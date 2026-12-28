@@ -17,4 +17,7 @@ enum WhatsNewItemKey: string
     case SettingsOverview = 'settings_overview';
     case SubmissionRhythm = 'submission_rhythm';
     case PersonalData = 'personal_data';
+    case AllocationList = 'allocation_list';
+    case OverviewClosures = 'overview_closures';
+    case ExplorerMonths = 'explorer_months';
 }

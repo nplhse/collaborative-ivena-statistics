@@ -4481,6 +4481,18 @@
         <source>onboarding_overview.whats_new.item.personal_data</source>
         <target>Transparency about your data</target>
       </trans-unit>
+      <trans-unit id="onbOverviewItemAllocationList" resname="onboarding_overview.whats_new.item.allocation_list">
+        <source>onboarding_overview.whats_new.item.allocation_list</source>
+        <target>Open allocations from the list</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewItemOverviewClosures" resname="onboarding_overview.whats_new.item.overview_closures">
+        <source>onboarding_overview.whats_new.item.overview_closures</source>
+        <target>Forced allocations and closures</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewItemExplorerMonths" resname="onboarding_overview.whats_new.item.explorer_months">
+        <source>onboarding_overview.whats_new.item.explorer_months</source>
+        <target>Calendar months in the Analysis Explorer</target>
+      </trans-unit>
       <trans-unit id="admHospitalShortName01" resname="menu.data.hospital_short_names">
         <source>menu.data.hospital_short_names</source>
         <target>IVENA aliases</target>
