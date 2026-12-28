@@ -58,7 +58,9 @@ final class IndicationNormalizedCrudController extends AbstractCrudController
             ->onlyOnDetail();
         yield AssociationField::new('children', new TranslatableMessage('admin.indication_normalized.field.children', domain: 'admin'))
             ->onlyOnDetail();
-        yield AssociationField::new('groups', new TranslatableMessage('label.indication.groups', domain: 'messages'));
+        yield AssociationField::new('groups', new TranslatableMessage('label.indication.groups', domain: 'messages'))
+            // The group owns the relation, so the form has to go through addGroup() and removeGroup() (#3457).
+            ->setFormTypeOption('by_reference', false);
         yield DateTimeField::new('createdAt', new TranslatableMessage('label.created', domain: 'messages'))
             ->setFormat('dd.MM.yyyy HH:mm')
             ->hideOnForm();
