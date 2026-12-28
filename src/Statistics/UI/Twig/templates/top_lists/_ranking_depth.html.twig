@@ -1,9 +1,10 @@
 <div class="dropdown" data-testid="stats-top-lists-ranking-depth">
-    <a class="btn dropdown-toggle"
-       data-bs-toggle="dropdown"
-       aria-expanded="false"
-       aria-label="{{ 'stats.top_lists.limit.depth_label'|trans({}, 'statistics') }}"
-       data-testid="stats-top-lists-limit-trigger">
+    <button type="button"
+            class="btn dropdown-toggle"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+            data-testid="stats-top-lists-limit-trigger">
+        <span class="visually-hidden">{{ 'stats.top_lists.limit.depth_label'|trans({}, 'statistics') }}:</span>
         <span class="me-1">
             {% if currentLimit == 'all' %}
                 {{ 'stats.top_lists.limit.all'|trans({}, 'statistics') }}
@@ -11,7 +12,7 @@
                 {{ 'stats.top_lists.limit.top'|trans({count: currentLimit}, 'statistics') }}
             {% endif %}
         </span>
-    </a>
+    </button>
     <div class="dropdown-menu">
         {% for size, url in rankingDepthUrls %}
             <a class="dropdown-item{% if size == currentLimit %} active{% endif %}"
