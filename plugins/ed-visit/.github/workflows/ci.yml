@@ -32,7 +32,7 @@ jobs:
             fail-fast: false
             matrix:
                 include:
-                    - application: ${{ inputs.application-ref || 'v0.5.0' }}
+                    - application: ${{ inputs.application-ref || 'v0.5.0-beta' }}
                       early-warning: false
                     - application: develop
                       early-warning: true

@@ -2,7 +2,7 @@
     "name": "nplhse/collaborative-ivena-statistics",
     "description": "Open-source platform for analysing emergency medical service (EMS) hospital allocation data from the German IVENA eHealth system.",
     "type": "project",
-    "version": "0.4.6-beta",
+    "version": "0.5.0-beta",
     "keywords": [
         "ivena",
         "emergency-medicine",
