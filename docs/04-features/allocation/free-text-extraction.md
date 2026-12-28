@@ -137,8 +137,9 @@ terms that no allocation links to any more, for example after an import or the d
 contain a person's name, so it must not outlive its allocations. Decided terms stay, also without a link, so that a
 rejected term is not proposed again. The job records only the number of deleted terms.
 
-The job runs in the same worker as the imports, so it never meets a running import. A backfill started by hand at the
-same moment can stop with a foreign key error if its term is deleted; start it again.
+The job keeps terms that were created less than one day ago (#3486). A backfill creates a term first and writes the link
+later, so the job must not delete the new terms of a running backfill. An unused term is therefore deleted at most two
+days after it was created. The job runs in the same worker as the imports, so it never meets a running import.
 
 ## Import
 
