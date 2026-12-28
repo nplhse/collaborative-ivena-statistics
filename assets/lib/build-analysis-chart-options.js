@@ -212,6 +212,37 @@ function incompleteBarOptions(series, incomplete, labels, palette, surface) {
     };
 }
 
+/** `.hidden-value-swatch` in charts.css shows it in the legend. It has enough contrast on the light and the dark surface. */
+const HIDDEN_BAR_COLOR = '#8a94a3';
+
+/**
+ * Marks the place of a hidden bar with a flat line on the zero line (#3311), so that it does not look like a zero. The
+ * line always has the same size: it says nothing about the value.
+ *
+ * @param {{ name: string, data: (number|null|{ x: string, y: number|null, fillColor?: string })[] }[]} series
+ * @param {string[]} labels
+ * @param {boolean} horizontal
+ * @param {(seriesIndex: number, dataPointIndex: number) => boolean} isHidden
+ */
+function withHiddenBarMarks(series, labels, horizontal, isHidden) {
+    const mark = {
+        name: '',
+        value: 0,
+        strokeColor: HIDDEN_BAR_COLOR,
+        [horizontal ? 'strokeWidth' : 'strokeHeight']: 6,
+    };
+
+    return series.map((entry, seriesIndex) => ({
+        ...entry,
+        data: entry.data.map((point, index) => ({
+            ...(point !== null && typeof point === 'object'
+                ? point
+                : { x: labels[index], y: point }),
+            ...(isHidden(seriesIndex, index) ? { goals: [mark] } : {}),
+        })),
+    }));
+}
+
 /**
  * @param {{ colorKey?: string }[]} [series]
  * @returns {boolean}
@@ -438,6 +469,17 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
         suppressedLabels[dataPointIndex] ||
         null;
 
+    // Only hidden values, not the ones that do not exist (`absentLabels`).
+    const isHiddenAt = (seriesIndex, dataPointIndex) =>
+        Boolean(
+            (data.series?.[seriesIndex]?.suppressedLabels ?? data.suppressedLabels)?.[
+                dataPointIndex
+            ],
+        );
+    const hasHiddenValues = series.some((_entry, seriesIndex) =>
+        labels.some((_label, index) => isHiddenAt(seriesIndex, index)),
+    );
+
     const shareOrDash = (val, options) => {
         const n = typeof val === 'number' ? val : Number(val);
 
@@ -501,7 +543,7 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
               }
             : {};
 
-    return {
+    const options = {
         chart: {
             type: chartType,
             height: chartHeight,
@@ -691,6 +733,13 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
                 : {}),
         },
     };
+
+    // A hidden part of a stacked bar has no place of its own, so only the legend names it.
+    if (!isLine && !stackedBars && hasHiddenValues) {
+        options.series = withHiddenBarMarks(options.series, labels, horizontal, isHiddenAt);
+    }
+
+    return options;
 }
 
 /**

@@ -8021,6 +8021,18 @@
         <source>stats.print.period_dates</source>
         <target>{from, date, ::yMMMd} – {to, date, ::yMMMd}</target>
       </trans-unit>
+      <trans-unit id="statsChartHiddenLegendBar" resname="stats.chart.hidden_values_legend.bar">
+        <source>stats.chart.hidden_values_legend.bar</source>
+        <target>Grauer Strich: Wert verborgen</target>
+      </trans-unit>
+      <trans-unit id="statsChartHiddenLegendLine" resname="stats.chart.hidden_values_legend.line">
+        <source>stats.chart.hidden_values_legend.line</source>
+        <target>Lücke: Wert verborgen oder nicht vorhanden</target>
+      </trans-unit>
+      <trans-unit id="statsChartHiddenLegendStacked" resname="stats.chart.hidden_values_legend.stacked">
+        <source>stats.chart.hidden_values_legend.stacked</source>
+        <target>Einige Werte sind verborgen. Balken können deshalb zu niedrig sein.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

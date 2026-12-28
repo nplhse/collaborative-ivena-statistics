@@ -82,6 +82,19 @@
     background: light-dark(#bfc5cb, #6b6b6b);
 }
 
+/* The line at the place of a hidden bar (#3311), as drawn by assets/lib/build-analysis-chart-options.js. */
+.hidden-value-swatch {
+    display: inline-block;
+    width: 1rem;
+    border-top: 4px solid #8a94a3;
+    vertical-align: middle;
+}
+
+/* ApexCharts repeats a hidden value in the tooltip, once for the bar and once for the line at its place. */
+.apexcharts-tooltip-goals-group {
+    display: none !important;
+}
+
 /* Marks of incomplete periods in bar and line charts (#3303), as drawn by assets/lib/build-analysis-chart-options.js. */
 .incomplete-period-swatch {
     display: inline-block;
