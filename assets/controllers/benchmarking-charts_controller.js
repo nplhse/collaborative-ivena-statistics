@@ -242,6 +242,7 @@ export default class extends Controller {
         const primarySuppressedLabels = heatmap.primarySuppressedLabels ?? [];
         const comparisonSuppressedLabels = heatmap.comparisonSuppressedLabels ?? [];
 
+        const colors = chartColors(this.element);
         const container = this.caseDistributionHeatmapTarget;
         container.replaceChildren();
 
@@ -249,7 +250,7 @@ export default class extends Controller {
             return;
         }
 
-        const colorScale = buildDifferenceHeatmapColorScale(heatmap.maxAbsDelta ?? 0);
+        const colorScale = buildDifferenceHeatmapColorScale(heatmap.maxAbsDelta ?? 0, colors);
         const primaryLabel = this.primaryLabelValue || 'Primary';
         const comparisonLabel = this.comparisonLabelValue || 'Comparison';
 
@@ -303,7 +304,7 @@ export default class extends Controller {
                     },
                 },
             },
-            colors: [chartColors(this.element).hiddenCell],
+            colors: [colors.hiddenCell],
             plotOptions: {
                 heatmap: {
                     radius: 2,

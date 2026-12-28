@@ -31,6 +31,11 @@ describe('chartColors', () => {
             hiddenCell: '#bfc5cb',
             neutralSeries: '#495057',
             surface: '#ffffff',
+            muchLower: '#f0a868',
+            lower: '#fae0c8',
+            aboutEqual: '#eef1f4',
+            higher: '#bcd7f5',
+            muchHigher: '#5b9bdc',
         });
     });
 

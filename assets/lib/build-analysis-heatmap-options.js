@@ -34,23 +34,29 @@ function resolveAnalysisChartFontFamily() {
 export const HEATMAP_COLORS = ['#abd0fd', '#79aeef', '#468ee1', '#1a71cb', '#17589e'];
 
 /**
- * Colours of a difference between two sides (#3377): lighter is lower, the middle level is about equal, darker is higher.
+ * Colours of a difference between two sides in percentage points (#3460): orange is lower, blue is higher. Below 0.2
+ * points the sides count as about equal. The strong colours start at half of the largest difference, but not below
+ * 0.5 points, so that small differences look small.
  *
- * @param {number} maxAbsDelta largest difference in either direction
+ * @param {number} maxAbsDelta largest difference in either direction, with one decimal like all differences
+ * @param {import('./chart-colors.js').ChartColors} [colors]
  */
-export function buildDifferenceHeatmapColorScale(maxAbsDelta) {
-    const max = Math.max(maxAbsDelta, 0.1);
-    const equalBand = 0.05;
-    const bounds = [-max, -max * 0.5, -equalBand, equalBand, max * 0.5, max];
+export function buildDifferenceHeatmapColorScale(maxAbsDelta, colors = LIGHT_CHART_COLORS) {
+    const max = Math.max(maxAbsDelta, 1);
+    // The limits lie between two values with one decimal, so no value belongs to two ranges.
+    const equal = 0.15;
+    const strong = Math.ceil(max * 5 - 1e-9) / 10 - 0.05;
 
     return {
         min: -max,
         max,
-        ranges: HEATMAP_COLORS.map((color, index) => ({
-            from: bounds[index],
-            to: bounds[index + 1],
-            color,
-        })),
+        ranges: [
+            { from: -max, to: -strong, color: colors.muchLower },
+            { from: -strong, to: -equal, color: colors.lower },
+            { from: -equal, to: equal, color: colors.aboutEqual },
+            { from: equal, to: strong, color: colors.higher },
+            { from: strong, to: max, color: colors.muchHigher },
+        ],
     };
 }
 
