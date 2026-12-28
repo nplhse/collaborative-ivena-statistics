@@ -520,6 +520,12 @@ core migrations create tables that the plugin baseline creates as well, so the p
 - **Old core migrations.** The core migrations up to application 0.5.0 are removed with #2755, including those that
   created ED tables before #1300; the plugin baseline takes over these tables. This replaces the statement in
   [Migrations and reinstallation](#migrations-and-reinstallation) that they stay as they are.
+- **Old plugin migrations.** The plugin baseline also replaces the five migrations that the plugin has in application
+  0.5.0. They are removed with #2755, so that the plugin tables have one source.
+- **Migration history.** The upgrade to application 0.6.0 removes the version rows of exactly these old core and plugin
+  migrations. Otherwise Doctrine would list them as executed unavailable for good. This is a one-time exception for
+  named migrations. The rule that the migration history is never deleted wholesale stays, and so do the version rows
+  of a plugin that is removed with its data kept.
 
 ## Risks
 
