@@ -18,7 +18,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final readonly class PostAnnouncementService
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private AuditContext $auditContext,

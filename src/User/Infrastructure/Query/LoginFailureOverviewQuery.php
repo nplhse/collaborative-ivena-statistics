@@ -13,11 +13,20 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class LoginFailureOverviewQuery
 {
-    /** @psalm-suppress PossiblyUnusedMethod Built by the container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private Connection $connection,
     ) {
+    }
+
+    /**
+     * First day with a daily row; null without any (#2656).
+     */
+    public function firstDailyDate(): ?\DateTimeImmutable
+    {
+        $date = $this->connection->fetchOne('SELECT MIN(date) FROM login_failure_daily');
+
+        return \is_string($date) ? new \DateTimeImmutable($date) : null;
     }
 
     /** @return list<LoginFailureDaily> newest first */
@@ -28,7 +37,7 @@ final readonly class LoginFailureOverviewQuery
             ->from(LoginFailureDaily::class, 'd')
             ->where('d.date >= :from')
             ->setParameter('from', $from->format('Y-m-d'))
-            ->orderBy('d.date', 'DESC')
+            ->orderBy('d.date', \SortDirection::Descending)
             ->getQuery()
             ->getResult();
 

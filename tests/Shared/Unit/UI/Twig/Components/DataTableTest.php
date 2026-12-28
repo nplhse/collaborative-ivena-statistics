@@ -628,11 +628,12 @@ final class DataTableTest extends TestCase
 
     public function testTheSecondNativeCursorPageHasAPreviousUrl(): void
     {
-        $table = $this->nativeCursorTable($this->nativeCursorPage($this->nativeCursorPage(null)->getNextCursor()));
+        $secondPage = $this->nativeCursorPage($this->nativeCursorPage(null)->getNextCursor());
+        $table = $this->nativeCursorTable($secondPage);
 
-        $url = $table->cursorPreviousUrl();
+        $url = (string) $table->cursorPreviousUrl();
 
-        self::assertNotNull($url);
+        self::assertStringContainsString('cursor='.urlencode((string) $secondPage->getPreviousCursor()), $url);
     }
 
     public function testChangingThePageSizeOfACursorTableStartsOver(): void
@@ -663,6 +664,16 @@ final class DataTableTest extends TestCase
         $rows = $table->getRowItems();
 
         self::assertSame([['name' => 'Kiel']], $rows);
+    }
+
+    public function testRowsFromAnIteratorBecomeAList(): void
+    {
+        $table = $this->table(Request::create('/explore/state'));
+        $table->rows = new \ArrayIterator(['kiel' => ['name' => 'Kiel'], 'mainz' => ['name' => 'Mainz']]);
+
+        $rows = $table->getRowItems();
+
+        self::assertSame([['name' => 'Kiel'], ['name' => 'Mainz']], $rows);
     }
 
     public function testATableWithoutColumnsIsNotDeclarative(): void
@@ -826,7 +837,7 @@ final class DataTableTest extends TestCase
         $table->mobileLayout = 'stack';
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Unknown DataTable mobileLayout "stack"; use one of: scroll, cards.');
+        $this->expectExceptionMessageIsOrContains('Unknown DataTable mobileLayout "stack"; use one of: scroll, cards.');
 
         $table->getMobileLayoutMode();
     }
@@ -856,7 +867,7 @@ final class DataTableTest extends TestCase
         $table->mobileBreakpoint = '900px';
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Unknown DataTable mobileBreakpoint "900px"; use one of: sm, md, lg.');
+        $this->expectExceptionMessageIsOrContains('Unknown DataTable mobileBreakpoint "900px"; use one of: sm, md, lg.');
 
         $table->getMobileBreakpointMode();
     }

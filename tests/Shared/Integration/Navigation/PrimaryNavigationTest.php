@@ -16,7 +16,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The primary menu built from the real providers of all contexts (ADR 035, step 3).
@@ -25,7 +24,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class PrimaryNavigationTest extends KernelTestCase
 {
     use AssertsUniqueNavigationRoutes;
-    use Factories;
 
     public function testRoutesAndAreaPrefixesOfAllMenusAreUnique(): void
     {

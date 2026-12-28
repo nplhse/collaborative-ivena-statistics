@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Statistics\Infrastructure\Query;
 
+use App\Statistics\Application\Contract\ProjectionEarliestDateProviderInterface;
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
-use App\Statistics\Application\Mapping\AllocationStatsGenderProjectionCode;
-use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Infrastructure\Entity\AllocationStatsProjection;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
+use Symfony\Contracts\Service\ResetInterface;
 
-final class ProjectionTimeSeriesQuery
+final class ProjectionTimeSeriesQuery implements ProjectionEarliestDateProviderInterface, ResetInterface
 {
     private bool $earliestCreatedAtLoaded = false;
 
@@ -24,6 +24,13 @@ final class ProjectionTimeSeriesQuery
         private readonly ProjectionDrawerFilterApplier $drawerFilterApplier,
         private readonly ProjectionResultCache $cache,
     ) {
+    }
+
+    #[\Override]
+    public function reset(): void
+    {
+        $this->earliestCreatedAtLoaded = false;
+        $this->earliestCreatedAt = null;
     }
 
     /**
@@ -40,8 +47,8 @@ final class ProjectionTimeSeriesQuery
         // #2317: pages count the same population several times (totals, privacy, teasers).
         return $this->cache->get(
             'created_in_period_count',
-            [$this->cache->periodKey($from, $toExclusive), $hospitalIds, $drawerFilter, $dispatchAreaId, $requireNonNullProperty],
-            fn (): int => $this->computeCountCreatedInPeriod($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId, $requireNonNullProperty),
+            $this->computeCountCreatedInPeriod(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $hospitalIds, $drawerFilter, $dispatchAreaId, $requireNonNullProperty],
         );
     }
 
@@ -49,14 +56,13 @@ final class ProjectionTimeSeriesQuery
      * @param list<int>|null $hospitalIds
      */
     private function computeCountCreatedInPeriod(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
         ?array $hospitalIds,
         ?StatisticsDrawerFilter $drawerFilter,
         ?int $dispatchAreaId,
         ?string $requireNonNullProperty,
     ): int {
-        $qb = $this->createBaseCountQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId)
+        $qb = $this->createBaseCountQb($period->from, $period->toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId)
             ->select('COUNT(p.id)');
         if (null !== $requireNonNullProperty) {
             if (1 !== preg_match('/^[a-zA-Z][a-zA-Z0-9]*$/', $requireNonNullProperty)) {
@@ -83,17 +89,7 @@ final class ProjectionTimeSeriesQuery
         return null !== $row;
     }
 
-    public function countBefore(\DateTimeImmutable $before): int
-    {
-        return (int) $this->entityManager->createQueryBuilder()
-            ->from(AllocationStatsProjection::class, 'p')
-            ->select('COUNT(p.id)')
-            ->where('p.createdAt < :before')
-            ->setParameter('before', $before, Types::DATETIME_IMMUTABLE)
-            ->getQuery()
-            ->getSingleScalarResult();
-    }
-
+    #[\Override]
     public function getEarliestCreatedAt(): ?\DateTimeImmutable
     {
         if ($this->earliestCreatedAtLoaded) {
@@ -196,75 +192,6 @@ final class ProjectionTimeSeriesQuery
     /**
      * @param list<int>|null $hospitalIds
      *
-     * @return list<array{year:int,count:int}>
-     */
-    public function countByYearInPeriod(?\DateTimeImmutable $from, ?\DateTimeImmutable $toExclusive, ?array $hospitalIds): array
-    {
-        $qb = $this->createBaseCountQb($from, $toExclusive, $hospitalIds)
-            ->select('p.createdYear AS year', 'COUNT(p.id) AS count')
-            ->groupBy('year')
-            ->orderBy('year', \SortDirection::Ascending);
-
-        /** @var list<array{year:numeric-string|int,count:numeric-string|int}> $raw */
-        $raw = $qb->getQuery()->getArrayResult();
-
-        return array_map(
-            static fn (array $row): array => [
-                'year' => (int) $row['year'],
-                'count' => (int) $row['count'],
-            ],
-            $raw,
-        );
-    }
-
-    /**
-     * @param list<int>|null $hospitalIds
-     *
-     * @return list<array{year:int,count:int}>
-     */
-    public function countGroupedByCreatedYear(int $startYear, ?int $endYearExclusive, ?array $hospitalIds): array
-    {
-        $qb = $this->entityManager->createQueryBuilder()
-            ->from(AllocationStatsProjection::class, 'p')
-            ->andWhere('p.createdYear >= :startYear')
-            ->setParameter('startYear', $startYear)
-            ->select('p.createdYear AS year', 'COUNT(p.id) AS count')
-            ->groupBy('year')
-            ->orderBy('year', \SortDirection::Ascending);
-
-        if (null !== $endYearExclusive) {
-            $qb->andWhere('p.createdYear < :endYearExclusive')
-                ->setParameter('endYearExclusive', $endYearExclusive);
-        }
-
-        $this->filterApplier->applyHospitalScope($qb, 'p.hospitalId', $hospitalIds);
-
-        /** @var list<array{year:numeric-string|int,count:numeric-string|int}> $raw */
-        $raw = $qb->getQuery()->getArrayResult();
-
-        return array_map(
-            static fn (array $row): array => [
-                'year' => (int) $row['year'],
-                'count' => (int) $row['count'],
-            ],
-            $raw,
-        );
-    }
-
-    public function countWithCreatedYearBefore(int $beforeYear): int
-    {
-        return (int) $this->entityManager->createQueryBuilder()
-            ->from(AllocationStatsProjection::class, 'p')
-            ->select('COUNT(p.id)')
-            ->where('p.createdYear < :beforeYear')
-            ->setParameter('beforeYear', $beforeYear)
-            ->getQuery()
-            ->getSingleScalarResult();
-    }
-
-    /**
-     * @param list<int>|null $hospitalIds
-     *
      * @return array<string,int>
      */
     public function countByDayInPeriod(
@@ -293,135 +220,6 @@ final class ProjectionTimeSeriesQuery
 
     /**
      * @param list<int>|null $hospitalIds
-     *
-     * @return array<string,int>
-     */
-    public function countGroupedByGenderInPeriod(?\DateTimeImmutable $from, ?\DateTimeImmutable $toExclusive, ?array $hospitalIds): array
-    {
-        $qb = $this->createBaseCountQb($from, $toExclusive, $hospitalIds)
-            ->select('p.genderCode AS genderCode', 'COUNT(p.id) AS count')
-            ->groupBy('genderCode');
-
-        /** @var list<array{genderCode:numeric-string|int|null,count:numeric-string|int}> $rows */
-        $rows = $qb->getQuery()->getArrayResult();
-        $out = [];
-        foreach ($rows as $row) {
-            $genderCode = null !== $row['genderCode'] ? (int) $row['genderCode'] : null;
-            $key = match ($genderCode) {
-                AllocationStatsGenderProjectionCode::Male->value => 'M',
-                AllocationStatsGenderProjectionCode::Female->value => 'F',
-                AllocationStatsGenderProjectionCode::Other->value => 'X',
-                default => null,
-            };
-            if (null !== $key) {
-                $out[$key] = (int) $row['count'];
-            }
-        }
-
-        return $out;
-    }
-
-    /**
-     * @param list<int>|null $hospitalIds
-     *
-     * @return array<int,int>
-     */
-    public function countGroupedByUrgencyInPeriod(?\DateTimeImmutable $from, ?\DateTimeImmutable $toExclusive, ?array $hospitalIds): array
-    {
-        $qb = $this->createBaseCountQb($from, $toExclusive, $hospitalIds)
-            ->select('p.urgencyCode AS urgencyCode', 'COUNT(p.id) AS count')
-            ->groupBy('urgencyCode');
-
-        /** @var list<array{urgencyCode:numeric-string|int,count:numeric-string|int}> $rows */
-        $rows = $qb->getQuery()->getArrayResult();
-        $out = [];
-        foreach ($rows as $row) {
-            $urgency = (int) $row['urgencyCode'];
-            if (null !== AllocationStatsUrgencyProjectionCode::tryFrom($urgency)) {
-                $out[$urgency] = (int) $row['count'];
-            }
-        }
-
-        return $out;
-    }
-
-    /**
-     * @param list<int>|null $hospitalIds
-     *
-     * @return array<string,array<string,int>>
-     */
-    public function bucketByMonthAndGender(?\DateTimeImmutable $from, ?\DateTimeImmutable $toExclusive, ?array $hospitalIds): array
-    {
-        return $this->bucketByMonthCode('genderCode', $from, $toExclusive, $hospitalIds, static fn (int $code): ?string => match ($code) {
-            AllocationStatsGenderProjectionCode::Male->value => 'M',
-            AllocationStatsGenderProjectionCode::Female->value => 'F',
-            AllocationStatsGenderProjectionCode::Other->value => 'X',
-            default => null,
-        });
-    }
-
-    /**
-     * @param list<int>|null $hospitalIds
-     *
-     * @return array<string,array<string,int>>
-     */
-    public function bucketByMonthAndUrgency(?\DateTimeImmutable $from, ?\DateTimeImmutable $toExclusive, ?array $hospitalIds): array
-    {
-        return $this->bucketByMonthCode('urgencyCode', $from, $toExclusive, $hospitalIds, static fn (int $code): string => (string) $code);
-    }
-
-    /**
-     * @param list<int>|null $hospitalIds
-     *
-     * @return array<string,array<string,int>>
-     */
-    public function bucketByDayAndGender(?\DateTimeImmutable $from, \DateTimeImmutable $toExclusive, ?array $hospitalIds): array
-    {
-        return $this->bucketByDayCode('genderCode', $from, $toExclusive, $hospitalIds, static fn (int $code): ?string => match ($code) {
-            AllocationStatsGenderProjectionCode::Male->value => 'M',
-            AllocationStatsGenderProjectionCode::Female->value => 'F',
-            AllocationStatsGenderProjectionCode::Other->value => 'X',
-            default => null,
-        });
-    }
-
-    /**
-     * @param list<int>|null $hospitalIds
-     *
-     * @return array<string,array<string,int>>
-     */
-    public function bucketByDayAndUrgency(?\DateTimeImmutable $from, \DateTimeImmutable $toExclusive, ?array $hospitalIds): array
-    {
-        return $this->bucketByDayCode('urgencyCode', $from, $toExclusive, $hospitalIds, static fn (int $code): string => (string) $code);
-    }
-
-    /**
-     * @param list<int>|null $hospitalIds
-     *
-     * @return array<string,array<string,int>>
-     */
-    public function bucketByCalendarMonthAndGender(?\DateTimeImmutable $from, ?\DateTimeImmutable $toExclusive, ?array $hospitalIds): array
-    {
-        return $this->bucketByCalendarMonthCode('genderCode', $from, $toExclusive, $hospitalIds, static fn (int $code): ?string => match ($code) {
-            AllocationStatsGenderProjectionCode::Male->value => 'M',
-            AllocationStatsGenderProjectionCode::Female->value => 'F',
-            AllocationStatsGenderProjectionCode::Other->value => 'X',
-            default => null,
-        });
-    }
-
-    /**
-     * @param list<int>|null $hospitalIds
-     *
-     * @return array<string,array<string,int>>
-     */
-    public function bucketByCalendarMonthAndUrgency(?\DateTimeImmutable $from, ?\DateTimeImmutable $toExclusive, ?array $hospitalIds): array
-    {
-        return $this->bucketByCalendarMonthCode('urgencyCode', $from, $toExclusive, $hospitalIds, static fn (int $code): string => (string) $code);
-    }
-
-    /**
-     * @param list<int>|null $hospitalIds
      */
     private function createBaseCountQb(
         ?\DateTimeImmutable $from,
@@ -441,95 +239,5 @@ final class ProjectionTimeSeriesQuery
         }
 
         return $qb;
-    }
-
-    /**
-     * @param \Closure(int):?string $keyMapper
-     * @param list<int>|null        $hospitalIds
-     *
-     * @return array<string,array<string,int>>
-     */
-    private function bucketByMonthCode(string $field, ?\DateTimeImmutable $from, ?\DateTimeImmutable $toExclusive, ?array $hospitalIds, \Closure $keyMapper): array
-    {
-        $qb = $this->createBaseCountQb($from, $toExclusive, $hospitalIds)
-            ->select('p.createdYear AS year', 'p.createdMonth AS month', sprintf('p.%s AS code', $field), 'COUNT(p.id) AS count')
-            ->groupBy('year', 'month', 'code');
-
-        /** @var list<array{year:numeric-string|int,month:numeric-string|int,code:numeric-string|int|null,count:numeric-string|int}> $rows */
-        $rows = $qb->getQuery()->getArrayResult();
-        $out = [];
-        foreach ($rows as $row) {
-            if (null === $row['code']) {
-                continue;
-            }
-            $key = $keyMapper((int) $row['code']);
-            if (null === $key) {
-                continue;
-            }
-            $bucket = sprintf('%04d-%02d', (int) $row['year'], (int) $row['month']);
-            $out[$bucket][$key] = (int) $row['count'];
-        }
-
-        return $out;
-    }
-
-    /**
-     * @param \Closure(int):?string $keyMapper
-     * @param list<int>|null        $hospitalIds
-     *
-     * @return array<string,array<string,int>>
-     */
-    private function bucketByDayCode(string $field, ?\DateTimeImmutable $from, \DateTimeImmutable $toExclusive, ?array $hospitalIds, \Closure $keyMapper): array
-    {
-        $qb = $this->createBaseCountQb($from, $toExclusive, $hospitalIds)
-            ->select('p.createdYear AS year', 'p.createdMonth AS month', 'p.createdDay AS day', sprintf('p.%s AS code', $field), 'COUNT(p.id) AS count')
-            ->groupBy('year', 'month', 'day', 'code');
-
-        /** @var list<array{year:numeric-string|int,month:numeric-string|int,day:numeric-string|int,code:numeric-string|int|null,count:numeric-string|int}> $rows */
-        $rows = $qb->getQuery()->getArrayResult();
-        $out = [];
-        foreach ($rows as $row) {
-            if (null === $row['code']) {
-                continue;
-            }
-            $key = $keyMapper((int) $row['code']);
-            if (null === $key) {
-                continue;
-            }
-            $bucket = sprintf('%04d-%02d-%02d', (int) $row['year'], (int) $row['month'], (int) $row['day']);
-            $out[$bucket][$key] = (int) $row['count'];
-        }
-
-        return $out;
-    }
-
-    /**
-     * @param \Closure(int):?string $keyMapper
-     * @param list<int>|null        $hospitalIds
-     *
-     * @return array<string,array<string,int>>
-     */
-    private function bucketByCalendarMonthCode(string $field, ?\DateTimeImmutable $from, ?\DateTimeImmutable $toExclusive, ?array $hospitalIds, \Closure $keyMapper): array
-    {
-        $qb = $this->createBaseCountQb($from, $toExclusive, $hospitalIds)
-            ->select('p.createdMonth AS month', sprintf('p.%s AS code', $field), 'COUNT(p.id) AS count')
-            ->groupBy('month', 'code');
-
-        /** @var list<array{month:numeric-string|int,code:numeric-string|int|null,count:numeric-string|int}> $rows */
-        $rows = $qb->getQuery()->getArrayResult();
-        $out = [];
-        foreach ($rows as $row) {
-            if (null === $row['code']) {
-                continue;
-            }
-            $key = $keyMapper((int) $row['code']);
-            if (null === $key) {
-                continue;
-            }
-            $bucket = sprintf('cal-%02d', (int) $row['month']);
-            $out[$bucket][$key] = (int) $row['count'];
-        }
-
-        return $out;
     }
 }

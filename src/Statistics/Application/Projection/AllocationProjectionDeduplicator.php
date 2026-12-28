@@ -42,11 +42,6 @@ final readonly class AllocationProjectionDeduplicator
         return $this->analyzeScoped($progress, null);
     }
 
-    public function analyzeForHospital(int $hospitalId, ?DeduplicationProgressCallback $progress = null): DeduplicationReport
-    {
-        return $this->analyzeScoped($progress, $hospitalId);
-    }
-
     public function execute(?DeduplicationProgressCallback $progress = null): DeduplicationResult
     {
         return $this->executeScoped($progress, null, null);

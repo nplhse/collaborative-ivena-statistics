@@ -11,7 +11,6 @@ use Symfony\Component\Scheduler\Schedule;
 use Symfony\Component\Scheduler\ScheduleProviderInterface;
 use Symfony\Contracts\Cache\CacheInterface;
 
-/** @psalm-suppress UnusedClass Registered via #[AsSchedule]. */
 #[AsSchedule]
 final readonly class DefaultScheduleProvider implements ScheduleProviderInterface
 {

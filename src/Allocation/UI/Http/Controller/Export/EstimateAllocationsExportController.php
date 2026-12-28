@@ -8,6 +8,7 @@ use App\Allocation\Application\Export\ExportHospitalFormOptionsProvider;
 use App\Allocation\Application\Export\OwnHospitalAllocationsExporter;
 use App\Allocation\Application\Export\OwnHospitalAllocationsExportFilterMapper;
 use App\Allocation\Infrastructure\Security\Voter\ExportVoter;
+use App\Allocation\UI\Form\Model\OwnHospitalAllocationsExportFormData;
 use App\Allocation\UI\Form\OwnHospitalAllocationsExportType;
 use App\Shared\Application\Export\ExportOrchestrator;
 use App\Shared\Application\RateLimit\ClientRateLimit;
@@ -50,9 +51,10 @@ final class EstimateAllocationsExportController extends AbstractController
             throw new TooManyRequestsHttpException(message: 'Too many export requests. Please try again later.');
         }
 
+        $formData = new OwnHospitalAllocationsExportFormData();
         $form = $this->createForm(
             OwnHospitalAllocationsExportType::class,
-            null,
+            $formData,
             $this->exportHospitalFormOptionsProvider->formOptionsFor($user, $request->getLocale()),
         );
         $form->handleRequest($request);
@@ -65,7 +67,7 @@ final class EstimateAllocationsExportController extends AbstractController
             ], new Response('', Response::HTTP_UNPROCESSABLE_ENTITY));
         }
 
-        $filter = $this->filterMapper->fromFormData($form->getData());
+        $filter = $this->filterMapper->fromFormData($formData);
         $estimate = $this->exportOrchestrator->estimate(
             $user,
             OwnHospitalAllocationsExporter::KEY,

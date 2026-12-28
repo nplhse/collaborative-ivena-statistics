@@ -106,7 +106,7 @@ final class ImportBatchRunItemTest extends TestCase
         $item = new ImportBatchRunItem(1);
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Run status "running" is not terminal.');
+        $this->expectExceptionMessageIsOrContains('Run status "running" is not terminal.');
 
         $item->markFinishedBy(ImportRunStatus::Running, new \DateTimeImmutable('2026-03-15 10:00:00'));
     }

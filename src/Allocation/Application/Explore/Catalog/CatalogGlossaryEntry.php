@@ -6,8 +6,6 @@ namespace App\Allocation\Application\Explore\Catalog;
 
 /**
  * A glossary hub entry contributed by another context (CatalogGlossaryEntryProviderInterface).
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the glossary index template.
  */
 final readonly class CatalogGlossaryEntry
 {

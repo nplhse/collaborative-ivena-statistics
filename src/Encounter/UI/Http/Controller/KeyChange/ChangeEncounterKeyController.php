@@ -46,7 +46,7 @@ final class ChangeEncounterKeyController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted()) {
-            $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+            $this->denyAccessUnlessGranted('IS_AUTHENTICATED_RECENTLY');
         }
 
         if ($form->isSubmitted() && $form->isValid() && !$summary['key_change_in_progress']) {

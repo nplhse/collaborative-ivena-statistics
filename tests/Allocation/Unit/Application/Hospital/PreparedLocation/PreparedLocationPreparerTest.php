@@ -13,6 +13,7 @@ use App\Allocation\Application\Hospital\DTO\HospitalGeocodeOutcome;
 use App\Allocation\Application\Hospital\DTO\HospitalIsochroneFetchOutcome;
 use App\Allocation\Application\Hospital\HospitalGeocodeAddress;
 use App\Allocation\Application\Hospital\IsochroneOrigin;
+use App\Allocation\Application\Hospital\OpenRouteServiceCallPacer;
 use App\Allocation\Application\Hospital\PreparedLocation\PreparedLocation;
 use App\Allocation\Application\Hospital\PreparedLocation\PreparedLocationPreparer;
 use App\Allocation\Application\Hospital\PreparedLocation\PrepareLocationRequest;
@@ -321,6 +322,7 @@ final class PreparedLocationPreparerTest extends TestCase
             $provider ?? $this->createStub(HospitalIsochroneProviderInterface::class),
             $this->store,
             new MockClock('2026-10-28 12:00:00', 'UTC'),
+            new OpenRouteServiceCallPacer(new MockClock()),
         );
     }
 

@@ -15,7 +15,6 @@ final readonly class MessengerHealthQuery
 {
     public const string FAILED_QUEUE = 'failed';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
     ) {

@@ -37,14 +37,48 @@ Subpage cards also show an estimated reading time, from the words of the saved c
 | Block | Content |
 |---|---|
 | Rich text, image, call to action, quote, headline, highlight, accordion | editorial content |
-| Cards (`cards`, #1578) | one to four cards, each with an optional icon (`tabler:…`), title, short rich text and an optional link (a path on this site, an anchor or an http(s) address; label defaults to "Read more") |
+| Cards (`cards`, #1578) | one to four cards, each with an optional icon from the content icon list, title, short rich text and an optional link (a path on this site, an anchor or an http(s) address; label defaults to "Read more") |
 | Subpages (`child_pages`, #1578) | cards for the visible subpages of the page with title, short description and reading time; optionally numbered as steps |
 | Learn more (`read_more`, #1590) | an optional heading (default "Learn more") and one to eight curated links, usually at the end of the content. A link to a page on this site shows the page title and short description in the shown language unless a link text is given; any other address, and a page the viewer cannot see, is shown only with a link text |
 | Board members (`board_members`) | no settings; cards for all enabled users who hold `ROLE_BOARD_MEMBER` themselves (admins are not included through the role hierarchy), sorted by display name or username. Participants see the display name (username as fallback), the user's hospitals and a link to the profile. Everyone else sees the display name with its initials, or "Board Member" without one, and never the username, unlike the display name rule of #462 elsewhere: the block lists the board's accounts, so it must not reveal their sign-in names (#1711) |
+| Hero (`hero`, #433) | a title, an optional subtitle and up to two buttons, each with a label and an address (a path on this site, an anchor, an http(s) address or `mailto:`). The main button is highlighted and stands on the right |
+| Key figures (`key_figures`, #433) | one to four of the platform numbers allocations, participating hospitals, users and imports, in the chosen order. The numbers are the same as on the dashboard and are visible to everyone who can see the page |
+| Features (`features`, #433) | an optional heading and subtitle, up to eight entries and up to eight images, at least one of either. An entry has an optional icon, a title, plain text and an optional link; the entries form a centred grid or a list with the icon on the left. Images come from the media library, stand right or left of the entries and below them on small screens. One image stands alone, several form a slider; both open in the lightbox |
+| Statistic (`statistic`, #1801) | a heading, an optional text and a public view saved in the analysis explorer, see [Statistics on pages](#statistics-on-pages) |
 | Help search, help topics | see [help.md](help.md) |
 
-The admin checks card icons against the icon set when saving, because an unknown icon would fail when the page is
-shown. Rich text in cards and accordion items passes the same sanitizer as rich-text blocks.
+Editors choose card icons, the custom icon of a highlight block and the icon of a page or help article from a list
+of content icons (`ContentIconCatalog`, #2569): a select grouped by category, with a preview of the chosen icon next
+to it. A stored icon outside the list stays the selected value until an editor picks another one. The admin checks
+icons against the icon set when saving, because an unknown icon would fail when the page is shown.
+`bin/console app:content:check-icons` lists stored icons that are not installed or not in the list; it changes
+nothing. Rich text in cards and accordion items passes the same sanitizer as rich-text blocks.
+
+Image and features blocks store the address of an image when the page is saved. After replacing the file of a media item,
+save the pages that use it again. Visitors see an image only if the media item is public.
+
+### Statistics on pages
+
+The statistics block (#1801) shows a public explorer view as a guest may see it
+([ADR 060](../../02-architecture/decisions/060-saved-explorer-views-on-public-pages.md)). The rules for the numbers are in
+[analysis-explorer.md](../statistics/analysis-explorer.md#saved-views-on-public-pages-1801).
+
+- **Choice:** the editor offers all allowed public views as "title (username)", own views first. The title of the view does
+  not appear on the page, because its creator can change it. The heading of the block is therefore required.
+- **The page follows the view.** A changed view changes the chart. On the homepage this can take up to one hour. When the view
+  is deleted, made private or no longer allowed, guests see nothing in its place. Administrators see the reason. In the
+  editor, the field of such a block is empty, and the page can be saved again after another view was chosen or the block was
+  removed.
+- **Warning in the explorer:** the creator of a view is warned before deleting it, making it private or saving a changed
+  analysis when a page uses it. The warning names the pages the creator can open. Other pages, for example drafts, are only
+  counted. Administrators see all titles. Disabled blocks do not count.
+- **Below the chart:** the date of the computation, the values as a table, and for the whole period a note that the number of
+  hospitals changes and the current year is incomplete. When some values are hidden to protect hospitals, a note says that a
+  gap in the chart does not mean zero (#3282). Participants get a link to the view in the explorer, except on the homepage.
+- **Weekly job:** `RefreshPageStatisticsMessage` runs on Saturdays at 05:15 (Europe/Berlin). It computes the views in enabled
+  statistics blocks of all published pages again, in every language, and clears the cached homepage. When a computation fails,
+  the old result stays, and the run fails after the other views are done. Between two runs, only a view without a stored result
+  is computed, when the page is opened.
 
 ## Block editor
 

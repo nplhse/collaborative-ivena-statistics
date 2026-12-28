@@ -49,7 +49,6 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class EncounterFileImporter
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private EncounterFileReader $reader,

@@ -22,13 +22,10 @@ use App\Import\Infrastructure\Factory\ImportFactory;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ExploreFilterOptionsProviderTest extends KernelTestCase
 {
-    use Factories;
-
     public function testSecondCallUsesCachedStates(): void
     {
         self::bootKernel();

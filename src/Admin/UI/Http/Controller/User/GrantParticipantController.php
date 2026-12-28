@@ -12,7 +12,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
-use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,27 +24,20 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 #[AdminRoute(path: '/users', name: 'user')]
 final class GrantParticipantController extends AbstractController
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly UriSigner $uriSigner,
         private readonly AdminUrlGeneratorInterface $adminUrlGenerator,
         private readonly AuditContext $auditContext,
         private readonly EventDispatcherInterface $eventDispatcher,
-        private readonly ClockInterface $clock,
     ) {
     }
 
     #[AdminRoute(path: '/{id}/grant-participant', name: 'grant_participant', options: ['methods' => ['GET'], 'requirements' => ['id' => '\d+']])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
     public function __invoke(int $id, Request $request): RedirectResponse
     {
-        if (!$this->uriSigner->check($request->getUri())) {
-            throw $this->createAccessDeniedException('Invalid or expired link.');
-        }
-
-        $expires = $request->query->get('expires');
-        if (!\is_string($expires) || !ctype_digit($expires) || (int) $expires < $this->clock->now()->getTimestamp()) {
+        // A link signed without an expiration (as before Symfony 8.2) would never expire, so it is rejected.
+        if (!$request->query->has('_expiration') || !$this->uriSigner->check($request->getUri())) {
             throw $this->createAccessDeniedException('Invalid or expired link.');
         }
 

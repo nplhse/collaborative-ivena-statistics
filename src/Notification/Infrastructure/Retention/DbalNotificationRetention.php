@@ -22,8 +22,6 @@ use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
  * An instance is only deleted when all its deliveries reached `sent` or `failed` at least 30 days ago.
  * Instances without inbox entry (external channels only) are deleted by that rule alone; removing an
  * entry from the inbox never cancels its deliveries.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for NotificationRetentionInterface.
  */
 #[AsAlias(NotificationRetentionInterface::class)]
 final readonly class DbalNotificationRetention implements NotificationRetentionInterface
@@ -47,7 +45,7 @@ final readonly class DbalNotificationRetention implements NotificationRetentionI
     {
         $now = $this->clock->now();
 
-        $deletedNotifications = $this->connection->executeStatement(
+        $deletedNotifications = (int) $this->connection->executeStatement(
             <<<'SQL'
                 DELETE FROM notification n
                 WHERE (n.in_app_visible = false
@@ -68,7 +66,7 @@ final readonly class DbalNotificationRetention implements NotificationRetentionI
             ['read_before' => Types::DATETIME_IMMUTABLE, 'unread_before' => Types::DATETIME_IMMUTABLE, 'delivery_before' => Types::DATETIME_IMMUTABLE],
         );
 
-        $deletedKeys = $this->connection->executeStatement(
+        $deletedKeys = (int) $this->connection->executeStatement(
             'DELETE FROM notification_deduplication WHERE expires_at < :now',
             ['now' => $now],
             ['now' => Types::DATETIME_IMMUTABLE],
@@ -118,7 +116,7 @@ final readonly class DbalNotificationRetention implements NotificationRetentionI
                 continue;
             }
 
-            $corrected += $this->connection->executeStatement(
+            $corrected += (int) $this->connection->executeStatement(
                 'UPDATE notification_recipient_state SET unread_count = :count, version = version + 1, updated_at = :now WHERE user_id = :user',
                 ['count' => $count, 'now' => $now, 'user' => $userId],
                 ['now' => Types::DATETIME_IMMUTABLE],

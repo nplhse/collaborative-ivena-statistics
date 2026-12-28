@@ -26,7 +26,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class HospitalAccessGrantType extends AbstractType
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly UserRepository $userRepository,
         private readonly TranslatorInterface $translator,

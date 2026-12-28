@@ -16,7 +16,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The allowlist check and the dry run on the export connection against real EXPLAIN plans (ADR 045), with the fixture
@@ -27,7 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class QueryGuardAndDryRunTest extends KernelTestCase
 {
     use ExportFixtureTrait;
-    use Factories;
 
     private const string BY_LOCATION = 'SELECT h.location, count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a JOIN hospital h ON h.id = a.hospital_id GROUP BY h.location ORDER BY h.location';
 

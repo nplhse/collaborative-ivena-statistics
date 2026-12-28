@@ -10,3 +10,4 @@ framework:
             - authenticate
             - login_link_request
             - logout
+            - switch_user

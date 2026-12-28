@@ -69,8 +69,8 @@ class DataRequestRelease
     /** @var Collection<int, DataRequestQueryVersion> */
     #[ORM\ManyToMany(targetEntity: DataRequestQueryVersion::class)]
     #[ORM\JoinTable(name: 'data_request_release_query_version')]
-    #[ORM\JoinColumn(name: 'release_id', nullable: false, onDelete: 'CASCADE')]
-    #[ORM\InverseJoinColumn(name: 'query_version_id', nullable: false)]
+    #[ORM\JoinColumn(name: 'release_id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'query_version_id')]
     private Collection $queryVersions;
 
     /** Conditions the recipient accepts before starting the export; null for none. */

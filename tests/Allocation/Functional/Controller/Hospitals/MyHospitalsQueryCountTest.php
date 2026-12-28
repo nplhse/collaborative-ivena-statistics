@@ -28,7 +28,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * My Hospitals (#971) reads all hospitals together: the number of queries does not grow with the number of
@@ -41,7 +40,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class MyHospitalsQueryCountTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     /** The two snapshot queries (monthly volumes, imports) that a cache hit saves. */
     private const int SNAPSHOT_QUERIES = 2;

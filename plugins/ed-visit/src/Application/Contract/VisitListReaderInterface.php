@@ -19,7 +19,7 @@ interface VisitListReaderInterface
      * @param 'asc'|'desc'   $orderBy
      *
      * @return list<array{
-     *     encounter_id: int, visit_uid: string, anchor_at: \DateTimeImmutable, substitute: bool, age: int, sex: string,
+     *     encounter_id: int, visit_uid: string, anchor_at: \DateTimeImmutable, substitute: bool, age: int, gender: string,
      *     arrival_route: string, arrival_mode: ?string, mts_category: ?string, mts_diagram: ?string, disposition: ?string,
      *     referral_source: ?string, case_status: ?string, department: ?string,
      *     link_state: string, allocation_id: ?int, allocation_public_id: ?string

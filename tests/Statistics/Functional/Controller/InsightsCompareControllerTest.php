@@ -26,13 +26,11 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class InsightsCompareControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     public function testCompareRendersKpiTable(): void
     {
@@ -104,7 +102,7 @@ final class InsightsCompareControllerTest extends WebTestCase
         self::assertSelectorExists('[data-testid="stats-insights-compare-reference-a"] .stats-compare-side-a .avatar');
         self::assertSelectorTextContains('[data-testid="stats-insights-compare-reference-a"] h3', 'Compare Indication A');
         self::assertSelectorNotExists('[data-testid="stats-insights-compare-reference-a"] .text-uppercase');
-        self::assertSelectorExists('[data-testid="stats-insights-compare-disable"].btn-outline-danger');
+        self::assertSelectorExists('[data-testid="stats-insights-compare-disable"].btn:not(.btn-outline-danger)');
         self::assertSelectorExists('[data-testid="stats-insights-compare-swap"]');
         self::assertSelectorExists('[data-testid="stats-insights-compare-search"]');
         $crawler = $client->getCrawler();
@@ -545,30 +543,6 @@ final class InsightsCompareControllerTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Compare Assignment B');
     }
 
-    public function testCompareSameAssignmentRedirectsToDirectory(): void
-    {
-        $client = self::createClient();
-        $user = UserFactory::createOne(['username' => 'assignment-compare-same-'.bin2hex(random_bytes(4))]);
-        $client->loginUser($user);
-
-        $assignment = AssignmentFactory::createOne(['name' => 'Same Assignment']);
-
-        $client->request(\Symfony\Component\HttpFoundation\Request::METHOD_GET, '/statistics/insights/compare', [
-            'scope' => 'public',
-            'period' => 'last_12_months',
-            'subject_a_dimension' => 'assignments',
-            'subject_a_id' => (string) $assignment->getId(),
-            'subject_b_dimension' => 'assignments',
-            'subject_b_id' => (string) $assignment->getId(),
-        ]);
-
-        self::assertResponseRedirects();
-        self::assertStringContainsString(
-            '/statistics/insights/assignments/'.$assignment->getId(),
-            (string) $client->getResponse()->headers->get('Location'),
-        );
-    }
-
     public function testCompareUnknownAssignmentIdsRedirectToDirectory(): void
     {
         $client = self::createClient();
@@ -588,24 +562,6 @@ final class InsightsCompareControllerTest extends WebTestCase
         $location = (string) $client->getResponse()->headers->get('Location');
         self::assertStringContainsString('/statistics/insights', $location);
         self::assertStringNotContainsString('/compare', $location);
-    }
-
-    public function testCompareRejectsNonNumericSubjectIds(): void
-    {
-        $client = self::createClient();
-        $user = UserFactory::createOne(['username' => 'assignment-compare-nan-'.bin2hex(random_bytes(4))]);
-        $client->loginUser($user);
-
-        $client->request(\Symfony\Component\HttpFoundation\Request::METHOD_GET, '/statistics/insights/compare', [
-            'scope' => 'public',
-            'period' => 'last_12_months',
-            'subject_a_dimension' => 'assignments',
-            'subject_a_id' => 'abc',
-            'subject_b_dimension' => 'assignments',
-            'subject_b_id' => '12',
-        ]);
-
-        self::assertResponseRedirects();
     }
 
     public function testUndersizedHospitalCohortRedirectsCompareToPublic(): void
@@ -849,7 +805,7 @@ final class InsightsCompareControllerTest extends WebTestCase
             (string) $crawler->filter('[data-testid="stats-insights-compare-period-a"]')->text(),
         );
         self::assertStringContainsString(
-            'Assignment',
+            'Assignment type',
             (string) $crawler->filter('[data-testid="stats-insights-compare-period-b"]')->text(),
         );
     }

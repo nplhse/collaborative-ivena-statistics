@@ -36,7 +36,6 @@ class Department implements \Stringable
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $updatedAt = null;
 
-    /** @psalm-suppress PropertyNotSetInConstructor */
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(nullable: false)]
     protected ?User $createdBy = null;
@@ -89,14 +88,7 @@ class Department implements \Stringable
 
     public function getAliasDetail(): string
     {
-        $aliases = $this->aliases->toArray();
-        usort($aliases, static fn (DepartmentAlias $left, DepartmentAlias $right): int => $left->getName() <=> $right->getName());
-        $lines = [];
-        foreach ($aliases as $alias) {
-            $lines[] = sprintf('%s (%s, %s)', $alias->getName(), $alias->getClassification(), $alias->getSource());
-        }
-
-        return implode("\n", $lines);
+        return ReferenceNameAlias::describe($this->aliases);
     }
 
     public function getCreatedAt(): \DateTimeImmutable

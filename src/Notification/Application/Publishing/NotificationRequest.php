@@ -24,8 +24,6 @@ final readonly class NotificationRequest
      * @param array<string, scalar|null> $parameters       translation parameters
      * @param int|null                   $scopeReferenceId id of the referenced entity for the type's access scope (e.g. hospital id)
      * @param array<string, scalar|null> $metadata         reference type and id only
-     *
-     * @psalm-suppress PossiblyUnusedMethod Built by producing contexts from step 3b of ADR 016 on.
      */
     public function __construct(
         public string $type,

@@ -72,9 +72,4 @@ final class IndicationCache
     {
         $this->newByHash = [];
     }
-
-    public function updateNormalizedId(string $hash, ?int $normId): void
-    {
-        $this->normIdByHash[$hash] = $normId;
-    }
 }

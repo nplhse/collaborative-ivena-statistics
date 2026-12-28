@@ -30,6 +30,8 @@ final class IsochroneOrigin
 
     /**
      * @param array{type: string, features: list<array<string, mixed>>, properties?: array<string, mixed>}|null $geojson
+     *
+     * @psalm-pure
      */
     public static function matches(?array $geojson, float $latitude, float $longitude): bool
     {

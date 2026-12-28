@@ -7,13 +7,13 @@ namespace App\Tests\Admin\Functional\Controller\Blog;
 use App\Content\Domain\Entity\PostComment;
 use App\Content\Infrastructure\Factory\PostCommentFactory;
 use App\Content\Infrastructure\Factory\PostFactory;
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The admin action "Redact" on a blog comment (ADR 052, section 6). What the redaction changes in the audit log is in
@@ -22,8 +22,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class PostCommentRedactionTest extends WebTestCase
 {
-    use Factories;
-
     private KernelBrowser $client;
 
     protected function setUp(): void
@@ -35,7 +33,7 @@ final class PostCommentRedactionTest extends WebTestCase
     public function testTheDetailPageOffersTheRedaction(): void
     {
         $comment = $this->comment();
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create());
 
         $this->client->request(Request::METHOD_GET, '/admin/post-comment/'.$comment->getId());
 
@@ -45,7 +43,7 @@ final class PostCommentRedactionTest extends WebTestCase
     public function testTheRedactedTextIsStoredAndTheCommentShowsANote(): void
     {
         $comment = $this->comment();
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create());
         $this->client->request(Request::METHOD_GET, $this->url($comment));
         self::assertSelectorTextContains('h1', 'Redact blog comment');
         self::assertSelectorTextSame('textarea[name="comment_redaction[text]"]', 'Great post. Call me at 0171 5550123.');
@@ -67,7 +65,7 @@ final class PostCommentRedactionTest extends WebTestCase
     public function testAReasonIsRequired(): void
     {
         $comment = $this->comment();
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create());
         $this->client->request(Request::METHOD_GET, $this->url($comment));
 
         $this->client->submitForm('Redact comment', ['comment_redaction[text]' => 'Great post.']);
@@ -79,7 +77,7 @@ final class PostCommentRedactionTest extends WebTestCase
     public function testParticipantsCannotOpenThePage(): void
     {
         $comment = $this->comment();
-        $this->client->loginUser(UserFactory::new()->asParticipant()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asParticipant()->create());
 
         $this->client->request(Request::METHOD_GET, $this->url($comment));
 
@@ -88,7 +86,7 @@ final class PostCommentRedactionTest extends WebTestCase
 
     public function testAnUnknownCommentIsNotFound(): void
     {
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create());
 
         $this->client->request(Request::METHOD_GET, '/admin/blog-comments/redaction/999999');
 

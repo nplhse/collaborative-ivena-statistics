@@ -7,6 +7,8 @@ namespace App\Allocation\Application\DataSources;
 /**
  * The geographic data sources of the installation (#1516). District boundaries come from the provenance stored with
  * the geometries; a new external source that is not stored with provenance is added here.
+ *
+ * Software whose licence is not the project's MIT licence is listed separately (#2466).
  */
 final class DataSourceCatalog
 {
@@ -22,6 +24,9 @@ final class DataSourceCatalog
     private const array LICENCE_URLS = ['dl-de/by-2-0' => 'https://www.govdata.de/dl-de/by-2-0', self::ODBL => self::ODBL_URL];
 
     private const string OSM_TILE_HOST = 'tile.openstreetmap.org';
+
+    // ApexCharts is used under its open-source project terms, which require pointing to its own licence (#2466).
+    private const string APEXCHARTS_LICENCE_URL = 'https://apexcharts.com/license';
 
     /**
      * @param list<array{provider: string|null, licence: string|null, attribution: string}> $boundaries
@@ -55,6 +60,25 @@ final class DataSourceCatalog
         }
 
         return $sources;
+    }
+
+    /**
+     * Software in the application that is not covered by the project's MIT licence.
+     *
+     * @return list<DataSource>
+     */
+    public function software(): array
+    {
+        return [
+            new DataSource(
+                'ApexCharts',
+                'https://apexcharts.com',
+                ['data_sources.use.charts'],
+                'ApexCharts License',
+                self::APEXCHARTS_LICENCE_URL,
+                [],
+            ),
+        ];
     }
 
     /**

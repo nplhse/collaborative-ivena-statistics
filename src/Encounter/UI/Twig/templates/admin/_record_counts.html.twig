@@ -1,0 +1,12 @@
+{# @var field \EasyCorp\Bundle\EasyAdminBundle\Dto\FieldDto #}
+{# Records of each schema at the encounter (#2698), set by EncounterCrudController::configureResponseParameters(). #}
+{% if field.value.empty|default(false) %}
+    <span class="text-body-secondary">{{ 'encounter.admin.list.records.none'|trans({}, 'encounter') }}</span>
+{% elseif field.value.counts|default([]) is empty %}
+    {# Records of schemas that report no count. #}
+    <span class="text-body-secondary">—</span>
+{% else %}
+    {% for record in field.value.counts %}
+        <span class="badge badge-secondary" data-schema="{{ record.schema }}">{{ record.label|trans }} · {{ record.count }}</span>
+    {% endfor %}
+{% endif %}

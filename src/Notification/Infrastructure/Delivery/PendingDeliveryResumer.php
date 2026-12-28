@@ -13,8 +13,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
  * the worker lost the job. Oldest first and at most BATCH_SIZE per run, so older deliveries are never pushed
  * out by newer ones; the next run continues with the rest. The delivery job locks each row and stops unless
  * it is still pending, so a delivery that is processed meanwhile is not sent twice.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for PendingDeliveryResumerInterface.
  */
 #[AsAlias(PendingDeliveryResumerInterface::class)]
 final readonly class PendingDeliveryResumer implements PendingDeliveryResumerInterface

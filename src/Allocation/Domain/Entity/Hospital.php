@@ -97,7 +97,6 @@ class Hospital implements \Stringable
     #[ORM\OneToMany(targetEntity: HospitalAccessGrant::class, mappedBy: 'hospital', orphanRemoval: true)]
     private Collection $accessGrants;
 
-    /** @psalm-suppress PropertyNotSetInConstructor */
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(nullable: false)]
     protected ?User $createdBy = null;

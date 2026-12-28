@@ -8,11 +8,11 @@ use App\Statistics\AnalysisExplorer\UI\Form\Data\ExplorerEditFormData;
 use App\Statistics\AnalysisExplorer\UI\Form\ExplorerEditFormType;
 use App\Statistics\UI\Form\Data\StatisticsScopePeriodFormData;
 use App\Statistics\UI\Form\PreTranslatedChoiceType;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 
-final class ExplorerEditFormTypeTest extends KernelTestCase
+final class ExplorerEditFormTypeTest extends DatabaseKernelTestCase
 {
     private FormFactoryInterface $formFactory;
 

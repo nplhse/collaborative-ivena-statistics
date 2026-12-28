@@ -15,9 +15,6 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
 use Symfony\Component\Uid\Uuid;
 
-/**
- * @psalm-suppress UnusedClass
- */
 final readonly class AuditMessengerMiddleware implements MiddlewareInterface
 {
     public function __construct(

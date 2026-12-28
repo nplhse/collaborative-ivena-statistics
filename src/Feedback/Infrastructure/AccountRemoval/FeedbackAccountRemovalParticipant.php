@@ -10,8 +10,6 @@ use Doctrine\DBAL\Connection;
 
 /**
  * Feedback part of the account removal (ADR 052): the user agent and any e-mail address stored with the account's feedback are cleared; the message stays (section 6).
- *
- * @psalm-suppress UnusedClass Tagged via AccountRemovalParticipantInterface.
  */
 final readonly class FeedbackAccountRemovalParticipant implements AccountRemovalParticipantInterface
 {
@@ -30,7 +28,7 @@ final readonly class FeedbackAccountRemovalParticipant implements AccountRemoval
     public function removeForAccount(RemovedAccount $account): array
     {
         return [
-            'feedback' => $this->connection->executeStatement(
+            'feedback' => (int) $this->connection->executeStatement(
                 'UPDATE feedback SET user_agent = NULL, guest_email = NULL WHERE submitted_by_id = :user AND (user_agent IS NOT NULL OR guest_email IS NOT NULL)',
                 ['user' => $account->id],
             ),

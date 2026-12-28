@@ -18,7 +18,6 @@ use App\Allocation\UI\Twig\IndicationRawListColumns;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Sorting and search of the indication lists and the review worklist (#1348). `occurrence` and `rawCount` are covered
@@ -39,8 +38,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class IndicationListQueryTest extends KernelTestCase
 {
-    use Factories;
-
     /** @var array<string, list<string>> ascending order per sort key; descending is the reverse */
     private const array ASCENDING = [
         'code' => ['Bravo', 'Charlie', 'Alpha'],

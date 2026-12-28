@@ -12,7 +12,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * `app:statistics:explorer-views:sync` counts the system views in a preview and saves them only with --apply (#953).
@@ -20,8 +19,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ExplorerSystemViewSyncCommandTest extends KernelTestCase
 {
-    use Factories;
-
     public function testWithoutApplyTheViewsAreCountedButNotSaved(): void
     {
         $tester = $this->tester();

@@ -9,7 +9,7 @@
     <p class="text-secondary small mb-3">{{ 'stats.overview.hospital_summary.unscoped_hint'|trans({}, 'statistics') }}</p>
 {% endif %}
 
-<div class="row row-deck row-cards mb-3">
+<div class="row row-deck g-3">
     <div class="col-12 col-md-6 col-lg-4">
         <div class="card">
             <div class="card-body">
@@ -21,7 +21,10 @@
                 {% if kpi.suppressionLabel|default(null) %}
                 <div class="h1 mt-2 mb-0">{{ kpi.suppressionLabel }}</div>
                 {% else %}
-                <div class="h1 mt-2 mb-0">{{ kpi.value|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
+                <div class="h1 mt-2 mb-0">{{ kpi.value|format_count }}</div>
+                {% endif %}
+                {% if caseCountIncomplete|default(false) %}
+                <div class="mt-2">{{ include('@Statistics/_incomplete_badge.html.twig', {testId: 'stats-overview-incomplete'}, with_context: false) }}</div>
                 {% endif %}
                 {% endif %}
             </div>
@@ -43,19 +46,18 @@
                 {% if withheld %}
                     {{ include('@Statistics/_distribution_withheld.html.twig', {placeholderRows: 2}) }}
                 {% else %}
-                <div class="progress progress-separated mb-3">
+                <div class="progress progress-separated mb-3" aria-hidden="true">
                     {% for seg in gender.segments %}
                         <div class="progress-bar {{ seg.barClass }}"
-                             style="width: {{ seg.percent }}%"
-                             aria-label="{{ seg.labelTranslationKey|trans({}, statistics_label_domain(seg.labelTranslationKey)) }}"></div>
+                             style="width: {{ seg.percent }}%"></div>
                     {% endfor %}
                 </div>
-                <div class="d-flex flex-wrap gap-2">
+                <div class="d-flex flex-column gap-1">
                     {% for seg in gender.segments %}
-                        <div class="d-flex align-items-center">
-                            <span class="legend me-2 {{ seg.barClass }}"></span>
+                        <div class="d-flex align-items-baseline gap-2">
+                            <span class="legend flex-shrink-0 {{ seg.barClass }}"></span>
                             <span>{{ seg.labelTranslationKey|trans({}, statistics_label_domain(seg.labelTranslationKey)) }}</span>
-                            <span class="text-secondary ms-2">{{ seg.suppressionLabel ?? (seg.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) ~ ' (' ~ seg.percent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) ~ '%)') }}</span>
+                            <span class="text-secondary text-nowrap ms-auto">{{ seg.suppressionLabel ?? (seg.count|format_count ~ ' (' ~ seg.percent|format_share(short: true) ~ ')') }}</span>
                         </div>
                     {% endfor %}
                 </div>
@@ -83,19 +85,18 @@
                 {% if withheld %}
                     {{ include('@Statistics/_distribution_withheld.html.twig', {placeholderRows: 2}) }}
                 {% else %}
-                <div class="progress progress-separated mb-3">
+                <div class="progress progress-separated mb-3" aria-hidden="true">
                     {% for seg in urgency.segments %}
                         <div class="progress-bar {{ seg.barClass }}"
-                             style="width: {{ seg.percent }}%"
-                             aria-label="{{ seg.labelTranslationKey|trans({}, statistics_label_domain(seg.labelTranslationKey)) }}"></div>
+                             style="width: {{ seg.percent }}%"></div>
                     {% endfor %}
                 </div>
-                <div class="d-flex flex-wrap gap-2">
+                <div class="d-flex flex-column gap-1">
                     {% for seg in urgency.segments %}
-                        <div class="d-flex align-items-center">
-                            <span class="legend me-2 {{ seg.barClass }}"></span>
-                            <span>{{ seg.labelTranslationKey|trans({}, statistics_label_domain(seg.labelTranslationKey)) }}</span>
-                            <span class="text-secondary ms-2">{{ seg.suppressionLabel ?? (seg.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) ~ ' (' ~ seg.percent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) ~ '%)') }}</span>
+                        <div class="d-flex align-items-baseline gap-2">
+                            <span class="legend flex-shrink-0 {{ seg.barClass }}"></span>
+                            <span>{{ include('@Statistics/_category_label.html.twig', {labelKey: seg.labelTranslationKey}, with_context: false) }}</span>
+                            <span class="text-secondary text-nowrap ms-auto">{{ seg.suppressionLabel ?? (seg.count|format_count ~ ' (' ~ seg.percent|format_share(short: true) ~ ')') }}</span>
                         </div>
                     {% endfor %}
                 </div>

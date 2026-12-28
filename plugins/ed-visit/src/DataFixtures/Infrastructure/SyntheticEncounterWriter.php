@@ -144,7 +144,7 @@ final readonly class SyntheticEncounterWriter
             [$hospitalId],
             [Types::INTEGER],
         );
-        if ($state['active_check_value'] !== $key->checkValue()) {
+        if (null === $state['active_check_value'] || !hash_equals($state['active_check_value'], $key->checkValue())) {
             throw new \RuntimeException(sprintf('Hospital %d has encounter data under another key; synthetic visits are not added.', $hospitalId));
         }
         if (true === $state['key_change_in_progress'] || 't' === $state['key_change_in_progress']) {

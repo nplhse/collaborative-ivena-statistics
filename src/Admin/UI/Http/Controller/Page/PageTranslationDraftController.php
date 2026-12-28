@@ -26,7 +26,6 @@ final class PageTranslationDraftController extends AbstractController
 {
     public const string CSRF_TOKEN_PREFIX = 'page_translation_draft_';
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires controllers */
     public function __construct(
         private readonly PageTranslationRepository $translationRepository,
         private readonly PageContentDraftBuilder $draftBuilder,

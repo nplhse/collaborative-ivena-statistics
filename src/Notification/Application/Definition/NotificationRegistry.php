@@ -15,8 +15,6 @@ final class NotificationRegistry
 
     /**
      * @param array<string, class-string<AppNotification>> $types
-     *
-     * @psalm-suppress PossiblyUnusedMethod Wired by the container; NotificationDefinitionPass sets the type map.
      */
     public function __construct(
         private readonly array $types = [],
@@ -43,6 +41,21 @@ final class NotificationRegistry
     public function className(string $type): string
     {
         return $this->types[$type] ?? throw UnknownNotificationTypeException::forType($type);
+    }
+
+    /**
+     * The parameters of an entry for one reader, see {@see AppNotification::displayParameters()}. A type that is no
+     * longer registered keeps its stored parameters.
+     *
+     * @param array<string, scalar|null> $parameters
+     *
+     * @return array<string, scalar|null>
+     */
+    public function displayParameters(string $type, array $parameters, string $locale): array
+    {
+        $class = $this->types[$type] ?? null;
+
+        return null === $class ? $parameters : $class::displayParameters($parameters, $locale);
     }
 
     /**

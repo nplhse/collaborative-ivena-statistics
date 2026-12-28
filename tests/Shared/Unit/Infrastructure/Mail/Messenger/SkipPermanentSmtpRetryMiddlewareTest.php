@@ -21,7 +21,7 @@ final class SkipPermanentSmtpRetryMiddlewareTest extends TestCase
         $middleware = new SkipPermanentSmtpRetryMiddleware();
 
         $this->expectException(UnrecoverableMessageHandlingException::class);
-        $this->expectExceptionMessage('Permanent SMTP rejection (code 554)');
+        $this->expectExceptionMessageIsOrContains('Permanent SMTP rejection (code 554)');
 
         $middleware->handle(new Envelope(new \stdClass()), self::stackThatThrows($smtp));
     }
@@ -64,7 +64,7 @@ final class SkipPermanentSmtpRetryMiddlewareTest extends TestCase
         $middleware = new SkipPermanentSmtpRetryMiddleware();
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('boom');
+        $this->expectExceptionMessageIsOrContains('boom');
 
         $middleware->handle(new Envelope(new \stdClass()), self::stackThatThrows(new \RuntimeException('boom')));
     }

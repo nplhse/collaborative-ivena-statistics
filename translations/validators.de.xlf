@@ -703,7 +703,7 @@
       </trans-unit>
       <trans-unit id="imp127dep" resname="import.reject.department_missing">
         <source>import.reject.department_missing</source>
-        <target>Die Zeile nennt keinen Fachbereich, und aus ihrem Fachgebiet lässt sich keiner ableiten.</target>
+        <target>Die Zeile nennt keine Abteilung (Spalte „Fachbereich“), und aus ihrer Fachrichtung (Spalte „Fachgebiet“) lässt sich keine ableiten.</target>
       </trans-unit>
       <trans-unit id="XVreFZm" resname="label.import.mimeTypes">
         <source>label.import.mimeTypes</source>
@@ -921,6 +921,10 @@
         <source>validation.encounter.import.schema_required</source>
         <target>Wählen Sie das Schema der Behandlungsdaten-Datei.</target>
       </trans-unit>
+      <trans-unit id="EncVal26053D9F" resname="validation.encounter.import.schema_not_permitted">
+        <source>validation.encounter.import.schema_not_permitted</source>
+        <target>Sie dürfen für dieses Krankenhaus keine Dateien dieses Schemas hochladen.</target>
+      </trans-unit>
       <trans-unit id="valHarReasonRequiredDe" resname="hospital_assignment_request.reason.required">
         <source>hospital_assignment_request.reason.required</source>
         <target>Wählen Sie Ihren Bezug zum Krankenhaus.</target>
@@ -940,6 +944,18 @@
       <trans-unit id="help_page_validation_help_child_type_de" resname="page.validation.help_child_type">
         <source>page.validation.help_child_type</source>
         <target>Seiten unterhalb der Hilfe sind Hilfeartikel. Verwalten Sie sie unter „Hilfe“.</target>
+      </trans-unit>
+      <trans-unit id="homepage_validation_public_de" resname="page.validation.homepage_public">
+        <source>page.validation.homepage_public</source>
+        <target>Die Startseite muss öffentlich sein.</target>
+      </trans-unit>
+      <trans-unit id="homepage_validation_no_parent_de" resname="page.validation.homepage_no_parent">
+        <source>page.validation.homepage_no_parent</source>
+        <target>Die Startseite kann keine Unterseite sein.</target>
+      </trans-unit>
+      <trans-unit id="homepage_validation_no_subpages_de" resname="page.validation.homepage_no_subpages">
+        <source>page.validation.homepage_no_subpages</source>
+        <target>Die Startseite kann keine Unterseiten haben.</target>
       </trans-unit>
       <trans-unit id="help_page_validation_help_key_help_only_de" resname="page.validation.help_key_help_only">
         <source>page.validation.help_key_help_only</source>
@@ -1004,6 +1020,54 @@
       <trans-unit id="RscC7E2C706" resname="data_request.period.order">
         <source>data_request.period.order</source>
         <target>Der Zeitraum endet vor seinem Beginn.</target>
+      </trans-unit>
+      <trans-unit id="shortName2646v01de" resname="hospital_short_name.unique">
+        <source>hospital_short_name.unique</source>
+        <target>Diesen Alias gibt es bereits. Jeder Alias gehört zu höchstens einem Krankenhaus.</target>
+      </trans-unit>
+      <trans-unit id="blocks433de01" resname="page.validation.key_figures_required">
+        <source>page.validation.key_figures_required</source>
+        <target>Wählen Sie mindestens eine Kennzahl aus.</target>
+      </trans-unit>
+      <trans-unit id="blocks433de02" resname="page.validation.key_figures_unknown">
+        <source>page.validation.key_figures_unknown</source>
+        <target>Diese Kennzahl gibt es nicht.</target>
+      </trans-unit>
+      <trans-unit id="blocks433de03" resname="page.validation.key_figures_duplicate">
+        <source>page.validation.key_figures_duplicate</source>
+        <target>Wählen Sie jede Kennzahl nur einmal aus.</target>
+      </trans-unit>
+      <trans-unit id="features433de01" resname="page.validation.features_required">
+        <source>page.validation.features_required</source>
+        <target>Mindestens ein Eintrag oder ein Bild ist erforderlich.</target>
+      </trans-unit>
+      <trans-unit id="features433de02" resname="page.validation.features_too_many">
+        <source>page.validation.features_too_many</source>
+        <target>Höchstens {max} Einträge sind möglich.</target>
+      </trans-unit>
+      <trans-unit id="features433de03" resname="page.validation.features_too_many_images">
+        <source>page.validation.features_too_many_images</source>
+        <target>Höchstens {max} Bilder sind möglich.</target>
+      </trans-unit>
+      <trans-unit id="features433de04" resname="page.validation.features_image_required">
+        <source>page.validation.features_image_required</source>
+        <target>Wählen Sie ein Bild aus der Medienverwaltung.</target>
+      </trans-unit>
+      <trans-unit id="stat1801de01" resname="page.validation.statistic_view_required">
+        <source>page.validation.statistic_view_required</source>
+        <target>Wählen Sie eine gespeicherte Ansicht aus.</target>
+      </trans-unit>
+      <trans-unit id="refAlias00de" resname="reference_name.is_name">
+        <source>reference_name.is_name</source>
+        <target>„{{ entry }}“ ist bereits der Name eines Eintrags.</target>
+      </trans-unit>
+      <trans-unit id="refAlias01de" resname="reference_name.is_alias">
+        <source>reference_name.is_alias</source>
+        <target>Diese Bezeichnung ist bereits ein Alias von „{{ entry }}“.</target>
+      </trans-unit>
+      <trans-unit id="refAlias02de" resname="reference_name.variant">
+        <source>reference_name.variant</source>
+        <target>Isolierung und Beatmung müssen zum Eintrag „{{ entry }}“ passen.</target>
       </trans-unit>
     </body>
   </file>

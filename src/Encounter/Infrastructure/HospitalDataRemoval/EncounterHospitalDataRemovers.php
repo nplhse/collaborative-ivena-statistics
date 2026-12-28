@@ -8,15 +8,13 @@ use App\Encounter\Contract\Plugin\EncounterHospitalDataRemoverInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
- * The hospital data removers of the installed encounter plugins (#1539). `HospitalDataRemovalPluginTest` checks that
- * every plugin bundle provides one.
+ * The hospital data removers of the installed encounter plugins (#1539). `EncounterHospitalDataRemoverCheck` checks
+ * that every plugin bundle provides one (#2893).
  */
 final readonly class EncounterHospitalDataRemovers
 {
     /**
      * @param iterable<EncounterHospitalDataRemoverInterface> $removers
-     *
-     * @psalm-suppress PossiblyUnusedMethod Wired by the container.
      */
     public function __construct(
         #[AutowireIterator(EncounterHospitalDataRemoverInterface::TAG)]

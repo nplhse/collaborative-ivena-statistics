@@ -19,8 +19,6 @@ use Symfony\Component\Translation\TranslatableMessage;
  * hospital structure, features) with the overview first. Every entry needs
  * ROLE_PARTICIPANT like the Explore pages; a user who only opens their own profile under /explore/user sees
  * no sidebar. Users are added by the User context to {@see Menu::EXPLORE_GROUP_ORGANISATION}.
- *
- * @psalm-suppress UnusedClass Tagged via NavigationProviderInterface.
  */
 final readonly class AllocationNavigationProvider implements NavigationProviderInterface
 {

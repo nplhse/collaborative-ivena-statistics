@@ -12,13 +12,14 @@ Legend: **Full** = create/edit/delete; **Read** = index/detail only; **—** = n
 | Hospital | `HospitalCrudController` | Full | coordinates, access grants and timestamps on detail |
 | HospitalAccessGrant | `HospitalAccessGrantCrudController` | Full | permission mask UI |
 | Allocation | `AllocationCrudController` | Full | secondary transport/indications, notes |
-| Import | `ImportCrudController` | Limited edit | no NEW (pipeline-created); file metadata, [format profile](../04-features/import/format-profile.md) and blame on detail; links to rejects, batch items and job runs |
+| Import | `ImportCrudController` | Limited edit | no NEW (pipeline-created); index shows rejected rows (sortable) and the rejection rate as a badge: green up to 1 %, yellow up to 5 %, red above (#2661); file metadata, [format profile](../04-features/import/format-profile.md) and blame on detail; links to rejects, batch items and job runs |
 | ImportReject | `ImportRejectCrudController` | Read | |
 | ImportBatchRun | `ImportBatchRunCrudController` | Read | |
 | ImportBatchRunItem | `ImportBatchRunItemCrudController` | Read | |
 | MonthlyReminderDispatch | `MonthlyReminderDispatchCrudController` | Read | recipient and delivery on detail; send reminder from index/detail (a form: POST with CSRF token, #2507; also on the hospital detail) |
 | SavedExplorerView | `SavedExplorerViewCrudController` | Read | timestamps and config JSON on detail |
 | UserOnboardingStep, UserWhatsNewItemClick | — | — | no CRUD; summarised on the page *Users → Onboarding* ([onboarding-overview.md](../04-features/onboarding/onboarding-overview.md), #2476) |
+| Vehicle, AllocationVehicle | — | — | no CRUD; vehicle spellings from the free text are reviewed in a tool of their own (ADR 054, #2557) |
 
 ## Reference data (full CRUD)
 
@@ -26,9 +27,12 @@ Allocation, Assignment, Department, DispatchArea, IndicationNormalized, Indicati
 
 ## Encounter (MTS catalog)
 
-Controllers live in the Encounter context (`src/Encounter/UI/Http/Controller/Admin/`) and are linked from the
-admin menu by route name (Data → MTS catalog), because no context may depend on Encounter. All changes go through
-`MtsCatalogCuration` and are audited ([encounter README](../04-features/encounter/README.md#mts-glossary), ADR 032).
+Controllers live in the ED visit plugin (`plugins/ed-visit/src/UI/Http/Controller/Admin/`). Diagrams and indicators
+are linked from the admin menu by route name (Data → Encounter data, #2719), because no context may depend on the
+plugin. Aliases and assignments have no menu entry: the detail page of a diagram links to its indicators and aliases,
+the detail page of an indicator to its diagrams and aliases, and both index pages to all aliases and all assignments.
+The alias list filters by kind and target code, the assignment list by diagram and indicator. All changes go through
+`MtsCatalogCuration` and are audited ([encounter README](../../plugins/ed-visit/docs/mts-glossary.md), ADR 032).
 
 | Entity | CRUD controller | Mode | Notes |
 |--------|-----------------|------|-------|
@@ -38,8 +42,8 @@ admin menu by route name (Data → MTS catalog), because no context may depend o
 | MtsDiagramIndicator | `MtsDiagramIndicatorCrudController` | Create/delete | no edit; active entries only |
 
 The plausibility table (problem areas, snapshots; ADR 033) has no EasyAdmin controller: catalog reviewers are not
-administrators, so it is maintained in the tool under `/tools/encounter-plausibility` (ADR 031), which the admin
-menu links (Data → MTS catalog → Plausibility table). A diagram named by a curated rule cannot be merged.
+administrators, so it is maintained in the tool under `/tools/encounter-plausibility` (ADR 031), reached through
+the Tools section; the admin menu does not link it (#2719). A diagram named by a curated rule cannot be merged.
 
 ## Content
 
@@ -65,6 +69,36 @@ menu links (Data → MTS catalog → Plausibility table). A diagram named by a c
 
 Failed messages stay a custom list/detail Twig view, not EasyAdmin CRUD.
 
+## List sort and filters
+
+Every admin list has a natural default sort (#2547): master data by name or another natural key (districts by AGS,
+pages and help articles by parent and sort order), event lists newest first. EasyAdmin adds the id as the last sort
+key, so rows with the same value keep a stable order. `CrudDefaultSortTest` fails for a list that has no default sort
+or sorts by id first.
+
+Filters use the built-in EasyAdmin filters. Large lists (imports, users) are chosen with an autocomplete field.
+
+| List | Filters |
+|---|---|
+| Hospitals | dispatch area, state, tier, size, location, beds, owner, participation, participating since, submission rhythm, upload cycle |
+| Dispatch areas | state |
+| Districts | dispatch area, kind |
+| Allocations | hospital, import, dispatch area, arrival, speciality, department |
+| MCI cases | hospital, import, arrival |
+| Feedback | answered, created |
+| Feedback quarantine | created |
+| Blog posts | status, category, pinned, published at |
+| Blog comments | post, author, redacted, created |
+| Media | type, created |
+| Pages, help articles | parent, visibility |
+| Import batch runs | status, started at |
+| Saved explorer views | category, system view |
+| Hospital assignment requests | status, created |
+
+The hospital list sorts the owner, dispatch area and state columns by username and name. The other filters in the
+sections above stay as they are. Lists of reference data sorted by name (states, specialities, indications,
+occasions, infections, tags, categories, MTS diagrams and indicators) have no filters; the search covers them.
+
 ## Intentionally not in admin
 
 | Entity | Reason |
@@ -84,6 +118,7 @@ Failed messages stay a custom list/detail Twig view, not EasyAdmin CRUD.
 | Disk usage | `DashboardController` (`operations_storage`) | Storage by category, location and history from the daily measurement (ADR 017) |
 | Usage analytics | `DashboardController` (`operations_usage_analytics_*`) | Overview, accesses |
 | Navigation tree | `NavigationInspectorController` (`operations_navigation_index`) | All menus with properties, visibility and warnings, route check, evaluation for another user (#1237) |
+| System diagnostics | `SystemDiagnosticsController` (`operations_system_diagnostics_*`) | Versions, PHP extensions and configuration, database, writable directories, integrations, security and health checks, with a copyable text report ([troubleshooting.md](troubleshooting.md#system-diagnostics-in-the-admin-backend), #2666) |
 
 ## User accounts
 

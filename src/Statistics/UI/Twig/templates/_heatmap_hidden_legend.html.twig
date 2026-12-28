@@ -1,0 +1,12 @@
+{#
+    Legend entry of heatmap cells without a value that may be shown (#2996). `label` names them. The chart controller
+    shows the entry when the drawn matrix has such cells (toggleHiddenCellLegend in assets/lib/build-heatmap-series.js).
+#}
+<div class="small text-secondary mt-1"
+     data-heatmap-hidden-legend
+     data-chart-export-note="{{ 'stats.heatmap.legend.hidden_export_note'|trans({label: label}, 'statistics') }}"
+     data-testid="stats-heatmap-hidden-legend"
+     hidden>
+    <span class="heatmap-hidden-swatch" aria-hidden="true"></span>
+    {{ label }}
+</div>

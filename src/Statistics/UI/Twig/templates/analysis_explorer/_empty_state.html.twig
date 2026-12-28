@@ -5,11 +5,17 @@
     {% set emptyDescription = 'stats.analysis_explorer.empty_state.no_source_help'|trans({}, 'statistics') %}
 {% elseif reason == 'no_data' %}
     {% set emptyDescription = 'stats.analysis_explorer.empty_state.no_data_help'|trans({}, 'statistics') %}
+{% elseif reason == 'no_values' %}
+    {% set emptyDescription = 'stats.analysis_explorer.empty_state.no_values_help'|trans({}, 'statistics') %}
 {% elseif reason == 'withheld' %}
     {# The comparison rule (#1859): the same texts as every other withheld comparison. #}
     {% set emptyDescription = 'stats.comparison_withheld.text'|trans({}, 'statistics') %}
 {% else %}
     {% set emptyDescription = null %}
+{% endif %}
+{% if importsMissing|default(false) %}
+    {# The help for "no data" says that more imports do not help, which is wrong here. #}
+    {% set emptyDescription = (reason == 'no_data' ? '' : emptyDescription ~ ' ') ~ 'stats.data_state.incomplete.help'|trans({}, 'statistics') %}
 {% endif %}
 <twig:EmptyState
     title="{{ reason == 'withheld' ? 'stats.comparison_withheld.title'|trans({}, 'statistics') : ('stats.analysis_explorer.empty_state.' ~ reason)|trans({}, 'statistics') }}"
@@ -23,7 +29,7 @@
             <a class="btn" href="{{ path('app_default') }}" target="_top">{{ 'empty.onboarding.cta'|trans({}, 'shared') }}</a>
         {% elseif reason == 'filtered' %}
             <button type="button" class="btn btn-primary" data-action="live#action" data-live-action-param="clearAnalysisFilters">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</button>
-        {% elseif reason in ['no_data', 'withheld'] %}
+        {% elseif reason in ['no_data', 'no_values', 'withheld'] %}
             <button type="button" class="btn btn-primary" data-controller="click-proxy" data-click-proxy-target-value="#statistics-analysis-context-trigger" data-action="click-proxy#click">{{ 'empty.context.cta'|trans({}, 'shared') }}</button>
         {% endif %}
     </twig:block>

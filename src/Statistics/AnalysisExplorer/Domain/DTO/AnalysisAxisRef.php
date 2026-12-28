@@ -11,15 +11,25 @@ use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisDimension;
 
 final readonly class AnalysisAxisRef
 {
+    private const string PLUGIN_KEY_PATTERN = '/^[a-z][a-z0-9_]{0,62}\.[a-z][a-z0-9_]{0,62}$/';
+
+    /**
+     * @param string $dimensionKey a key of the data source capabilities; core keys are listed in {@see AnalysisDimensionKey}
+     */
     public function __construct(
-        public AnalysisDimensionKey $dimensionKey,
+        public string $dimensionKey,
         public ?AnalysisDimensionGrain $grain = null,
     ) {
     }
 
+    public function isTemporalPrimary(): bool
+    {
+        return AnalysisDimensionKey::Time->value === $this->dimensionKey;
+    }
+
     public function resolvedGrain(): AnalysisDimensionGrain
     {
-        if ($this->dimensionKey->isTemporalPrimary()) {
+        if ($this->isTemporalPrimary()) {
             return $this->grain ?? AnalysisDimensionGrain::Month;
         }
 
@@ -28,7 +38,7 @@ final readonly class AnalysisAxisRef
 
     public function toRegistryKey(): string
     {
-        if ($this->dimensionKey->isTemporalPrimary()) {
+        if ($this->isTemporalPrimary()) {
             $grain = $this->resolvedGrain();
             if (AnalysisDimensionGrain::Total === $grain) {
                 return AnalysisDimension::ALLOCATION_TOTAL_KEY;
@@ -37,18 +47,18 @@ final readonly class AnalysisAxisRef
             return $grain->registryTemporalKey();
         }
 
-        return $this->dimensionKey->registryKey();
+        return $this->dimensionKey;
     }
 
     public function isTemporal(): bool
     {
-        return $this->dimensionKey->isTemporalPrimary()
+        return $this->isTemporalPrimary()
             || $this->resolvedGrain()->isTemporal();
     }
 
     public function isBreakdown(): bool
     {
-        return !$this->dimensionKey->isTemporalPrimary();
+        return !$this->isTemporalPrimary();
     }
 
     /**
@@ -59,8 +69,8 @@ final readonly class AnalysisAxisRef
         $grain = $this->resolvedGrain();
 
         return [
-            'dimension' => $this->dimensionKey->value,
-            'grain' => $this->dimensionKey->isTemporalPrimary() || $grain->isTemporal()
+            'dimension' => $this->dimensionKey,
+            'grain' => $this->isTemporalPrimary() || $grain->isTemporal()
                 ? $grain->value
                 : (AnalysisDimensionGrain::Total === $grain ? 'total' : $grain->value),
         ];
@@ -76,8 +86,7 @@ final readonly class AnalysisAxisRef
             throw new InvalidExplorerConfigException('stats.analysis_explorer.validation.unsupported_dimension');
         }
 
-        $dimensionKey = AnalysisDimensionKey::tryFrom($dimensionValue);
-        if (!$dimensionKey instanceof AnalysisDimensionKey) {
+        if (!self::isDimensionKey($dimensionValue)) {
             throw new InvalidExplorerConfigException('stats.analysis_explorer.validation.unsupported_dimension', ['rows' => $dimensionValue]);
         }
 
@@ -91,17 +100,32 @@ final readonly class AnalysisAxisRef
         }
 
         return new self(
-            dimensionKey: $dimensionKey,
+            dimensionKey: $dimensionValue,
             grain: $grain,
         );
     }
 
-    public static function time(AnalysisDimensionGrain $grain): self
+    /**
+     * A core key or a plugin key `<plugin key>.<name>` (ADR 059). Whether the dimension is offered decides the data
+     * source capabilities.
+     */
+    public static function isDimensionKey(string $key): bool
     {
-        return new self(AnalysisDimensionKey::Time, $grain);
+        return AnalysisDimensionKey::tryFrom($key) instanceof AnalysisDimensionKey
+            || self::isPluginKey($key);
     }
 
-    public static function breakdown(AnalysisDimensionKey $dimensionKey): self
+    public static function isPluginKey(string $key): bool
+    {
+        return 1 === preg_match(self::PLUGIN_KEY_PATTERN, $key);
+    }
+
+    public static function time(AnalysisDimensionGrain $grain): self
+    {
+        return new self(AnalysisDimensionKey::Time->value, $grain);
+    }
+
+    public static function breakdown(string $dimensionKey): self
     {
         return new self($dimensionKey, AnalysisDimensionGrain::Total);
     }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Allocation\Application\DTO\MyHospitals;
 
+use App\Shared\Application\DataCoverage\CoverageState;
+
 /**
  * How well one calendar month of a hospital is covered by imported data.
  */
@@ -21,6 +23,19 @@ enum MonthCoverageState: string
     case Covered = 'covered';
     /** The current calendar month; never complete, never compared. */
     case InProgress = 'in_progress';
+
+    /** The shared state this month is shown as. */
+    public function displayState(): CoverageState
+    {
+        return match ($this) {
+            self::Outside => CoverageState::NotDelivered,
+            self::Missing => CoverageState::Gap,
+            self::NoAllocations => CoverageState::NoRecords,
+            self::Partial => CoverageState::Partial,
+            self::Covered => CoverageState::Covered,
+            self::InProgress => CoverageState::InProgress,
+        };
+    }
 
     public function isFullyCovered(): bool
     {

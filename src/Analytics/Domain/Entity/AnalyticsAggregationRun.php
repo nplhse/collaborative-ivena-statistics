@@ -30,6 +30,10 @@ class AnalyticsAggregationRun
     #[ORM\Column]
     private int $aggregateRowsWritten;
 
+    /** When the raw rows of the day were deleted by retention (#2695); null while they exist. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $rawPurgedAt = null;
+
     public function __construct(
         \DateTimeImmutable $date,
         int $rawRequestCount,
@@ -65,5 +69,10 @@ class AnalyticsAggregationRun
     public function getAggregateRowsWritten(): int
     {
         return $this->aggregateRowsWritten;
+    }
+
+    public function getRawPurgedAt(): ?\DateTimeImmutable
+    {
+        return $this->rawPurgedAt;
     }
 }

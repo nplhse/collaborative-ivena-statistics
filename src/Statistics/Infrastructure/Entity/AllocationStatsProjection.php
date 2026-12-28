@@ -4,20 +4,18 @@ declare(strict_types=1);
 
 namespace App\Statistics\Infrastructure\Entity;
 
-use App\Statistics\Infrastructure\Repository\AllocationStatsProjectionRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
  * Read-only schema mirror for allocation_stats_projection.
  *
- * @psalm-suppress UnusedClass Pro-forma Doctrine mapping; rows written via DBAL only.
  * @psalm-suppress MissingConstructor Hydrated by Doctrine ORM.
  * @psalm-suppress ClassMustBeFinal Not final: Doctrine may generate proxies for entities.
  *
  * The partial index conditions are written in the form PostgreSQL stores them (pg_get_expr), so the schema diff
  * stays empty (#1398).
  */
-#[ORM\Entity(repositoryClass: AllocationStatsProjectionRepository::class, readOnly: true)]
+#[ORM\Entity(readOnly: true)]
 #[ORM\Table(name: 'allocation_stats_projection')]
 #[ORM\Index(name: 'idx_asp_age', columns: ['age'])]
 #[ORM\Index(name: 'idx_asp_arrival_at', columns: ['arrival_at'])]

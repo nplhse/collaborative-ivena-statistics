@@ -8,9 +8,6 @@ use App\Statistics\Application\Contract\OverviewMaterializedViewsInterface;
 use App\Statistics\Application\Message\RefreshOverviewMaterializedViews;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
-/**
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
- */
 #[AsMessageHandler]
 final readonly class RefreshOverviewMaterializedViewsHandler
 {

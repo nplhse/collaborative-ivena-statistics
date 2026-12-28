@@ -13,7 +13,6 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 final readonly class OnboardingProgressService
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private OnboardingStepCatalog $stepCatalog,
         private UserOnboardingStepRepository $stepRepository,

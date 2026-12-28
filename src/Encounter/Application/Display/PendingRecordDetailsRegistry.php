@@ -16,8 +16,6 @@ final readonly class PendingRecordDetailsRegistry
 {
     /**
      * @param iterable<PendingRecordDetailsProviderInterface> $providers
-     *
-     * @psalm-suppress PossiblyUnusedMethod Autowired.
      */
     public function __construct(
         #[AutowireIterator(PendingRecordDetailsProviderInterface::TAG)]

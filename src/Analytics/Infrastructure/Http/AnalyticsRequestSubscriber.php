@@ -23,9 +23,6 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\Event\TerminateEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
-/**
- * @psalm-suppress UnusedClass Registered via #[AsEventListener].
- */
 final readonly class AnalyticsRequestSubscriber
 {
     private const string ATTR_TRACK = '_analytics_track';
@@ -33,7 +30,6 @@ final readonly class AnalyticsRequestSubscriber
     /** Analytics consent resolved on kernel.response, reused on kernel.terminate after the EntityManager clear. */
     private const string ATTR_ANALYTICS_CONSENT = '_analytics_consent';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private AnalyticsCookieManager $cookieManager,
         private CookieConsentService $cookieConsentService,

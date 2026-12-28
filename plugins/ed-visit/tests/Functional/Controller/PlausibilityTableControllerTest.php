@@ -18,7 +18,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Review pages of the plausibility table (ADR 033), a tool under /tools (ADR 031): only for
@@ -30,8 +29,6 @@ final class PlausibilityTableControllerTest extends WebTestCase
 {
     use AssertsNoMissingTranslations;
     use EncounterTestFixtures;
-    use Factories;
-
     private const array REVIEWER = ['ROLE_USER', 'ROLE_PARTICIPANT', 'ROLE_ENCOUNTER_BETA', 'ROLE_ENCOUNTER_CATALOG_REVIEWER'];
 
     private KernelBrowser $client;
@@ -108,7 +105,7 @@ final class PlausibilityTableControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.empty[data-test="encounter-plausibility-no-snapshots"] .empty-title', 'No snapshot yet');
-        self::assertSelectorExists('.empty[data-test="encounter-plausibility-no-areas"] .empty-title');
+        self::assertSelectorExists('.empty[data-test="encounter-plausibility-no-areas"] .empty-action a[href="/tools/encounter-plausibility/areas/new"]');
         self::assertCount(0, $crawler->filter('[data-test="encounter-plausibility-area"]'));
     }
 

@@ -13,8 +13,6 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Hospitals a user may upload encounter files for (ADR 028), see EncounterUploadHospitalsInterface.
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of EncounterUploadHospitalsInterface.
  */
 final readonly class EncounterUploadHospitalsQuery implements EncounterUploadHospitalsInterface
 {
@@ -32,7 +30,7 @@ final readonly class EncounterUploadHospitalsQuery implements EncounterUploadHos
             $hospitals = $this->entityManager->createQueryBuilder()
                 ->select('h')
                 ->from(Hospital::class, 'h')
-                ->orderBy('h.name', 'ASC')
+                ->orderBy('h.name', \SortDirection::Ascending)
                 ->getQuery()
                 ->getResult();
 
@@ -42,10 +40,11 @@ final readonly class EncounterUploadHospitalsQuery implements EncounterUploadHos
         $hospitals = [];
         foreach ($this->grantRepository->findForUser($user) as $grant) {
             if ($grant->allows(EncounterGrantAction::Upload)) {
-                $hospitals[] = $grant->getHospital();
+                // A user may hold a grant for all plugins and grants for single plugins of the same hospital.
+                $hospitals[(int) $grant->getHospital()->getId()] = $grant->getHospital();
             }
         }
 
-        return $hospitals;
+        return array_values($hospitals);
     }
 }

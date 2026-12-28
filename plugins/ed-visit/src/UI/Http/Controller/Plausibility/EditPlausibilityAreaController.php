@@ -66,11 +66,11 @@ final class EditPlausibilityAreaController extends AbstractController
                     $area = $this->curation->createArea($data['germanName'], $data['englishName'], $pzcCodes, $diagrams);
                 }
 
-                $this->addFlash('success', new TranslatableMessage('encounter.plausibility.flash.area_saved', ['name' => $area->getGermanName()], 'encounter'));
+                $this->addFlash('success', new TranslatableMessage('encounter.plausibility.flash.area_saved', ['name' => $area->getGermanName()], 'EdVisit'));
 
                 return $this->redirectToRoute('app_tools_encounter_plausibility');
             } catch (PlausibilityException $exception) {
-                $form->addError(new FormError($this->translator->trans($exception->translationKey(), $exception->parameters(), 'encounter')));
+                $form->addError(new FormError($this->translator->trans($exception->translationKey(), $exception->parameters(), 'EdVisit')));
             }
         }
 

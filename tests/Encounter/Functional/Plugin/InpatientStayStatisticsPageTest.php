@@ -10,7 +10,6 @@ use App\Tests\Support\Encounter\EncounterTestFixtures;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The test bundle `inpatient_stay` contributes a statistics page through the Statistics page API (#1300): its
@@ -22,7 +21,6 @@ final class InpatientStayStatisticsPageTest extends WebTestCase
 {
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
 
     private const array OCTOBER = ['period' => 'month', 'year' => '2026', 'month' => '10'];
 

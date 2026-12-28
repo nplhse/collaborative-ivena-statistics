@@ -21,13 +21,11 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 abstract class ListAllocationsControllerTestCase extends WebTestCase
 {
     use InteractsWithAuthenticatedUser;
-    use Factories;
 
     protected function seedDependencies(): void
     {
@@ -57,7 +55,7 @@ abstract class ListAllocationsControllerTestCase extends WebTestCase
     protected function extractAllocationIds(Crawler $crawler): array
     {
         $ids = [];
-        foreach ($crawler->filter('td .btn-actions a') as $node) {
+        foreach ($crawler->filter('[data-testid="allocation-list-link"]') as $node) {
             if (!$node instanceof \DOMElement) {
                 continue;
             }

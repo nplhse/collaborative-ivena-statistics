@@ -1,13 +1,15 @@
+{# All values hidden (#2996): the analysis has a result, but the chart, its data and the download are left out. #}
+{% set allHidden = hasChart and chartSpecs[defaultChartType].allHidden|default(false) %}
 <div class="card mb-4"
      data-testid="stats-analysis-explorer-chart-card"
-     {% if hasChart %}
+     {% if hasChart and not allHidden %}
      data-controller="generic-analysis-chart"
      data-generic-analysis-chart-specs-value="{{ chartSpecs|json_encode|e('html_attr') }}"
      data-generic-analysis-chart-default-type-value="{{ defaultChartType }}"
      data-generic-analysis-chart-export-filename-value="{{ result ? result.title : 'analysis-chart' }}"
      data-generic-analysis-chart-chart-height-profile-value="explorer"
      {% endif %}>
-    <div class="card-header d-flex flex-nowrap justify-content-between align-items-center gap-2 py-2">
+    <div class="card-header d-flex flex-column flex-lg-row justify-content-between align-items-stretch align-items-lg-center gap-2 py-2">
         <div class="stats-aex-chart-summary min-w-0">
             {% if analysisSummary is not null and analysisSummary.hasParts %}
                 <p class="text-secondary small mb-0"
@@ -20,26 +22,8 @@
                     {%- endfor -%}</p>
             {% endif %}
         </div>
-        <div class="stats-aex-chart-toolbar d-flex flex-nowrap gap-2 align-items-center flex-shrink-0">
-            <div class="d-none d-lg-block">
-                {{ include('@Statistics/analysis_explorer/_chart_type_controls.html.twig') }}
-            </div>
-            <div class="dropdown d-lg-none">
-                <button type="button"
-                        class="btn btn-sm dropdown-toggle"
-                        data-bs-toggle="dropdown"
-                        data-bs-auto-close="outside"
-                        aria-expanded="false"
-                        data-testid="stats-analysis-explorer-chart-presentation-menu">
-                    {{ 'stats.analysis_explorer.edit.section.presentation'|trans({}, 'statistics') }}
-                </button>
-                <div class="dropdown-menu dropdown-menu-end p-2">
-                    {{ include('@Statistics/analysis_explorer/_chart_type_controls.html.twig', {
-                        groupClass: 'btn-group btn-group-sm d-flex flex-wrap',
-                        withTestIds: false,
-                    }) }}
-                </div>
-            </div>
+        <div class="stats-aex-chart-toolbar d-flex flex-wrap flex-lg-nowrap gap-1 gap-sm-2 align-items-center flex-shrink-0">
+            {{ include('@Statistics/analysis_explorer/_chart_type_controls.html.twig') }}
             <button type="button"
                     class="btn btn-sm d-lg-none"
                     data-bs-toggle="offcanvas"
@@ -49,44 +33,18 @@
             </button>
             {% if hasChart %}
                 {% if showChartRowLimitControl %}
-                    <div class="btn-group btn-group-sm"
-                         role="group"
-                         aria-label="{{ 'stats.generic_analysis.table.row_limit_label'|trans({}, 'statistics') }}"
-                         data-testid="stats-analysis-explorer-chart-row-limit">
-                        <button type="button"
-                                class="btn{% if chartRowLimit == 'all' %} active{% endif %}"
-                                data-action="live#action"
-                                data-live-action-param="setChartRowLimit"
-                                data-live-limit-param="all"
-                                data-testid="stats-analysis-explorer-row-limit-all">
-                            {{ 'stats.generic_analysis.table.row_limit_all'|trans({}, 'statistics') }}
-                        </button>
-                        <button type="button"
-                                class="btn{% if chartRowLimit == '5' %} active{% endif %}"
-                                data-action="live#action"
-                                data-live-action-param="setChartRowLimit"
-                                data-live-limit-param="5"
-                                data-testid="stats-analysis-explorer-row-limit-5">
-                            {{ 'stats.generic_analysis.table.row_limit_top_5'|trans({}, 'statistics') }}
-                        </button>
-                        <button type="button"
-                                class="btn{% if chartRowLimit == '10' %} active{% endif %}"
-                                data-action="live#action"
-                                data-live-action-param="setChartRowLimit"
-                                data-live-limit-param="10"
-                                data-testid="stats-analysis-explorer-row-limit-10">
-                            {{ 'stats.generic_analysis.table.row_limit_top_10'|trans({}, 'statistics') }}
-                        </button>
-                    </div>
+                    {{ include('@Statistics/analysis_explorer/_chart_row_limit_controls.html.twig') }}
                 {% endif %}
-                <button type="button"
-                        class="btn btn-sm d-print-none"
-                        data-action="generic-analysis-chart#exportPng"
-                        title="{{ 'stats.analysis_explorer.export.png_chart'|trans({}, 'statistics') }}"
-                        aria-label="{{ 'stats.analysis_explorer.export.png_chart'|trans({}, 'statistics') }}"
-                        data-testid="stats-analysis-explorer-export-png">
-                    <twig:ux:icon name="tabler:photo-down" class="icon" />
-                </button>
+                {% if not allHidden %}
+                    <button type="button"
+                            class="btn btn-sm d-print-none"
+                            data-action="generic-analysis-chart#exportPng"
+                            title="{{ 'stats.analysis_explorer.export.png_chart'|trans({}, 'statistics') }}"
+                            aria-label="{{ 'stats.analysis_explorer.export.png_chart'|trans({}, 'statistics') }}"
+                            data-testid="stats-analysis-explorer-export-png">
+                        <twig:ux:icon name="tabler:photo-down" class="icon" />
+                    </button>
+                {% endif %}
             {% endif %}
         </div>
     </div>
@@ -96,15 +54,43 @@
         {{ form_widget(form.chartRowLimit) }}
     </div>
     <div class="card-body" data-live-id="analysis-explorer-chart-{{ analysisRevision }}">
-        {% if hasChart %}
+        {% if dataBasis %}
+            <p class="text-secondary small mb-2" data-testid="stats-analysis-explorer-data-basis">
+                <span class="fw-semibold text-body">{{ 'stats.analysis_explorer.data_basis.label'|trans({}, 'statistics') }}</span>
+                {{ 'stats.analysis_explorer.data_basis.text'|trans({
+                    included: dataBasis.included,
+                    total: dataBasis.total,
+                    share: dataBasis.sharePercent|format_share(dropZeroFraction: true),
+                }, 'statistics') }}
+                {% if importsMissing %}
+                    {{ include('@Statistics/_incomplete_badge.html.twig', {testId: 'stats-analysis-explorer-data-basis-incomplete'}, with_context: false) }}
+                {% endif %}
+            </p>
+        {% endif %}
+        {% if allHidden %}
+            {% set hiddenActions %}{{ include('@Statistics/_hidden_chart_actions.html.twig') }}{% endset %}
+            {{ include('@Shared/_includes/all_values_hidden.html.twig', {
+                chart: defaultChartType in ['line', 'heatmap'] ? defaultChartType : 'bar',
+                rows: 5,
+                columns: 12,
+                actions: hiddenActions,
+            }, with_context: false) }}
+        {% elseif hasChart %}
             <div class="chart-lg"
                  data-generic-analysis-chart-target="chart"
                  data-testid="stats-analysis-explorer-chart"></div>
+            {% if defaultChartType == 'heatmap' %}
+                {{ include('@Statistics/_heatmap_legend.html.twig') }}
+                {{ include('@Statistics/_heatmap_hidden_legend.html.twig', {label: 'stats.heatmap.legend.hidden_or_absent'|trans({}, 'statistics')}) }}
+            {% endif %}
+            {{ include('@Statistics/_hidden_values_legend.html.twig', {spec: chartSpecs[defaultChartType]|default({})}, with_context: false) }}
+            {{ include('@Statistics/_incomplete_periods_legend.html.twig', {spec: chartSpecs[defaultChartType]|default({})}, with_context: false) }}
         {% else %}
             <div data-testid="stats-analysis-explorer-chart-empty">
                 {{ include('@Statistics/analysis_explorer/_empty_state.html.twig', {
                     emptyReason: emptyReason,
                     canImport: canImport|default(false),
+                    importsMissing: importsMissing,
                 }) }}
             </div>
         {% endif %}

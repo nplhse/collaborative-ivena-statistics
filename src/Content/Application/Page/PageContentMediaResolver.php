@@ -18,9 +18,9 @@ final readonly class PageContentMediaResolver
     }
 
     /**
-     * @param list<array{type: string, data: array<string, mixed>, enabled?: bool}> $content
+     * @param list<array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}> $content
      *
-     * @return list<array{type: string, data: array<string, mixed>, enabled?: bool}>
+     * @return list<array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}>
      */
     public function resolve(array $content): array
     {
@@ -35,6 +35,11 @@ final readonly class PageContentMediaResolver
                 $data = $this->resolveImageBlock($data);
             } elseif ('cta' === $type) {
                 $data = $this->resolveCtaBlock($data);
+            } elseif ('features' === $type && is_array($data['media'] ?? null)) {
+                $data['media'] = array_map(
+                    fn (array $image): array => $this->resolveImageBlock($this->normalizeMediaReferences($image)),
+                    array_values(array_filter($data['media'], is_array(...))),
+                );
             }
 
             $block['data'] = $data;

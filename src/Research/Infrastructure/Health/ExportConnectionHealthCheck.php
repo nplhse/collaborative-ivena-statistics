@@ -16,8 +16,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * (`unreachable`), its role could change data (`writable`) or read more than the allowlist (`unrestricted`, #1636): the
  * export would then not run as the limited read-only user. Not public. `app.research.expect_read_only: false` accepts both, for
  * the test environment, which shares the application user.
- *
- * @psalm-suppress UnusedClass Tagged via HealthCheckContributorInterface.
  */
 final readonly class ExportConnectionHealthCheck implements HealthCheckContributorInterface
 {

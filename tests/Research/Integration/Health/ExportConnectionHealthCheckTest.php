@@ -7,15 +7,15 @@ namespace App\Tests\Research\Integration\Health;
 use App\Research\Infrastructure\Export\ExportConnection;
 use App\Research\Infrastructure\Health\ExportConnectionHealthCheck;
 use App\Shared\Application\Health\HealthCheckStatus;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The health check of the export connection (ADR 045) on the connection of the test environment, which shares the
  * writable application user.
  */
 #[CoversClass(ExportConnectionHealthCheck::class)]
-final class ExportConnectionHealthCheckTest extends KernelTestCase
+final class ExportConnectionHealthCheckTest extends DatabaseKernelTestCase
 {
     public function testTheTestEnvironmentAcceptsTheWritableApplicationUser(): void
     {

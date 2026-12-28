@@ -1,0 +1,9 @@
+{#
+    Scope and period of a printed page (#1403): the buttons that show them on the screen are not printed. The page
+    footer of the printout repeats the text (print-preparation.js).
+    `location`, `periodLabel`: labels as on the buttons; `period`: key of the period, null without a choice.
+#}
+{% set dates = periodLabel ? stats_print_period_dates(period|default(null)) : null %}
+<div class="d-none d-print-block print-context" data-print-context data-testid="stats-print-context">
+    {{- [location, dates ? periodLabel ~ ' (' ~ dates ~ ')' : periodLabel]|filter(part => part)|join(' · ') -}}
+</div>

@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Shared\Application\Navigation\Tool;
 
-/**
- * @psalm-suppress PossiblyUnusedProperty Read by the Tools landing page template.
- */
 final readonly class ToolGroup
 {
     /**

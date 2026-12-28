@@ -9,9 +9,6 @@ use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Uid\Uuid;
 
-/**
- * @psalm-suppress UnusedClass
- */
 final readonly class AuditConsoleSubscriber
 {
     public function __construct(

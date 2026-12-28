@@ -26,12 +26,14 @@ final class TransportTimeProfileMath
             return 0.0;
         }
 
-        return round(100 * $numerator / $denominator, 1);
+        // #2998: unrounded, so the formatter can show its rounding limits; deltaPp() and the insights round it.
+        return (float) (100 * $numerator / $denominator);
     }
 
+    /** Taken between the rounded shares, as they are shown. */
     public static function deltaPp(float $bucketPercent, float $overallPercent): float
     {
-        return round($bucketPercent - $overallPercent, 1);
+        return round(round($bucketPercent, 1) - round($overallPercent, 1), 1);
     }
 
     public static function isSmallSample(int $n): bool
@@ -56,32 +58,6 @@ final class TransportTimeProfileMath
         $direction = $heat < 0 ? 'low' : 'high';
 
         return 'stats-ttp-heat-'.$direction.'-'.$level;
-    }
-
-    public static function deltaBadgeClass(string $heatClass): string
-    {
-        if (str_contains($heatClass, 'high')) {
-            return 'bg-green-lt';
-        }
-
-        if (str_contains($heatClass, 'low')) {
-            return 'bg-red-lt';
-        }
-
-        return '';
-    }
-
-    public static function rankBadgeClass(?int $rankDelta, bool $enteredTop): string
-    {
-        if ($enteredTop) {
-            return 'bg-blue-lt';
-        }
-
-        if (null === $rankDelta || 0 === $rankDelta) {
-            return '';
-        }
-
-        return $rankDelta > 0 ? 'bg-green-lt' : 'bg-red-lt';
     }
 
     public static function rankShiftClass(?int $rankDelta, bool $enteredTop): string

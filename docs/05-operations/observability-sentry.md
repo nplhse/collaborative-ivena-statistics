@@ -131,7 +131,11 @@ JavaScript errors, page loads, Turbo navigations and Web Vitals from the browser
   - Errors (`sampleRate` 1.0) from the application's own scripts only (`allowUrls`: own origin); browser noise such as
     `ResizeObserver loop …` is ignored.
   - `pageload` and `navigation` transactions at `SENTRY_BROWSER_TRACES_SAMPLE_RATE`, named after the Symfony route
-    (a Turbo navigation is renamed after the route of the new page once it is shown). A page load continues the
+    (a Turbo navigation is renamed after the route of the new page once it is shown). A navigation starts on
+    `turbo:visit`, before Turbo fetches the page, so it includes the fetch; URL changes without a Turbo visit (tabs,
+    filters with `history.replaceState`) start none (#2586). Requests outside a page load or navigation, such as Turbo
+    prefetches on hover and submitted forms, get no span, so they no longer appear as separate `GET <host>` or
+    `POST <host>` transactions. A page load continues the
     trace of its request, so it is sampled exactly when the backend transaction is; requests to the own origin carry
     `sentry-trace` and `baggage`, so Turbo and Live Component requests join the trace.
   - Web Vitals as spans of the page load: `ui.webvital.lcp`, `ui.webvital.cls`, and `ui.interaction.*` for INP.
@@ -139,6 +143,9 @@ JavaScript errors, page loads, Turbo navigations and Web Vitals from the browser
 - **Privacy:** the numeric user id (covered by the consent), never a name or email address. URLs in the request,
   breadcrumbs, spans and trace data lose query string and fragment; path segments with digits or of 20 or more
   characters become `:id`, the segment after `user`/`users` becomes `:person`; the `Referer` header is removed.
+  The SDK streams spans (`traceLifecycle: 'stream'`, the default of SDK 11): `beforeSendSpan` scrubs their name and
+  their `url.*` attributes the same way and drops `url.query` and `url.fragment` (#2624); `beforeSendTransaction` is
+  not called in this mode.
   - **User agent:** errors, transactions and Web Vitals carry the browser's user agent (browser, version, operating
     system), which the SDK adds itself. It stays on purpose, to tell browser-specific problems apart. Together with
     the numeric user id it is pseudonymous data and covered by the same consent.
@@ -190,7 +197,7 @@ Operational counters and distributions go to Sentry as metrics (`\Sentry\traceMe
 |--------|------|------------|---------|
 | `job.runs` | counter | `job` (job name, e.g. `closure_rebuild`, `allocation_import`), `status` (`succeeded`, `skipped`, `failed`, `abandoned`, `retrying`, `completed`, `partial`, `superseded`) | `JobRunRecorder::finish()`; `abandoned` from `abandonRunning()` |
 | `job.run.duration` | distribution, ms | `job`, `status` | `JobRunRecorder::finish()` |
-| `import.rows` | counter (rows) | `kind` (`allocation`, `closure`, `encounter`), `result` (`accepted`, `rejected`, `deduplicated`) | `ImportRunTelemetry::end()` |
+| `import.rows` | counter (rows) | `kind` (`allocation`, `closure`, `encounter`), `result` (`accepted`, `rejected`, `deduplicated`; for allocation imports also `other_hospital`, rows not imported because their IVENA short name belongs to another hospital, and `unknown_short_name`, rows not imported because their short name belongs to no hospital, #2647, #3404) | `ImportRunTelemetry::end()` |
 | `import.rejected_rows` | counter (rows) | `kind`, `reason` (`validation`, `row_type_unknown`, or the lower-case error code: `invalid_date`, `ref_not_found`, `invalid_enum`, `grouped_list_mismatch`, `interval_order`, `duration_mismatch`, `unknown_facility_kind`, `unknown_reason`, `unknown_care_level`, `hospital_mismatch`, `hospital_conflict`) | `ImportRunTelemetry::end()` from `ImportSummary::$rejectReasons` |
 | `import.retries_exhausted` | counter | `kind` | `ImportRunTelemetry::retriesExhausted()` |
 | `messenger.dispatched` | counter | `transport` (`async_priority_high`, `async_priority_low`, `async_mail`, `scheduler_default`, `failed`, `sync`) | `MessengerDispatchMetricSubscriber` (not for retries) |
@@ -202,9 +209,9 @@ Operational counters and distributions go to Sentry as metrics (`\Sentry\traceMe
 | `notification.delivery_failed` | counter | `reason` (`recipient_unavailable`, `transport_failed`, `delivery_job_failed`) | `DeliverNotificationMessageHandler`, `NotificationDeliveryStatusSubscriber` |
 | `mail.sent` | counter | none | `MailMetricSubscriber` (`SentMessageEvent`) |
 | `mail.failed` | counter | none | `MailMetricSubscriber` (`FailedMessageEvent`, each failed attempt; retries in `messenger.messages` with `transport:async_mail`) |
-| `statistics.explorer.runs` | counter | `data_source` (`allocations`, `hospitals`), `outcome` (`ok`, `unsupported`, `scope_forbidden`, `query_error`, `withheld`, `filtered`, `no_source`, `no_data`) | `AnalysisExecution::execute()` |
+| `statistics.explorer.runs` | counter | `data_source` (`allocations`, `hospitals`), `outcome` (`ok`, `unsupported`, `scope_forbidden`, `query_error`, `withheld`, `filtered`, `no_source`, `no_values`, `no_data`) | `AnalysisExecution::execute()` |
 | `statistics.explorer.duration` | distribution, ms | `data_source`, `outcome` | `AnalysisExecution::execute()` |
-| `statistics.projection_cache` | counter | `query` (name of the cached query before the first dot, e.g. `overview_dashboard_metrics`, `scope_cases`, `closure_volume_burden`), `result` (`hit`, `miss`) | `ProjectionResultCache::get()`, `ClosureVolumeBurdenCache::burden()` |
+| `statistics.projection_cache` | counter | `query` (name of the cached query before the first dot, e.g. `overview_dashboard_metrics`, `scope_cases`, `closure_volume_burden`, `closure_overview`, `closure_metrics`), `result` (`hit`, `miss`) | `ProjectionResultCache::get()`, `ClosureVolumeBurdenCache::burden()`, `ClosureOverviewCache` |
 | `statistics.comparison_rule` | counter | `result` (`shown`, `withheld`) | `ComparisonPrivacyGate::isWithheld()`, once per distinct check of a request; administrators are exempt and not counted. Withheld Explorer results are `statistics.explorer.runs` with `outcome:withheld` |
 | `export.requests` | counter | `export` (`allocations`, `explorer_table`, `top_list`, `closure_analytics`, `data_request`, `personal_data`, `import_source_file`), `result` (`delivered`, `blocked`, `not_found`, `refused`, `failed`) | [`ExportMetrics`](../../src/Shared/Infrastructure/Monitoring/Metrics/ExportMetrics.php): streamed CSV exports count when the stream is written or breaks off; rate-limited exports are `security.rate_limited` |
 | `export.data_request.runs` | counter | `status` (`available`, `blocked`, `failed`) | `DataRequestReleaseService::execute()` |
@@ -271,7 +278,6 @@ Unexpected errors inside voters, permission services, or other authorization log
 | `import.summary` | yes |
 | `import.not_found` | yes |
 | `import.failed` | yes |
-| `import.failed.precondition` | yes |
 | `import.abort.unexpected` | yes |
 | `import.abort.flush_failed` | yes |
 | `import.rejects.cleared` | yes |
@@ -282,6 +288,7 @@ Unexpected errors inside voters, permission services, or other authorization log
 | `import.run.threshold_exceeded` | yes (allowlisted attributes only) |
 | `import.run.retries_exhausted` | yes (allowlisted attributes only) |
 | `import.cycle_overdue` | yes (hospital id and day counts, #770) |
+| `import.other_hospital_rows` | yes (warning, one per allocation or closure run whose file holds rows of other hospitals or unknown IVENA short names: import id, import `type`, hospital id, `other_hospitals` as `hospital id:rows` pairs, `other_hospital_records`, `unknown_names`, `unknown_name_records`; no hospital or short names, #2647, #2669) |
 | `reject.row_rejected` | no (local only) |
 | `reject.row_type_unknown` | no (local only) |
 | `closure.import.summary` | yes (one per closure import run: `total`, `ok`, `rejected`) |
@@ -295,10 +302,10 @@ import.
 
 Long-running background jobs share one run log and one set of telemetry rules ([ADR 018](../02-architecture/decisions/018-job-run-monitoring.md)). Every scheduler job writes the same run log, without its own Sentry transaction; see [messenger-monitoring.md](messenger-monitoring.md#scheduler-jobs-in-the-run-log) ([ADR 019](../02-architecture/decisions/019-messenger-monitoring.md)). Old rows are deleted by the daily `monitoring_retention` job (routine runs after 180 days, all others after 730).
 
-- **Database:** one row per run and attempt in `job_run`: `job`, `triggered_by`, `status` (`running` / `succeeded` / `skipped` / `failed` / `abandoned`, imports add their own), `attempt`, import / import run / hospital ids, start and end (`TIMESTAMPTZ`), `duration_ms`, `peak_memory_bytes`, `thresholds_exceeded`, `error_class`, `error_message` (local only) and job-specific counters in `metrics` (`jsonb`). It is the long-term record for comparing runs, independent of Sentry retention. Writing it never fails the job; a failed write logs `job_run.record_failed`.
+- **Database:** one row per run and attempt in `job_run`: `job`, `triggered_by`, `status` (`running` / `succeeded` / `skipped` / `failed` / `abandoned`, imports add their own), `attempt`, import / import run / hospital ids, the Messenger `correlation_id` (#2701), start and end (`TIMESTAMPTZ`), `duration_ms`, `peak_memory_bytes`, `thresholds_exceeded`, `error_class`, `error_message` (local only) and job-specific counters in `metrics` (`jsonb`). It is the long-term record for comparing runs, independent of Sentry retention. Writing it never fails the job; a failed write logs `job_run.record_failed`.
 - **Sentry transaction** per run, kept off the scope, so Doctrine query spans stay with the surrounding worker or console transaction. The ops of every job are sampled at 100 % by [`SentryTracesSampler`](../../src/Shared/Infrastructure/Monitoring/Sentry/SentryTracesSampler.php); everything else keeps `SENTRY_TRACES_SAMPLE_RATE`.
 - **Thresholds** per job in `config/packages/app.yaml` under `app.job_runs.<job>` (`slow_seconds`, `long_seconds`, `memory_mb`). A missing value is not checked; a job without values only records its runs.
-- **Allowlist:** each job registers a [`JobRunSentryProfile`](../../src/Shared/Infrastructure/Monitoring/JobRun/JobRunSentryProfile.php) (transaction, sampled ops, span op prefix, log prefixes, allowed keys). [`SentryJobRunFilter`](../../src/Shared/Infrastructure/Monitoring/Sentry/SentryJobRunFilter.php) applies it in `before_send_transaction` and `before_send_log`: ids, counts, durations and fixed labels only. Foreign spans (for example SQL), span descriptions, unknown keys and free-text strings are dropped.
+- **Allowlist:** each job registers a [`JobRunSentryProfile`](../../src/Shared/Infrastructure/Monitoring/JobRun/JobRunSentryProfile.php) (transaction, sampled ops, span op prefix, log prefixes, allowed keys). [`SentryJobRunFilter`](../../src/Shared/Infrastructure/Monitoring/Sentry/SentryJobRunFilter.php) applies it in `before_send_transaction` and `before_send_log`: ids, counts, durations and fixed labels only. Foreign spans (for example SQL), span descriptions, unknown keys and free-text strings are dropped. Every job also keeps the Messenger correlation id (`correlation_id`, tag `messenger.correlation_id`; see [messenger-monitoring.md](messenger-monitoring.md#following-one-run-by-its-correlation-id)).
 
 Compare runs of one job:
 
@@ -316,7 +323,7 @@ LIMIT 20;
 Admins (`ROLE_ADMIN`) find the runs without SQL under **Admin → System → Monitoring → Job runs** (`/admin/job-run`). The list is read-only; nothing in the UI writes `job_run`.
 
 - **List:** newest first, 50 per page. Columns: start, job, trigger (badge), status (badge), duration, peak memory and exceeded thresholds; attempt, hospital and import are on the detail page. Duration and peak memory can be sorted to find the slowest or largest runs.
-- **Filters:** job, status, trigger, hospital, start time (before, after, between), thresholds exceeded (yes / no), import id and import run id. The hospital filter matches `hospital_id`; closure rebuilds keep their hospitals in `metrics.hospital_ids` and are not found by it.
+- **Filters:** job, status, trigger, hospital, start time (before, after, between), thresholds exceeded (yes / no), import id, import run id and correlation id. The hospital filter matches `hospital_id`; closure rebuilds keep their hospitals in `metrics.hospital_ids` and are not found by it.
 - **Shortcuts:** failed runs, runs with exceeded thresholds, runs of the last 24 hours.
 - **Detail:** all columns, the error class and message of a failed run, and `metrics` as a table with labels and readable values (phase times of imports, rows and materialized view refresh of projection rebuilds, passes and partitions of closure rebuilds). Links lead to the other attempts of the same import run, to all runs of the import and to all runs of the job.
 - **From an import:** the import's detail page in admin links to its runs ("Job runs"), which covers the import attempts and the projection rebuild of that import.
@@ -482,9 +489,35 @@ The Symfony SDK (`sentry/sentry-symfony`) sends errors, logs, and traces **from 
 ### Setup (Sentry UI)
 
 1. Open **Alerts** → **Uptime Monitors** → create monitor.
-2. URL: `https://<APP_URL>/health` (same value as `APP_URL` in `shared/.env.local`).
-3. Interval: e.g. every 5 minutes.
-4. Expected HTTP status: **200**.
+2. URL: `<DEFAULT_URI>/health` (same value as `DEFAULT_URI` in `shared/.env.local`).
+3. Interval: e.g. every minute (production) or every 5 minutes.
+4. Expected HTTP status: **200**; keep the failure tolerance of 3 failed checks in a row.
+
+During a planned maintenance `/health` answers 503 with `"status": "maintenance"`
+([ADR 056](../02-architecture/decisions/056-health-status-in-sentry.md)). A maintenance longer than the failure
+tolerance therefore opens an uptime issue whose failed checks show `maintenance`; resolve it after the work. Every
+switch is logged as `maintenance.enabled` and `maintenance.disabled` (with `since`, the start time) in Sentry Logs,
+together with the release.
+
+## Health watch
+
+The checks of `/health` that are not public (Messenger, scheduler jobs, media, two-factor key, research export) reach
+Sentry through the health watch (#2588, [ADR 056](../02-architecture/decisions/056-health-status-in-sentry.md)). Every
+15 minutes (UTC, with the heartbeat) the scheduler sends `WatchHealthMessage`;
+[`HealthWatchMessageHandler`](../../src/Shared/Infrastructure/Monitoring/Sentry/HealthWatchMessageHandler.php) runs
+the health checks and compares each check with its last status in the app cache.
+
+- **A check gets worse** (`degraded`, or `unhealthy` after `degraded`): one warning event with the message
+  `Health check <check> is <status>`, the tags `health.check` and `health.status` and the internal value as extra
+  `value` (for example `overdue: kpi_daily (9 h)`). The fingerprint is `health-check` plus the check name, so each
+  check has one issue. Route it with an issue alert, for example on the tag `health.check`.
+- **A check is healthy again:** the log `health.recovered` (warning, with `check`). The issue stays open until it is
+  resolved.
+- **No change:** nothing is sent. After a deploy the cache is empty, so a check that still fails sends one more event
+  into its issue.
+- The `maintenance` check is never reported, and nothing runs during a maintenance or without `SENTRY_DSN`. A failing
+  report logs `sentry.health_watch.failed` (warning) and never fails the scheduler. The watch is not recorded in
+  `job_run`.
 
 ## Scheduler heartbeat
 
@@ -531,12 +564,14 @@ Tune `N` after the first beta days based on normal issue volume, so noise stays 
 
 ### What triggers an alert
 
-| Condition | Uptime alert |
-|-----------|--------------|
-| Timeout or connection failure | yes |
-| HTTP **503** (`unhealthy`, database down) | yes |
-| HTTP **200** with `"status": "degraded"` (failed Messenger messages) | no (by design) |
+| Condition | Alert |
+|-----------|-------|
+| Timeout or connection failure | uptime issue |
+| HTTP **503** (`unhealthy`, for example database down) | uptime issue |
+| HTTP **503** with `"status": "maintenance"` | uptime issue, when the maintenance lasts longer than the failure tolerance |
+| HTTP **200** with `"status": "degraded"` | no uptime issue; the [health watch](#health-watch) opens one issue per failing check |
 
-`degraded` means the app is up but the failed queue has messages. Use `php bin/console messenger:failed:show`, the Admin ops dashboard, or [health-check.md](health-check.md) — Sentry Uptime does not parse JSON response bodies (public `/health` also omits version and messenger details).
+Sentry Uptime does not parse JSON response bodies, and the public `/health` omits the version and the details of the
+checks. Use `php bin/console app:check:health`, the Admin ops dashboard, or [health-check.md](health-check.md).
 
 Related: [health-check.md](health-check.md) (`GET /health` response format).

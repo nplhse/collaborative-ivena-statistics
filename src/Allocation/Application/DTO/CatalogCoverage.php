@@ -42,7 +42,7 @@ final readonly class CatalogCoverage
             return null;
         }
 
-        return round((100.0 * (float) $this->allocationCount) / (float) $this->totalAllocationCount, 2);
+        return (100.0 * (float) $this->allocationCount) / (float) $this->totalAllocationCount;
     }
 
     /**

@@ -80,7 +80,7 @@ final class ClosureIntervalClockTest extends TestCase
         $clock = new ClosureIntervalClock();
 
         $this->expectException(ImportException::class);
-        $this->expectExceptionMessage('Closure duration 1400 does not match elapsed minutes 1440 or clock difference 1500');
+        $this->expectExceptionMessageIsOrContains('Closure duration 1400 does not match elapsed minutes 1440 or clock difference 1500');
 
         $clock->resolve('28.03.2026', '07:30:00', '29.03.2026', '08:30:00', 1400, '28.03.2026 07:30:00', '28.03.2026 07:30:00');
     }

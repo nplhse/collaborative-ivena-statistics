@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Allocation\UI\Http\Controller\Indications;
 
+use App\Allocation\Application\Security\IndicationRawReviewAttribute;
 use App\Allocation\Infrastructure\Query\IndicationNormalizedListStatsQuery;
 use App\Allocation\Infrastructure\Query\IndicationRawOccurrenceQuery;
 use App\Allocation\Infrastructure\Repository\IndicationNormalizedRepository;
@@ -12,12 +13,13 @@ use App\Allocation\UI\Http\DTO\IndicationQueryParametersDTO;
 use App\Allocation\UI\Twig\IndicationNormalizedListColumns;
 use App\Allocation\UI\Twig\IndicationRawListColumns;
 use App\Shared\Application\DataTable\DataTablePreferenceService;
+use App\Shared\Application\DataTable\DataTablePreferenceState;
 use App\Shared\UI\Http\DataTablePreferenceQueryState;
+use App\Shared\UI\Http\Query\MapFilterQuery;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -42,7 +44,7 @@ final class ListIndicationController extends AbstractController
     public function __invoke(
         Request $request,
         #[CurrentUser] ?User $user,
-        #[MapQueryString] IndicationQueryParametersDTO $query,
+        #[MapFilterQuery] IndicationQueryParametersDTO $query,
     ): Response {
         $normalized = 'normalized' === $query->type;
         $schema = $normalized ? $this->normalizedColumns->preferenceSchema() : $this->rawColumns->preferenceSchema();
@@ -54,6 +56,13 @@ final class ListIndicationController extends AbstractController
             $queryPreferences->columnOrder,
             $queryPreferences->pageSize,
         );
+        $columns = $normalized ? IndicationNormalizedListColumns::columns() : IndicationRawListColumns::columns();
+        // The occurrences count the allocations of all hospitals, so only reviewers and administrators see them (#3292).
+        if (!$this->isGranted(IndicationRawReviewAttribute::EDIT_MATCH)) {
+            $columns = array_values(array_filter($columns, static fn (array $column): bool => 'occurrence' !== ($column['key'] ?? null)));
+            $preferences = $this->withoutOccurrence($preferences);
+            $query = $query->withoutOccurrenceSort();
+        }
         // An explicit limit wins (shared links); otherwise the user's saved page size applies.
         $perPage = $request->query->has('limit') ? $query->limit : $preferences->pageSize;
 
@@ -64,7 +73,7 @@ final class ListIndicationController extends AbstractController
         $paginator = $this->paginator
             ->query($source)
             ->perPage(max(1, $perPage))
-            ->paginate();
+            ->paginate($query->page);
 
         $cellContext = $this->cellContext(
             $normalized,
@@ -94,12 +103,23 @@ final class ListIndicationController extends AbstractController
             'search' => $query->search,
             'sortBy' => $query->sortBy,
             'orderBy' => $query->orderBy,
-            'indicationColumns' => $normalized ? IndicationNormalizedListColumns::columns() : IndicationRawListColumns::columns(),
+            'indicationColumns' => $columns,
             'indicationPreferences' => $preferences,
             'indicationPreferenceKey' => $schema->key,
             'indicationPreferencesPersisted' => $user instanceof User,
             'cellContext' => $cellContext,
         ]);
+    }
+
+    private function withoutOccurrence(DataTablePreferenceState $preferences): DataTablePreferenceState
+    {
+        return new DataTablePreferenceState(
+            array_values(array_diff($preferences->visibleColumns, ['occurrence'])),
+            array_values(array_diff($preferences->columnOrder, ['occurrence'])),
+            $preferences->pageSize,
+            $preferences->sortBy,
+            $preferences->orderBy,
+        );
     }
 
     /**

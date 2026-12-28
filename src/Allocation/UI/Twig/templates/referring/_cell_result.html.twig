@@ -1,0 +1,14 @@
+{# Decided hospital or place, or for an open term what the strategies resolve: one hospital, several, or none. #}
+{% if row.decision == 'hospital' %}
+    {{ row.decided_hospital_name }}
+{% elseif row.decision == 'place' %}
+    {{ 'referring.review.place_named'|trans({place: row.place}, 'allocation') }}
+{% elseif row.decision == 'rejected' %}
+    <span class="text-secondary">–</span>
+{% elseif row.proposal_hospitals == 1 %}
+    {{ row.proposal_hospital_name }}
+{% elseif row.proposal_hospitals > 1 %}
+    <span class="text-secondary">{{ 'referring.review.ambiguous'|trans({count: row.proposal_hospitals}, 'allocation') }}</span>
+{% else %}
+    <span class="text-secondary">{{ 'referring.review.no_proposal'|trans({}, 'allocation') }}</span>
+{% endif %}

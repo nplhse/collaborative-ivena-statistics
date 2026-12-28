@@ -1,0 +1,2 @@
+<a href="{{ path('app_explore_allocation_show', {publicId: row.publicId}) }}" class="text-nowrap" target="_top">{{ row.createdAt|date('d.m.Y H:i') }}</a>
+{% if row.hospitalName %}<div class="text-secondary small">{{ row.hospitalName }}</div>{% endif %}

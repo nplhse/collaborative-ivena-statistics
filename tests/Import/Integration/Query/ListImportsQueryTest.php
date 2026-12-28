@@ -17,6 +17,7 @@ use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\Query\ImportQualityQuery;
 use App\Import\Infrastructure\Query\ListImportsQuery;
 use App\Import\UI\Http\DTO\ListImportQueryParametersDTO;
+use App\Import\UI\Twig\ImportListColumns;
 use App\Tests\Import\Doubles\StubImportTypeExtension;
 use App\Tests\Support\Pagination\PaginatesQueries;
 use App\User\Domain\Entity\User;
@@ -25,12 +26,10 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\UX\Pagination\NumberedPaginationInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ListImportsQueryTest extends KernelTestCase
 {
-    use Factories;
     use PaginatesQueries;
 
     private ListImportsQuery $query;
@@ -292,6 +291,23 @@ final class ListImportsQueryTest extends KernelTestCase
 
         $names = $this->extractImportNames($paginator);
         self::assertSame(['Earlier', 'Later'], $names);
+    }
+
+    /**
+     * Every public sort key reaches a valid query; the HTTP sort is covered by ListImportDataTableTest (#2817).
+     */
+    public function testEverySortKeyGivesAValidQuery(): void
+    {
+        [$owner, $hospital, $createdBy] = $this->seedOwnHospital();
+        $this->createImport('First', $hospital, $createdBy);
+        $this->createImport('Second', $hospital, $createdBy);
+
+        foreach (ImportListColumns::SORT_KEYS as $sortKey) {
+            $paginator = $this->paginateImports($owner, new ListImportQueryParametersDTO(orderBy: 'asc', sortBy: $sortKey));
+
+            self::assertSame(2, $paginator->getTotalItems(), $sortKey);
+            self::assertCount(2, $this->extractImportNames($paginator), $sortKey);
+        }
     }
 
     public function testUnknownSortByFallsBackToCreatedAt(): void

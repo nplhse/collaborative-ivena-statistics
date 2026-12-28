@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Functional\LiveComponent\AnalysisExplorer;
 
+use App\Content\Domain\Entity\PageTranslation;
+use App\Content\Infrastructure\Factory\PageFactory;
 use App\Statistics\AnalysisExplorer\Application\DefaultAnalysisViewFactory;
 use App\Statistics\AnalysisExplorer\Application\ExplorerConfigMapper;
 use App\Statistics\AnalysisExplorer\Application\ExplorerDescriptionFactory;
@@ -153,6 +155,33 @@ final class AnalysisExplorerShellSavedViewActionsTest extends AnalysisExplorerSh
         self::assertNull($locked->component()->saveNotice);
     }
 
+    public function testWarnsWhenAPageShowsTheView(): void
+    {
+        [$testComponent, $view] = $this->createUserViewShellComponent(true);
+        $content = [['type' => 'statistic', 'data' => ['title' => 'Our numbers', 'viewId' => $view->getId()]]];
+        PageFactory::createOne(['title' => 'About <us>', 'content' => $content]);
+        PageFactory::createOne(['title' => 'Unpublished', 'status' => PageTranslation::STATUS_DRAFT, 'content' => $content]);
+        self::assertStringNotContainsString('About', (string) $testComponent->render());
+
+        $testComponent->call('openEditMetadata')->set('editMetadataVisibility', 'public')->call('submitEditMetadata');
+        $crawler = $testComponent->render()->crawler();
+        self::assertStringContainsString(
+            'The view will also disappear from the page “About <us>” and one more page.',
+            $crawler->filter('#analysisExplorerDeleteModal')->text(),
+        );
+        self::assertStringContainsString(
+            'It will disappear from the page “About <us>” and one more page.',
+            (string) $crawler->filter('[data-controller="explorer-view-privacy"]')->attr('data-explorer-view-privacy-message-value'),
+        );
+        self::assertCount(0, $crawler->filter('[data-testid="stats-analysis-explorer-usage-warning"]'));
+
+        $testComponent->call('setChartType', ['chartType' => 'line']);
+        self::assertStringContainsString(
+            'This view is also shown on the page “About <us>” and one more page.',
+            $testComponent->render()->crawler()->filter('[data-testid="stats-analysis-explorer-usage-warning"]')->text(),
+        );
+    }
+
     public function testContextChartAndFilterActionsUpdateTheAppliedView(): void
     {
         $testComponent = $this->createShellComponent();
@@ -214,7 +243,7 @@ final class AnalysisExplorerShellSavedViewActionsTest extends AnalysisExplorerSh
             $testComponent->call('removeAnalysisFilter', ['dimension' => $dimension]);
         }
 
-        self::assertSame('gender', $testComponent->component()->appliedConfig()->rowAxis->dimensionKey->value);
+        self::assertSame('gender', $testComponent->component()->appliedConfig()->rowAxis->dimensionKey);
     }
 
     public function testApplyingAFilterKeepsTheCustomTitleOfASavedView(): void
@@ -226,6 +255,33 @@ final class AnalysisExplorerShellSavedViewActionsTest extends AnalysisExplorerSh
         self::assertSame('Referenzvergleich Bebra', $testComponent->component()->savedViewTitle);
         self::assertSame('Eigene Beschreibung', $testComponent->component()->savedViewDescription);
         self::assertSame('gender', $testComponent->component()->appliedConfigState['query']['rows']['dimension']);
+    }
+
+    /**
+     * The fields next to the chart apply a change without opening the drawer, which has the title field (#3047).
+     */
+    public function testAChangeNextToTheChartKeepsTheCustomTitleOfASavedView(): void
+    {
+        $testComponent = $this->createSavedViewComponent('Referenzvergleich Bebra', 'Eigene Beschreibung');
+
+        $this->applyGenderRows($testComponent);
+
+        self::assertNull($testComponent->component()->configWarning);
+        self::assertSame('gender', $testComponent->component()->appliedConfigState['query']['rows']['dimension']);
+        self::assertSame('Referenzvergleich Bebra', $testComponent->component()->savedViewTitle);
+        self::assertSame('Eigene Beschreibung', $testComponent->component()->savedViewDescription);
+    }
+
+    public function testAnEmptyTitleInTheDrawerIsRejected(): void
+    {
+        $testComponent = $this->createSavedViewComponent('Referenzvergleich Bebra', 'Eigene Beschreibung');
+        $testComponent->call('openEdit')->set('editViewTitle', '');
+
+        $this->applyGenderRows($testComponent);
+
+        self::assertSame('Please enter a title.', $testComponent->component()->configWarning);
+        self::assertSame('Referenzvergleich Bebra', $testComponent->component()->savedViewTitle);
+        self::assertNotSame('gender', $testComponent->component()->appliedConfigState['query']['rows']['dimension']);
     }
 
     public function testApplyingAFilterUpdatesAGeneratedTitleOfASavedView(): void
@@ -274,6 +330,11 @@ final class AnalysisExplorerShellSavedViewActionsTest extends AnalysisExplorerSh
     private function changeRowsToGender(TestLiveComponent $testComponent): void
     {
         $testComponent->call('openEdit');
+        $this->applyGenderRows($testComponent);
+    }
+
+    private function applyGenderRows(TestLiveComponent $testComponent): void
+    {
         $formName = $this->formName($testComponent->render());
         $testComponent
             ->submitForm($this->formPayload($formName, [

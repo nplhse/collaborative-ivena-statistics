@@ -17,7 +17,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\OptimisticLockException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Database rules of hospital assignment requests (#975): one pending request per participant and hospital, and
@@ -26,8 +25,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class HospitalAssignmentRequestRepositoryTest extends KernelTestCase
 {
-    use Factories;
-
     public function testASecondPendingRequestForTheSameHospitalIsRefused(): void
     {
         self::bootKernel();

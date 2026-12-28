@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Encounter\Integration\Infrastructure\Cleanup;
 
 use App\Tests\Support\Encounter\TwoSessionEncounterFixtures;
-use Cois\Plugin\EdVisit\Infrastructure\Persistence\EncounterInsertStatement;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -13,7 +12,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 /**
  * EncounterCleanup meets a write that holds the hospital lock (EncounterHospitalLock, #1300): it waits for the write
  * and keeps the encounter that got its record meanwhile. The concurrent insert of the same visit is tested in
- * plugins/ed-visit/tests/Integration/Infrastructure/ConcurrentEncounterInsertTest.
+ * ConcurrentEncounterInsertTest (ED visit plugin).
  */
 #[ResetDatabase]
 #[RequiresPhpExtension('pgsql')]
@@ -49,15 +48,19 @@ final class EncounterCleanupHospitalLockTest extends KernelTestCase
     {
         $hospital = $this->committed()['hospital'];
         $encounter = (int) $this->setup->fetchOne(
-            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, sex, created_at) VALUES (?, 1, ?, '2026-10-12 23:58:00', 70, 'M', '2026-11-01 12:00:00') RETURNING id",
+            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, gender, created_at) VALUES (?, 1, ?, '2026-10-12 23:58:00', 70, 'M', '2026-11-01 12:00:00') RETURNING id",
             [$hospital, hash('sha256', 'case|race')],
         );
-        // A write path: hospital lock, then a visit for the empty encounter, not yet committed.
+        // A write path: hospital lock, then a visit of the test schema `test_visit` for the empty encounter, not yet committed.
         $writer = $this->pgsqlConnection();
         $this->writer = $writer;
         pg_query($writer, 'BEGIN');
         pg_query_params($writer, 'SELECT pg_advisory_xact_lock(1307, $1)', [$hospital]);
-        $this->runOn($writer, EncounterInsertStatement::forVisit($this->twoSessionEntityManager(), $this->raceVisit(), $encounter));
+        pg_query_params(
+            $writer,
+            "INSERT INTO test_visit (hospital_id, key_generation, import_id, encounter_id, visit_fingerprint, arrived_at) VALUES ($1, 1, $2, $3, $4, '2026-10-12 23:58:00')",
+            [$hospital, $this->committed()['import'], $encounter, hash('sha256', 'test-visit|race')],
+        );
         // The cleanup runs as its own process with its own connection, as the scheduled job does.
         $process = proc_open(
             [\PHP_BINARY, 'bin/console', 'app:encounter:clean-up', '--hospital='.$hospital, '--apply', '--env=test', '--no-interaction'],
@@ -81,6 +84,6 @@ final class EncounterCleanupHospitalLockTest extends KernelTestCase
 
         self::assertSame(0, $exitCode, $output);
         self::assertSame(1, (int) $this->setup->fetchOne('SELECT COUNT(*) FROM encounter WHERE id = ?', [$encounter]), 'The encounter now has its visit and stays.');
-        self::assertSame(1, (int) $this->setup->fetchOne('SELECT COUNT(*) FROM ed_visit WHERE encounter_id = ?', [$encounter]));
+        self::assertSame(1, (int) $this->setup->fetchOne('SELECT COUNT(*) FROM test_visit WHERE encounter_id = ?', [$encounter]));
     }
 }

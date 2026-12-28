@@ -13,7 +13,6 @@ use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\ClosedDepart
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * #1041: the drawer narrows the closed assignments and all assignments alike.
@@ -27,8 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ClosedDepartmentDrawerFilterQueryTest extends KernelTestCase
 {
-    use Factories;
-
     public function testTheDrawerNarrowsClosedAndAllAssignments(): void
     {
         self::bootKernel();

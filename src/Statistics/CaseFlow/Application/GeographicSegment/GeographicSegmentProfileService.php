@@ -23,20 +23,6 @@ final readonly class GeographicSegmentProfileService
 {
     public const string ENTIRE_AREA_LABEL = 'stats.case_flow.segment.entire_area';
 
-    /** @var array<int, string> */
-    private const array URGENCY_BAR_CLASSES = [
-        1 => 'bg-red',
-        2 => 'bg-yellow',
-        3 => 'bg-green',
-    ];
-
-    /** @var array<int, string> */
-    private const array GENDER_BAR_CLASSES = [
-        1 => 'bg-primary',
-        2 => 'bg-pink',
-        3 => 'bg-purple',
-    ];
-
     public function __construct(
         private GeographicSegmentMetricsQuery $metricsQuery,
         private GeographicSegmentDistributionQuery $distributionQuery,
@@ -98,9 +84,12 @@ final readonly class GeographicSegmentProfileService
             $translateLabel = null !== $label;
         }
         $share = !$entireArea && $metrics->populationCases > 0
-            ? round(100.0 * (float) $metrics->segmentCases / (float) $metrics->populationCases, 1)
+            ? 100.0 * (float) $metrics->segmentCases / (float) $metrics->populationCases
             : null;
-        $showMedianTransport = $entireArea || ($segment instanceof GeographicSegment && !$segment->isTravelTimeBand());
+        $showMedianTransport = $entireArea || !$segment->isTravelTimeBand();
+        // #2869: the median rests on the segment's cases with a valid transport time.
+        $medianHidden = $cells->reason('segment.transport_valid', $metrics->segmentTransportValid);
+        $medianTransport = $showMedianTransport && !$medianHidden instanceof CellSuppressionReason ? $metrics->medianTransportMinutes : null;
 
         if ($suppressed) {
             return new GeographicSegmentProfileView(
@@ -139,10 +128,12 @@ final readonly class GeographicSegmentProfileService
             $metrics->segmentCases,
             $metrics->populationCases,
             $share,
-            $showMedianTransport ? $metrics->medianTransportMinutes : null,
+            $medianTransport,
             $showMedianTransport,
             $dimension,
             $groups,
+            $showMedianTransport && $medianHidden instanceof CellSuppressionReason ? $this->cellSuppressionLabel->observationsLabel($medianHidden) : null,
+            null === $medianTransport ? null : $metrics->segmentTransportValid,
         );
     }
 
@@ -284,7 +275,7 @@ final readonly class GeographicSegmentProfileService
             $categories['urgency.'.$code->value] = [
                 AllocationUrgency::from($code->value)->label(),
                 $counts[$code->value] ?? GeographicSegmentCategoryCount::empty(),
-                self::URGENCY_BAR_CLASSES[$code->value] ?? 'bg-secondary',
+                'bg-urgency-'.$code->value,
             ];
         }
 
@@ -308,7 +299,7 @@ final readonly class GeographicSegmentProfileService
             $categories['gender.'.$code->value] = [
                 $code->labelTranslationKey(),
                 $counts[$code->value] ?? GeographicSegmentCategoryCount::empty(),
-                self::GENDER_BAR_CLASSES[$code->value] ?? 'bg-secondary',
+                'bg-'.$code->colorKey(),
             ];
         }
 

@@ -26,9 +26,9 @@ final class DispatchAreaStateReferenceStrategy
 
     public function warm(): void
     {
-        if ([] !== $this->dispatchIdByKey) {
-            return;
-        }
+        // The service lives as long as the worker: load the current areas and states before every import.
+        $this->dispatchIdByKey = [];
+        $this->stateIdByDispatchId = [];
 
         foreach ($this->dispatchRepo->findBy([], ['name' => 'ASC']) as $area) {
             $areaId = $area->getId();

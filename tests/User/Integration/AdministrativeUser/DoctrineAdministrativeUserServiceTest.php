@@ -179,7 +179,7 @@ final class DoctrineAdministrativeUserServiceTest extends DatabaseKernelTestCase
         } catch (LastAdministratorException) {
         }
 
-        $this->expectExceptionMessage(UserNotDeletableException::LAST_ADMINISTRATOR);
+        $this->expectExceptionMessageIsOrContains(UserNotDeletableException::LAST_ADMINISTRATOR);
         $this->service()->delete($alice);
     }
 
@@ -215,7 +215,7 @@ final class DoctrineAdministrativeUserServiceTest extends DatabaseKernelTestCase
         ]);
 
         $this->expectException(UserNotDeletableException::class);
-        $this->expectExceptionMessage(UserNotDeletableException::LAST_ADMINISTRATOR);
+        $this->expectExceptionMessageIsOrContains(UserNotDeletableException::LAST_ADMINISTRATOR);
         $this->service()->delete($user);
     }
 
@@ -231,7 +231,7 @@ final class DoctrineAdministrativeUserServiceTest extends DatabaseKernelTestCase
         ]);
 
         $this->expectException(UserNotDeletableException::class);
-        $this->expectExceptionMessage(UserNotDeletableException::OWNS_HOSPITALS);
+        $this->expectExceptionMessageIsOrContains(UserNotDeletableException::OWNS_HOSPITALS);
         $this->service()->delete($user);
     }
 

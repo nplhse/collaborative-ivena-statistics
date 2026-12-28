@@ -1,0 +1,19 @@
+{% set rowLimitChoices = [] %}
+{% for limit, labelKey in {all: 'row_limit_all', 5: 'row_limit_top_5', 10: 'row_limit_top_10'} %}
+    {% set rowLimitChoices = rowLimitChoices|merge([{
+        label: ('stats.generic_analysis.table.' ~ labelKey)|trans({}, 'statistics'),
+        active: chartRowLimit == limit ~ '',
+        testId: 'stats-analysis-explorer-row-limit-' ~ limit,
+        attributes: {
+            'data-action': 'live#action',
+            'data-live-action-param': 'setChartRowLimit',
+            'data-live-limit-param': limit,
+        },
+    }]) %}
+{% endfor %}
+<twig:ChoiceSwitch
+    label="{{ 'stats.generic_analysis.table.row_limit_label'|trans({}, 'statistics') }}"
+    :choices="rowLimitChoices"
+    breakpoint="lg"
+    testId="stats-analysis-explorer-chart-row-limit"
+/>

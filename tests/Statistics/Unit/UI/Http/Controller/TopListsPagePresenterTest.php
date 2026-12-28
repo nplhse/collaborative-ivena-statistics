@@ -104,7 +104,7 @@ final class TopListsPagePresenterTest extends TestCase
             $comparison,
             $primaryFilter,
             $comparisonFilter,
-            'All assignments',
+            'All allocations',
             'Last 12 months',
             'Hessen',
             '2024',

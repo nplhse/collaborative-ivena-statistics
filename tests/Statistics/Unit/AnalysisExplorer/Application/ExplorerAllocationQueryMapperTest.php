@@ -43,7 +43,7 @@ final class ExplorerAllocationQueryMapperTest extends TestCase
     public function testBreakdownRowsMapDimensionAsPrimary(): void
     {
         $mapped = $this->mapper->map($this->query(
-            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             null,
         ));
 
@@ -55,7 +55,7 @@ final class ExplorerAllocationQueryMapperTest extends TestCase
     {
         $mapped = $this->mapper->map($this->query(
             AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
         ));
 
         self::assertSame('month', $mapped->primaryDimensionKey);
@@ -65,7 +65,7 @@ final class ExplorerAllocationQueryMapperTest extends TestCase
     public function testBreakdownRowsWithTimeColumnsMapBothAxes(): void
     {
         $mapped = $this->mapper->map($this->query(
-            AnalysisAxisRef::breakdown(AnalysisDimensionKey::AgeGroup),
+            AnalysisAxisRef::breakdown(AnalysisDimensionKey::AgeGroup->value),
             AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
         ));
 
@@ -77,7 +77,7 @@ final class ExplorerAllocationQueryMapperTest extends TestCase
     {
         $mapped = $this->mapper->map($this->query(
             AnalysisAxisRef::time(AnalysisDimensionGrain::Quarter),
-            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+            AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
         ));
 
         self::assertSame('quarter', $mapped->primaryDimensionKey);

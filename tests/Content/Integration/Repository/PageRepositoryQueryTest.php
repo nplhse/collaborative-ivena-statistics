@@ -11,13 +11,10 @@ use App\Content\Infrastructure\Factory\PageFactory;
 use App\Content\Infrastructure\Repository\PageRepository;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class PageRepositoryQueryTest extends KernelTestCase
 {
-    use Factories;
-
     private PageRepository $repo;
 
     #[\Override]

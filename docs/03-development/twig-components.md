@@ -16,6 +16,7 @@ Use these instead of copying Tabler page-header, card, modal, badge, alert, filt
 | Navigation through editorial pages (full tree or a section) | [`Content:PageNavigation`](../04-features/content/page-navigation.md) |
 | An empty result set | `EmptyState` |
 | Content that is withheld but keeps the page layout | [`Placeholder`](#placeholder) |
+| For which part of a period data exists | [`CoverageMonthGrid`, `CoverageGaps`, `CoverageLegend`](#data-coverage) |
 | A block with an expensive calculation that loads after the page | [`LazyFrame`](#lazyframe) |
 | A notice, flash, or validation message | `Alert` |
 | A short status | `Badge` |
@@ -24,6 +25,22 @@ Use these instead of copying Tabler page-header, card, modal, badge, alert, filt
 | Currently applied filters | `ActiveFilters` |
 | A dialog or a destructive confirmation | `Modal` or `ConfirmModal` |
 | Events in time order with optional expandable details | `Timeline` and `TimelineItem` |
+
+## What the components guarantee
+
+The caller can rely on the second column and has to provide the third (#2999). The exact HTML, the class names and the
+colours are not part of the contract.
+
+| Component | Guarantees | Task of the caller |
+|---|---|---|
+| `PageHeader` | one `h1` around the title; order and wrapping of the actions | a title without its own heading element; one use per page; actions in the slot of their role |
+| `Card` | a title of the given level; the same look on each level | the correct `headingLevel`; no interactive element inside a linked card |
+| `ChartCard` | as `Card`; no chart, actions or data attributes when `withheld`; the download button | released data; an accessible name for the chart |
+| `KpiCard` | layout of label, figure, unit and change | a formatted value, or a `format`; the population if it differs from the page |
+| `DataTable` | a title of the given level; `scope` and `aria-sort` on the column headers; sorting and paging by URL | the columns; the correct `headingLevel` |
+| `Modal`, `ConfirmModal`, `FilterDrawer` | an `h2` as title that names the dialog; focus moves in and back; Escape closes | a trigger; a title |
+| `Alert` | role `alert` for `danger` and `warning`, otherwise `status`; no heading | a text with the reason and the next step |
+| `EmptyState` | icon and layout; no heading | a text with the reason; a next step the user is allowed to take |
 
 ## Alert
 
@@ -48,7 +65,7 @@ Do **not** use for:
 |----------|---------|--------|
 | `type` | `info` | `info`, `success`, `warning`, `danger`. Aliases: `error`, `validation` → `danger`. Unknown values fall back to `info`. |
 | `message` | `''` | Backwards-compatible string body |
-| `title` | `null` | Optional heading (`alert-heading`) |
+| `title` | `null` | Optional title. It is no heading, because an alert can appear anywhere on the page. |
 | `icon` | `auto` | `auto` (type icon), `none`, or a Tabler name such as `tabler:notes`. Renders Tabler’s `alert-icon` markup. |
 | `dismissible` | `false` | Close button with `action.close` |
 | `important` | `false` | Adds `alert-important` (flash messages) |
@@ -158,11 +175,65 @@ Three groups:
 </twig:FilterDrawer>
 ```
 
+## ChoiceSwitch
+
+A switch between a few choices of which one is active, for example the period of a page or the type of a chart (#3164).
+From `breakpoint` upward (default `md`) it is a button group. Below it, three or more choices become a dropdown whose button names the
+current choice; two choices stay a button group. The dropdown repeats the choices, so `testId` marks only the button
+group and `<testId>-menu` the menu button. The component is not part of the
+[plugin API](../02-architecture/plugin-api.md#twig-components) yet.
+
+```twig
+<twig:ChoiceSwitch
+    label="{{ 'kpi.period.label'|trans({}, 'admin') }}"
+    :choices="[
+        {label: '30 days', active: true, href: '/?period=30'},
+        {label: '90 days', active: false, href: '/?period=90'},
+        {label: 'All', active: false, href: '/?period=all'},
+    ]"
+/>
+```
+
+- A choice with `href` is a link, every other choice a button. `attributes` (for example `data-action`) go to the button
+  and to the menu entry. `icon` and `badge` are optional.
+- `clientSide`: set it when a Stimulus controller changes the choice without a new response. The controller marks the
+  active choice (`active`, `aria-pressed`) on all its targets, and the component updates the name on the menu button.
+  A Live Component does not need it. The controller
+  `choice-switch` is registered for the admin area in `assets/admin-kpi.js`.
+- Admin pages set `menuButtonClass="btn-secondary"`, because EasyAdmin styles its buttons with a colour class.
+- `fullWidth` stretches the button group, the menu button and the menu to the width of their container.
+- `iconOnly` shows only the icons in the button group; the menu always shows the names.
+
 ## PageHeader
 
-Canonical page title row: title, optional pretitle, optional context, and primary actions. Markup follows Tabler’s `.page-header` inside `container-xl`. Breadcrumbs and a trailing meta slot (for example the data-quality indicator) sit above the title row. The site navbar is a different header and stays outside this component.
+Canonical page title row: title, optional pretitle, optional description, optional context, and primary actions. Markup follows Tabler’s `.page-header` inside `container-xl`. Breadcrumbs and a trailing meta slot (for example the data-quality indicator) sit above the title row. The site navbar is a different header and stays outside this component.
 
 Use for analysis pages and Explore/Import DataTable lists instead of copying `.page-header` chrome. Put the list result count in `context` (`#page-result-count`) and search, filters, or other toolbar controls in `actions`.
+
+### Title
+
+The component writes the title as `<h1 class="page-title">`, the only `h1` of the page (#2999). Pass the text as `title`.
+Use the `title` slot only when the title needs markup, for example an icon after the name: its content goes inside the
+`h1`, so it holds inline elements and no heading, block or list. `titleTestId` applies in both cases. The meta line of a
+detail page belongs into `context`.
+
+Editorial pages, help articles and blog posts do not use the component. They write their own `h1` at 24 px, because the
+headlines in their text would otherwise be larger than the title.
+
+### Description
+
+`description` is one short line below the title that says what the page shows (#1765). The page passes only the text;
+the component renders it in one style (`.page-header__description`, test id `page-header-description`). The `context`
+slot is for content that changes with the page: the result count, the period, badges.
+
+- **Overview and entry pages** get a description, also when the title is short and clear (settings, sitemap, tools,
+  the statistics entry pages). It rounds off the header.
+- **Other pages** get one only when it adds context the title and pretitle do not give. A text that only repeats the
+  title is left out. Lists, detail pages, edit forms and work lists usually have none.
+- **Admin pages** get none (#1494).
+- **Style:** one sentence of at most about 90 characters, so it takes at most two lines on a phone. Formal "Sie" in
+  German, no repetition of the title, no "Hier können Sie …", no semicolons, no colon lists. Instructions for using the
+  page (how to fill in a form, what a checkbox does) belong next to the controls, not into the description.
 
 The `actions` slot contains only the buttons. The component wraps them in `col-auto ms-auto d-print-none` and `btn-list`. Set `actionsClass` when the toolbar needs a different layout, as the Analysis Explorer does.
 
@@ -200,7 +271,7 @@ Since #954 the header follows one set of rules at every width. The CSS is in `as
   stay visually hidden for screen readers.
 - Do not hide actions on small screens (`d-none d-sm-inline`). Move them into `secondaryActions` instead.
 - **Detail pages** (a hospital, an import, an explore entry, a closure event) put their avatar or icon into the
-  `leading` slot and their `h1` with the meta line into `title`. Below 768 px the avatar is hidden, so the title gets
+  `leading` slot, their name into `title` and the meta line into `context`. Below 768 px the avatar is hidden, so the title gets
   the full width. Detail pages have no "Back to list" button: the breadcrumbs lead back to the list.
 - **Breadcrumbs on phones:** below 768 px `Breadcrumbs` shows only a back link ("‹ parent page") to the nearest
   entry with a `path`; the current page is already named by the title and the area bar. From 768 px the full trail
@@ -210,8 +281,9 @@ Since #954 the header follows one set of rules at every width. The CSS is in `as
 
 | Property | Default | Notes |
 |----------|---------|--------|
-| `title` | `null` | Rendered as `h2.page-title` |
+| `title` | `null` | Rendered as `h1.page-title`, see [Title](#title) |
 | `pretitle` | `null` | Optional `page-pretitle` |
+| `description` | `null` | One short line below the title, see [Description](#description) |
 | `titleTestId` | `null` | `data-testid` on the title |
 | `pretitleTestId` | `null` | `data-testid` on the pretitle |
 | `class` | `null` | Extra classes on `.page-header` |
@@ -303,7 +375,8 @@ Use for detail sections, forms, analysis cards, linked metric tiles, flush lists
 
 | Property | Default | Notes |
 |----------|---------|--------|
-| `title` | `null` | Optional `h3.card-title.mb-0`. The header is omitted when `title`, the `actions` slot, and the `header` slot are all empty. |
+| `title` | `null` | Optional card title. The header is omitted when `title`, the `actions` slot, and the `header` slot are all empty. |
+| `headingLevel` | `2` | Level of the title: `2`, `3` or `4`, see [Heading level](#heading-level). Other values give `2`. |
 | `size` | `null` | `sm`, `md`, `lg` (`card-sm`, `card-md`, `card-lg`). Unknown values add no size class. |
 | `padding` | `default` | `none` adds `p-0` on the body, for flush tables or nested cards. Unknown values stay padded. Ignored when `body` is false. |
 | `status` | `null` | `primary`, `success`, `info`, `warning`, `danger`, `secondary`. Renders `card-status-top bg-{status}`. Unknown values render no stripe. |
@@ -319,6 +392,17 @@ Slots: `content` (default body), `header` (replaces the generated title row; slo
 Login and other auth forms keep their heading inside the body. A card header would change that centered layout.
 
 Nested cards need no extra API: put an inner `Card` in the body. Use `padding="none"` when the inner content should sit flush.
+
+### Heading level
+
+`headingLevel` changes the element of the title (`h2`, `h3` or `h4`), never its look (#2999). `ChartCard` and
+`DataTable` have the same property. Choose the level by the position of the card:
+
+- directly below the page title: `2`, the default
+- inside a section that has its own `h2`: `3`
+- inside a subsection with an `h3`, or inside another card with a title: one below that title
+
+A filled `header` slot ignores `headingLevel`: the caller writes the heading and chooses its level.
 
 ### Key figures
 
@@ -366,6 +450,7 @@ One key figure with an optional absolute change (#976). The markup follows Table
 - an optional avatar icon
 - the label as `.subheader`
 - the value as `.h1`
+- the interquartile range of a median, as a badge
 - the description, a supporting line such as a share
 - a trend line: an icon and the signed delta, then the comparison label
 
@@ -381,6 +466,7 @@ delta and whether a change is good or bad.
 | `label` | required | Already translated; mounting without it fails and names the prop (#1977) |
 | `value` | `null` | Numbers use `format_number` with `fractionDigits`, so separators follow the locale. Strings are printed as given (pre-formatted durations, dates). `null` shows `—` and a hidden "not available"; `0` shows `0`. |
 | `unit` | `null` | Suffix after the value, and after the delta unless `deltaUnit` is set |
+| `interquartileRange` | `null` | First and third quartile of a median, `[q1, q3]`: a badge on its own line below the value, for example `IQR 52 – 79`, formatted like the value. The label names the median. Not for durations, which show the mean (#3326) |
 | `description` | `null` | Supporting line between the value and the trend line |
 | `icon` | `null` | UX icon name in an `avatar`, decorative |
 | `delta` | `null` | Absolute change, in `deltaUnit` or the unit of the value. `null` renders no trend line. |
@@ -390,8 +476,9 @@ delta and whether a change is good or bad.
 | `invertTrend` | `false` | With `colorizeTrend`, swaps green and red for figures where more is worse |
 | `href` | `null` | Linked card, as in `Card` |
 | `fractionDigits` | `0` | Maximum fraction digits for both `value` and `delta`. Trailing zeros are dropped: with `1`, `10.0` shows as `10` and `12.5` as `12.5`. |
+| `format` | `null` | `share`: a numeric `value` is a percentage and follows the [share rules](design-guidelines.md#rounding-limits) (`format_share`, with its percent sign, for example `12,3 %` or `unter 0,1 %`); a whole share has no decimal (`25 %`, `100 %`); `unit` and `fractionDigits` then do not apply to the value, only to the delta (#2998). |
 | `sparkline` | `[]` | Trend across the bottom of the card, oldest first: `list<{label, value}>`. Drawn by Tabler's sparkline (`.sparkline`, `data-bs-toggle="sparkline"`) as a thin, quiet line (`.kpi-sparkline` in `app.css`), one point per entry, so the caller decides how many points there are. Hovering a point shows its label and value (native `title` on a hover target that `getSparklinePoints()` places with Tabler's line geometry); the `tabler-sparkline` Stimulus controller also draws it on pages that Turbo renders later. Screen readers get the labels and values as text. Fewer than two points show nothing. |
-| `withheld` | `false` | The figure is withheld (#1856): the label stays, a [`Placeholder`](#placeholder) replaces value, description, trend and sparkline, and screen readers hear "not shown". |
+| `withheld` | `false` | The figure is withheld (#1856): the label stays, a [`Placeholder`](#placeholder) replaces value, interquartile range, description, trend and sparkline, and screen readers hear "not shown". |
 
 How the trend is shown:
 - The direction comes from the sign of the delta after rounding to `fractionDigits`. With one fraction digit, `0.04`
@@ -468,7 +555,7 @@ Do **not** use either for filter selection (`FilterDrawer`) or for admin `window
 | Property | Default | Notes |
 |----------|---------|--------|
 | `id` | — | Also used for `aria-labelledby` (`{id}-label`) |
-| `title` | — | Header heading |
+| `title` | — | Title of the dialog, always an `h2` |
 | `size` | `''` | `sm`, `lg`, `xl`, or empty |
 | `scrollable` | `true` | Adds `modal-dialog-scrollable` |
 
@@ -479,7 +566,7 @@ Extra HTML attributes (`data-testid`) are merged onto the root element.
 | Property | Default | Notes |
 |----------|---------|--------|
 | `id` | — | Passed through to `Modal` |
-| `title` | — | Header heading |
+| `title` | — | Title of the dialog, always an `h2` |
 | `message` | — | Body paragraph |
 | `action` | — | Form `action` |
 | `csrfToken` | — | `_token` hidden field |
@@ -535,7 +622,7 @@ Generated avatar of a user (#462), defined in the User context: `src/User/UI/Twi
 - **Initials** come from the optional `User::$displayName`: first letter of the first and of the last whitespace-separated word, uppercased ("Michael Müller" → `MM`, "Ada" → `A`). Words that do not start with a letter are skipped.
 - **Colour** is `PALETTE[userId % 8]` with `blue, azure, indigo, purple, pink, red, green, teal` as `bg-{colour}-lt`. The class `.user-avatar` in `assets/styles/app.css` mixes the initials towards black (light mode) or white (dark mode); measured on a card, every palette colour reaches at least 5:1 in both modes. Changing the palette order changes every user's colour.
 - **Fallback:** without a display name, or for anonymous visitors, the avatar shows the `tabler:user` icon on Tabler's neutral avatar background.
-- **Visibility:** `can_see_display_names()` and `user_display_name(displayName, username)` (`App\User\UI\Twig\UserDisplayNameExtension`) hold the one rule: signed-in viewers see display names and initials, anonymous visitors see the username and the icon. Use `user_display_name()` for the text next to the avatar.
+- **Visibility:** `user_display_name(displayName, username)` (`App\User\UI\Twig\UserDisplayNameExtension`) holds the one rule: signed-in viewers see display names and initials, anonymous visitors see the username and the icon. Use `user_display_name()` for the text next to the avatar.
 - Nothing is stored and nothing is queried while rendering: pass a `User` or the scalar fields a DTO already carries.
 
 | Property | Default | Notes |
@@ -594,6 +681,8 @@ Without `columns`, the `content` block is the escape hatch for Admin Import Reje
 
 Not a Live Component: sort, page size, and page links are GET URLs so list state stays shareable.
 
+The optional `title` is a heading. Its level is `headingLevel`, see [Heading level](#heading-level).
+
 ### Search field
 
 The list's search field goes into the `search` block. It is shown at the start of the table header, with sorting and
@@ -632,6 +721,21 @@ from the columns class, falls back to the default for any other key, sorts empty
 `property + label + type + options`. Types: `text`, `number`, `datetime`, `link`, `user`, `badge`, `boolean`, `actions`, `custom` (`cellTemplate` with `row` / `column` / `context`).
 
 `user` renders [`users.link()`](#useravatar) with an `xs` avatar before the name, in the table and in the card layout (#1666).
+
+`boolean` cells add a visually hidden "Yes" or "No" after the icon. An `actions` column without `actionLabel` shows an eye icon with a visually hidden name: *Show details*, or *Show details of {name}* with the row value at `actionNameProperty` (#3001).
+
+`rowLink` makes the whole row open the record (#3034, used by the lists of allocations and MCI cases). The cell template marks the title link with the class `data-table-title-link`; CSS extends this link over the row, or over the card on phones. Other links, buttons and inputs, and elements with a `title`, stay above it. Text in such a row can hardly be selected with the mouse.
+
+`rowActions` adds a fixed last column with the actions of a row (#3034). Each entry is a `DataTableRowAction` or an array with its parameter names:
+
+| Key | Meaning |
+|---|---|
+| `key`, `label`, `labelDomain`, `icon` | Identifier (`data-testid="data-table-row-action-{key}"`), translation key and domain, Tabler icon. The icon is required, because a narrow table shows only the icon of the primary action. |
+| `primary` | The action is a button. At most one per table; the others stand in the "more" menu. |
+| `route`, `routeParams`, `query` | Target: `routeParams` maps route parameters to row properties, `query` adds the same values to every row. Without a value for a route parameter the row does not show the action. |
+| `visibleProperty` | Row property that must be truthy for the row to show the action, for example the result of a voter. The target checks the permission again. |
+
+`rowNameProperty` names the row property with the name of the record. It completes the accessible names, for example *Review: Chest pain*. Below 992 px table width (container query) and in cards, the primary action shows only its icon. A row without any action keeps an empty cell. Every action is a link: an action that changes data leads to a page or a confirmation. The column is not part of the column picker and is not printed. Do not combine `rowActions` with an `actions` column or `mobileAction`.
 
 Available vs visible columns: each column has a stable `key` and `visible` (default
 true). Set `columnVisibilityEnabled` on the table and `configurable: true` on the
@@ -681,7 +785,7 @@ ordering so rows with equal values do not jump between pages.
 `emptyValue`, datetime `timezone`, number `format`, and `nowrap` are optional
 presentation metadata. Domain-specific formatting remains a `custom` cell.
 
-Badge palettes live in `BadgePalette` (hospital location/tier/size, allocation urgency, import type/status). The `badges.render` and `import_status` macros use the same source.
+Badge palettes live in `BadgePalette` (hospital location/tier/size, allocation urgency, import type/status). An entry with `'presentation' => 'property'` is plain text with a level indicator (`level`, 1 to 3) or an icon, without a badge. The `badges.render` and `import_status` macros use the same source.
 
 ```twig
 <twig:DataTable
@@ -705,8 +809,8 @@ meaning stay as they are.
 | List | Preference key | Optional columns | Sort keys |
 |---|---|---|---|
 | Explore hospitals | `explore.hospitals` | beds, postal code, city, participating since | all columns |
-| Explore indications, raw tab | `explore.indications.raw` | occurrences, reviewed at/by, first matched at, created at | all but target and reviewer |
-| Explore indications, normalized tab | `explore.indications.normalized` | note, groups, raw indications, occurrences | code, name, raw count, occurrences, last change |
+| Explore indications, raw tab | `explore.indications.raw` | occurrences (only for reviewers and administrators), reviewed at/by, first matched at, created at | all but target and reviewer |
+| Explore indications, normalized tab | `explore.indications.normalized` | note, groups, raw indications, occurrences (only for reviewers and administrators) | code, name, raw count, occurrences, last change |
 | Explore allocations | `explore.allocations` | gender, transport type, speciality, department, assignment, occasion, secondary transport | arrival time and age only (keyset pagination) |
 | Imports | `import.list` | row counts, file size, run time, run count, export period | all but last changed by |
 | Closure analytics: units, events, intervals, recurring profiles | `statistics.closure_analytics.*` | see the column classes | see the column classes |
@@ -803,7 +907,7 @@ Opt-in layout for narrow tables (#692): when the table is narrower than its brea
 - Accessibility: the table gets explicit `role` attributes, because Safari/VoiceOver drops table semantics when CSS changes the `display` of table elements. `<thead>` is clipped (`.visually-hidden` technique), not removed, so cells keep their column header and `aria-sort`; a header becomes visible while its sort link has keyboard focus. Card labels are `aria-hidden` so screen readers do not announce the column twice.
 - Sorting on phones goes through the sort menu, which card tables always show (also without the column picker).
 - Bulk selection: the row checkbox sits top right in the card, a selected card is outlined, and *Select all rows on this page* stays visible above the cards.
-- No label for the title and for action columns. Columns with an empty header label (an icon column) get no label either, unless they set `mobileLabel` (translation key, same `labelDomain`): it labels the value in cards only, the table header stays empty. Long values wrap; `nowrap`, `align: end` and centred cell content only apply to the table layout.
+- No label for the title and for action columns. Columns with an empty header label (an icon column) get no label either, unless they set `mobileLabel` (translation key, same `labelDomain`): it labels the value in cards only, the table header stays empty. Long values and badges wrap; `nowrap`, `align: end` and centred cell content only apply to the table layout.
 - Card header row: title, then the row checkbox (bulk tables), then a "more" button (`tabler:dots-vertical`) with every row action. When the only row action is a single `actions` column (a detail link), the card shows a full-width link *View details* (or the column's `actionLabel`) at its end instead of the menu. `actions` columns become a *Show details* item (or their `actionLabel`); custom columns join the menu with `mobileAction: true` and render their items with `mobileMenuTemplate` (`dropdown-item` markup; without it the cell content is shown as menu text). In the table layout the inline buttons stay and the menu is hidden.
 - Highlighted rows: a row class that colours its cells in the table (for example `allocation-row-department-closed`) should also set `--data-table-row-highlight`; cards then colour only the title box (title and `mobileTitleColumns`), not the whole card.
 - The empty state is a plain row (`data-table-row--empty`), not a card.
@@ -814,17 +918,17 @@ Limitations: declarative tables only (ignored with the `content` block). Not mea
 | List | Title | Breakpoint |
 |---|---|---|
 | Imports (`/import`) | name | `lg` |
-| Explore allocations | indication + urgency (title box); then hospital, age, times; detail link | `lg` |
+| Explore allocations | indication (link) + urgency (title box); then hospital, age, times | `lg` |
 | Explore hospitals | name (participation icon labelled with `mobileLabel`) | `lg` |
 | Explore indications, raw tab | name | `lg` |
 | Explore indications, normalized tab | name | `md` |
-| Indication review worklist | name (review button via `mobileMenuTemplate`) | `md` |
-| Explore MCI cases | case title; then hospital, times; detail link | `md` |
+| Indication review worklist | name (link), review action (`rowActions`) | `md` |
+| Explore MCI cases | case title (link); then hospital, times | `md` |
 | Explore users | username | `md` |
 | Explore dispatch areas, specialities | name | `md` |
 | Explore departments, assignments, indication groups, infections, secondary transports, occasions, states | name | `sm` |
 | Closure analytics: events and intervals | event | `lg` |
-| Closure analytics: recurring profiles | configuration (open-profile link via `mobileMenuTemplate`) | `lg` |
+| Closure analytics: recurring profiles | configuration (link) | `lg` |
 | Closure analytics: closure units, profile composition | name / speciality | `lg` |
 | Closure analytics: assignments of an event | start | `sm` |
 
@@ -854,7 +958,7 @@ Distinguish three reasons when a list or report has no rows:
 - **First use.** Nothing has been imported or created, and no filter is active. Offer the next existing action only when the user is allowed to take it. Import links require `HospitalPermission::Import` (`canImport` from the controller).
 - **Association.** The account is not linked to a hospital or user. Explain that, and link only to an action that already exists (dashboard onboarding, add access grant).
 
-`DataTable` renders `EmptyState` for an empty declarative table. Pass `emptyTitle`, `emptyDescription`, and `emptyIcon`. Forward buttons through the `empty_actions` block. Without that block, the table keeps the generic "no results" fallback. Links that leave a surrounding `<turbo-frame>` need `target="_top"`. Reset links that stay on the same list should remain inside the frame. Search terms that already appear in `ActiveFilters` do not get a second search alert.
+`DataTable` renders `EmptyState` for an empty declarative table. Pass `emptyTitle`, `emptyDescription`, and `emptyIcon`. Forward buttons through the `empty_actions` block. Without `emptyTitle` the table shows the neutral texts `empty.catalog.*`; with an own title and no `emptyDescription` it shows no description. The table does not know whether a search or filter is active, so the page chooses the text and the buttons. Links that leave a surrounding `<turbo-frame>` need `target="_top"`. Reset links that stay on the same list should remain inside the frame. Search terms that already appear in `ActiveFilters` do not get a second search alert.
 
 ```twig
 <twig:DataTable
@@ -944,6 +1048,43 @@ Rules for the frame action:
 </twig:LazyFrame>
 ```
 
+## Data coverage
+
+Three components show for which part of a period data exists (#3247). The states and their names are in the
+[design guidelines](design-guidelines.md#data-coverage-of-a-period), as enum `App\Shared\Application\DataCoverage\CoverageState`.
+The components only display. The page decides which state a month has, and who may see it.
+
+`CoverageMonthGrid`: one row per year, one cell per month.
+
+| Property | Default | Notes |
+|----------|---------|--------|
+| `label` | `''` | Name of the grid for screen readers. Always set it |
+| `months` | `[]` | In chronological order: `month` (a date), `state` (`CoverageState`), `description` (translated text for title and screen readers) and optionally `count` |
+
+With `count`, covered months have four shades relative to the busiest month of the grid. Without it they have one tone.
+
+`CoverageLegend`: the legend for a grid or a calendar.
+
+| Property | Default | Notes |
+|----------|---------|--------|
+| `states` | `[]` | Values of `CoverageState` that the display can show |
+| `quantity` | `null` | What the shades count, for example "Allocations". Without it there is no scale |
+| `noRecordsLabel` | `null` | Name of `no-records` on this page, for example "No allocations" |
+
+`CoverageGaps`: a table with from, to and duration. It shows the first 10 gaps, the rest behind a toggle.
+
+| Property | Default | Notes |
+|----------|---------|--------|
+| `gaps` | `[]` | List of `App\Shared\Application\DataCoverage\CoverageGap`, in chronological order |
+| `emptyText` | `''` | Text without gaps. It names what was checked |
+
+```twig
+<twig:CoverageMonthGrid label="Data coverage: Hospital A" :months="months" />
+<twig:CoverageLegend quantity="Allocations" :states="['partial', 'gap', 'in-progress']" />
+```
+
+The calendar per day belongs to the import page. It uses the same cells (`.coverage-cell.is-…`).
+
 ## Placeholder
 
 Static grey shapes for content that is **withheld**, not loading: for example a comparison with too few contributing hospitals (#1856, rule in #1857). The page keeps its layout and card titles, and the placeholder never contains a value. It does not glow and is not `aria-busy`; the root is `aria-hidden`, so the page must explain the reason in text (statistics: `@Statistics/_comparison_withheld_notice.html.twig`). Loading skeletons keep `placeholder-glow` and `aria-busy`.
@@ -951,7 +1092,7 @@ Static grey shapes for content that is **withheld**, not loading: for example a 
 | Property | Default | Notes |
 |----------|---------|--------|
 | `shape` | `chart` | `kpi`, `chart`, `table`, `list` or `map`; unknown values fall back to `chart` |
-| `chart` | `bar` | For `shape="chart"`: `bar`, `line` or `heatmap` |
+| `chart` | `bar` | For `shape="chart"`: `bar`, `bar-horizontal`, `line` or `heatmap` |
 | `rows` | `5` | Rows of a table or list (1–20), bars of a bar chart (3–12), rows of a heatmap |
 | `columns` | `4` | Columns of a table or heatmap (1–12) |
 | `size` | `lg` | `lg` or `sm`, the chart height class (`chart-lg`, `chart-sm`) the page uses for the real chart |
@@ -973,16 +1114,18 @@ A `Card` with one chart (#1876). Normally it renders its content like a `Card`. 
 | Property | Default | Notes |
 |----------|---------|--------|
 | `title` | `null` | Card title; use the `header` block for a linked title |
+| `headingLevel` | `2` | Level of the title, see [Heading level](#heading-level) |
 | `withheld` | `false` | Replace the chart with a placeholder |
-| `chart` | `bar` | Placeholder shape: `bar`, `line` or `heatmap` |
-| `size` | `lg` | Placeholder height: `lg` or `sm`, matching the chart size class in the content |
+| `allHidden` | `false` | Every value of the chart is hidden: a blank chart with the visible text "All values hidden", the reason and the block `hiddenActions` replaces the chart and the download; `actions` and `footer` stay |
+| `chart` | `bar` | Placeholder shape: `bar`, `bar-horizontal`, `line` or `heatmap`; choose the kind of the real chart |
+| `size` | `lg` | Height of the withheld placeholder: `lg` or `sm`, matching the chart size class in the content; with `allHidden` it is always `lg` |
 | `rows` / `columns` | `6` / `12` | Bars or heatmap rows, heatmap columns |
 | `headerClass` / `bodyClass` | `py-2` / `null` | Passed to `Card` |
 | `download` | `false` | Download action in the header: the chart as a PNG (#2356); never on a withheld card |
 | `downloadTitle` | `title` | Title in the image; set it when the card uses the `header` block |
 | `downloadContext` | page context | Context line in the image; defaults to the scope and period of the page's analysis context |
 
-Blocks: `header`, `actions`, `content` (default), `footer`. Inside these blocks `this` is the inner `Card`, and the props of `Card` and `ChartCard` (`title`, `size`, `chart`, `rows`, …) shadow outer variables of the same name. Resolve component methods and rename such variables before the tag (`{% set url = this.explorerUrl %}`).
+Blocks: `header`, `actions`, `content` (default), `footer`, `hiddenActions`. With `allHidden`, `hiddenActions` holds the buttons that lead to a selection with values (#3090). Statistics pages include `@Statistics/_hidden_chart_actions.html.twig` there: it resets active filters and opens the choice of period and scope. When several charts of a page are hidden, only the first one shows its buttons (`assets/styles/charts.css`). Inside these blocks `this` is the inner `Card`, and the props of `Card` and `ChartCard` (`title`, `size`, `chart`, `rows`, …) shadow outer variables of the same name. Resolve component methods and rename such variables before the tag (`{% set url = this.explorerUrl %}`).
 
 **Download as PNG** (#2356). With `download`, the card gets the `chart-download` controller and an icon button
 (`data-testid="chart-card-download"`) after its own actions, or after a custom `header`. The button exports the chart the

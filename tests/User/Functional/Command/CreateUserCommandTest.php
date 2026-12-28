@@ -12,7 +12,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * `app:user:create` with the real service, database and password hasher. Every answer and refusal (not interactive,
@@ -22,8 +21,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class CreateUserCommandTest extends KernelTestCase
 {
-    use Factories;
-
     private const string PLAIN_PASSWORD = 'super-secret-password';
 
     #[\Override]

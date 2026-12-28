@@ -14,8 +14,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The email of `participation.activated` is the welcome mail with the user's next steps.
- *
- * @psalm-suppress UnusedClass Tagged via NotificationEmailCustomizerInterface.
  */
 final readonly class ParticipationWelcomeEmailCustomizer implements NotificationEmailCustomizerInterface
 {

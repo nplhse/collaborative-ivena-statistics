@@ -20,12 +20,11 @@ final readonly class FeedbackReplyComposer
     /** Dates in the reply are shown in the platform's time zone, as everywhere else. */
     private const string TIMEZONE = 'Europe/Berlin';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by Symfony DI container. */
     public function __construct(
         private TranslatorInterface $translator,
         #[Autowire(param: 'app.title')]
         private string $platformName,
-        #[Autowire(env: 'APP_URL')]
+        #[Autowire(env: 'DEFAULT_URI')]
         private string $platformUrl,
         #[Autowire(param: 'kernel.default_locale')]
         private string $defaultLocale,

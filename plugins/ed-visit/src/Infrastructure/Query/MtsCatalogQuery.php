@@ -11,8 +11,6 @@ use Doctrine\DBAL\Connection;
 
 /**
  * Reads the MTS catalog tables (ADR 032) for MtsCatalog.
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of MtsCatalogReaderInterface.
  */
 final readonly class MtsCatalogQuery implements MtsCatalogReaderInterface
 {

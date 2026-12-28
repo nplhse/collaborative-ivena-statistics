@@ -9,6 +9,7 @@ use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\ClinicalFeaturesProvider;
 use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsContext;
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\HospitalSummaryProvider;
@@ -17,10 +18,14 @@ use App\Statistics\Application\Overview\OverviewExecutiveDashboardAssembler;
 use App\Statistics\Application\Overview\OverviewKpiPresentationFactory;
 use App\Statistics\Application\Overview\OverviewPortalNavigationFactory;
 use App\Statistics\Application\StatisticsContextFactory;
-use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\Application\StatisticsScopeResolver;
+use App\Statistics\Application\StatisticsSourceDataProbe;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevels;
+use App\Statistics\Application\Widget\OfferedWidgets;
+use App\Statistics\Application\Widget\StatisticsWidgetRegistry;
+use App\Statistics\ClosureAnalytics\Application\ClosureOverviewSummaryFactory;
 use App\Statistics\Infrastructure\Query\Overview\GetOverviewDashboardMetricsQuery;
 use App\Statistics\Infrastructure\Query\Overview\OverviewQueryCriteria;
 use App\Statistics\UI\Http\Navigation\ComparisonWidenUrlBuilder;
@@ -54,9 +59,13 @@ final class DashboardController extends AbstractController
         private readonly AnalysisContextViewModelFactory $analysisContextViewModelFactory,
         private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
         private readonly ComparisonWidenUrlBuilder $comparisonWidenUrlBuilder,
-        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
         private readonly StatisticsFilterDrawerViewModelFactory $filterDrawerViewModelFactory,
         private readonly CellSuppressionViewer $cellSuppressionViewer,
+        private readonly StatisticsSourceDataProbe $sourceDataProbe,
+        private readonly TimeSeriesDataLevels $dataLevels,
+        private readonly StatisticsWidgetRegistry $widgetRegistry,
+        private readonly OfferedWidgets $offeredWidgets,
+        private readonly ClosureOverviewSummaryFactory $closureSummaryFactory,
     ) {
     }
 
@@ -65,6 +74,7 @@ final class DashboardController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(StatisticsDrawerFilterValueResolver::class)] StatisticsDrawerFilter $drawerFilter,
     ): Response {
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
         if (null !== $publicRedirect) {
@@ -102,7 +112,7 @@ final class DashboardController extends AbstractController
         }
 
         // #1041: every number of the overview reads the filter drawer, like Top Lists.
-        $context = $this->statisticsContextFactory->create($user, $filter, drawerFilter: $this->drawerFilterFactory->fromRequest($request));
+        $context = $this->statisticsContextFactory->create($user, $filter, drawerFilter: $drawerFilter);
         $scopeCriteria = $this->statisticsScopeResolver->resolveCriteria($context);
         $periodBounds = StatisticsPeriodResolver::resolve($filter);
         $comparisonWithheld = $this->comparisonPrivacyGate->isWithheld($user, $scopeCriteria, $periodBounds, $context->drawerFilter);
@@ -145,9 +155,18 @@ final class DashboardController extends AbstractController
             'dataQualityDrawerUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_data_quality_drawer', $frameQuery),
             'overviewTopReportsUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_overview_top_reports', $frameQuery),
             'overviewSelfBenchmarkUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_overview_self_benchmark', $frameQuery),
+            'overviewCapacityUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_overview_capacity', $frameQuery),
+            // The placeholder has the layout that the selection allows.
+            'overviewCapacityWithClosures' => $this->closureSummaryFactory->supports($user, $filter, $drawerFilter),
             'isochroneOriginMapUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_isochrone_origin_map', $frameQuery),
+            'overviewWidgetFrames' => $comparisonWithheld ? [] : $this->widgetFrames($request, $context, $frameQuery),
             'executiveDashboard' => $executiveDashboard,
             'comparisonWithheld' => $comparisonWithheld,
+            'caseCountIncomplete' => !$comparisonWithheld && $this->dataLevels->isIncomplete($scopeCriteria, $periodBounds, $cells),
+            'emptySelection' => !$comparisonWithheld && 0 === $overviewMetrics->scopedTotal ? [
+                'hasSourceData' => $this->sourceDataProbe->hasSourceData($user, $filter),
+                'canImport' => $this->sourceDataProbe->canImport($user),
+            ] : null,
             'comparisonWidenUrl' => $comparisonWithheld ? $this->comparisonWidenUrlBuilder->build(
                 $request,
                 'app_stats_dashboard',
@@ -198,5 +217,29 @@ final class DashboardController extends AbstractController
             ),
             'statsExplorerSections' => $this->statisticsExplorerViewModelFactory->create($request, 'dashboard'),
         ]);
+    }
+
+    /**
+     * One lazy frame per plugin with a widget for this viewer and scope (ADR 059, #2844). The widgets do not know the
+     * filter drawer, so they are left out while it is active.
+     *
+     * @param array<string, string> $frameQuery
+     *
+     * @return array<string, string> plugin key => URL of the frame
+     */
+    private function widgetFrames(Request $request, StatisticsContext $context, array $frameQuery): array
+    {
+        if (true === $context->drawerFilter?->isActive()) {
+            return [];
+        }
+
+        $frames = [];
+        foreach ($this->widgetRegistry->all() as $provider) {
+            if ([] !== $this->offeredWidgets->of($provider, $context)) {
+                $frames[$provider::pluginKey()] = $this->navigationUrlBuilder->build($request, 'app_stats_overview_widgets', [...$frameQuery, 'pluginKey' => $provider::pluginKey()]);
+            }
+        }
+
+        return $frames;
     }
 }

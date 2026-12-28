@@ -1,6 +1,6 @@
 /*
  * Print layout (#969). Loaded after Tabler, applies to the browser's print output only and leaves the
- * screen untouched. The print context (period, scope, filters in a header) belongs to #1403.
+ * screen untouched.
  */
 /*
  * The print icon only earns its place where sections load lazily: it loads them before printing. On all
@@ -13,7 +13,31 @@
 @media print {
     @page {
         size: A4;
-        margin: 14mm 12mm;
+        margin: 14mm 12mm 20mm;
+
+        /* Page footer (#1403), texts from print-preparation.js. Browsers without margin boxes leave it out. */
+        @bottom-left {
+            width: 85%;
+            padding-top: 2.5mm;
+            border-top: 0.5pt solid #8a94a6;
+            color: #49566c;
+            content: var(--print-footer-page) '\a' var(--print-footer-origin);
+            font: 7.5pt/1.3 var(--tblr-font-sans-serif);
+            text-align: left;
+            vertical-align: top;
+            white-space: pre-line;
+        }
+
+        @bottom-right {
+            width: 15%;
+            padding-top: 2.5mm;
+            border-top: 0.5pt solid #8a94a6;
+            color: #49566c;
+            content: var(--print-page-label) ' ' counter(page) ' / ' counter(pages);
+            font: 7.5pt/1.3 var(--tblr-font-sans-serif);
+            text-align: right;
+            vertical-align: top;
+        }
     }
 
     /* Paper is always light, whichever colour scheme the screen uses. */
@@ -39,6 +63,18 @@
         background: #fff !important;
         color: #182433;
         font-size: 10.5pt;
+    }
+
+    /* The name of the installation at the top of the first sheet (#3161). */
+    .print-header {
+        margin-bottom: 1rem;
+        padding-bottom: 0.4rem;
+        border-bottom: 1px solid #000;
+        color: #000;
+        font-size: 16pt;
+        font-weight: 600;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
     }
 
     /* Interactive and purely navigational parts. */
@@ -70,6 +106,19 @@
         margin-block: 0 0.75rem;
     }
 
+    /* Scope and period stand between the header buttons (#1403): only this line of them is printed. */
+    .page-header__actions:has(.print-context),
+    .page-header__actions .btn-list:has(.print-context) {
+        display: block !important;
+        flex: 0 0 100%;
+        width: 100%;
+        margin: 0 !important;
+    }
+
+    .print-context {
+        font-weight: 600;
+    }
+
     .page,
     .page-wrapper,
     .page-body,
@@ -87,10 +136,25 @@
 
     /* Screen scroll containers would cut their content off at the page edge. */
     .table-responsive,
-    .closure-timeline-scroll,
-    .closure-timeline-scroll--years {
+    .stats-aex-table-scroll,
+    .closure-timeline-scroll {
         max-height: none !important;
         overflow: visible !important;
+    }
+
+    /* The calendar of an import cannot scroll on paper: its longest form has 59 weeks, the medium one 26 (#3168). */
+    .import-coverage-calendar {
+        --coverage-cell: 5.5px;
+        --import-coverage-gap: 1.5px;
+    }
+
+    .import-coverage-calendar.is-medium {
+        --coverage-cell: 12px;
+        --import-coverage-gap: 4px;
+    }
+
+    .import-coverage-calendar .coverage-cell {
+        border-radius: 1px;
     }
 
     /* A4 is narrower than the card breakpoint: without a container, tables stay tables on paper. */
@@ -121,6 +185,11 @@
         display: none !important;
     }
 
+    /* Findings that are collapsed on the screen would leave an empty strip behind (#3220). */
+    .card-body:has(> .my-hospitals-findings-toggle.collapsed) {
+        display: none !important;
+    }
+
     /* A lazy frame that has not loaded yet would print its empty placeholder. */
     turbo-frame[src]:not([complete]) {
         display: none !important;
@@ -128,6 +197,12 @@
 
     /* Small cards stay whole; a table card has to be able to run over several pages. */
     .card:not(:has(table)) {
+        break-inside: avoid !important;
+    }
+
+    /* Cards of equal height keep the height they had before a page break, and the rows below it are cut off (#3150). */
+    .row > * > .card.h-100:has(table) {
+        height: auto !important;
         break-inside: avoid !important;
     }
 
@@ -143,6 +218,11 @@
     .row:not(:has(> :is(.col-md-8, .col-lg-8, .col-xl-8))) > :is(.col-md-4, .col-lg-4, .col-xl-4) {
         flex: 0 0 auto;
         width: 33.3333%;
+    }
+
+    /* A third of A4 is too narrow for the columns of a table (#3190). */
+    .row:not(:has(> :is(.col-md-8, .col-lg-8, .col-xl-8))) > :is(.col-md-4, .col-lg-4, .col-xl-4):has(table) {
+        width: 100%;
     }
 
     .row > :is(.col-md-6, .col-lg-6, .col-xl-6) {
@@ -175,17 +255,76 @@
         break-after: avoid;
     }
 
+    /* A flex row does not pass the rule above on to its first card, so the heading would stay behind. */
+    h2 + .row,
+    h2 + .row > :first-child {
+        break-before: avoid;
+    }
+
     table {
         width: 100% !important;
         font-size: 9pt;
+    }
+
+    /* A results table with many columns gets sheets of its own in landscape format (#3148). */
+    @page wide-table {
+        size: A4 landscape;
+        margin: 12mm 12mm 20mm;
+    }
+
+    .stats-aex-print-landscape {
+        page: wide-table;
+    }
+
+    /* A card around the table keeps the width of the portrait sheet: its edge would run through the table. */
+    .card:has(details.stats-aex-print-landscape[open]) {
+        border: 0 !important;
+    }
+
+    .stats-aex-print-landscape .card-body {
+        padding-inline: 0.25rem !important;
+    }
+
+    .stats-aex-print-landscape .stats-aex-table {
+        width: 100% !important;
+        min-width: 0 !important;
+        font-size: 7.5pt;
+    }
+
+    .stats-aex-print-landscape .stats-aex-table .small {
+        font-size: 6.5pt;
+    }
+
+    .stats-aex-print-landscape .stats-aex-table > :not(caption) > tr > * {
+        min-width: 0 !important;
+        padding: 2px 1px !important;
+    }
+
+    .stats-aex-print-landscape .stats-aex-table > :not(caption) > tr > :is(td, tbody th) {
+        white-space: nowrap !important;
+    }
+
+    /* "< 3 hosp." may break before its last word, a number may not. */
+    .stats-aex-print-landscape .stats-aex-table .d-print-inline {
+        white-space: normal;
+    }
+
+    .stats-aex-print-landscape .stats-aex-table .table-sort {
+        font-size: 6.5pt;
+        white-space: normal !important;
+    }
+
+    .stats-aex-print-landscape .stats-aex-table th:last-child .table-sort {
+        white-space: nowrap !important;
     }
 
     thead {
         display: table-header-group;
     }
 
+    /* A repeated footer looks like a subtotal of its page, but the total belongs to the whole table (#3299). */
     tfoot {
-        display: table-footer-group;
+        display: table-row-group;
     }
 
     tr,
@@ -212,6 +351,18 @@
         height: auto;
     }
 
+    /* Browsers leave out backgrounds. These have no other sign for their share or category (#3299). */
+    .progress,
+    .legend,
+    .status-dot,
+    .stats-heatmap-legend,
+    .geo-map-pin-legend-dot,
+    .incomplete-period-swatch,
+    .isochrone-origin-map-legend-swatch {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
     /* Backgrounds may be missing on paper: badges keep dark text and an outline. */
     .badge {
         border: 1px solid #8a94a6;
@@ -227,10 +378,48 @@
         min-height: 0 !important;
     }
 
+    /* The legend of a chart reaches a little below its canvas on paper. */
+    .hidden-values-legend,
+    .incomplete-periods-legend {
+        margin-top: 0.75rem !important;
+    }
+
     svg.apexcharts-svg[data-print-viewbox] {
         display: block;
         width: 100% !important;
         height: auto !important;
+    }
+
+    /* A map wider than the paper would make the browser shrink the whole printout. */
+    .leaflet-container {
+        width: 100% !important;
+    }
+
+    .leaflet-map-pane {
+        left: calc((100% - var(--print-map-width, 100%)) / 2) !important;
+    }
+
+    /*
+     * The heading of a sortable column is a button. Chromium repeats a table head on every page, but not the
+     * buttons in it. Without a box of its own, the button prints as the text of its cell (#3396).
+     */
+    .table-sort {
+        display: contents !important;
+        color: inherit !important;
+    }
+
+    .table-sort::after {
+        display: none !important;
+    }
+
+    /* A statistic stays on one sheet with its heading; an opened table may run over several pages. */
+    .page-content-block--statistic:not(:has(details[open])) {
+        break-inside: avoid;
+    }
+
+    /* Nobody can open the table on paper. */
+    .page-content-block--statistic details:not([open]) {
+        display: none;
     }
 
     .apexcharts-toolbar,
@@ -245,13 +434,5 @@
     .data-table-card > .card-footer {
         padding-block: 0.4rem;
         background: transparent;
-    }
-
-    .print-meta {
-        margin-top: 1rem;
-        padding-top: 0.4rem;
-        border-top: 1px solid var(--tblr-border-color);
-        color: #49566c;
-        font-size: 8.5pt;
     }
 }

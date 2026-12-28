@@ -4,18 +4,21 @@ declare(strict_types=1);
 
 namespace App\Allocation\Domain\Enum;
 
+/**
+ * The order of the cases is the order in tables, charts and select lists: from rural to urban.
+ */
 enum HospitalLocation: string
 {
-    case URBAN = 'Urban';
-    case MIXED = 'Mixed';
     case RURAL = 'Rural';
+    case MIXED = 'Mixed';
+    case URBAN = 'Urban';
 
     public function getType(): string
     {
         return match ($this) {
-            self::URBAN => self::URBAN->value,
-            self::MIXED => self::MIXED->value,
             self::RURAL => self::RURAL->value,
+            self::MIXED => self::MIXED->value,
+            self::URBAN => self::URBAN->value,
         };
     }
 
@@ -25,9 +28,9 @@ enum HospitalLocation: string
     public static function getValues(): array
     {
         return [
-            self::URBAN->value,
-            self::MIXED->value,
             self::RURAL->value,
+            self::MIXED->value,
+            self::URBAN->value,
         ];
     }
 }

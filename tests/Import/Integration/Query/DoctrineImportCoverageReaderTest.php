@@ -23,14 +23,11 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 #[CoversClass(DoctrineImportCoverageReader::class)]
 final class DoctrineImportCoverageReaderTest extends KernelTestCase
 {
-    use Factories;
-
     public function testCountsAllocationsPerCreationDay(): void
     {
         self::bootKernel();

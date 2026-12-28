@@ -7,8 +7,6 @@ namespace App\Research\Application\DataRequest;
 /**
  * One field that differs between two versions of a data extract request. Text fields carry a line diff; dates and
  * yes/no fields only the old and the new value.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the template.
  */
 final readonly class FieldChange
 {

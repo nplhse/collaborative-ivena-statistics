@@ -11,6 +11,7 @@ use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterfac
 use App\Statistics\Application\Contract\MaterializedViewRefresherInterface;
 use App\Statistics\Application\Message\WarmBenchmarkingCache;
 use App\Statistics\Application\Message\WarmCaseFlowCache;
+use App\Statistics\Application\Message\WarmPublicViewsCache;
 use App\Statistics\Infrastructure\MaterializedView\StatisticsMaterializedViewGroups;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
@@ -104,9 +105,10 @@ final readonly class RebuildAllocationStatsProjectionCommand
             return Command::FAILURE;
         }
         $this->telemetry->end();
-        // Warm the benchmarking and Case Flow default views for the new projection in the worker (#2327, #2346).
+        // Warm the default views for the new projection in the worker (#2327, #2346, #3205).
         $this->messageBus->dispatch(new WarmBenchmarkingCache());
         $this->messageBus->dispatch(new WarmCaseFlowCache());
+        $this->messageBus->dispatch(new WarmPublicViewsCache());
 
         $durationSeconds = $this->durations->elapsedSeconds($started);
         $io->success(sprintf(

@@ -257,6 +257,16 @@ final readonly class AnalyticsReportingQuery
     }
 
     /**
+     * First aggregated day (Berlin calendar day), the start of the usage trend for all data (#2656); null without any.
+     */
+    public function firstAggregatedDay(): ?\DateTimeImmutable
+    {
+        $date = $this->connection->fetchOne('SELECT MIN(date) FROM analytics_aggregation_run');
+
+        return \is_string($date) ? new \DateTimeImmutable($date, AnalyticsCalendar::timezone()) : null;
+    }
+
+    /**
      * @return array{from: ParameterType, fromDate: ParameterType, today: ParameterType}
      */
     private function windowTypes(): array

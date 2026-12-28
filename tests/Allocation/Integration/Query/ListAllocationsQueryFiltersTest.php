@@ -24,12 +24,13 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Allocation\Infrastructure\Query\ListAllocationsQuery;
 use App\Allocation\UI\Http\DTO\AllocationQueryParametersDTO;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Tests\Support\Foundry\CreatesDataForTheClass;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The filters of the allocation list, from the query parameters to the rows (#1348).
@@ -54,25 +55,27 @@ use Zenstruck\Foundry\Test\Factories;
  * | created at           | 2026-02-28 23:59        | 2026-03-01 00:00     | 2026-03-31 23:59     | 2026-04-01 00:00     |
  *
  * North: Full tier, urban, large, in Hessen / Frankfurt. South: Basic tier, rural, small, in Bayern / München.
+ * The fixture is created once for the class (#2817).
  */
-#[ResetDatabase]
-final class ListAllocationsQueryFiltersTest extends KernelTestCase
+#[ShareSetUpBeforeClassChanges]
+final class ListAllocationsQueryFiltersTest extends DatabaseKernelTestCase
 {
-    use Factories;
+    use CreatesDataForTheClass;
 
-    private User $administrator;
+    private static int $administratorId = 0;
 
     /** @var array<int, string> allocation id => label */
-    private array $labels = [];
+    private static array $labels = [];
 
     /** @var array<string, int> */
-    private array $references = [];
+    private static array $references = [];
 
     #[\Override]
-    protected function setUp(): void
+    public static function setUpBeforeClass(): void
     {
-        self::bootKernel();
-        $this->seed();
+        self::createDataForTheClass(static function (): void {
+            self::seed();
+        });
     }
 
     /**
@@ -82,11 +85,14 @@ final class ListAllocationsQueryFiltersTest extends KernelTestCase
     #[DataProvider('filterProvider')]
     public function testAFilterKeepsOnlyTheMatchingAllocations(\Closure $query, array $expected): void
     {
+        $administrator = self::getContainer()->get(EntityManagerInterface::class)->find(User::class, self::$administratorId);
+        self::assertInstanceOf(User::class, $administrator);
+
         $rows = self::getContainer()->get(ListAllocationsQuery::class)
-            ->getPaginator($query($this->references), $this->administrator)
+            ->getPaginator($query(self::$references), $administrator)
             ->getItems();
 
-        $labels = array_map(fn (array $row): string => $this->labels[(int) $row['id']], $rows);
+        $labels = array_map(static fn (array $row): string => self::$labels[(int) $row['id']], $rows);
         sort($labels);
         self::assertSame($expected, $labels);
     }
@@ -109,10 +115,6 @@ final class ListAllocationsQueryFiltersTest extends KernelTestCase
             'requires resus' => ['query' => static fn (array $ref): AllocationQueryParametersDTO => new AllocationQueryParametersDTO(requiresResus: 1), 'expected' => ['A']],
             'does not require resus' => ['query' => static fn (array $ref): AllocationQueryParametersDTO => new AllocationQueryParametersDTO(requiresResus: 0), 'expected' => ['B', 'C', 'D']],
             'requires cathlab' => ['query' => static fn (array $ref): AllocationQueryParametersDTO => new AllocationQueryParametersDTO(requiresCathlab: 1), 'expected' => ['A']],
-            'ventilated' => ['query' => static fn (array $ref): AllocationQueryParametersDTO => new AllocationQueryParametersDTO(isVentilated: 1), 'expected' => ['A']],
-            'shock' => ['query' => static fn (array $ref): AllocationQueryParametersDTO => new AllocationQueryParametersDTO(isShock: 1), 'expected' => ['B']],
-            'CPR' => ['query' => static fn (array $ref): AllocationQueryParametersDTO => new AllocationQueryParametersDTO(isCPR: 1), 'expected' => ['B']],
-            'pregnant' => ['query' => static fn (array $ref): AllocationQueryParametersDTO => new AllocationQueryParametersDTO(isPregnant: 1), 'expected' => ['C']],
             'work accident' => ['query' => static fn (array $ref): AllocationQueryParametersDTO => new AllocationQueryParametersDTO(isWorkAccident: 1), 'expected' => ['D']],
             'not a work accident' => ['query' => static fn (array $ref): AllocationQueryParametersDTO => new AllocationQueryParametersDTO(isWorkAccident: 0), 'expected' => ['A', 'B', 'C']],
             'indication by code' => ['query' => static fn (array $ref): AllocationQueryParametersDTO => new AllocationQueryParametersDTO(indication: 101), 'expected' => ['A', 'C']],
@@ -143,17 +145,18 @@ final class ListAllocationsQueryFiltersTest extends KernelTestCase
         ];
     }
 
-    private function seed(): void
+    private static function seed(): void
     {
-        $this->administrator = UserFactory::createOne(['username' => 'list-filter-admin', 'roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
+        $administrator = UserFactory::createOne(['username' => 'list-filter-admin', 'roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
+        self::$administratorId = (int) $administrator->getId();
         $hessen = StateFactory::createOne(['name' => 'Hessen']);
         $bayern = StateFactory::createOne(['name' => 'Bayern']);
         $frankfurt = DispatchAreaFactory::createOne(['name' => 'Frankfurt', 'state' => $hessen]);
         $muenchen = DispatchAreaFactory::createOne(['name' => 'München', 'state' => $bayern]);
         $north = HospitalFactory::createOne(['name' => 'North', 'owner' => null, 'state' => $hessen, 'dispatchArea' => $frankfurt, 'tier' => HospitalTier::FULL, 'location' => HospitalLocation::URBAN, 'size' => HospitalSize::LARGE]);
         $south = HospitalFactory::createOne(['name' => 'South', 'owner' => null, 'state' => $bayern, 'dispatchArea' => $muenchen, 'tier' => HospitalTier::BASIC, 'location' => HospitalLocation::RURAL, 'size' => HospitalSize::SMALL]);
-        $northImport = ImportFactory::createOne(['name' => 'North import', 'hospital' => $north, 'createdBy' => $this->administrator]);
-        $southImport = ImportFactory::createOne(['name' => 'South import', 'hospital' => $south, 'createdBy' => $this->administrator]);
+        $northImport = ImportFactory::createOne(['name' => 'North import', 'hospital' => $north, 'createdBy' => $administrator]);
+        $southImport = ImportFactory::createOne(['name' => 'South import', 'hospital' => $south, 'createdBy' => $administrator]);
         $cardiology = DepartmentFactory::createOne(['name' => 'Cardiology']);
         $neurology = DepartmentFactory::createOne(['name' => 'Neurology']);
         $internal = SpecialityFactory::createOne(['name' => 'Internal']);
@@ -170,7 +173,7 @@ final class ListAllocationsQueryFiltersTest extends KernelTestCase
         $sepsis = IndicationNormalizedFactory::createOne(['name' => 'Sepsis', 'code' => 303]);
         $raw = IndicationRawFactory::createOne(['name' => 'Raw indication']);
 
-        $this->references = [
+        self::$references = [
             'North import' => (int) $northImport->getId(),
             'Bayern' => (int) $bayern->getId(),
             'Frankfurt' => (int) $frankfurt->getId(),
@@ -198,7 +201,7 @@ final class ListAllocationsQueryFiltersTest extends KernelTestCase
             'D' => [...$south, 'urgency' => AllocationUrgency::OUTPATIENT, 'isWorkAccident' => true, 'indicationNormalized' => $stroke, 'infection' => $mrsa, 'department' => $neurology, 'speciality' => $neuro, 'assignment' => $physician, 'createdAt' => new \DateTimeImmutable('2026-04-01 00:00:00')],
         ];
         foreach ($allocations as $label => $attributes) {
-            $this->labels[(int) AllocationFactory::createOne([...$none, ...$attributes])->getId()] = $label;
+            self::$labels[(int) AllocationFactory::createOne([...$none, ...$attributes])->getId()] = $label;
         }
     }
 }

@@ -13,13 +13,10 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class DistrictOrmTest extends KernelTestCase
 {
-    use Factories;
-
     public function testStoresADistrictWithoutUserAndWithItsGeometry(): void
     {
         $em = $this->entityManager();

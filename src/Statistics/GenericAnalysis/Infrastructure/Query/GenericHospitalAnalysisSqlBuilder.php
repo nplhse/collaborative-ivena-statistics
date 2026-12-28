@@ -6,6 +6,7 @@ namespace App\Statistics\GenericAnalysis\Infrastructure\Query;
 
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisDimension;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery;
+use App\Statistics\GenericAnalysis\Domain\Enum\HospitalMetricClass;
 use App\Statistics\GenericAnalysis\Domain\Enum\HospitalPopulationMode;
 use App\Statistics\GenericAnalysis\Domain\Enum\MetricComputationKind;
 use App\Statistics\GenericAnalysis\Domain\HospitalAnalysisConstants;
@@ -36,7 +37,8 @@ final readonly class GenericHospitalAnalysisSqlBuilder
 
     /**
      * Hospitals per bucket and series of the same hospital population as {@see self::build()} (#1859):
-     * selects bucket, series (when set), hospital_id and cases = 1: master data counts every hospital of the population once.
+     * selects bucket, series (when set), hospital_id and cases: 1 per hospital for master data, the hospital's
+     * allocations in the period when the query has allocation figures (#2821).
      *
      * @return SqlBuildResult
      */
@@ -68,9 +70,12 @@ final readonly class GenericHospitalAnalysisSqlBuilder
             $groupParts[] = 'series';
         }
 
+        // Allocation figures describe only hospitals with allocations in the period, the whole query included (#2821).
+        $withAllocationsOnly = $this->hasAllocationFigures($query);
+
         if ($perHospital) {
             $selectParts[] = 'h.id AS hospital_id';
-            $selectParts[] = '1 AS cases';
+            $selectParts[] = $withAllocationsOnly ? 'SUM(alloc.cnt)::INT AS cases' : '1 AS cases';
             // h.id, not the alias: GROUP BY prefers the input column alloc.hospital_id, which is null without cases.
             $groupParts[] = 'h.id';
         }
@@ -105,7 +110,7 @@ final readonly class GenericHospitalAnalysisSqlBuilder
         ];
 
         [$allocSql, $allocParams, $allocTypes] = $this->buildAllocationSubquery($query);
-        $fromParts[] = sprintf('LEFT JOIN (%s) alloc ON alloc.hospital_id = h.id', $allocSql);
+        $fromParts[] = sprintf('%s JOIN (%s) alloc ON alloc.hospital_id = h.id', $withAllocationsOnly ? 'INNER' : 'LEFT', $allocSql);
         $params = array_merge($params, $allocParams);
         $types = array_merge($types, $allocTypes);
 
@@ -139,6 +144,11 @@ final readonly class GenericHospitalAnalysisSqlBuilder
         );
 
         return [$sql, $params, $types];
+    }
+
+    private function hasAllocationFigures(AnalysisQuery $query): bool
+    {
+        return array_any($query->resolvedMetricKeys(), fn (string $metricKey): bool => HospitalMetricClass::AllocationDerived === $this->metricRegistry->get($metricKey)->hospitalMetricClass);
     }
 
     /**

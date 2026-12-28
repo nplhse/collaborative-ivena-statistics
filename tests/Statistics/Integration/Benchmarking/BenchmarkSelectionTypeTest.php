@@ -12,13 +12,11 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Form\FormFactoryInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class BenchmarkSelectionTypeTest extends KernelTestCase
 {
     use EligibleBenchmarkScopeTrait;
-    use Factories;
 
     public function testSubmitIgnoresRootExtraFieldsAndNestedFormNameWrapper(): void
     {

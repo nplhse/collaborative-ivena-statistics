@@ -169,4 +169,21 @@ final class StatisticsQueryKeys
         'infection',
         'departmentWasClosed',
     ];
+
+    /**
+     * Drawer filters with three states: all cases, yes, no (#2822).
+     *
+     * @var list<string>
+     */
+    public const array DRAWER_FLAGS = [
+        'requiresResus',
+        'requiresCathlab',
+        'isVentilated',
+        'isShock',
+        'isCPR',
+        'isPregnant',
+        'isWorkAccident',
+        'isInfectious',
+        'departmentWasClosed',
+    ];
 }

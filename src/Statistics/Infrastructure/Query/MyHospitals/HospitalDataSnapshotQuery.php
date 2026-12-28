@@ -16,12 +16,14 @@ use App\Import\Domain\ValueObject\ImportDataCoverage;
 use App\Import\Domain\ValueObject\ImportDataCoverageGap;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 /**
  * Two queries for any number of hospitals: allocation imports from `import`, and monthly volumes from
  * `allocation_stats_projection` (by hospital, year and month). Projection rows count only when their import is
  * completed or partial, so failed imports never add allocations.
  */
+#[AsAlias(HospitalDataSnapshotReaderInterface::class)]
 final readonly class HospitalDataSnapshotQuery implements HospitalDataSnapshotReaderInterface
 {
     private const string DATE_TIME_FORMAT = 'Y-m-d H:i:s';

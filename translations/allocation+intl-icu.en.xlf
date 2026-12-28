@@ -27,15 +27,15 @@
       </trans-unit>
       <trans-unit id="45h1fK3" resname="allocation.urgency.1">
         <source>allocation.urgency.1</source>
-        <target>Emergency Care</target>
+        <target>SC1 (Emergency care)</target>
       </trans-unit>
       <trans-unit id="jbrRozU" resname="allocation.urgency.2">
         <source>allocation.urgency.2</source>
-        <target>Inpatient Care</target>
+        <target>SC2 (Inpatient care)</target>
       </trans-unit>
       <trans-unit id="ndIvw1v" resname="allocation.urgency.3">
         <source>allocation.urgency.3</source>
-        <target>Outpatient Care</target>
+        <target>SC3 (Outpatient care)</target>
       </trans-unit>
       <trans-unit id="H1OgFhe" resname="allocations.field.isPregnant">
         <source>allocations.field.isPregnant</source>
@@ -209,10 +209,6 @@
         <source>title.indication.suggestions</source>
         <target>Match suggestions</target>
       </trans-unit>
-      <trans-unit id="IndRevSmp" resname="title.indication.sample_allocations">
-        <source>title.indication.sample_allocations</source>
-        <target>Sample allocations</target>
-      </trans-unit>
       <trans-unit id="IndTabRev" resname="indication.tab.review">
         <source>indication.tab.review</source>
         <target>Review worklist</target>
@@ -369,6 +365,54 @@
         <source>help.indication.review.close_without_match</source>
         <target>Close without assigning a normalized indication.</target>
       </trans-unit>
+      <trans-unit id="Ind7e5891784e" resname="btn.indication.correct_match">
+        <source>btn.indication.correct_match</source>
+        <target>Correct match</target>
+      </trans-unit>
+      <trans-unit id="Indc9a4624bc2" resname="btn.indication.propose_correction">
+        <source>btn.indication.propose_correction</source>
+        <target>Propose correction</target>
+      </trans-unit>
+      <trans-unit id="Indec32c7f39d" resname="flash.indication.review.corrected">
+        <source>flash.indication.review.corrected</source>
+        <target>Match corrected. Allocations and MCI cases will be updated in the background.</target>
+      </trans-unit>
+      <trans-unit id="Ind049d1f9ec0" resname="flash.indication.review.correction_proposed">
+        <source>flash.indication.review.correction_proposed</source>
+        <target>Correction proposed and awaiting approval. The approved match applies until then.</target>
+      </trans-unit>
+      <trans-unit id="Ind0a39156ef7" resname="flash.indication.review.refused.not_matched">
+        <source>flash.indication.review.refused.not_matched</source>
+        <target>Only an approved match can be corrected. Someone may have changed it meanwhile.</target>
+      </trans-unit>
+      <trans-unit id="Ind47e25f2cbb" resname="flash.indication.review.refused.same_target">
+        <source>flash.indication.review.refused.same_target</source>
+        <target>This is already the approved match. Please choose another normalized indication.</target>
+      </trans-unit>
+      <trans-unit id="IndRfAlrDecEn" resname="flash.indication.review.refused.already_decided">
+        <source>flash.indication.review.refused.already_decided</source>
+        <target>This indication was already decided. Someone may have decided it meanwhile.</target>
+      </trans-unit>
+      <trans-unit id="Indce62bd3aec" resname="flash.indication.review.refused.correction_pending">
+        <source>flash.indication.review.refused.correction_pending</source>
+        <target>A proposed correction can only be approved or rejected.</target>
+      </trans-unit>
+      <trans-unit id="Ind34fd7a6b06" resname="help.indication.review.correction_pending">
+        <source>help.indication.review.correction_pending</source>
+        <target>Proposed correction. The approved match {name} ({code}) applies until another person approves the correction.</target>
+      </trans-unit>
+      <trans-unit id="Indd3dcf6f5e0" resname="help.indication.review.correct_match">
+        <source>help.indication.review.correct_match</source>
+        <target>Replaces the approved match for all cases with this indication, also in the statistics.</target>
+      </trans-unit>
+      <trans-unit id="Ind20f8acdcaa" resname="help.indication.review.propose_correction">
+        <source>help.indication.review.propose_correction</source>
+        <target>Another person must approve the correction. The approved match applies until then.</target>
+      </trans-unit>
+      <trans-unit id="FrmDatChooseEn" resname="form.datalist.choose_entry">
+        <source>form.datalist.choose_entry</source>
+        <target>Please choose an entry from the list.</target>
+      </trans-unit>
       <trans-unit id="HlpIndNoSug" resname="help.indication.review.no_suggestions">
         <source>help.indication.review.no_suggestions</source>
         <target>No suggestions. Choose the normalized indication in the field on the left.</target>
@@ -499,7 +543,7 @@
       </trans-unit>
       <trans-unit id="CatSecCovEn" resname="catalog.section.coverage">
         <source>catalog.section.coverage</source>
-        <target>Data coverage</target>
+        <target>Available data</target>
       </trans-unit>
       <trans-unit id="CatSecActEn" resname="catalog.section.actions">
         <source>catalog.section.actions</source>
@@ -719,15 +763,23 @@
       </trans-unit>
       <trans-unit id="CatCovSupEn" resname="catalog.coverage.suppressed">
         <source>catalog.coverage.suppressed</source>
-        <target>Detailed metrics are not shown when fewer than {threshold} allocations or fewer than {min_hospitals} hospitals are available, or when one hospital holds almost all of them.</target>
+        <target>Detailed metrics are hidden to protect privacy, for example with fewer than {threshold} allocations or {min_hospitals} hospitals.</target>
       </trans-unit>
       <trans-unit id="CatCovSenEn" resname="catalog.coverage.sensitive_hidden">
         <source>catalog.coverage.sensitive_hidden</source>
-        <target>Allocation counts and shares are intentionally not shown here because they would reveal clinic-level allocation volumes.</target>
+        <target>Allocation counts and the data period are only visible with read access to this hospital.</target>
       </trans-unit>
       <trans-unit id="CatCovYHdEn" resname="catalog.coverage.year_count_hidden">
         <source>catalog.coverage.year_count_hidden</source>
         <target>not disclosed</target>
+      </trans-unit>
+      <trans-unit id="CatCovYHasEn" resname="catalog.coverage.year_has_data">
+        <source>catalog.coverage.year_has_data</source>
+        <target>Data available</target>
+      </trans-unit>
+      <trans-unit id="CatCovYNoEn" resname="catalog.coverage.year_no_data">
+        <source>catalog.coverage.year_no_data</source>
+        <target>no data</target>
       </trans-unit>
       <trans-unit id="CatFbEmpEn" resname="catalog.fallback.empty">
         <source>catalog.fallback.empty</source>
@@ -823,11 +875,11 @@
       </trans-unit>
       <trans-unit id="CatGlIxSubEn" resname="catalog.glossary.index.subtitle">
         <source>catalog.glossary.index.subtitle</source>
-        <target>Definitions of codes and features used in the explore data catalog.</target>
+        <target>What the codes and attributes in the data mean.</target>
       </trans-unit>
       <trans-unit id="CatGlUrInEn" resname="catalog.glossary.urgency.intro">
         <source>catalog.glossary.urgency.intro</source>
-        <target>Urgency (SK1–SK3) describes the care level of an allocation according to IVENA.</target>
+        <target>Urgency (SC1–SC3) describes the care level of an allocation according to IVENA.</target>
       </trans-unit>
       <trans-unit id="CatGlTtInEn" resname="catalog.glossary.transport_type.intro">
         <source>catalog.glossary.transport_type.intro</source>
@@ -895,15 +947,15 @@
       </trans-unit>
       <trans-unit id="CatGlUrEmEn" resname="catalog.glossary.urgency.emergency.description">
         <source>catalog.glossary.urgency.emergency.description</source>
-        <target>SK1 – emergency care / highest urgency.</target>
+        <target>Emergency care / highest urgency.</target>
       </trans-unit>
       <trans-unit id="CatGlUrInDEn" resname="catalog.glossary.urgency.inpatient.description">
         <source>catalog.glossary.urgency.inpatient.description</source>
-        <target>SK2 – inpatient care.</target>
+        <target>Inpatient care.</target>
       </trans-unit>
       <trans-unit id="CatGlUrOuEn" resname="catalog.glossary.urgency.outpatient.description">
         <source>catalog.glossary.urgency.outpatient.description</source>
-        <target>SK3 – outpatient care.</target>
+        <target>Outpatient care.</target>
       </trans-unit>
       <trans-unit id="CatGlTtGrEn" resname="catalog.glossary.transport_type.ground.description">
         <source>catalog.glossary.transport_type.ground.description</source>
@@ -951,7 +1003,7 @@
       </trans-unit>
       <trans-unit id="CatGlCiReEn" resname="catalog.glossary.clinical.resus.description">
         <source>catalog.glossary.clinical.resus.description</source>
-        <target>Requires resus / shock room capacity.</target>
+        <target>A resuscitation room is needed.</target>
       </trans-unit>
       <trans-unit id="CatGlCiCaEn" resname="catalog.glossary.clinical.cathlab.description">
         <source>catalog.glossary.clinical.cathlab.description</source>
@@ -1171,7 +1223,7 @@
       </trans-unit>
       <trans-unit id="ExpHlpEn01" resname="help.export.allocations">
         <source>help.export.allocations</source>
-        <target>Export allocation data from your hospitals as CSV. The period is filtered as one continuous interval.</target>
+        <target>Allocations of your hospitals as a CSV file for a period.</target>
       </trans-unit>
       <trans-unit id="ExpHlpEn02" resname="help.export.period">
         <source>help.export.period</source>
@@ -1363,7 +1415,7 @@
       </trans-unit>
       <trans-unit id="myHospFindVolumeChangeEn" resname="my_hospitals.finding.volume_change">
         <source>my_hospitals.finding.volume_change</source>
-        <target>{month}: {amount} % {direction, select, up {more} other {fewer}} allocations than in the months before.</target>
+        <target>{month}: {amount} {direction, select, up {more} other {fewer}} allocations than in the months before.</target>
       </trans-unit>
       <trans-unit id="myHospSumWithDataEn" resname="my_hospitals.summary.with_data">
         <source>my_hospitals.summary.with_data</source>
@@ -1459,7 +1511,7 @@
       </trans-unit>
       <trans-unit id="myHospSuccessRateEn" resname="my_hospitals.success_rate">
         <source>my_hospitals.success_rate</source>
-        <target>{rate} % successful</target>
+        <target>{rate} successful</target>
       </trans-unit>
       <trans-unit id="myHospSumNoImportsEn" resname="my_hospitals.summary.no_imports">
         <source>my_hospitals.summary.no_imports</source>
@@ -1493,22 +1545,6 @@
         <source>my_hospitals.month.state.in_progress</source>
         <target>{allocations, plural, one {# allocation} other {# allocations}} so far, month in progress</target>
       </trans-unit>
-      <trans-unit id="myHospLegPartialEn" resname="my_hospitals.legend.partial">
-        <source>my_hospitals.legend.partial</source>
-        <target>Partly covered</target>
-      </trans-unit>
-      <trans-unit id="myHospLegMissingEn" resname="my_hospitals.legend.missing">
-        <source>my_hospitals.legend.missing</source>
-        <target>Gap between imports</target>
-      </trans-unit>
-      <trans-unit id="myHospLegOutsideEn" resname="my_hospitals.legend.outside">
-        <source>my_hospitals.legend.outside</source>
-        <target>No data</target>
-      </trans-unit>
-      <trans-unit id="myHospLegInProgEn" resname="my_hospitals.legend.in_progress">
-        <source>my_hospitals.legend.in_progress</source>
-        <target>Current month</target>
-      </trans-unit>
       <trans-unit id="myHospCovTitleEn" resname="my_hospitals.coverage.title">
         <source>my_hospitals.coverage.title</source>
         <target>Data coverage</target>
@@ -1516,18 +1552,6 @@
       <trans-unit id="myHospCovSubEn" resname="my_hospitals.coverage.subtitle">
         <source>my_hospitals.coverage.subtitle</source>
         <target>Every month since the first data, one row per year</target>
-      </trans-unit>
-      <trans-unit id="myHospLegLessEn" resname="my_hospitals.legend.less">
-        <source>my_hospitals.legend.less</source>
-        <target>Less</target>
-      </trans-unit>
-      <trans-unit id="myHospLegMoreEn" resname="my_hospitals.legend.more">
-        <source>my_hospitals.legend.more</source>
-        <target>More</target>
-      </trans-unit>
-      <trans-unit id="myHospLegVolumeEn" resname="my_hospitals.legend.volume">
-        <source>my_hospitals.legend.volume</source>
-        <target>Volume</target>
       </trans-unit>
       <trans-unit id="myHospStNoAllocEn" resname="my_hospitals.month.state.no_allocations">
         <source>my_hospitals.month.state.no_allocations</source>
@@ -1603,7 +1627,7 @@
       </trans-unit>
       <trans-unit id="dcEn002" resname="data_catalog.subtitle">
         <source>data_catalog.subtitle</source>
-        <target>What is stored: fields, types, permitted values and ranges.</target>
+        <target>Every stored field with its type, allowed values and range.</target>
       </trans-unit>
       <trans-unit id="dcEn003" resname="data_catalog.tile">
         <source>data_catalog.tile</source>
@@ -1787,7 +1811,7 @@
       </trans-unit>
       <trans-unit id="dcEn036" resname="data_catalog.object.allocation.description">
         <source>data_catalog.object.allocation.description</source>
-        <target>An assignment of a patient by EMS to a hospital, from the IVENA export.</target>
+        <target>An allocation of a patient by EMS to a hospital, from the IVENA export.</target>
       </trans-unit>
       <trans-unit id="dcEn037" resname="data_catalog.variable.allocation.created_at.label">
         <source>data_catalog.variable.allocation.created_at.label</source>
@@ -1835,7 +1859,7 @@
       </trans-unit>
       <trans-unit id="dcEn048" resname="data_catalog.variable.allocation.urgency.description">
         <source>data_catalog.variable.allocation.urgency.description</source>
-        <target>Triage category SK1 to SK3.</target>
+        <target>Triage category SC1 to SC3.</target>
       </trans-unit>
       <trans-unit id="dcEn049" resname="data_catalog.variable.allocation.indication_raw.label">
         <source>data_catalog.variable.allocation.indication_raw.label</source>
@@ -1935,7 +1959,7 @@
       </trans-unit>
       <trans-unit id="dcEn073" resname="data_catalog.variable.allocation.requires_resus.label">
         <source>data_catalog.variable.allocation.requires_resus.label</source>
-        <target>Resus room requested</target>
+        <target>Resuscitation room requested</target>
       </trans-unit>
       <trans-unit id="dcEn074" resname="data_catalog.variable.allocation.requires_resus.description">
         <source>data_catalog.variable.allocation.requires_resus.description</source>
@@ -2003,7 +2027,7 @@
       </trans-unit>
       <trans-unit id="dcEn090" resname="data_catalog.variable.allocation.department_was_closed.description">
         <source>data_catalog.variable.allocation.department_was_closed.description</source>
-        <target>IVENA flag whether the department was closed at assignment.</target>
+        <target>IVENA flag whether the department was closed at the time of the allocation.</target>
       </trans-unit>
       <trans-unit id="dcEn091" resname="data_catalog.variable.allocation.assignment.label">
         <source>data_catalog.variable.allocation.assignment.label</source>
@@ -2011,7 +2035,7 @@
       </trans-unit>
       <trans-unit id="dcEn092" resname="data_catalog.variable.allocation.assignment.description">
         <source>data_catalog.variable.allocation.assignment.description</source>
-        <target>Kind of assignment, for example EMS or referral.</target>
+        <target>Kind of allocation, for example EMS or referral.</target>
       </trans-unit>
       <trans-unit id="dcEn093" resname="data_catalog.variable.allocation.occasion.label">
         <source>data_catalog.variable.allocation.occasion.label</source>
@@ -2135,7 +2159,7 @@
       </trans-unit>
       <trans-unit id="dcEn123" resname="data_catalog.variable.mci_case.urgency.description">
         <source>data_catalog.variable.mci_case.urgency.description</source>
-        <target>Triage category SK1 to SK3.</target>
+        <target>Triage category SC1 to SC3.</target>
       </trans-unit>
       <trans-unit id="dcEn124" resname="data_catalog.variable.mci_case.indication_raw.label">
         <source>data_catalog.variable.mci_case.indication_raw.label</source>
@@ -2187,7 +2211,7 @@
       </trans-unit>
       <trans-unit id="dcEn136" resname="data_catalog.variable.mci_case.requires_resus.label">
         <source>data_catalog.variable.mci_case.requires_resus.label</source>
-        <target>Resus room requested</target>
+        <target>Resuscitation room requested</target>
       </trans-unit>
       <trans-unit id="dcEn137" resname="data_catalog.variable.mci_case.requires_resus.description">
         <source>data_catalog.variable.mci_case.requires_resus.description</source>
@@ -2247,7 +2271,7 @@
       </trans-unit>
       <trans-unit id="dcEn151" resname="data_catalog.variable.mci_case.department_was_closed.description">
         <source>data_catalog.variable.mci_case.department_was_closed.description</source>
-        <target>IVENA flag whether the department was closed at assignment.</target>
+        <target>IVENA flag whether the department was closed at the time of the allocation.</target>
       </trans-unit>
       <trans-unit id="dcEn152" resname="data_catalog.variable.mci_case.occasion.label">
         <source>data_catalog.variable.mci_case.occasion.label</source>
@@ -2855,7 +2879,7 @@
       </trans-unit>
       <trans-unit id="harIntro" resname="hospital_assignment_request.intro">
         <source>hospital_assignment_request.intro</source>
-        <target>Ask to be linked to a hospital you work for. An administrator checks the request and decides which access you get.</target>
+        <target>An administrator reviews your request and decides on your access.</target>
       </trans-unit>
       <trans-unit id="harFieldHospital" resname="hospital_assignment_request.field.hospital">
         <source>hospital_assignment_request.field.hospital</source>
@@ -3105,6 +3129,18 @@
         <source>data_sources.licence_of_provider</source>
         <target>See the provider's source note</target>
       </trans-unit>
+      <trans-unit id="dataSourcesusechartsEn" resname="data_sources.use.charts">
+        <source>data_sources.use.charts</source>
+        <target>Charts</target>
+      </trans-unit>
+      <trans-unit id="dataSourcessoftwaretitleEn" resname="data_sources.software.title">
+        <source>data_sources.software.title</source>
+        <target>Software</target>
+      </trans-unit>
+      <trans-unit id="dataSourcessoftwareintroEn" resname="data_sources.software.intro">
+        <source>data_sources.software.intro</source>
+        <target>The application uses the following software under its own licence. It is not covered by the MIT licence of this project.</target>
+      </trans-unit>
       <trans-unit id="hospSubmissionRhythmLabel" resname="hospital.submission_rhythm.label">
         <source>hospital.submission_rhythm.label</source>
         <target>Expected import rhythm</target>
@@ -3275,15 +3311,19 @@
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval28" resname="hospital_data_removal.run.hint.pending">
         <source>hospital_data_removal.run.hint.pending</source>
-        <target>The removal is queued and starts shortly. Each step is ticked off as it finishes.</target>
+        <target>The removal is queued and starts shortly.</target>
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval29" resname="hospital_data_removal.run.hint.running">
         <source>hospital_data_removal.run.hint.running</source>
-        <target>Each step is ticked off as it finishes. You can leave this page; you will be notified when the removal ends.</target>
+        <target>The data is removed step by step, and each finished step is ticked off.</target>
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval30" resname="hospital_data_removal.run.hint.waiting">
         <source>hospital_data_removal.run.hint.waiting</source>
-        <target>An import of this hospital is still being processed. The removal continues automatically once it has finished.</target>
+        <target>An import of this hospital is still being processed, and the removal continues automatically once it has finished.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemovalRetrying" resname="hospital_data_removal.run.hint.retrying">
+        <source>hospital_data_removal.run.hint.retrying</source>
+        <target>A step failed and is tried again automatically.</target>
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval31" resname="hospital_data_removal.run.hint.completed">
         <source>hospital_data_removal.run.hint.completed</source>
@@ -3291,7 +3331,7 @@
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval32" resname="hospital_data_removal.run.hint.failed">
         <source>hospital_data_removal.run.hint.failed</source>
-        <target>A step failed. An administrator can start the removal again; finished steps are not repeated.</target>
+        <target>A step failed after several attempts. An administrator can start the removal again, and finished steps are not repeated.</target>
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval33" resname="hospital_data_removal.status.pending">
         <source>hospital_data_removal.status.pending</source>
@@ -3316,6 +3356,10 @@
       <trans-unit id="allocationHospitalDataRemoval38" resname="hospital_data_removal.step.encounters">
         <source>hospital_data_removal.step.encounters</source>
         <target>Encounter data</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemovalStepRemovedPlugins" resname="hospital_data_removal.step.removed_plugins">
+        <source>hospital_data_removal.step.removed_plugins</source>
+        <target>Data of removed plugins</target>
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval39" resname="hospital_data_removal.step.imports">
         <source>hospital_data_removal.step.imports</source>
@@ -3369,6 +3413,10 @@
         <source>hospital_data_removal.item.assignment_requests</source>
         <target>Assignment requests</target>
       </trans-unit>
+      <trans-unit id="allocationHospitalDataRemovalShortNameSightings" resname="hospital_data_removal.item.short_name_sightings">
+        <source>hospital_data_removal.item.short_name_sightings</source>
+        <target>IVENA alias sightings</target>
+      </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval51" resname="hospital_data_removal.item.imports">
         <source>hospital_data_removal.item.imports</source>
         <target>Imports</target>
@@ -3396,6 +3444,10 @@
       <trans-unit id="allocationHospitalDataRemoval57" resname="hospital_data_removal.item.encounter_grants">
         <source>hospital_data_removal.item.encounter_grants</source>
         <target>Encounter permissions</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalDataRemovalPlugins" resname="hospital_data_removal.item.plugins">
+        <source>hospital_data_removal.item.plugins</source>
+        <target>Records from plugins</target>
       </trans-unit>
       <trans-unit id="allocationHospitalDataRemoval58" resname="hospital_data_removal.item.reminder_dispatches">
         <source>hospital_data_removal.item.reminder_dispatches</source>
@@ -3460,6 +3512,934 @@
       <trans-unit id="allocationHospitalDataRemoval73" resname="hospital_data_removal.too_many_attempts">
         <source>hospital_data_removal.too_many_attempts</source>
         <target>Too many attempts. Please try again in 15 minutes.</target>
+      </trans-unit>
+      <trans-unit id="Veh5afed3ee65" resname="tools.vehicle_review.title">
+        <source>tools.vehicle_review.title</source>
+        <target>Vehicle review</target>
+      </trans-unit>
+      <trans-unit id="Vehd7ba6a85a5" resname="tools.vehicle_review.description">
+        <source>tools.vehicle_review.description</source>
+        <target>Check the vehicle call signs found in the free text and assign type and dispatch centre.</target>
+      </trans-unit>
+      <trans-unit id="Veh0ae1d1d8bd" resname="title.vehicle.review_worklist">
+        <source>title.vehicle.review_worklist</source>
+        <target>Vehicle review</target>
+      </trans-unit>
+      <trans-unit id="Veh7ca5b1e21d" resname="title.vehicle.review_item">
+        <source>title.vehicle.review_item</source>
+        <target>Review vehicle</target>
+      </trans-unit>
+      <trans-unit id="Veh4452342ae3" resname="title.vehicle.review_item_named">
+        <source>title.vehicle.review_item_named</source>
+        <target>Review vehicle {spelling}</target>
+      </trans-unit>
+      <trans-unit id="Veh36d5a63d3b" resname="title.vehicle.review_decision">
+        <source>title.vehicle.review_decision</source>
+        <target>Decision</target>
+      </trans-unit>
+      <trans-unit id="Vehedf2808ab9" resname="title.vehicle.review_context">
+        <source>title.vehicle.review_context</source>
+        <target>Context</target>
+      </trans-unit>
+      <trans-unit id="Veh624ea23dd1" resname="title.vehicle.dispatch_area_candidates">
+        <source>title.vehicle.dispatch_area_candidates</source>
+        <target>Dispatch centre candidates</target>
+      </trans-unit>
+      <trans-unit id="Vehcd3ed8751b" resname="btn.vehicle.start_reviewing">
+        <source>btn.vehicle.start_reviewing</source>
+        <target>Start reviewing</target>
+      </trans-unit>
+      <trans-unit id="Veh4e8d6d5691" resname="btn.vehicle.review">
+        <source>btn.vehicle.review</source>
+        <target>Review</target>
+      </trans-unit>
+      <trans-unit id="Veh87ae249f73" resname="btn.vehicle.skip">
+        <source>btn.vehicle.skip</source>
+        <target>Skip</target>
+      </trans-unit>
+      <trans-unit id="Veh7d425a67fd" resname="btn.vehicle.reject">
+        <source>btn.vehicle.reject</source>
+        <target>Reject</target>
+      </trans-unit>
+      <trans-unit id="Veh4f1e7b6502" resname="btn.vehicle.confirm">
+        <source>btn.vehicle.confirm</source>
+        <target>Confirm</target>
+      </trans-unit>
+      <trans-unit id="Veh6a3896c3ed" resname="vehicle.review.progress">
+        <source>vehicle.review.progress</source>
+        <target>{decided, number} of {total, number} spellings decided</target>
+      </trans-unit>
+      <trans-unit id="Vehba02954a69" resname="vehicle.review.progress_help">
+        <source>vehicle.review.progress_help</source>
+        <target>Decided means confirmed or rejected. Counts cover the allocations of your own hospitals.</target>
+      </trans-unit>
+      <trans-unit id="Veh8433bde415" resname="vehicle.review.segment.open">
+        <source>vehicle.review.segment.open</source>
+        <target>Open</target>
+      </trans-unit>
+      <trans-unit id="Veh5a9791eda8" resname="vehicle.review.segment.confirmed">
+        <source>vehicle.review.segment.confirmed</source>
+        <target>Confirmed</target>
+      </trans-unit>
+      <trans-unit id="Vehcce45e4421" resname="vehicle.review.segment.rejected">
+        <source>vehicle.review.segment.rejected</source>
+        <target>Rejected</target>
+      </trans-unit>
+      <trans-unit id="Vehcfe9fa18fa" resname="vehicle.review.status.proposed">
+        <source>vehicle.review.status.proposed</source>
+        <target>Open</target>
+      </trans-unit>
+      <trans-unit id="Veh498c3be430" resname="vehicle.review.status.confirmed">
+        <source>vehicle.review.status.confirmed</source>
+        <target>Confirmed</target>
+      </trans-unit>
+      <trans-unit id="Vehe44e284ddb" resname="vehicle.review.status.rejected">
+        <source>vehicle.review.status.rejected</source>
+        <target>Rejected</target>
+      </trans-unit>
+      <trans-unit id="Veh0b4d9f2e61" resname="vehicle.review.status.alias">
+        <source>vehicle.review.status.alias</source>
+        <target>Alias</target>
+      </trans-unit>
+      <trans-unit id="Veha8d2f238bf" resname="vehicle.review.no_code">
+        <source>vehicle.review.no_code</source>
+        <target>no code</target>
+      </trans-unit>
+      <trans-unit id="Veh475b2990a8" resname="vehicle.review.dispatch_area_assumed">
+        <source>vehicle.review.dispatch_area_assumed</source>
+        <target>assumed</target>
+      </trans-unit>
+      <trans-unit id="Veha2f119dcce" resname="vehicle.review.dispatch_area_open">
+        <source>vehicle.review.dispatch_area_open</source>
+        <target>not assigned</target>
+      </trans-unit>
+      <trans-unit id="Veh333fb54dc1" resname="vehicle.review.without_prefix">
+        <source>vehicle.review.without_prefix</source>
+        <target>without prefix</target>
+      </trans-unit>
+      <trans-unit id="Veh01411080e6" resname="vehicle.type.rtw">
+        <source>vehicle.type.rtw</source>
+        <target>RTW (ambulance)</target>
+      </trans-unit>
+      <trans-unit id="Veh0c62afd8b7" resname="vehicle.type.nef">
+        <source>vehicle.type.nef</source>
+        <target>NEF (emergency physician vehicle)</target>
+      </trans-unit>
+      <trans-unit id="Veh4a0c1ba457" resname="vehicle.type.ktw">
+        <source>vehicle.type.ktw</source>
+        <target>KTW (patient transport)</target>
+      </trans-unit>
+      <trans-unit id="Vehfb96abe963" resname="vehicle.type.itw">
+        <source>vehicle.type.itw</source>
+        <target>ITW (intensive care transport)</target>
+      </trans-unit>
+      <trans-unit id="Vehd77affbd50" resname="vehicle.type.naw">
+        <source>vehicle.type.naw</source>
+        <target>NAW (physician-staffed ambulance)</target>
+      </trans-unit>
+      <trans-unit id="Vehc6406f482d" resname="vehicle.type.rth">
+        <source>vehicle.type.rth</source>
+        <target>RTH (rescue helicopter)</target>
+      </trans-unit>
+      <trans-unit id="Vehfa782d75bb" resname="vehicle.type.unknown">
+        <source>vehicle.type.unknown</source>
+        <target>Unknown</target>
+      </trans-unit>
+      <trans-unit id="Veh5f1136d08a" resname="vehicle.prefix.rtw">
+        <source>vehicle.prefix.rtw</source>
+        <target>RTW</target>
+      </trans-unit>
+      <trans-unit id="Veh78c12ad282" resname="vehicle.prefix.nef">
+        <source>vehicle.prefix.nef</source>
+        <target>NEF</target>
+      </trans-unit>
+      <trans-unit id="Veh82dc0bfdac" resname="vehicle.prefix.ktw">
+        <source>vehicle.prefix.ktw</source>
+        <target>KTW</target>
+      </trans-unit>
+      <trans-unit id="Veh294199d53a" resname="vehicle.prefix.nktw">
+        <source>vehicle.prefix.nktw</source>
+        <target>NKTW</target>
+      </trans-unit>
+      <trans-unit id="Veh23173057fc" resname="vehicle.prefix.naw">
+        <source>vehicle.prefix.naw</source>
+        <target>NAW</target>
+      </trans-unit>
+      <trans-unit id="Vehcadb832b9b" resname="vehicle.prefix.itw">
+        <source>vehicle.prefix.itw</source>
+        <target>ITW</target>
+      </trans-unit>
+      <trans-unit id="Vehd993d937a3" resname="vehicle.prefix.rth">
+        <source>vehicle.prefix.rth</source>
+        <target>RTH</target>
+      </trans-unit>
+      <trans-unit id="Vehe8ca997c39" resname="vehicle.prefix.florian">
+        <source>vehicle.prefix.florian</source>
+        <target>Florian</target>
+      </trans-unit>
+      <trans-unit id="Vehcd263743c7" resname="label.vehicle.region_code">
+        <source>label.vehicle.region_code</source>
+        <target>Regional code</target>
+      </trans-unit>
+      <trans-unit id="Veh19ca7bfff4" resname="label.vehicle.call_sign">
+        <source>label.vehicle.call_sign</source>
+        <target>Call sign</target>
+      </trans-unit>
+      <trans-unit id="Veh5045277319" resname="label.vehicle.type">
+        <source>label.vehicle.type</source>
+        <target>Type</target>
+      </trans-unit>
+      <trans-unit id="Veha8b624362a" resname="label.vehicle.dispatch_area">
+        <source>label.vehicle.dispatch_area</source>
+        <target>Dispatch centre</target>
+      </trans-unit>
+      <trans-unit id="Veh1874d0143f" resname="label.vehicle.dispatch_area_placeholder">
+        <source>label.vehicle.dispatch_area_placeholder</source>
+        <target>Dispatch centre unknown</target>
+      </trans-unit>
+      <trans-unit id="Veh8be39a2d22" resname="label.vehicle.status">
+        <source>label.vehicle.status</source>
+        <target>Status</target>
+      </trans-unit>
+      <trans-unit id="Veh550e669ccf" resname="label.vehicle.occurrences">
+        <source>label.vehicle.occurrences</source>
+        <target>Occurrences</target>
+      </trans-unit>
+      <trans-unit id="Vehaf5fdd65df" resname="label.vehicle.written_as">
+        <source>label.vehicle.written_as</source>
+        <target>Written as</target>
+      </trans-unit>
+      <trans-unit id="Vehef2b69a562" resname="label.vehicle.allocation_dispatch_areas">
+        <source>label.vehicle.allocation_dispatch_areas</source>
+        <target>Dispatch centres of the allocations</target>
+      </trans-unit>
+      <trans-unit id="Vehbe0712cde8" resname="label.vehicle.apply_to_code">
+        <source>label.vehicle.apply_to_code</source>
+        <target>Take over the dispatch centre for code {code}</target>
+      </trans-unit>
+      <trans-unit id="Vehee05e272eb" resname="label.vehicle.candidate_from_code">
+        <source>label.vehicle.candidate_from_code</source>
+        <target>{count, plural, one {# confirmed vehicle} other {# confirmed vehicles}} with {code}</target>
+      </trans-unit>
+      <trans-unit id="Veha2f90bb242" resname="label.vehicle.candidate_from_allocations">
+        <source>label.vehicle.candidate_from_allocations</source>
+        <target>{count, plural, one {# allocation} other {# allocations}}</target>
+      </trans-unit>
+      <trans-unit id="Vehf8eb53c64b" resname="help.vehicle.review.read_only">
+        <source>help.vehicle.review.read_only</source>
+        <target>You can see this spelling but not decide it: it does not occur in the allocations of a hospital you own.</target>
+      </trans-unit>
+      <trans-unit id="Vehef4ca57538" resname="help.vehicle.review.code_conflict">
+        <source>help.vehicle.review.code_conflict</source>
+        <target>Confirmed vehicles with code {code} belong to several dispatch centres: {areas}. An administrator can correct this.</target>
+      </trans-unit>
+      <trans-unit id="Vehe60663a177" resname="help.vehicle.review.no_candidates_without_code">
+        <source>help.vehicle.review.no_candidates_without_code</source>
+        <target>A spelling without a regional code keeps the dispatch centre of its allocations.</target>
+      </trans-unit>
+      <trans-unit id="Veh0fa80571ea" resname="help.vehicle.review.no_candidates">
+        <source>help.vehicle.review.no_candidates</source>
+        <target>No candidates yet. Choose the dispatch centre in the list.</target>
+      </trans-unit>
+      <trans-unit id="Veh5b5405597c" resname="flash.vehicle.review.confirmed">
+        <source>flash.vehicle.review.confirmed</source>
+        <target>{call_sign} confirmed.{applied, plural, =0 {} one { The dispatch centre was also set for # other open spelling.} other { The dispatch centre was also set for # other open spellings.}}</target>
+      </trans-unit>
+      <trans-unit id="Vehba43a2cd69" resname="flash.vehicle.review.rejected">
+        <source>flash.vehicle.review.rejected</source>
+        <target>{call_sign} rejected.</target>
+      </trans-unit>
+      <trans-unit id="Vehb72f7b71e9" resname="flash.vehicle.review.no_more_open">
+        <source>flash.vehicle.review.no_more_open</source>
+        <target>No open spellings left.</target>
+      </trans-unit>
+      <trans-unit id="Veh738d97de98" resname="label.vehicle.apply_to_code_description">
+        <source>label.vehicle.apply_to_code_description</source>
+        <target>Also enters the chosen dispatch centre for the {count, plural, one {other open {code} spelling} other {# other open {code} spellings}} that {count, plural, one {has} other {have}} none yet. {count, plural, one {It stays} other {They stay}} open and {count, plural, one {is} other {are}} confirmed one by one.</target>
+      </trans-unit>
+      <trans-unit id="Veh6928e79e2f" resname="vehicle.review.dispatch_area_unknown">
+        <source>vehicle.review.dispatch_area_unknown</source>
+        <target>unknown</target>
+      </trans-unit>
+      <trans-unit id="Veh0e17cd550a" resname="btn.vehicle.reopen">
+        <source>btn.vehicle.reopen</source>
+        <target>Reopen</target>
+      </trans-unit>
+      <trans-unit id="Veh784e7a39c7" resname="btn.vehicle.unlink">
+        <source>btn.vehicle.unlink</source>
+        <target>Unlink</target>
+      </trans-unit>
+      <trans-unit id="Veh1a2a18b5a2" resname="btn.vehicle.merge">
+        <source>btn.vehicle.merge</source>
+        <target>Merge</target>
+      </trans-unit>
+      <trans-unit id="Veh74d67dcab5" resname="btn.vehicle.open_canonical">
+        <source>btn.vehicle.open_canonical</source>
+        <target>Open main spelling</target>
+      </trans-unit>
+      <trans-unit id="Veh392f0a7823" resname="title.vehicle.aliases">
+        <source>title.vehicle.aliases</source>
+        <target>Aliases</target>
+      </trans-unit>
+      <trans-unit id="Veh03d0704012" resname="title.vehicle.merge">
+        <source>title.vehicle.merge</source>
+        <target>Same vehicle as …</target>
+      </trans-unit>
+      <trans-unit id="Veh16d2d52539" resname="label.vehicle.merge_spelling">
+        <source>label.vehicle.merge_spelling</source>
+        <target>Or enter a spelling</target>
+      </trans-unit>
+      <trans-unit id="Veh1267bef57d" resname="vehicle.review.alias_of">
+        <source>vehicle.review.alias_of</source>
+        <target>Alias of {canonical}. Type, dispatch centre and status come from the main spelling.</target>
+      </trans-unit>
+      <trans-unit id="Veh40db4e2548" resname="vehicle.review.no_aliases">
+        <source>vehicle.review.no_aliases</source>
+        <target>No aliases.</target>
+      </trans-unit>
+      <trans-unit id="Veh6748a7c796" resname="flash.vehicle.review.reopened">
+        <source>flash.vehicle.review.reopened</source>
+        <target>{call_sign} is open again.</target>
+      </trans-unit>
+      <trans-unit id="Veh407eee4717" resname="flash.vehicle.review.corrected">
+        <source>flash.vehicle.review.corrected</source>
+        <target>{call_sign} was saved.</target>
+      </trans-unit>
+      <trans-unit id="Veh12d55d278c" resname="flash.vehicle.review.merged">
+        <source>flash.vehicle.review.merged</source>
+        <target>{call_sign} is now an alias of {target}.</target>
+      </trans-unit>
+      <trans-unit id="Vehff107a6212" resname="flash.vehicle.review.unlinked">
+        <source>flash.vehicle.review.unlinked</source>
+        <target>{call_sign} is no longer an alias and is open again.</target>
+      </trans-unit>
+      <trans-unit id="Veh9fdf65ebf2" resname="flash.vehicle.review.merge_target_not_found">
+        <source>flash.vehicle.review.merge_target_not_found</source>
+        <target>No single spelling matches. Choose a suggestion or enter the spelling with its regional code.</target>
+      </trans-unit>
+      <trans-unit id="Veha2f3de46e1" resname="flash.vehicle.review.merge_refused">
+        <source>flash.vehicle.review.merge_refused</source>
+        <target>A spelling cannot be merged into itself or one of its aliases.</target>
+      </trans-unit>
+      <trans-unit id="Reffea8ee7456" resname="tools.referring_review.title">
+        <source>tools.referring_review.title</source>
+        <target>Referring hospital review</target>
+      </trans-unit>
+      <trans-unit id="Ref81afa97014" resname="tools.referring_review.description">
+        <source>tools.referring_review.description</source>
+        <target>Check the referring hospitals named in the free text and assign them to the catalog.</target>
+      </trans-unit>
+      <trans-unit id="Ref9e3ff0563a" resname="title.referring.review_worklist">
+        <source>title.referring.review_worklist</source>
+        <target>Referring hospital review</target>
+      </trans-unit>
+      <trans-unit id="Refd73ffe7bae" resname="title.referring.review_item">
+        <source>title.referring.review_item</source>
+        <target>Referring term</target>
+      </trans-unit>
+      <trans-unit id="Ref15b03f41c6" resname="title.referring.review_item_named">
+        <source>title.referring.review_item_named</source>
+        <target>Referring term "{term}"</target>
+      </trans-unit>
+      <trans-unit id="Ref6f7b1c72c8" resname="title.referring.review_decision">
+        <source>title.referring.review_decision</source>
+        <target>Decision</target>
+      </trans-unit>
+      <trans-unit id="Reff36f0c0aea" resname="title.referring.review_context">
+        <source>title.referring.review_context</source>
+        <target>Context</target>
+      </trans-unit>
+      <trans-unit id="Refeeb16f8018" resname="title.referring.resolutions">
+        <source>title.referring.resolutions</source>
+        <target>Current assignment</target>
+      </trans-unit>
+      <trans-unit id="Ref9c3970080d" resname="btn.referring.start_reviewing">
+        <source>btn.referring.start_reviewing</source>
+        <target>Start reviewing</target>
+      </trans-unit>
+      <trans-unit id="Ref6323b2d580" resname="btn.referring.review">
+        <source>btn.referring.review</source>
+        <target>Review</target>
+      </trans-unit>
+      <trans-unit id="Refc352483a82" resname="btn.referring.skip">
+        <source>btn.referring.skip</source>
+        <target>Skip</target>
+      </trans-unit>
+      <trans-unit id="Reff8f98e595c" resname="btn.referring.reopen">
+        <source>btn.referring.reopen</source>
+        <target>Reopen</target>
+      </trans-unit>
+      <trans-unit id="Refd80262627e" resname="btn.referring.reject">
+        <source>btn.referring.reject</source>
+        <target>Reject</target>
+      </trans-unit>
+      <trans-unit id="Ref0091d3f072" resname="btn.referring.mark_place">
+        <source>btn.referring.mark_place</source>
+        <target>Mark as place</target>
+      </trans-unit>
+      <trans-unit id="Ref96ace66638" resname="btn.referring.assign_hospital">
+        <source>btn.referring.assign_hospital</source>
+        <target>Assign hospital</target>
+      </trans-unit>
+      <trans-unit id="Refb47d1cc595" resname="label.referring.term">
+        <source>label.referring.term</source>
+        <target>Term</target>
+      </trans-unit>
+      <trans-unit id="Ref64b955c919" resname="label.referring.result">
+        <source>label.referring.result</source>
+        <target>Hospital</target>
+      </trans-unit>
+      <trans-unit id="Refbacc11d7b2" resname="label.referring.status">
+        <source>label.referring.status</source>
+        <target>Status</target>
+      </trans-unit>
+      <trans-unit id="Refe7a2fcba4d" resname="label.referring.allocations">
+        <source>label.referring.allocations</source>
+        <target>Allocations</target>
+      </trans-unit>
+      <trans-unit id="Refd38916f205" resname="label.referring.allocation_count">
+        <source>label.referring.allocation_count</source>
+        <target>{count, plural, one {# allocation} other {# allocations}}</target>
+      </trans-unit>
+      <trans-unit id="Refdc4eb705cd" resname="label.referring.receiving_hospitals">
+        <source>label.referring.receiving_hospitals</source>
+        <target>Receiving hospitals</target>
+      </trans-unit>
+      <trans-unit id="Ref40b4a40616" resname="label.referring.hospital">
+        <source>label.referring.hospital</source>
+        <target>Catalog hospital</target>
+      </trans-unit>
+      <trans-unit id="Ref3a8a3dcbff" resname="label.referring.hospital_placeholder">
+        <source>label.referring.hospital_placeholder</source>
+        <target>Choose a hospital</target>
+      </trans-unit>
+      <trans-unit id="Ref15172da87d" resname="label.referring.place">
+        <source>label.referring.place</source>
+        <target>Place</target>
+      </trans-unit>
+      <trans-unit id="Refcf2412db96" resname="label.referring.place_placeholder">
+        <source>label.referring.place_placeholder</source>
+        <target>Choose a place</target>
+      </trans-unit>
+      <trans-unit id="Refd5201c680a" resname="referring.review.segment.open">
+        <source>referring.review.segment.open</source>
+        <target>Open</target>
+      </trans-unit>
+      <trans-unit id="Ref03fb988d1c" resname="referring.review.segment.without_proposal">
+        <source>referring.review.segment.without_proposal</source>
+        <target>Without proposal</target>
+      </trans-unit>
+      <trans-unit id="Ref33135d3bf3" resname="referring.review.segment.decided">
+        <source>referring.review.segment.decided</source>
+        <target>Decided</target>
+      </trans-unit>
+      <trans-unit id="Refc17da08a40" resname="referring.review.segment.rejected">
+        <source>referring.review.segment.rejected</source>
+        <target>Rejected</target>
+      </trans-unit>
+      <trans-unit id="Refbd03ee63bd" resname="referring.review.status.open">
+        <source>referring.review.status.open</source>
+        <target>Open</target>
+      </trans-unit>
+      <trans-unit id="Ref4f7dc4d57f" resname="referring.review.status.hospital">
+        <source>referring.review.status.hospital</source>
+        <target>Hospital</target>
+      </trans-unit>
+      <trans-unit id="Ref3706d4d6c2" resname="referring.review.status.place">
+        <source>referring.review.status.place</source>
+        <target>Place</target>
+      </trans-unit>
+      <trans-unit id="Ref83e63fd6b5" resname="referring.review.status.rejected">
+        <source>referring.review.status.rejected</source>
+        <target>Rejected</target>
+      </trans-unit>
+      <trans-unit id="Ref90242786d8" resname="referring.review.progress">
+        <source>referring.review.progress</source>
+        <target>{decided, number} of {total, number} terms decided</target>
+      </trans-unit>
+      <trans-unit id="Refa081f08835" resname="referring.review.progress_help">
+        <source>referring.review.progress_help</source>
+        <target>Decided means assigned to a hospital, marked as a place or rejected. Only the allocations of your own hospitals count.</target>
+      </trans-unit>
+      <trans-unit id="Ref4c6d14bead" resname="referring.review.place_named">
+        <source>referring.review.place_named</source>
+        <target>Place: {place}</target>
+      </trans-unit>
+      <trans-unit id="Refccb0c8039b" resname="referring.review.ambiguous">
+        <source>referring.review.ambiguous</source>
+        <target>{count, plural, one {# hospital} other {# hospitals}}</target>
+      </trans-unit>
+      <trans-unit id="Reffbfa1a461f" resname="referring.review.no_proposal">
+        <source>referring.review.no_proposal</source>
+        <target>No proposal</target>
+      </trans-unit>
+      <trans-unit id="Ref49ea1d9aee" resname="referring.review.unresolved">
+        <source>referring.review.unresolved</source>
+        <target>No hospital</target>
+      </trans-unit>
+      <trans-unit id="Reff88d2ec45a" resname="referring.review.no_links">
+        <source>referring.review.no_links</source>
+        <target>No allocations name this term.</target>
+      </trans-unit>
+      <trans-unit id="Ref252413f5e2" resname="referring.review.hospital_required">
+        <source>referring.review.hospital_required</source>
+        <target>Choose a hospital.</target>
+      </trans-unit>
+      <trans-unit id="Refc5b60bf0c0" resname="referring.review.place_required">
+        <source>referring.review.place_required</source>
+        <target>Choose a place.</target>
+      </trans-unit>
+      <trans-unit id="Ref2ef65bfb42" resname="referring.resolution.decision">
+        <source>referring.resolution.decision</source>
+        <target>Decision</target>
+      </trans-unit>
+      <trans-unit id="Ref2bec749550" resname="referring.resolution.catalog_name">
+        <source>referring.resolution.catalog_name</source>
+        <target>Hospital name</target>
+      </trans-unit>
+      <trans-unit id="Refdd3d65868d" resname="referring.resolution.catalog_place">
+        <source>referring.resolution.catalog_place</source>
+        <target>Only hospital at the place</target>
+      </trans-unit>
+      <trans-unit id="Refd137873238" resname="referring.resolution.place_without_receiving">
+        <source>referring.resolution.place_without_receiving</source>
+        <target>Place without receiving hospital</target>
+      </trans-unit>
+      <trans-unit id="Ref752f60f826" resname="flash.referring.review.hospital">
+        <source>flash.referring.review.hospital</source>
+        <target>"{term}" assigned to {hospital}.</target>
+      </trans-unit>
+      <trans-unit id="Refd73c819210" resname="flash.referring.review.place">
+        <source>flash.referring.review.place</source>
+        <target>"{term}" is now the place {place}.</target>
+      </trans-unit>
+      <trans-unit id="Ref2cde51ff17" resname="flash.referring.review.rejected">
+        <source>flash.referring.review.rejected</source>
+        <target>"{term}" rejected.</target>
+      </trans-unit>
+      <trans-unit id="Ref12a1d98ea3" resname="flash.referring.review.reopened">
+        <source>flash.referring.review.reopened</source>
+        <target>"{term}" is open again.</target>
+      </trans-unit>
+      <trans-unit id="Refb70e8001be" resname="flash.referring.review.no_more_open">
+        <source>flash.referring.review.no_more_open</source>
+        <target>No open terms left.</target>
+      </trans-unit>
+      <trans-unit id="Ft7f008074c6" resname="allocation.free_text.vehicles">
+        <source>allocation.free_text.vehicles</source>
+        <target>Vehicles</target>
+      </trans-unit>
+      <trans-unit id="Ft69368286d9" resname="allocation.free_text.unknown_pathogen">
+        <source>allocation.free_text.unknown_pathogen</source>
+        <target>The note names a further pathogen that is not on the list.</target>
+      </trans-unit>
+      <trans-unit id="Ft926884e779" resname="allocation.free_text.referring_hospital">
+        <source>allocation.free_text.referring_hospital</source>
+        <target>According to the note, transferred from</target>
+      </trans-unit>
+      <trans-unit id="Ft1a75cd112a" resname="allocation.free_text.review">
+        <source>allocation.free_text.review</source>
+        <target>Review</target>
+      </trans-unit>
+      <trans-unit id="Ftf930689394" resname="pathogen.covid">
+        <source>pathogen.covid</source>
+        <target>COVID-19</target>
+      </trans-unit>
+      <trans-unit id="Ftb379348c43" resname="pathogen.influenza">
+        <source>pathogen.influenza</source>
+        <target>Influenza</target>
+      </trans-unit>
+      <trans-unit id="Ft6fd460455f" resname="pathogen.rsv">
+        <source>pathogen.rsv</source>
+        <target>RSV</target>
+      </trans-unit>
+      <trans-unit id="Ftdb391cdf8e" resname="pathogen.mrsa">
+        <source>pathogen.mrsa</source>
+        <target>MRSA</target>
+      </trans-unit>
+      <trans-unit id="Ft7542f493be" resname="pathogen.mrgn3">
+        <source>pathogen.mrgn3</source>
+        <target>3MRGN</target>
+      </trans-unit>
+      <trans-unit id="Ftbaf17e7e48" resname="pathogen.mrgn4">
+        <source>pathogen.mrgn4</source>
+        <target>4MRGN</target>
+      </trans-unit>
+      <trans-unit id="Ftcfe315dfe8" resname="pathogen.mrgn">
+        <source>pathogen.mrgn</source>
+        <target>MRGN (no class)</target>
+      </trans-unit>
+      <trans-unit id="Ft0ef3b889b5" resname="pathogen.vre">
+        <source>pathogen.vre</source>
+        <target>VRE</target>
+      </trans-unit>
+      <trans-unit id="Ft5da536c3e8" resname="pathogen.esbl">
+        <source>pathogen.esbl</source>
+        <target>ESBL</target>
+      </trans-unit>
+      <trans-unit id="Ft51ecfaa4ba" resname="pathogen.cdiff">
+        <source>pathogen.cdiff</source>
+        <target>Clostridioides difficile</target>
+      </trans-unit>
+      <trans-unit id="Ft47fb56a255" resname="pathogen.noro">
+        <source>pathogen.noro</source>
+        <target>Norovirus</target>
+      </trans-unit>
+      <trans-unit id="Ft57b688eaeb" resname="pathogen.tbc">
+        <source>pathogen.tbc</source>
+        <target>Tuberculosis</target>
+      </trans-unit>
+      <trans-unit id="Ft65fe616ebd" resname="pathogen.pseudomonas">
+        <source>pathogen.pseudomonas</source>
+        <target>Pseudomonas</target>
+      </trans-unit>
+      <trans-unit id="Ft3631ed9042" resname="pathogen.scabies">
+        <source>pathogen.scabies</source>
+        <target>Scabies</target>
+      </trans-unit>
+      <trans-unit id="Ft931f9dab52" resname="pathogen.vzv">
+        <source>pathogen.vzv</source>
+        <target>Varicella zoster</target>
+      </trans-unit>
+      <trans-unit id="Ft8420338d5f" resname="pathogen.strep_a">
+        <source>pathogen.strep_a</source>
+        <target>Group A streptococci</target>
+      </trans-unit>
+      <trans-unit id="Ft3375205197" resname="pathogen.lice">
+        <source>pathogen.lice</source>
+        <target>Lice</target>
+      </trans-unit>
+      <trans-unit id="Fte47748e64d" resname="pathogen.measles">
+        <source>pathogen.measles</source>
+        <target>Measles</target>
+      </trans-unit>
+      <trans-unit id="Ft0984325bb5" resname="pathogen.meningococci">
+        <source>pathogen.meningococci</source>
+        <target>Meningococci</target>
+      </trans-unit>
+      <trans-unit id="Ft0a7ffd77b2" resname="pathogen.pertussis">
+        <source>pathogen.pertussis</source>
+        <target>Pertussis</target>
+      </trans-unit>
+      <trans-unit id="Ft961671d837" resname="pathogen.mpox">
+        <source>pathogen.mpox</source>
+        <target>Mpox</target>
+      </trans-unit>
+      <trans-unit id="Ft875a64ba95" resname="pathogen.salmonella">
+        <source>pathogen.salmonella</source>
+        <target>Salmonella</target>
+      </trans-unit>
+      <trans-unit id="Fta95f0bee69" resname="pathogen.rotavirus">
+        <source>pathogen.rotavirus</source>
+        <target>Rotavirus</target>
+      </trans-unit>
+      <trans-unit id="Ftfdd90e9464" resname="pathogen.adenovirus">
+        <source>pathogen.adenovirus</source>
+        <target>Adenovirus</target>
+      </trans-unit>
+      <trans-unit id="Ft0b1befd8a2" resname="pathogen.legionella">
+        <source>pathogen.legionella</source>
+        <target>Legionella</target>
+      </trans-unit>
+      <trans-unit id="Ft03d757ecc1" resname="pathogen.ehec">
+        <source>pathogen.ehec</source>
+        <target>EHEC</target>
+      </trans-unit>
+      <trans-unit id="Ft236cc64bf7" resname="data_catalog.group.free_text">
+        <source>data_catalog.group.free_text</source>
+        <target>Free text</target>
+      </trans-unit>
+      <trans-unit id="Ft0841c6686b" resname="data_catalog.variable.allocation.free_text_extractor_version.label">
+        <source>data_catalog.variable.allocation.free_text_extractor_version.label</source>
+        <target>Free text extractor version</target>
+      </trans-unit>
+      <trans-unit id="Ft5a5605ee1a" resname="data_catalog.variable.allocation.free_text_extractor_version.description">
+        <source>data_catalog.variable.allocation.free_text_extractor_version.description</source>
+        <target>Version of the rules that read the vehicles, pathogens and referring hospital from the free text; empty when the allocation has not been read yet.</target>
+      </trans-unit>
+      <trans-unit id="Ftdc32602cb7" resname="data_catalog.variable.allocation.free_text_pathogens.label">
+        <source>data_catalog.variable.allocation.free_text_pathogens.label</source>
+        <target>Pathogens from the free text</target>
+      </trans-unit>
+      <trans-unit id="Ft164d39193e" resname="data_catalog.variable.allocation.free_text_pathogens.description">
+        <source>data_catalog.variable.allocation.free_text_pathogens.description</source>
+        <target>Pathogens of a fixed list named in the free text; empty list when none is named, empty when not read yet.</target>
+      </trans-unit>
+      <trans-unit id="Fte2d2f2ed26" resname="data_catalog.variable.allocation.free_text_unknown_pathogen.label">
+        <source>data_catalog.variable.allocation.free_text_unknown_pathogen.label</source>
+        <target>Further pathogen named</target>
+      </trans-unit>
+      <trans-unit id="Ftecf4c66adc" resname="data_catalog.variable.allocation.free_text_unknown_pathogen.description">
+        <source>data_catalog.variable.allocation.free_text_unknown_pathogen.description</source>
+        <target>Whether the free text names an infection that is not on the list; the word itself is not stored.</target>
+      </trans-unit>
+      <trans-unit id="Ft7030d82c58" resname="data_catalog.object.vehicle.title">
+        <source>data_catalog.object.vehicle.title</source>
+        <target>Vehicle</target>
+      </trans-unit>
+      <trans-unit id="Ft964b2eaea0" resname="data_catalog.object.vehicle.description">
+        <source>data_catalog.object.vehicle.description</source>
+        <target>A vehicle named by its call sign in the free text, with type and dispatch centre as reviewed by hospital owners and administrators. The call sign itself is not listed here.</target>
+      </trans-unit>
+      <trans-unit id="Ft181f453502" resname="data_catalog.variable.vehicle.region_code.label">
+        <source>data_catalog.variable.vehicle.region_code.label</source>
+        <target>Regional code</target>
+      </trans-unit>
+      <trans-unit id="Ft8678ce1b81" resname="data_catalog.variable.vehicle.region_code.description">
+        <source>data_catalog.variable.vehicle.region_code.description</source>
+        <target>Letters in front of the call sign, usually a vehicle registration code; empty when the call sign names none.</target>
+      </trans-unit>
+      <trans-unit id="Ft3e2fa004bd" resname="data_catalog.variable.vehicle.type.label">
+        <source>data_catalog.variable.vehicle.type.label</source>
+        <target>Vehicle type</target>
+      </trans-unit>
+      <trans-unit id="Ft7b2cddad07" resname="data_catalog.variable.vehicle.type.description">
+        <source>data_catalog.variable.vehicle.type.description</source>
+        <target>Kind of vehicle, for example ambulance or emergency physician vehicle.</target>
+      </trans-unit>
+      <trans-unit id="Fte0370d91e3" resname="data_catalog.variable.vehicle.type_basis.label">
+        <source>data_catalog.variable.vehicle.type_basis.label</source>
+        <target>Basis of the type</target>
+      </trans-unit>
+      <trans-unit id="Ftffe438d93c" resname="data_catalog.variable.vehicle.type_basis.description">
+        <source>data_catalog.variable.vehicle.type_basis.description</source>
+        <target>Where the type comes from: the written prefix, the middle group of the call sign or a manual review.</target>
+      </trans-unit>
+      <trans-unit id="Ftc878665b06" resname="data_catalog.variable.vehicle.status.label">
+        <source>data_catalog.variable.vehicle.status.label</source>
+        <target>Review status</target>
+      </trans-unit>
+      <trans-unit id="Ft9e6601d261" resname="data_catalog.variable.vehicle.status.description">
+        <source>data_catalog.variable.vehicle.status.description</source>
+        <target>Whether the spelling is open, confirmed or rejected; statistics use confirmed vehicles only.</target>
+      </trans-unit>
+      <trans-unit id="Ft688d4bc8b1" resname="data_catalog.variable.vehicle.alias_of.label">
+        <source>data_catalog.variable.vehicle.alias_of.label</source>
+        <target>Alias of</target>
+      </trans-unit>
+      <trans-unit id="Ft3948c4eab4" resname="data_catalog.variable.vehicle.alias_of.description">
+        <source>data_catalog.variable.vehicle.alias_of.description</source>
+        <target>The vehicle this spelling stands for when it is another way of writing the same call sign.</target>
+      </trans-unit>
+      <trans-unit id="Ft45552ef436" resname="data_catalog.variable.vehicle.dispatch_area.label">
+        <source>data_catalog.variable.vehicle.dispatch_area.label</source>
+        <target>Dispatch centre</target>
+      </trans-unit>
+      <trans-unit id="Ftf6332bea0d" resname="data_catalog.variable.vehicle.dispatch_area.description">
+        <source>data_catalog.variable.vehicle.dispatch_area.description</source>
+        <target>Dispatch centre the vehicle belongs to; empty when unknown.</target>
+      </trans-unit>
+      <trans-unit id="Ftfcb9b07c2a" resname="data_catalog.variable.vehicle.dispatch_area_basis.label">
+        <source>data_catalog.variable.vehicle.dispatch_area_basis.label</source>
+        <target>Basis of the dispatch centre</target>
+      </trans-unit>
+      <trans-unit id="Ft98fe1698c5" resname="data_catalog.variable.vehicle.dispatch_area_basis.description">
+        <source>data_catalog.variable.vehicle.dispatch_area_basis.description</source>
+        <target>Whether the dispatch centre was assumed from the allocation or assigned in the review.</target>
+      </trans-unit>
+      <trans-unit id="Ft3faa1f3561" resname="data_catalog.variable.vehicle.id.label">
+        <source>data_catalog.variable.vehicle.id.label</source>
+        <target>ID</target>
+      </trans-unit>
+      <trans-unit id="Ft621509968b" resname="data_catalog.variable.vehicle.id.description">
+        <source>data_catalog.variable.vehicle.id.description</source>
+        <target>Unique numeric key of the vehicle in the database; other tables refer to it.</target>
+      </trans-unit>
+      <trans-unit id="Ft9ab0c8113b" resname="data_catalog.variable.vehicle.created_at.label">
+        <source>data_catalog.variable.vehicle.created_at.label</source>
+        <target>Created at</target>
+      </trans-unit>
+      <trans-unit id="Ft3f96be3e1e" resname="data_catalog.variable.vehicle.created_at.description">
+        <source>data_catalog.variable.vehicle.created_at.description</source>
+        <target>Time the vehicle was first stored in the database.</target>
+      </trans-unit>
+      <trans-unit id="Ft1cd3f13ee6" resname="data_catalog.variable.vehicle.updated_at.label">
+        <source>data_catalog.variable.vehicle.updated_at.label</source>
+        <target>Updated at</target>
+      </trans-unit>
+      <trans-unit id="Fte9f0908cfe" resname="data_catalog.variable.vehicle.updated_at.description">
+        <source>data_catalog.variable.vehicle.updated_at.description</source>
+        <target>Time of the last change, for example a review; empty when never changed.</target>
+      </trans-unit>
+      <trans-unit id="Ft393419e2dd" resname="data_catalog.object.allocation_vehicle.title">
+        <source>data_catalog.object.allocation_vehicle.title</source>
+        <target>Vehicle of an allocation</target>
+      </trans-unit>
+      <trans-unit id="Ft407ae8e098" resname="data_catalog.object.allocation_vehicle.description">
+        <source>data_catalog.object.allocation_vehicle.description</source>
+        <target>Links an allocation to the vehicles its free text names, in their order.</target>
+      </trans-unit>
+      <trans-unit id="Ft9901d55c4c" resname="data_catalog.variable.allocation_vehicle.allocation.label">
+        <source>data_catalog.variable.allocation_vehicle.allocation.label</source>
+        <target>Allocation</target>
+      </trans-unit>
+      <trans-unit id="Ft4ec13d769d" resname="data_catalog.variable.allocation_vehicle.allocation.description">
+        <source>data_catalog.variable.allocation_vehicle.allocation.description</source>
+        <target>The allocation whose free text names the vehicle.</target>
+      </trans-unit>
+      <trans-unit id="Ft3a49b25544" resname="data_catalog.variable.allocation_vehicle.vehicle.label">
+        <source>data_catalog.variable.allocation_vehicle.vehicle.label</source>
+        <target>Vehicle</target>
+      </trans-unit>
+      <trans-unit id="Ft1496baf569" resname="data_catalog.variable.allocation_vehicle.vehicle.description">
+        <source>data_catalog.variable.allocation_vehicle.vehicle.description</source>
+        <target>The vehicle named.</target>
+      </trans-unit>
+      <trans-unit id="Ft8dd8a41b05" resname="data_catalog.variable.allocation_vehicle.position.label">
+        <source>data_catalog.variable.allocation_vehicle.position.label</source>
+        <target>Position</target>
+      </trans-unit>
+      <trans-unit id="Ft05be16952a" resname="data_catalog.variable.allocation_vehicle.position.description">
+        <source>data_catalog.variable.allocation_vehicle.position.description</source>
+        <target>Order of the vehicle in the free text, starting at 1.</target>
+      </trans-unit>
+      <trans-unit id="Ft9be71c9b88" resname="data_catalog.variable.allocation_vehicle.written_prefix.label">
+        <source>data_catalog.variable.allocation_vehicle.written_prefix.label</source>
+        <target>Written prefix</target>
+      </trans-unit>
+      <trans-unit id="Fta06709c9fc" resname="data_catalog.variable.allocation_vehicle.written_prefix.description">
+        <source>data_catalog.variable.allocation_vehicle.written_prefix.description</source>
+        <target>Vehicle prefix written in front of the call sign, for example RTW; empty when none.</target>
+      </trans-unit>
+      <trans-unit id="Ft66b3160d7c" resname="data_catalog.variable.allocation_vehicle.id.label">
+        <source>data_catalog.variable.allocation_vehicle.id.label</source>
+        <target>ID</target>
+      </trans-unit>
+      <trans-unit id="Ft7e9a524f17" resname="data_catalog.variable.allocation_vehicle.id.description">
+        <source>data_catalog.variable.allocation_vehicle.id.description</source>
+        <target>Unique numeric key of the link in the database.</target>
+      </trans-unit>
+      <trans-unit id="Ftcf6f4b2e5f" resname="allocation.filter.vehicle">
+        <source>allocation.filter.vehicle</source>
+        <target>Vehicle type</target>
+      </trans-unit>
+      <trans-unit id="Fta71e5ef88d" resname="allocation.filter.vehicle.all">
+        <source>allocation.filter.vehicle.all</source>
+        <target>All allocations</target>
+      </trans-unit>
+      <trans-unit id="Ft12690d67a0" resname="allocation.filter.vehicle.any">
+        <source>allocation.filter.vehicle.any</source>
+        <target>With vehicle</target>
+      </trans-unit>
+      <trans-unit id="Ftae18f01313" resname="allocation.free_text.according">
+        <source>allocation.free_text.according</source>
+        <target>According to the note</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalShortNames01" resname="hospital_short_names.nav">
+        <source>hospital_short_names.nav</source>
+        <target>IVENA aliases</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalShortNames02" resname="hospital_short_names.title">
+        <source>hospital_short_names.title</source>
+        <target>IVENA aliases</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalShortNames03" resname="hospital_short_names.purpose">
+        <source>hospital_short_names.purpose</source>
+        <target>IVENA writes a short name of the hospital into every row of an export (column "Krankenhaus-Kurzname"). Every spelling under which this hospital appears in IVENA is an alias here. The aliases tell which rows of a file belong to this hospital.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalShortNames04" resname="hospital_short_names.assigned.title">
+        <source>hospital_short_names.assigned.title</source>
+        <target>Aliases of this hospital</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalShortNames05" resname="hospital_short_names.assigned.empty">
+        <source>hospital_short_names.assigned.empty</source>
+        <target>No aliases are assigned to this hospital yet.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalShortNames06" resname="hospital_short_names.unassigned.title">
+        <source>hospital_short_names.unassigned.title</source>
+        <target>Unassigned aliases</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalShortNames07" resname="hospital_short_names.unassigned.empty">
+        <source>hospital_short_names.unassigned.empty</source>
+        <target>There are no unassigned aliases in files of your hospitals.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalShortNames08" resname="hospital_short_names.column.name">
+        <source>hospital_short_names.column.name</source>
+        <target>Alias</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalShortNames09" resname="hospital_short_names.column.found_in">
+        <source>hospital_short_names.column.found_in</source>
+        <target>Found in files of</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalShortNames10" resname="hospital_short_names.column.actions">
+        <source>hospital_short_names.column.actions</source>
+        <target>Actions</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalShortNames11" resname="hospital_short_names.found_in.rows">
+        <source>hospital_short_names.found_in.rows</source>
+        <target>{hospital}: {rows, plural, one {# row} other {# rows}}</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalShortNames12" resname="hospital_short_names.action.assign">
+        <source>hospital_short_names.action.assign</source>
+        <target>Assign</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalShortNames13" resname="hospital_short_names.action.release">
+        <source>hospital_short_names.action.release</source>
+        <target>Release</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalShortNames14" resname="hospital_short_names.flash.assigned">
+        <source>hospital_short_names.flash.assigned</source>
+        <target>"{name}" is now assigned to this hospital. Process the import with this alias again so that its rows are imported.</target>
+      </trans-unit>
+      <trans-unit id="hospitalShortNamesFlashShowImportsEn" resname="hospital_short_names.flash.show_imports">
+        <source>hospital_short_names.flash.show_imports</source>
+        <target>Show the imports of this hospital</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalShortNames15" resname="hospital_short_names.flash.released">
+        <source>hospital_short_names.flash.released</source>
+        <target>"{name}" is no longer assigned to this hospital.</target>
+      </trans-unit>
+      <trans-unit id="allocationHospitalShortNames16" resname="hospital_short_names.manage">
+        <source>hospital_short_names.manage</source>
+        <target>Manage aliases</target>
+      </trans-unit>
+      <trans-unit id="desc36a9d77ca0" resname="my_hospitals.header.description">
+        <source>my_hospitals.header.description</source>
+        <target>The hospitals whose data you may access.</target>
+      </trans-unit>
+      <trans-unit id="myHospitalsLegend1" resname="my_hospitals.legend.quantity">
+        <source>my_hospitals.legend.quantity</source>
+        <target>Allocations</target>
+      </trans-unit>
+      <trans-unit id="myHospitalsLegend2" resname="my_hospitals.legend.no_records">
+        <source>my_hospitals.legend.no_records</source>
+        <target>No allocations</target>
+      </trans-unit>
+      <trans-unit id="TitleIndicationShowRawEn" resname="title.indication.show_raw">
+        <source>title.indication.show_raw</source>
+        <target>Raw indication</target>
+      </trans-unit>
+      <trans-unit id="LabelIndicationWithoutNameEn" resname="label.indication.without_name">
+        <source>label.indication.without_name</source>
+        <target>Without name</target>
+      </trans-unit>
+      <trans-unit id="ReviewDetailsPropertiesEn" resname="review_details.properties">
+        <source>review_details.properties</source>
+        <target>Details</target>
+      </trans-unit>
+      <trans-unit id="ReviewDetailsNoSamplesEn" resname="sample_allocations.empty">
+        <source>sample_allocations.empty</source>
+        <target>There are no sample allocations from hospitals you may see.</target>
+      </trans-unit>
+      <trans-unit id="TitleVehicleShowEn" resname="title.vehicle.show">
+        <source>title.vehicle.show</source>
+        <target>Vehicle</target>
+      </trans-unit>
+      <trans-unit id="LabelVehicleCanonicalEn" resname="label.vehicle.canonical">
+        <source>label.vehicle.canonical</source>
+        <target>Main spelling</target>
+      </trans-unit>
+      <trans-unit id="TitleSampleAllocationsEn" resname="title.sample_allocations">
+        <source>title.sample_allocations</source>
+        <target>Sample allocations</target>
+      </trans-unit>
+      <trans-unit id="SampleAllocationsTimeEn" resname="sample_allocations.time">
+        <source>sample_allocations.time</source>
+        <target>Time</target>
+      </trans-unit>
+      <trans-unit id="SampleAllocationsPatientEn" resname="sample_allocations.patient">
+        <source>sample_allocations.patient</source>
+        <target>Patient</target>
       </trans-unit>
     </body>
   </file>

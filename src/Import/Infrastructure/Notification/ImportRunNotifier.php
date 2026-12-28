@@ -21,7 +21,6 @@ use App\Notification\Application\Publishing\NotificationRequest;
  */
 final readonly class ImportRunNotifier
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private NotificationPublisherInterface $publisher,
     ) {

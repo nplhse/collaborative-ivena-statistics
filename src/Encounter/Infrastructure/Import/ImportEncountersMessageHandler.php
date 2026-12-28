@@ -10,6 +10,7 @@ use App\Encounter\Application\Import\EncounterFileRejectedException;
 use App\Encounter\Application\Import\EncounterImportResult;
 use App\Encounter\Application\Import\EncounterKeyGenerationChangedException;
 use App\Encounter\Application\Message\ImportEncountersMessage;
+use App\Encounter\Application\Plugin\EncounterPluginResolver;
 use App\Encounter\Domain\Entity\EncounterImport;
 use App\Encounter\Domain\Enum\EncounterFileRejection;
 use App\Encounter\Infrastructure\Repository\EncounterImportRepository;
@@ -54,8 +55,6 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  *   A raw HIS export or a file with identifying content is deleted at once (ADR 026).
  * - After a successful run with new visits, EncountersImported names the affected hospital-days.
  * - Every attempt is recorded as an `encounter_import` job run (ADR 018).
- *
- * @psalm-suppress UnusedClass Registered as a message handler.
  */
 #[AsMessageHandler]
 final readonly class ImportEncountersMessageHandler
@@ -68,6 +67,7 @@ final readonly class ImportEncountersMessageHandler
         private EncounterImportRepository $encounterImports,
         private EncounterKeyStateRepository $keyStates,
         private EncounterUploadPermission $uploadPermission,
+        private EncounterPluginResolver $plugins,
         private EncounterFileImporter $fileImporter,
         private AuditContext $auditContext,
         private EventDispatcherInterface $eventDispatcher,
@@ -287,7 +287,7 @@ final readonly class ImportEncountersMessageHandler
             return ImportRunReasonCode::MissingHospital;
         }
 
-        if (!$this->uploadPermission->allows($creator, $hospital)) {
+        if (!$this->uploadPermission->allows($creator, $hospital, $this->plugins->ofSchema($encounterImport->getSchema()))) {
             return ImportRunReasonCode::MissingImportPermission;
         }
 

@@ -30,7 +30,6 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * State, dispatch area and cohort menus need eligible scopes from the materialized views.
@@ -39,7 +38,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[Group('materialized-view')]
 final class StatisticsPageViewModelBuilderScopeMenusTest extends KernelTestCase
 {
-    use Factories;
     use RefreshesStatisticsMaterializedViewsTrait;
 
     private StatisticsPageViewModelBuilder $builder;

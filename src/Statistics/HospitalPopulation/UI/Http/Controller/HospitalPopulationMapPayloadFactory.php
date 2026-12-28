@@ -12,7 +12,7 @@ final readonly class HospitalPopulationMapPayloadFactory
 {
     /**
      * @return array{
-     *     markers: list<array{id: int, name: string, lat: float, lng: float, beds: int, careLevel: string|null, location: string, isParticipating: bool}>,
+     *     markers: list<array{id: int, name: string, lat: float, lng: float, beds: int, careLevel: string, location: string, isParticipating: bool}>,
      *     choropleth: list<array{geoFeatureKey: string, landkreis: string, population: int, participants: int, coverage: float}>
      * }
      */

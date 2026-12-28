@@ -6,8 +6,6 @@ namespace App\Encounter\Contract\Assignment;
 
 /**
  * The encounter found for a record, or why there is none. Candidates are kept for review.
- *
- * @psalm-suppress PossiblyUnusedProperty Contract for encounter schema plugins (ADR 037); plugins and tests read $encounterId.
  */
 final readonly class AssignmentResult
 {

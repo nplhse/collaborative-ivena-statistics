@@ -19,13 +19,10 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class PageNavigationTreeProviderTest extends KernelTestCase
 {
-    use Factories;
-
     public function testGuestSeesOnlyPublicPublishedPagesInOrder(): void
     {
         $this->createTree();
@@ -43,6 +40,14 @@ final class PageNavigationTreeProviderTest extends KernelTestCase
         $tree = $this->provider()->visibleTree();
 
         self::assertSame(['A' => ['A2' => ['A2a' => []], 'A1' => []], 'B' => ['B1' => []]], $this->shape($tree));
+    }
+
+    public function testTheHomepageIsNotPartOfTheTree(): void
+    {
+        PageFactory::createOne(['title' => 'Home', 'slug' => 'tree-home', 'key' => PageKey::Home]);
+        PageFactory::createOne(['title' => 'Other', 'slug' => 'tree-other']);
+
+        self::assertSame(['Other' => []], $this->shape($this->provider()->visibleTree()));
     }
 
     public function testNodesCarryKeyAndPageUrl(): void

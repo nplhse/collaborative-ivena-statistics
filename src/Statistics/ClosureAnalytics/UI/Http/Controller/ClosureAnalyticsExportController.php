@@ -10,6 +10,7 @@ use App\Shared\Infrastructure\Monitoring\Metrics\ExportMetrics;
 use App\Shared\UI\Http\DataTablePreferenceQueryState;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\ClosureAnalytics\Application\ClosureAnalyticsCriteriaFactory;
+use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsFilter;
 use App\Statistics\ClosureAnalytics\Application\Export\ClosureTableExportBuilder;
 use App\Statistics\ClosureAnalytics\UI\Twig\ClosureEventTableColumns;
 use App\Statistics\ClosureAnalytics\UI\Twig\ClosureIntervalTableColumns;
@@ -52,6 +53,7 @@ final class ClosureAnalyticsExportController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(ClosureAnalyticsFilterValueResolver::class)] ClosureAnalyticsFilter $closureFilter,
         #[Autowire(service: 'limiter.closure_analytics_export')]
         RateLimiterFactory $closureAnalyticsExportLimiter,
     ): StreamedResponse {
@@ -65,7 +67,7 @@ final class ClosureAnalyticsExportController extends AbstractController
         $criteria = $this->criteriaFactory->create(
             $user,
             $filter,
-            ClosureAnalyticsFilterRequestResolver::fromRequest($request),
+            $closureFilter,
         );
         $requestedTable = ClosureEventTableState::fromRequest($request);
         $intervalView = 'intervals' === $requestedTable->view;

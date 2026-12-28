@@ -40,7 +40,7 @@ class PlausibilityProblemArea
 
     /** @var Collection<int, PlausibilityAreaCode> */
     #[ORM\OneToMany(targetEntity: PlausibilityAreaCode::class, mappedBy: 'area', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['pzc' => 'ASC'])]
+    #[ORM\OrderBy(['pzc' => \SortDirection::Ascending])]
     private Collection $codes;
 
     /** @var Collection<int, PlausibilityAreaDiagram> */

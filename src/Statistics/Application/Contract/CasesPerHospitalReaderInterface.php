@@ -27,4 +27,18 @@ interface CasesPerHospitalReaderInterface
         ?InsightPopulationFilter $population = null,
         ?string $requiredColumn = null,
     ): array;
+
+    /**
+     * Cases per hospital in the scope and in all assignments, with the same period, drawer, population and required
+     * column, read in one statement so that both counts rest on the same projection state (ADR 058).
+     *
+     * @return array<int, array{scope: int, all: int}> hospital id => cases, only hospitals with cases in all assignments
+     */
+    public function fetchWithAllAssignments(
+        StatisticsScopeCriteria $scope,
+        StatisticsPeriodBounds $period,
+        ?StatisticsDrawerFilter $drawer = null,
+        ?InsightPopulationFilter $population = null,
+        ?string $requiredColumn = null,
+    ): array;
 }

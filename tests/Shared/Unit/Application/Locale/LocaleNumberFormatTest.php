@@ -18,12 +18,12 @@ final class LocaleNumberFormatTest extends TestCase
      */
     public static function percents(): iterable
     {
-        yield 'German share' => [15.9, 'de', false, '15,9%'];
+        yield 'German share' => [15.9, 'de', false, "15,9\u{00A0}%"];
         yield 'English share' => [15.9, 'en', false, '15.9%'];
-        yield 'German increase' => [2.5, 'de', true, '+2,5%'];
-        yield 'German decrease' => [-1.7, 'de', true, '-1,7%'];
-        yield 'zero counts as no decrease' => [0.0, 'de', true, '+0,0%'];
-        yield 'rounds half up like number_format' => [12.25, 'de', false, '12,3%'];
+        yield 'German increase' => [2.5, 'de', true, "+2,5\u{00A0}%"];
+        yield 'German decrease' => [-1.7, 'de', true, "-1,7\u{00A0}%"];
+        yield 'zero counts as no decrease' => [0.0, 'de', true, "+0,0\u{00A0}%"];
+        yield 'rounds half up like number_format' => [12.25, 'de', false, "12,3\u{00A0}%"];
         yield 'tiny negative rounds to plus zero' => [-0.04, 'en', true, '+0.0%'];
     }
 

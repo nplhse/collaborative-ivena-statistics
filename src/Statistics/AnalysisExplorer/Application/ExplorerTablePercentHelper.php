@@ -34,12 +34,8 @@ final readonly class ExplorerTablePercentHelper
         return round(100.0 * (float) $value / (float) $rowTotal, 2);
     }
 
-    public function formatPercent(?float $percent): string
+    public function formatPercent(float $percent): string
     {
-        if (null === $percent) {
-            return '—';
-        }
-
         return $this->metricValueFormatter->format(
             $this->metricRegistry->get(AnalysisMetricKey::PercentOfTotal->registryKey()),
             $percent,

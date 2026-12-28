@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../schema.json
 when@dev: &foundry_dev
     # See full configuration: https://symfony.com/bundles/ZenstruckFoundryBundle/current/index.html#full-default-bundle-configuration
     zenstruck_foundry:

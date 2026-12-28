@@ -21,7 +21,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * Downloads the stored source file of an import. ImportVoter::DOWNLOAD_SOURCE decides: administrators and the
- * hospital owner for allocation and closure imports (#1569); encounter imports with the encounter grant UPLOAD while
+ * hospital owner for allocation and closure imports (#1569, copies: #3403); encounter imports with the encounter grant UPLOAD while
  * the file is kept (ADR 028, #1049). Every download is written to the audit log.
  */
 final class DownloadImportSourceFileController extends AbstractController
@@ -33,7 +33,7 @@ final class DownloadImportSourceFileController extends AbstractController
     ) {
     }
 
-    #[Route('/import/{id}/source-file', name: 'app_import_source_file_download', methods: ['GET'])]
+    #[Route('/import/{id}/source-file', name: 'app_import_source_file_download', requirements: ['id' => '\d+'], methods: ['GET'])]
     #[IsGranted(ImportVoter::DOWNLOAD_SOURCE, subject: 'import')]
     public function __invoke(Import $import): BinaryFileResponse|RedirectResponse
     {

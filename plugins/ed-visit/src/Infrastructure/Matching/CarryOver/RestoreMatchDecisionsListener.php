@@ -19,8 +19,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * A failed restore does not fail the import: it is logged, the carry-over stays pending for the next successful
  * run of the import (or until the retention period ends it), and no matcher run is queued for the removed
  * allocations' days.
- *
- * @psalm-suppress UnusedClass Registered as event listener.
  */
 final readonly class RestoreMatchDecisionsListener
 {

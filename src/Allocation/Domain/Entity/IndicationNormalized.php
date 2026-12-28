@@ -43,7 +43,6 @@ class IndicationNormalized implements \Stringable
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $updatedAt = null;
 
-    /** @psalm-suppress PropertyNotSetInConstructor */
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(nullable: false)]
     protected ?User $createdBy = null;
@@ -180,5 +179,24 @@ class IndicationNormalized implements \Stringable
     public function getGroups(): Collection
     {
         return $this->groups;
+    }
+
+    public function addGroup(IndicationGroup $group): static
+    {
+        if (!$this->groups->contains($group)) {
+            $this->groups->add($group);
+            $group->addIndication($this);
+        }
+
+        return $this;
+    }
+
+    public function removeGroup(IndicationGroup $group): static
+    {
+        if ($this->groups->removeElement($group)) {
+            $group->removeIndication($this);
+        }
+
+        return $this;
     }
 }

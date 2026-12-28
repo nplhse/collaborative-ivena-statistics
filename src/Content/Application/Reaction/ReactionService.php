@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Content\Application\Reaction;
 
+use App\Content\Application\Contract\ReactionLookupInterface;
 use App\Content\Application\Contract\ReactionTargetProviderInterface;
 use App\Content\Application\Event\ReactionChanged;
 use App\Content\Domain\Entity\Reaction;
@@ -20,10 +21,10 @@ use Psr\EventDispatcher\EventDispatcherInterface;
  */
 final readonly class ReactionService
 {
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private ReactionTargetRegistry $targets,
         private EntityManagerInterface $entityManager,
+        private ReactionLookupInterface $reactions,
         private ClockInterface $clock,
         private EventDispatcherInterface $eventDispatcher,
     ) {
@@ -39,11 +40,7 @@ final readonly class ReactionService
             throw new ReactionTargetUnavailableException(\sprintf('The reaction target %s is not available.', $target->key()));
         }
 
-        $reaction = $this->entityManager->getRepository(Reaction::class)->findOneBy([
-            'user' => $user,
-            'targetType' => $target->type,
-            'targetId' => $target->id,
-        ]);
+        $reaction = $this->reactions->findByUserAndTarget($user, $target);
         $previous = $reaction?->getType();
         $now = $this->clock->now();
 

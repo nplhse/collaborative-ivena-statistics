@@ -87,7 +87,7 @@
       </trans-unit>
       <trans-unit id="ExpFldDe02" resname="field.departmentWasClosed">
         <source>field.departmentWasClosed</source>
-        <target>Fachbereich war abgemeldet</target>
+        <target>Abteilung war abgemeldet</target>
       </trans-unit>
       <trans-unit id="fldFalseDe" resname="field.false">
         <source>field.false</source>
@@ -291,11 +291,11 @@
       </trans-unit>
       <trans-unit id="lblAllAllocationsDe" resname="label.all_allocations">
         <source>label.all_allocations</source>
-        <target>Alle Einsätze</target>
+        <target>Alle Zuweisungen</target>
       </trans-unit>
       <trans-unit id="lblAllAssignmentsDe" resname="label.all_assignments">
         <source>label.all_assignments</source>
-        <target>Alle Zuweisungen</target>
+        <target>Alle Zuweisungstypen</target>
       </trans-unit>
       <trans-unit id="lblAllDepartmentsDe" resname="label.all_departments">
         <source>label.all_departments</source>
@@ -769,6 +769,10 @@
         <source>label.indication.proposed_target</source>
         <target>Vorgeschlagenes Match</target>
       </trans-unit>
+      <trans-unit id="Indff7b76f396" resname="label.indication.current_target">
+        <source>label.indication.current_target</source>
+        <target>Freigegebenes Match</target>
+      </trans-unit>
       <trans-unit id="De3a186786" resname="label.indication.raw">
         <source>label.indication.raw</source>
         <target>Indikation (original)</target>
@@ -871,7 +875,7 @@
       </trans-unit>
       <trans-unit id="De5fea063b" resname="label.link.departments">
         <source>label.link.departments</source>
-        <target>Spezialisierte klinische Einheiten innerhalb eines Fachgebiets, z.B. Kardiologie.</target>
+        <target>Spezialisierte klinische Einheiten innerhalb einer Fachrichtung, z.B. Kardiologie.</target>
       </trans-unit>
       <trans-unit id="Dedf0e9ef1" resname="label.link.dispatch_areas">
         <source>label.link.dispatch_areas</source>
@@ -879,7 +883,7 @@
       </trans-unit>
       <trans-unit id="DeLblLinkStates" resname="label.link.states">
         <source>label.link.states</source>
-        <target>Bundesländer mit Leitstellenbereichen und zugehörigen Einsätzen.</target>
+        <target>Bundesländer mit Leitstellenbereichen und zugehörigen Zuweisungen.</target>
       </trans-unit>
       <trans-unit id="De1cb8ae40" resname="label.link.hospitals">
         <source>label.link.hospitals</source>
@@ -919,7 +923,7 @@
       </trans-unit>
       <trans-unit id="Decf535046" resname="label.link.specialities">
         <source>label.link.specialities</source>
-        <target>Übergreifende medizinische Fachgebiete wie Innere Medizin oder Chirurgie.</target>
+        <target>Übergreifende medizinische Fachrichtungen wie Innere Medizin oder Chirurgie.</target>
       </trans-unit>
       <trans-unit id="lblLocationDe" resname="label.location">
         <source>label.location</source>
@@ -1129,10 +1133,6 @@
         <source>label.search_for</source>
         <target>Suche nach: </target>
       </trans-unit>
-      <trans-unit id="De5c30669e" resname="label.search_no_results">
-        <source>label.search_no_results</source>
-        <target>Leider keine Ergebnisse gefunden.</target>
-      </trans-unit>
       <trans-unit id="De8a7079bd" resname="label.searching_for">
         <source>label.searching_for</source>
         <target>Suche nach: {term}</target>
@@ -1235,15 +1235,27 @@
       </trans-unit>
       <trans-unit id="Decab542a1" resname="label.urgency.emergency">
         <source>label.urgency.emergency</source>
-        <target>Notfallversorgung</target>
+        <target>SK1 (Notfallversorgung)</target>
       </trans-unit>
       <trans-unit id="Deb876caf1" resname="label.urgency.inpatient">
         <source>label.urgency.inpatient</source>
-        <target>Stationäre Versorgung</target>
+        <target>SK2 (Stationäre Versorgung)</target>
       </trans-unit>
       <trans-unit id="De14c5b11a" resname="label.urgency.outpatient">
         <source>label.urgency.outpatient</source>
-        <target>Ambulante Versorgung</target>
+        <target>SK3 (Ambulante Versorgung)</target>
+      </trans-unit>
+      <trans-unit id="lblUrgCode1" resname="label.urgency.code.emergency">
+        <source>label.urgency.code.emergency</source>
+        <target>SK1</target>
+      </trans-unit>
+      <trans-unit id="lblUrgCode2" resname="label.urgency.code.inpatient">
+        <source>label.urgency.code.inpatient</source>
+        <target>SK2</target>
+      </trans-unit>
+      <trans-unit id="lblUrgCode3" resname="label.urgency.code.outpatient">
+        <source>label.urgency.code.outpatient</source>
+        <target>SK3</target>
       </trans-unit>
       <trans-unit id="De5d88c824" resname="label.username">
         <source>label.username</source>
@@ -1265,13 +1277,13 @@
         <source>label.yes</source>
         <target>Ja</target>
       </trans-unit>
+      <trans-unit id="lblNotRecordedDe" resname="label.not_recorded">
+        <source>label.not_recorded</source>
+        <target>Keine Angabe</target>
+      </trans-unit>
       <trans-unit id="De1562264f" resname="subtitle.indication.assign">
         <source>subtitle.indication.assign</source>
         <target>Dieses Formular ermöglicht es Ihnen, eine Indikation (original) mit einer passenden normalisierten Indikation aus der standardisierten Liste zu verknüpfen. Durch die Auswahl der passenden normalisierten Indikation tragen Sie zu einer einheitlichen Datenklassifikation bei und verbessern die Genauigkeit weiterer Analysen und Berichte.</target>
-      </trans-unit>
-      <trans-unit id="Ded85229a0" resname="text.confirm_password.intro">
-        <source>text.confirm_password.intro</source>
-        <target>Zu Ihrer Sicherheit geben Sie bitte Ihr Passwort erneut ein, bevor Sie Ihre E-Mail-Adresse ändern.</target>
       </trans-unit>
       <trans-unit id="De50ba89dd" resname="text.registration.check_email_intro">
         <source>text.registration.check_email_intro</source>
@@ -1295,7 +1307,7 @@
       </trans-unit>
       <trans-unit id="De14215967" resname="text.settings.account_intro">
         <source>text.settings.account_intro</source>
-        <target>Verwalten Sie Ihre Profildetails, Ihre E-Mail-Adresse und Ihre Sprache.</target>
+        <target>Profil, E-Mail-Adresse und Sprache Ihres Kontos.</target>
       </trans-unit>
       <trans-unit id="Deaea59dac" resname="text.settings.notifications_intro">
         <source>text.settings.notifications_intro</source>
@@ -1308,10 +1320,6 @@
       <trans-unit id="Dee4f2a562" resname="title.check_email">
         <source>title.check_email</source>
         <target>E-Mail prüfen</target>
-      </trans-unit>
-      <trans-unit id="De85bb27d4" resname="title.confirm_password">
-        <source>title.confirm_password</source>
-        <target>Passwort bestätigen</target>
       </trans-unit>
       <trans-unit id="Dee4e71995" resname="title.dashboard">
         <source>title.dashboard</source>

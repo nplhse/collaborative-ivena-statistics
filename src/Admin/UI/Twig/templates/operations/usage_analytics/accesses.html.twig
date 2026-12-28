@@ -62,19 +62,26 @@
             <div class="card mb-4">
                 <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <span>{{ 'usage_analytics.accesses.chart.title'|trans }}</span>
-                    <div class="btn-group btn-group-sm" role="group" aria-label="{{ 'usage_analytics.accesses.range.label'|trans({}, 'admin') }}" data-testid="accesses-range">
-                        {% for months in [12, 24, 0] %}
-                            <twig:ea:Button type="button"
-                                    size="sm"
-                                    class="{{ months == default_range ? 'active' : '' }}"
-                                    aria-pressed="{{ months == default_range ? 'true' : 'false' }}"
-                                    data-access-trend-chart-target="rangeButton"
-                                    data-action="access-trend-chart#selectRange"
-                                    data-access-trend-chart-months-param="{{ months }}">
-                                {{ months == 0 ? 'usage_analytics.accesses.range.all'|trans({}, 'admin') : 'usage_analytics.accesses.range.months'|trans({count: months}, 'admin') }}
-                            </twig:ea:Button>
-                        {% endfor %}
-                    </div>
+                    {% set switchChoices = [] %}
+                    {% for months in [12, 24, 0] %}
+                        {% set switchChoices = switchChoices|merge([{
+                            label: months == 0 ? 'usage_analytics.accesses.range.all'|trans({}, 'admin') : 'usage_analytics.accesses.range.months'|trans({count: months}, 'admin'),
+                            active: months == default_range,
+                            attributes: {
+                                'data-access-trend-chart-target': 'rangeButton',
+                                'data-action': 'access-trend-chart#selectRange',
+                                'data-access-trend-chart-months-param': months,
+                            },
+                        }]) %}
+                    {% endfor %}
+                    <twig:ChoiceSwitch
+                        label="{{ 'usage_analytics.accesses.range.label'|trans({}, 'admin') }}"
+                        :choices="switchChoices"
+                        menuButtonClass="btn-secondary"
+                        buttonClass="btn-secondary"
+                        clientSide
+                        testId="accesses-range"
+                    />
                 </div>
                 <div class="card-body">
                     <div data-access-trend-chart-target="chart" role="img" aria-label="{{ 'usage_analytics.accesses.chart.title'|trans }}"></div>

@@ -25,15 +25,15 @@ final readonly class CheckEnvironmentCommand
         'APP_SECRET',
         'APP_HASH_KEY',
         'DATABASE_URL',
-        'APP_URL',
+        'DEFAULT_URI',
         'MAILER_DSN',
         'MAILER_FROM',
         'MESSENGER_TRANSPORT_DSN',
         'SENTRY_DSN',
         'SENTRY_ENVIRONMENT',
+        'APP_URL',
     ];
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private EnvironmentChecker $environmentChecker,
         #[Autowire(param: 'kernel.environment')]

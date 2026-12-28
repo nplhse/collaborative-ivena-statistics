@@ -45,9 +45,9 @@ final readonly class InsightCompareBenchmarkAdapter
             $sideA,
             $sideB,
             [
-                ['1', 'stats.benchmark.urgency.emergency', $sideA->urgencyEmergency, $sideB->urgencyEmergency],
-                ['2', 'stats.benchmark.urgency.inpatient', $sideA->urgencyInpatient, $sideB->urgencyInpatient],
-                ['3', 'stats.benchmark.urgency.outpatient', $sideA->urgencyOutpatient, $sideB->urgencyOutpatient],
+                ['1', 'label.urgency.emergency', $sideA->urgencyEmergency, $sideB->urgencyEmergency],
+                ['2', 'label.urgency.inpatient', $sideA->urgencyInpatient, $sideB->urgencyInpatient],
+                ['3', 'label.urgency.outpatient', $sideA->urgencyOutpatient, $sideB->urgencyOutpatient],
             ],
         );
     }
@@ -114,6 +114,8 @@ final readonly class InsightCompareBenchmarkAdapter
             $side->medianAge,
             null,
             $side->meanTransportMinutes,
+            $side->ageValid,
+            $side->transportValid,
         );
     }
 }

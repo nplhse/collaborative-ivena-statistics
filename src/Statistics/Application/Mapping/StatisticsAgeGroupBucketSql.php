@@ -43,4 +43,12 @@ CASE
     ELSE 'unknown'
 END
 SQL;
+
+    /**
+     * {@see self::CASE_EXPRESSION} on another column expression, for example a qualified `a.age`.
+     */
+    public static function caseExpressionFor(string $ageColumn): string
+    {
+        return preg_replace('/\bage\b/', $ageColumn, self::CASE_EXPRESSION) ?? self::CASE_EXPRESSION;
+    }
 }

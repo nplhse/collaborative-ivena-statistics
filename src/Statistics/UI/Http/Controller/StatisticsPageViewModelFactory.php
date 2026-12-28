@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Scope and period menus of the statistics pages: they write the primary filter, and the hospital scopes need the
- * statistics permission.
+ * permission of the filter.
  */
 final readonly class StatisticsPageViewModelFactory
 {
@@ -27,9 +27,9 @@ final readonly class StatisticsPageViewModelFactory
     {
         $hospitalScopesAllowed = false;
         $accessibleHospitals = [];
-        if ($user instanceof User && $this->hospitalAccess->canUseMyHospitalsScope($user)) {
+        if ($user instanceof User && $this->hospitalAccess->canUseMyHospitalsScope($user, $filter->hospitalPermission)) {
             $hospitalScopesAllowed = true;
-            $accessibleHospitals = $this->hospitalRepository->findAccessibleParticipatingHospitalSummaries($user);
+            $accessibleHospitals = $this->hospitalRepository->findAccessibleParticipatingHospitalSummaries($user, $filter->hospitalPermission);
         }
 
         return $this->builder->build(

@@ -18,8 +18,6 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
  *
  * The notification refers to the run, not to the hospital: the removal deletes the notifications that refer to the
  * hospital, and a retry after a failure must not take the earlier message with it.
- *
- * @psalm-suppress UnusedClass Registered as an event listener.
  */
 #[AsEventListener(event: HospitalDataRemovalFinished::class, method: 'onFinished')]
 final readonly class HospitalDataRemovalNotificationSubscriber

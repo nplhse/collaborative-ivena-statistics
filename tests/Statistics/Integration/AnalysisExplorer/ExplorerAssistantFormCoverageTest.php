@@ -15,7 +15,7 @@ use App\Statistics\AnalysisExplorer\UI\Form\ExplorerAssistantFiltersType;
 use App\Statistics\AnalysisExplorer\UI\Form\ExplorerAssistantFlowType;
 use App\Statistics\AnalysisExplorer\UI\Form\ExplorerAssistantQuestionsType;
 use App\Statistics\UI\Form\Data\StatisticsScopePeriodFormData;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Symfony\Component\Form\Flow\FormFlowInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
@@ -25,7 +25,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
-final class ExplorerAssistantFormCoverageTest extends KernelTestCase
+final class ExplorerAssistantFormCoverageTest extends DatabaseKernelTestCase
 {
     private FormFactoryInterface $formFactory;
 
@@ -131,9 +131,10 @@ final class ExplorerAssistantFormCoverageTest extends KernelTestCase
         $form = $this->formFactory->create(ExplorerAssistantFiltersType::class, null, [
             'draft' => $draft,
         ]);
-        $form->submit([]);
+        $form->submit(['filterUrgency' => '1']);
 
-        self::assertIsArray($form->getData());
+        self::assertSame(1, $form->get('filterUrgency')->getData());
+        self::assertNull($draft->filterUrgency);
     }
 
     public function testQuestionsWithoutAGoalStayEmptyAndIgnoreANonDraftSubmission(): void

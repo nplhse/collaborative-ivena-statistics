@@ -21,7 +21,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Formal check, voting rounds, exclusions, veto and deadlines of data extract requests through the state machine
@@ -33,7 +32,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class DataRequestReviewServiceTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private User $applicant;
 

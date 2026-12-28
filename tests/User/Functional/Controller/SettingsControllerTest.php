@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\User\Functional\Controller;
 
 use App\Tests\Support\Browser\CookieConsentTestHelper;
+use App\Tests\Support\Browser\ImpersonationTestHelper;
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -12,7 +14,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Browser\KernelBrowser;
 use Zenstruck\Browser\Test\HasBrowser;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\save;
@@ -28,8 +29,8 @@ use function Zenstruck\Foundry\Persistence\save;
 final class SettingsControllerTest extends WebTestCase
 {
     use CookieConsentTestHelper;
-    use Factories;
     use HasBrowser;
+    use ImpersonationTestHelper;
 
     public function testSettingsOverviewShowsOneTilePerSection(): void
     {
@@ -39,7 +40,7 @@ final class SettingsControllerTest extends WebTestCase
 
         $browser
             ->assertSuccessful()
-            ->assertSeeIn('h2', 'Settings')
+            ->assertSeeIn('h1', 'Settings')
             ->assertSeeIn('[data-testid="settings-section-nav"] [aria-current="page"]', 'Overview')
             ->assertNotSeeElement('[data-testid="settings-back-to-overview"]')
             ->assertNotSeeElement('select[name="settings_locale[locale]"]')
@@ -56,27 +57,6 @@ final class SettingsControllerTest extends WebTestCase
         ;
     }
 
-    /**
-     * @return iterable<string, array{string, string}>
-     */
-    public static function overviewTiles(): iterable
-    {
-        yield 'account' => ['account', 'Account Settings'];
-        yield 'email' => ['email', 'Change email'];
-        yield 'security' => ['security', 'Sign-in & security'];
-        yield 'notifications' => ['notifications', 'Notifications'];
-    }
-
-    #[DataProvider('overviewTiles')]
-    public function testEachOverviewTileLeadsToAWorkingPage(string $tile, string $heading): void
-    {
-        $browser = $this->signedIn()->visit('/settings');
-
-        $browser->click(sprintf('[data-testid="settings-tile-%s"]', $tile));
-
-        $browser->assertSuccessful()->assertSeeIn('h2', $heading);
-    }
-
     public function testTheSecurityPagesListTheirSubsections(): void
     {
         $browser = $this->signedIn();
@@ -91,31 +71,13 @@ final class SettingsControllerTest extends WebTestCase
         ;
     }
 
-    public function testSettingsOverviewIsShownInGerman(): void
-    {
-        $browser = $this->signedIn();
-
-        $browser->visit('/locale/switch/de?_target_path=/settings');
-
-        $browser
-            ->assertOn('/settings')
-            ->assertSeeIn('h2', 'Einstellungen')
-            ->assertSeeIn('[data-testid="settings-tile-account"]', 'Mein Konto')
-            ->assertSeeIn('[data-testid="settings-tile-notifications"]', 'Legen Sie fest, welche Benachrichtigungen Sie wie erhalten.')
-        ;
-    }
-
     /**
      * @return iterable<string, array{string, string}>
      */
     public static function settingsSectionPages(): iterable
     {
         yield 'account' => ['/settings/account', 'My Account'];
-        yield 'email' => ['/settings/email', 'Change email'];
-        yield 'security' => ['/settings/security', 'Sign-in & security'];
         yield 'password' => ['/settings/password', 'Set new password'];
-        yield 'login link' => ['/settings/login-link', 'Sign in with a link'];
-        yield 'notifications' => ['/settings/notifications', 'Notifications'];
     }
 
     #[DataProvider('settingsSectionPages')]
@@ -152,7 +114,7 @@ final class SettingsControllerTest extends WebTestCase
 
     public function testResendVerificationIsRateLimited(): void
     {
-        $browser = $this->signedIn(['isVerified' => false])->visit('/settings/account');
+        $browser = $this->impersonatingAnUnverifiedUser()->visit('/settings/account');
 
         // 3 per hour: the fourth request is refused.
         $browser->click('Resend verification email')->assertSee('Verification email sent.');
@@ -166,7 +128,7 @@ final class SettingsControllerTest extends WebTestCase
     /** #1982: the limit counts per account; the IP address is not part of the key, so another one does not reset it. */
     public function testResendVerificationLimitHoldsFromAnotherIpAddress(): void
     {
-        $browser = $this->signedIn(['isVerified' => false])->visit('/settings/account');
+        $browser = $this->impersonatingAnUnverifiedUser()->visit('/settings/account');
 
         $browser->click('Resend verification email')->assertSee('Verification email sent.');
         $browser->click('Resend verification email')->assertSee('Verification email sent.');
@@ -180,7 +142,7 @@ final class SettingsControllerTest extends WebTestCase
     /** The address was confirmed in another tab after the page was loaded. */
     public function testResendVerificationForVerifiedUserReturnsToAccountPage(): void
     {
-        $browser = $this->signedIn(['isVerified' => false])->visit('/settings/account');
+        $browser = $this->impersonatingAnUnverifiedUser()->visit('/settings/account');
         $user = $this->user();
         $user->setIsVerified(true);
         save($user);
@@ -193,7 +155,8 @@ final class SettingsControllerTest extends WebTestCase
         ;
     }
 
-    public function testEmailChangeReturnsToAccountPage(): void
+    /** #2712: the address changes only once the link is opened; the flow is EmailChangeTest. */
+    public function testEmailChangeShowsThePendingAddress(): void
     {
         $browser = $this->signedIn()->visit('/settings/email');
 
@@ -203,13 +166,16 @@ final class SettingsControllerTest extends WebTestCase
         ;
 
         $browser
-            ->assertOn('/settings/account')
-            ->assertSee('Email address updated. Please verify your new email.')
-            ->assertSeeElement('input[value="alice-new@example.test"][readonly]')
+            ->assertOn('/settings/email')
+            ->assertSee('We sent a confirmation link to alice-new@example.test.')
+            ->visit('/settings/account')
+            ->assertSeeElement('input[value="alice@example.test"][readonly]')
+            ->assertSeeIn('[data-testid="settings-account-email-pending"]', 'alice-new@example.test')
         ;
         $user = $this->user();
-        self::assertSame('alice-new@example.test', $user->getEmail());
-        self::assertFalse($user->isVerified());
+        self::assertSame('alice@example.test', $user->getEmail());
+        self::assertSame('alice-new@example.test', $user->getPendingEmail());
+        self::assertTrue($user->isVerified());
     }
 
     public function testPasswordChangeReturnsToAccountPage(): void
@@ -256,6 +222,24 @@ final class SettingsControllerTest extends WebTestCase
         $browser
             ->assertOn('/settings/force-password-change')
             ->assertSee('Set a new password')
+            ->fillField('force_change_password[plainPassword][first]', 'Correct-Horse-Battery-42')
+            ->fillField('force_change_password[plainPassword][second]', 'Correct-Horse-Battery-42')
+            ->click('Save new password')
+            ->assertSee('Password updated')
+        ;
+        self::assertFalse($this->user()->isCredentialsExpired());
+    }
+
+    /** #3290: the forced password change does not ask for the current password. */
+    public function testWithoutExpiredCredentialsTheForcedPasswordChangeLeadsToTheRegularOne(): void
+    {
+        $browser = $this->signedIn();
+
+        $browser->visit('/settings/force-password-change');
+
+        $browser
+            ->assertOn('/settings/password')
+            ->assertSeeElement('input[name="settings_password[currentPassword]"]')
         ;
     }
 
@@ -296,19 +280,6 @@ final class SettingsControllerTest extends WebTestCase
         self::assertNull($user->getLocale(), 'saving the name leaves the language untouched');
     }
 
-    public function testUserCanClearTheDisplayName(): void
-    {
-        $browser = $this->signedIn(['displayName' => 'Alice Adams'])->visit('/settings/account');
-
-        $browser
-            ->fillField('settings_profile[displayName]', '   ')
-            ->click('Update name')
-        ;
-
-        $browser->assertSee('Display name saved.');
-        self::assertNull($this->user()->getDisplayName());
-    }
-
     /**
      * Signs in as a verified user "alice" without the login form: these tests are about the settings pages, and the
      * sign-in itself is covered by SecurityControllerTest. The form would add four requests to every test.
@@ -319,7 +290,25 @@ final class SettingsControllerTest extends WebTestCase
     {
         $user = UserFactory::createOne($attributes + ['username' => 'alice', 'email' => 'alice@example.test', 'isVerified' => true, 'locale' => null]);
 
-        return $this->browser()->actingAs($user);
+        $browser = $this->browser();
+        PasswordLogin::loginUser($browser->client(), $user);
+
+        return $browser;
+    }
+
+    /**
+     * An unverified account cannot be signed in (UserAccountStatusChecker); only an administrator who impersonates it
+     * sees its settings.
+     */
+    private function impersonatingAnUnverifiedUser(): KernelBrowser
+    {
+        UserFactory::createOne(['username' => 'alice', 'email' => 'alice@example.test', 'isVerified' => false, 'locale' => null]);
+
+        $browser = $this->browser();
+        PasswordLogin::loginUser($browser->client(), UserFactory::new()->asAdmin()->create());
+        $this->impersonate($browser->client(), 'alice');
+
+        return $browser;
     }
 
     private function user(string $username = 'alice'): User

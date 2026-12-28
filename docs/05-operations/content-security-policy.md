@@ -53,7 +53,7 @@ and release. Sentry sees the server's address, not the visitor's. `SENTRY_CSP_RE
 ### Response header
 
 ```bash
-curl -sI https://<APP_URL>/login | grep -i content-security-policy
+curl -sI <DEFAULT_URI>/login | grep -i content-security-policy
 ```
 
 Expect `Content-Security-Policy` with `default-src 'self'` and `frame-ancestors 'none'`, and no `Content-Security-Policy-Report-Only`. When `SENTRY_DSN` is set, the header should also contain `report-uri /monitoring/csp-report`.
@@ -77,7 +77,6 @@ With Sentry configured, check **Issues** (not Logs) within a few minutes. In **N
 ### Automated test
 
 - [`bin/check-prod-csp`](../../bin/check-prod-csp) checks the prod header, with `SENTRY_DSN` empty and set (report-uri of the application, no Sentry host in the header). CI runs it in the **Prod kernel smoke** job; locally: `APP_ENV=prod APP_DEBUG=0 php bin/check-prod-csp`.
-- [`tests/Shared/Functional/Security/ContentSecurityPolicyTest.php`](../../tests/Shared/Functional/Security/ContentSecurityPolicyTest.php) asserts that the test environment sends no CSP header and smoke-loads `/explore/allocation` and `/statistics/`.
 
 ## Sentry integration
 

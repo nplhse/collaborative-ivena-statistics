@@ -17,7 +17,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Psr\Clock\ClockInterface;
 
-/** @psalm-suppress UnusedClass Wired as ProjectActivityQueryInterface. */
 final readonly class ProjectActivityQuery implements ProjectActivityQueryInterface
 {
     public function __construct(
@@ -45,7 +44,7 @@ final readonly class ProjectActivityQuery implements ProjectActivityQueryInterfa
 
         $nextCursor = null;
         if ($hasMore && [] !== $items) {
-            $nextCursor = ProjectActivityCursor::fromActivity($items[array_key_last($items)])->encode();
+            $nextCursor = ProjectActivityCursor::fromActivity(array_last($items))->encode();
         }
 
         return new ProjectActivityPage($items, $nextCursor, $limit);

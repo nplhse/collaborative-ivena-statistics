@@ -27,7 +27,6 @@ use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Research part of the account removal (ADR 052, #553): the applicant's open requests are withdrawn, which ends the
@@ -38,7 +37,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class ResearchAccountRemovalParticipantTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private User $applicant;
 

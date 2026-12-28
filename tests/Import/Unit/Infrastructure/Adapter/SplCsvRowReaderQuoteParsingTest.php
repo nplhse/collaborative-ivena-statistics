@@ -136,6 +136,47 @@ final class SplCsvRowReaderQuoteParsingTest extends TestCase
         self::assertSame(['a' => '6', 'b' => '7', 'c' => '8'], $rows[2]);
     }
 
+    /**
+     * 20,000 short lines after a quote that never closes. Parsing the whole record again after each of them takes
+     * many seconds, so this test would exceed the time budget.
+     *
+     * @param string $suffix has no quote, or an even number of quotes, so the field stays open
+     */
+    #[DataProvider('provideLinesThatKeepTheFieldOpen')]
+    public function testManyShortLinesAfterAnOpenQuoteStaySeparateRecordsInOrder(string $suffix): void
+    {
+        $lines = array_map(static fn (int $i): string => $i.$suffix, range(1, 20_000));
+        $path = $this->writeRaw("a;b;c\n0;\"open\n".implode("\n", $lines)."\n");
+
+        $rows = iterator_to_array($this->createReader($path)->rows(), false);
+
+        self::assertCount(20_001, $rows);
+        self::assertSame(['0', 'open'], $rows[0]);
+        self::assertSame($lines, array_merge(...\array_slice($rows, 1)));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideLinesThatKeepTheFieldOpen(): iterable
+    {
+        yield 'no quote' => [''];
+        yield 'two quotes' => ['""'];
+    }
+
+    /**
+     * The second cell has an unescaped quote in its last line. The quotes of the record stay unbalanced, but that
+     * line completes the three columns.
+     */
+    public function testAnUnescapedQuoteInAMultiLineFieldDoesNotSwallowTheNextRow(): void
+    {
+        $path = $this->writeRaw("a;b;c\n\"1\";\"first line\n5\" wide\";\"2\"\n\"3\";\"4\";\"5\"\n");
+
+        $rows = iterator_to_array($this->createReader($path)->rows(), false);
+
+        self::assertSame([['1', "first line\n5\" wide", '2'], ['3', '4', '5']], $rows);
+    }
+
     public function testIso88591MultiLineFieldIsConverted(): void
     {
         $path = $this->writeRaw(
@@ -153,6 +194,28 @@ final class SplCsvRowReaderQuoteParsingTest extends TestCase
         self::assertCount(1, $rows);
         self::assertSame("Chirurgie\nInnere Medizin", $rows[0]['fachgebiet']);
         self::assertSame('Klinik', $rows[0]['typ']);
+    }
+
+    /**
+     * A spreadsheet program tore the first closure into three records (#3492); the pieces after the second closure do
+     * not fit and stay as they are.
+     */
+    public function testATornClosureRecordIsJoinedAndOtherPiecesStay(): void
+    {
+        $path = $this->writeRaw(
+            "KHS-Versorgungsgebiet;Datum (Schließungs-Beginn);Bemerkung;Eingetragen am;Geändert am;Typ\r\n"
+            ."1;07.03.2026;\"Station \\Nord\\\"\" zu.\";;;\r\n"
+            ."<br />;;;;;\r\n"
+            ."\"<br />Ende.\"\"\";07.03.2026 03:45;07.03.2026 04:00;Klinik;;\r\n"
+            ."2;08.03.2026;kurz;08.03.2026 01:00;08.03.2026 01:00;Klinik\r\n"
+            ."<br />Rest;;;;;\r\n"
+            ."3;09.03.2026;;09.03.2026 01:00;09.03.2026 01:00;Klinik\r\n",
+        );
+
+        $rows = iterator_to_array($this->createReader($path)->rows(), false);
+
+        self::assertSame(['1', '2', '<br />Rest', '3'], array_column($rows, 0));
+        self::assertSame(["Station \\Nord\\\" zu.\n<br />\n<br />Ende.\"", '07.03.2026 03:45', '07.03.2026 04:00', 'Klinik'], \array_slice($rows[0], 2));
     }
 
     private function writeRaw(string $content): string
@@ -200,7 +263,7 @@ final class SplCsvRowReaderQuoteParsingTest extends TestCase
         $path = $this->writeRaw('');
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('CSV appears to be empty or header row could not be read.');
+        $this->expectExceptionMessageIsOrContains('CSV appears to be empty or header row could not be read.');
 
         $this->createReader($path);
     }

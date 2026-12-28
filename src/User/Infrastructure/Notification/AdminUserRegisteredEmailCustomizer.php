@@ -15,8 +15,6 @@ use App\User\Infrastructure\Repository\UserRepository;
  * The email of `admin.user_registered` keeps the former admin mail: username, registration time and
  * the links to manage the user or grant participation. The signed grant link is created at delivery
  * time, so it is never stored. If the user is gone by then, the generic notification email is sent.
- *
- * @psalm-suppress UnusedClass Tagged via NotificationEmailCustomizerInterface.
  */
 final readonly class AdminUserRegisteredEmailCustomizer implements NotificationEmailCustomizerInterface
 {

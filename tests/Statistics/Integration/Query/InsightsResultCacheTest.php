@@ -34,7 +34,7 @@ use Doctrine\DBAL\Connection;
  * | 4 | 20 | Neurology | S |
  * | 5 | 20 | Neurology | S |
  *
- * Specialities: Surgery 3 (hospitals 10, 20), Neurology 2 (hospital 20). Groups: Stroke 3, Trauma 2. Cases per
+ * Specialities: Surgery 3 (hospitals 10, 20), Neurology 2 (hospital 20). Groups: Stroke 3 (hospital 20), Trauma 2 (hospital 10). Cases per
  * hospital: 10 → 2, 20 → 3.
  */
 final class InsightsResultCacheTest extends DatabaseKernelTestCase
@@ -141,11 +141,11 @@ final class InsightsResultCacheTest extends DatabaseKernelTestCase
 
         self::assertSame(
             [
-                [['Cache Stroke', 3], ['Cache Trauma', 2]],
-                [['Cache Stroke', 3], ['Cache Trauma', 2]],
+                [['Cache Stroke', 3, [20]], ['Cache Trauma', 2, [10]]],
+                [['Cache Stroke', 3, [20]], ['Cache Trauma', 2, [10]]],
                 0,
-                [['Cache Stroke', 3], ['Cache Trauma renamed', 2]],
-                [['Cache Stroke', 5], ['Cache Trauma renamed', 2]],
+                [['Cache Stroke', 3, [20]], ['Cache Trauma renamed', 2, [10]]],
+                [['Cache Stroke', 5, [10, 20]], ['Cache Trauma renamed', 2, [10]]],
             ],
             [$first, $second, $aggregates, $afterRename, $afterMembership],
         );
@@ -208,12 +208,12 @@ final class InsightsResultCacheTest extends DatabaseKernelTestCase
     }
 
     /**
-     * @return list<array{string, int}> label, cases
+     * @return list<array{string, int, list<int>}> label, cases, hospitals
      */
     private function indicationGroups(): array
     {
         return array_map(
-            static fn (array $row): array => [$row['label'], $row['count']],
+            static fn (array $row): array => [$row['label'], $row['count'], $row['hospitalIds']],
             self::getContainer()->get(ProjectionTopIndicationGroupsQuery::class)->fetchTopGroupAggregates(
                 new \DateTimeImmutable(self::FROM),
                 new \DateTimeImmutable(self::TO),

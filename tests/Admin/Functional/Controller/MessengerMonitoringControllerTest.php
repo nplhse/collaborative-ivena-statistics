@@ -11,7 +11,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Wiring of the admin Messenger page; periods, counters, queues and history are tested in
@@ -21,7 +20,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class MessengerMonitoringControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private const string IMPORT = \App\Import\Application\Message\ImportAllocationsMessage::class;
     private const string MAIL = \Symfony\Component\Mailer\Messenger\SendEmailMessage::class;
@@ -50,8 +48,8 @@ final class MessengerMonitoringControllerTest extends WebTestCase
     public function testShowsCountersQueuesMessageTypesAndFailuresOfThePeriod(): void
     {
         $client = $this->adminClient();
-        $this->metric(self::IMPORT, 'async_priority_high', '2026-11-13 10:00', attempts: 5, handled: 3, handledAfterRetry: 1, retried: 1, failed: 1, durationSum: 5000, durationMax: 2500);
-        $this->metric(self::MAIL, 'async_mail', '2026-11-13 09:00', attempts: 10, handled: 10, durationSum: 1000, durationMax: 300);
+        $this->metric(self::IMPORT, 'async_priority_high', '2026-11-13 10:00', attempts: 5, handled: 3, handledAfterRetry: 1, retried: 1, failed: 1, durationSum: 5000, durationMax: 2500, memoryPeakMax: 96 * 1024 * 1024);
+        $this->metric(self::MAIL, 'async_mail', '2026-11-13 09:00', attempts: 10, handled: 10, durationSum: 1000, durationMax: 300, memoryPeakMax: 40 * 1024 * 1024);
         $this->failure(self::IMPORT, 'async_priority_high', \Doctrine\DBAL\Exception\DeadlockException::class, '2026-11-13 10:30', willRetry: true);
         $this->queued('high', '2026-11-13 12:10', '2026-11-13 12:10');
         $this->queued('mail', '2026-11-13 12:25', '2026-11-13 12:40');
@@ -66,13 +64,15 @@ final class MessengerMonitoringControllerTest extends WebTestCase
         self::assertSame('400 ms', trim($crawler->filter('[data-messenger-kpi="duration"]')->text()), '6000 ms over 15 attempts');
         self::assertSame('1', trim($crawler->filter('[data-messenger-kpi="pending"]')->text()));
         $kpis = $crawler->filter('.ea-messenger-kpis')->text();
-        self::assertStringContainsString('92.9 %', $kpis, '13 handled of 14 final outcomes');
+        self::assertStringContainsString('92.9%', $kpis, '13 handled of 14 final outcomes');
         self::assertStringContainsString('one waiting for a retry', $kpis);
         self::assertStringContainsString('One message in the failure queue', $kpis);
+        self::assertStringContainsString('Peak memory: 96.0 MB', $kpis, 'the highest peak of all message types');
         $high = $crawler->filter('tr[data-transport="async_priority_high"] td')->each(static fn ($cell): string => trim($cell->text()));
         self::assertSame(['1', '0', '3', '1', '1'], [$high[0], $high[1], $high[3], $high[4], $high[5]]);
         $types = $crawler->filter('.ea-messenger-types tbody tr th span.fw-semibold')->each(static fn ($name): string => trim($name->text()));
         self::assertSame(['SendEmailMessage', 'ImportAllocationsMessage'], $types);
+        self::assertStringContainsString('Peak memory: 40.0 MB', $crawler->filter('.ea-messenger-types tbody tr')->first()->text());
         self::assertStringContainsString('DeadlockException', $crawler->filter('.ea-messenger-failures tbody tr')->text());
         $history = json_decode((string) $crawler->filter('[data-controller="messenger-history-chart"]')->attr('data-messenger-history-chart-chart-value'), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($history);
@@ -92,7 +92,7 @@ final class MessengerMonitoringControllerTest extends WebTestCase
         self::assertSame('7 days', trim($crawler->filter('[aria-current="true"]')->text()));
     }
 
-    private function metric(string $class, string $transport, string $bucketStart, int $attempts, int $handled, int $handledAfterRetry = 0, int $retried = 0, int $failed = 0, int $durationSum = 0, int $durationMax = 0): void
+    private function metric(string $class, string $transport, string $bucketStart, int $attempts, int $handled, int $handledAfterRetry = 0, int $retried = 0, int $failed = 0, int $durationSum = 0, int $durationMax = 0, int $memoryPeakMax = 0): void
     {
         $time = new \DateTimeImmutable($bucketStart, new \DateTimeZone('UTC'));
         $this->connection()->insert('messenger_metric', [
@@ -107,6 +107,7 @@ final class MessengerMonitoringControllerTest extends WebTestCase
             'failed' => $failed,
             'duration_ms_sum' => $durationSum,
             'duration_ms_max' => $durationMax,
+            'memory_peak_bytes_max' => $memoryPeakMax,
             'last_activity_at' => $time->format('Y-m-d H:i:sP'),
         ]);
     }

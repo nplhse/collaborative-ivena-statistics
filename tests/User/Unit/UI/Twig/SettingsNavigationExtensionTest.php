@@ -42,7 +42,7 @@ final class SettingsNavigationExtensionTest extends TestCase
         );
 
         $sections = $extension->sections();
-        $security = array_values(array_filter($sections, static fn (array $section): bool => 'security' === $section['key']))[0];
+        $security = array_first(array_filter($sections, static fn (array $section): bool => 'security' === $section['key']));
 
         self::assertSame(['account', 'email', 'security', 'personal_data', 'notifications'], array_column($sections, 'key'));
         self::assertSame($expected, array_column($security['children'], 'key'));

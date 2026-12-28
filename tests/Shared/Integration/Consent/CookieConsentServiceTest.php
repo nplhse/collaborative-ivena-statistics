@@ -16,13 +16,10 @@ use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class CookieConsentServiceTest extends KernelTestCase
 {
-    use Factories;
-
     public function testResolveDoesNotPersistAnonymousSubjectUntilApply(): void
     {
         self::bootKernel();

@@ -21,15 +21,22 @@
                 {% endif %}
             </div>
             <div class="text-secondary small">
-                <span data-testid="stats-case-flow-segment-count">{{ profile.segmentCases|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</span>
+                <span data-testid="stats-case-flow-segment-count">{{ profile.segmentCases|format_count }}</span>
                 {{ 'stats.case_flow.segment.allocations'|trans({}, 'statistics') }}
                 {% if profile.sharePercent is not null %}
-                    · <span data-testid="stats-case-flow-segment-share">{{ profile.sharePercent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) }}%</span>
+                    · <span data-testid="stats-case-flow-segment-share">{{ profile.sharePercent|format_share(dropZeroFraction: true) }}</span>
                 {% endif %}
                 {% if profile.showMedianTransport and profile.medianTransportMinutes is not null %}
                     · {{ 'stats.case_flow.kpi.median_transport'|trans({}, 'statistics') }}
                     <span data-testid="stats-case-flow-segment-median">{{ profile.medianTransportMinutes|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}</span>
                     {{ 'stats.case_flow.kpi.minutes'|trans({}, 'statistics') }}
+                    {% if (profile.medianTransportObservations ?? null) is not null %}
+                        ({{ 'stats.benchmark.kpi.observations'|trans({count: profile.medianTransportObservations}, 'statistics') }})
+                    {% endif %}
+                {% elseif profile.showMedianTransport and (profile.medianTransportSuppressionLabel ?? null) is not null %}
+                    {# #2869: a median from too few values shows its text. #}
+                    · {{ 'stats.case_flow.kpi.median_transport'|trans({}, 'statistics') }}
+                    <span data-testid="stats-case-flow-segment-median">{{ profile.medianTransportSuppressionLabel }}</span>
                 {% endif %}
             </div>
         </div>

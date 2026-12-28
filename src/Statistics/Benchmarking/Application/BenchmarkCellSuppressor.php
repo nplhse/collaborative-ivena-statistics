@@ -15,6 +15,7 @@ use App\Statistics\Benchmarking\Application\DTO\BenchmarkHeader;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkHeatmapData;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkInsight;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetric;
+use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetricKey;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkReport;
 use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkAggregationResult;
 
@@ -66,6 +67,10 @@ final readonly class BenchmarkCellSuppressor
         'shock' => ['shock'],
         'infectious' => ['infectious'],
         'gender_balance' => ['male', 'female'],
+        'age_old' => ['total', 'age_valid'],
+        'age_young' => ['total', 'age_valid'],
+        'transport_time_long' => ['total', 'transport_valid'],
+        'transport_time_short' => ['total', 'transport_valid'],
     ];
 
     public function __construct(
@@ -139,7 +144,15 @@ final readonly class BenchmarkCellSuppressor
      */
     public function metrics(array $metrics, CellSuppressionContext $primary, CellSuppressionContext $comparison): array
     {
-        return array_map(fn (BenchmarkMetric $metric): BenchmarkMetric => $this->metric($metric, $primary, $comparison), $metrics);
+        // Means and medians follow the case count of their side, so read it before the total itself is hidden.
+        [$primaryTotal, $comparisonTotal] = [0, 0];
+        foreach ($metrics as $metric) {
+            if (BenchmarkMetricKey::Total === $metric->key) {
+                [$primaryTotal, $comparisonTotal] = [$metric->primaryNumerator, $metric->comparisonNumerator];
+            }
+        }
+
+        return array_map(fn (BenchmarkMetric $metric): BenchmarkMetric => $this->metric($metric, $primary, $comparison, $primaryTotal, $comparisonTotal), $metrics);
     }
 
     public function dayTimeHeatmap(BenchmarkHeatmapData $heatmap, BenchmarkAggregationResult $aggregation, CellSuppressionContext $primary, CellSuppressionContext $comparison): BenchmarkHeatmapData
@@ -183,8 +196,13 @@ final readonly class BenchmarkCellSuppressor
         );
     }
 
-    private function metric(BenchmarkMetric $metric, CellSuppressionContext $primary, CellSuppressionContext $comparison): BenchmarkMetric
+    private function metric(BenchmarkMetric $metric, CellSuppressionContext $primary, CellSuppressionContext $comparison, int $primaryTotal, int $comparisonTotal): BenchmarkMetric
     {
+        $valuesCell = $this->valuesCell($metric->key);
+        if (null !== $valuesCell) {
+            return $this->observationMetric($metric, $valuesCell, $primary, $comparison, $primaryTotal, $comparisonTotal);
+        }
+
         $cell = self::METRIC_CELLS[$metric->key->value] ?? null;
         if (null === $cell) {
             return $metric;
@@ -210,6 +228,37 @@ final readonly class BenchmarkCellSuppressor
             null === $comparisonLabel ? $metric->comparisonDenominator : 0,
             $primaryLabel,
             $comparisonLabel,
+        );
+    }
+
+    /**
+     * A mean or median of a side whose case count is hidden is hidden as well, with the total's text (#2790). It is
+     * also hidden when its values or the hospitals of these values fail the rule, with the text for values (#2869).
+     */
+    private function observationMetric(BenchmarkMetric $metric, string $valuesCell, CellSuppressionContext $primary, CellSuppressionContext $comparison, int $primaryTotal, int $comparisonTotal): BenchmarkMetric
+    {
+        $primaryLabel = $this->label($primary->reason('total', $primaryTotal))
+            ?? $this->observationsLabel($primary->reason($valuesCell, $metric->primaryObservations ?? 0));
+        $comparisonLabel = $this->label($comparison->reason('total', $comparisonTotal))
+            ?? $this->observationsLabel($comparison->reason($valuesCell, $metric->comparisonObservations ?? 0));
+        if (null === $primaryLabel && null === $comparisonLabel) {
+            return $metric;
+        }
+
+        return new BenchmarkMetric(
+            $metric->key,
+            null === $primaryLabel ? $metric->primaryValue : null,
+            null === $comparisonLabel ? $metric->comparisonValue : null,
+            null,
+            null,
+            null,
+            $metric->format,
+            primarySuppressionLabel: $primaryLabel,
+            comparisonSuppressionLabel: $comparisonLabel,
+            primaryObservations: null === $primaryLabel ? $metric->primaryObservations : null,
+            comparisonObservations: null === $comparisonLabel ? $metric->comparisonObservations : null,
+            primaryMissing: null === $primaryLabel && $metric->primaryMissing,
+            comparisonMissing: null === $comparisonLabel && $metric->comparisonMissing,
         );
     }
 
@@ -358,5 +407,23 @@ final readonly class BenchmarkCellSuppressor
     private function label(?CellSuppressionReason $reason): ?string
     {
         return $reason instanceof CellSuppressionReason ? $this->cellSuppressionLabel->label($reason) : null;
+    }
+
+    /**
+     * Means and medians => count alias of the values they rest on. They follow the side's total (#2790) and are judged
+     * by their values and the hospitals of these values as well (#2869).
+     */
+    private function valuesCell(BenchmarkMetricKey $key): ?string
+    {
+        return match ($key) {
+            BenchmarkMetricKey::MedianAge => 'age_valid',
+            BenchmarkMetricKey::MedianTransport, BenchmarkMetricKey::MeanTransport => 'transport_valid',
+            default => null,
+        };
+    }
+
+    private function observationsLabel(?CellSuppressionReason $reason): ?string
+    {
+        return $reason instanceof CellSuppressionReason ? $this->cellSuppressionLabel->observationsLabel($reason) : null;
     }
 }

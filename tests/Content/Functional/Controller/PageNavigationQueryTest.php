@@ -12,7 +12,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The page tree is loaded only where a page navigation is rendered, and then once. That one request loads it once
@@ -21,8 +20,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class PageNavigationQueryTest extends WebTestCase
 {
-    use Factories;
-
     #[DataProvider('pages')]
     public function testTheTreeIsLoadedOnlyWhereANavigationIsShown(string $uri, int $expected): void
     {
@@ -40,7 +37,7 @@ final class PageNavigationQueryTest extends WebTestCase
     public static function pages(): iterable
     {
         yield 'page view' => ['/nav-query-parent/nav-query-child', 1];
-        yield 'start page without navigation' => ['/', 0];
+        yield 'login page without navigation' => ['/login', 0];
         yield 'blog sidebar' => ['/blog', 1];
     }
 

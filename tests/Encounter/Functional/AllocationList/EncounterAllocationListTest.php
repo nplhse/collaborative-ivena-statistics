@@ -26,7 +26,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Filter "Linked encounter" and column "Encounter" of the Explore allocation list (#1203). Access is decided
@@ -39,7 +38,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class EncounterAllocationListTest extends WebTestCase
 {
     use EncounterTestFixtures;
-    use Factories;
 
     private KernelBrowser $client;
 
@@ -168,7 +166,7 @@ final class EncounterAllocationListTest extends WebTestCase
     {
         $connection = self::getContainer()->get(Connection::class);
         $connection->executeStatement(
-            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, sex, created_at, allocation_id) VALUES (?, 1, ?, '2026-10-12 12:00:00', 40, 'F', '2026-10-12 12:00:00', ?)",
+            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, gender, created_at, allocation_id) VALUES (?, 1, ?, '2026-10-12 12:00:00', 40, 'F', '2026-10-12 12:00:00', ?)",
             [$hospital->getId(), hash('sha256', 'case-'.$allocation->getId()), $allocation->getId()],
         );
     }
@@ -205,7 +203,7 @@ final class EncounterAllocationListTest extends WebTestCase
     private function listedIds(Crawler $crawler): array
     {
         $ids = [];
-        foreach ($crawler->filter('td .btn-actions a') as $node) {
+        foreach ($crawler->filter('[data-testid="allocation-list-link"]') as $node) {
             if ($node instanceof \DOMElement && 1 === preg_match('#/explore/allocation/([0-9a-f-]{36})$#', $node->getAttribute('href'), $matches)) {
                 $ids[] = $matches[1];
             }

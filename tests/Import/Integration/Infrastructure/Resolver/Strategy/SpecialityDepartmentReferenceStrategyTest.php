@@ -144,7 +144,7 @@ final class SpecialityDepartmentReferenceStrategyTest extends DatabaseKernelTest
         $this->persistAliasWithUnsavedOwner($alias, 'speciality', new Speciality());
 
         $this->expectException(\DomainException::class);
-        $this->expectExceptionMessage('Speciality id must not be null.');
+        $this->expectExceptionMessageIsOrContains('Speciality id must not be null.');
 
         $this->strategy->warm();
     }
@@ -156,7 +156,7 @@ final class SpecialityDepartmentReferenceStrategyTest extends DatabaseKernelTest
         $this->persistAliasWithUnsavedOwner($alias, 'department', new Department());
 
         $this->expectException(\DomainException::class);
-        $this->expectExceptionMessage('Department id must not be null.');
+        $this->expectExceptionMessageIsOrContains('Department id must not be null.');
 
         $this->strategy->warm();
     }

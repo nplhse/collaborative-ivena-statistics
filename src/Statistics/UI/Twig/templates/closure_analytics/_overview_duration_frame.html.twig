@@ -1,6 +1,12 @@
 <turbo-frame id="stats-closure-duration">
-    <div class="card h-100"><div class="card-body">
+    <div class="card h-100" data-testid="stats-closure-kpi-duration"><div class="card-body">
         <div class="subheader">{{ 'stats.closure.kpi.actual_duration'|trans({}, 'statistics') }}</div>
-        <div class="h1 mt-2 mb-0">{{ metrics.closedMinutes|closure_duration }}</div>
+        <div class="h1 mt-2 mb-0">
+            {%- if metrics.closureCount > 0 or hasClosureData -%}
+                {{ metrics.closedMinutes|closure_duration }}
+            {%- else -%}
+                {{ include('@Statistics/_data_state.html.twig', {state: 'missing'}, with_context: false) }}
+            {%- endif -%}
+        </div>
     </div></div>
 </turbo-frame>

@@ -25,13 +25,11 @@ use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ReportsControllerTest extends WebTestCase
 {
     use InteractsWithAuthenticatedUser;
-    use Factories;
 
     public function testReportsIndexListsAvailableReportTypes(): void
     {
@@ -154,6 +152,7 @@ final class ReportsControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-analysis-context-trigger"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-context-period"] option[value="last_12_months"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-context-period"] option[value="year"]');
+        $this->assertSelectorTextSame('[data-testid="stats-analysis-context-period-summary"]', 'Last 12 months');
         $this->assertSelectorExists('[data-testid="stats-ttp-explorer-link"]');
         $this->assertSelectorExists('.page-header [data-testid="stats-ttp-explorer-link"].btn');
         $this->assertSelectorNotExists('[data-testid="stats-reports-print"]');
@@ -280,6 +279,7 @@ final class ReportsControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-ttp-row-volume-cases"]');
         $this->assertSelectorExists('[data-testid="stats-ttp-row-resources-requires_cathlab"]');
         $this->assertSelectorExists('[data-testid="stats-ttp-matrix-legend"]');
+        $this->assertSelectorTextContains('[data-testid="stats-ttp-print-unit"].d-print-inline', 'pp');
         $this->assertSelectorExists('[data-testid="stats-ttp-ranked-legend"]');
         $this->assertSelectorExists('[data-testid="stats-ttp-delta-badge"]');
         // The heat cell carries the colour; the delta badge is neutral (#1230).

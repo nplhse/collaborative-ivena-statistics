@@ -26,21 +26,21 @@ final class VisitListColumns implements DataTablePreferenceDefinitionInterface
     {
         return [
             DataTableColumns::sortable('anchor', 'encounter.visit_list.column.anchor', 'custom', [
-                'labelDomain' => 'encounter',
+                'labelDomain' => 'EdVisit',
                 'required' => true,
                 'configurable' => false,
                 'cellTemplate' => self::CELL,
                 'mobileLabel' => false,
                 'nowrap' => true,
             ]),
-            DataTableColumns::sortable('age', 'encounter.visit_list.column.age', 'custom', ['labelDomain' => 'encounter', 'cellTemplate' => self::CELL]),
-            DataTableColumns::configurable('route', 'encounter.visit_list.column.route', 'custom', ['labelDomain' => 'encounter', 'cellTemplate' => self::CELL]),
-            DataTableColumns::configurable('triage', 'encounter.visit_list.column.triage', 'custom', ['labelDomain' => 'encounter', 'cellTemplate' => self::CELL]),
-            DataTableColumns::configurable('disposition', 'encounter.visit_list.column.disposition', 'custom', ['labelDomain' => 'encounter', 'cellTemplate' => self::CELL]),
-            DataTableColumns::configurable('link', 'encounter.visit_list.column.link', 'custom', ['labelDomain' => 'encounter', 'cellTemplate' => self::CELL]),
-            DataTableColumns::configurable('referral', 'encounter.visit_list.column.referral', 'custom', ['labelDomain' => 'encounter', 'cellTemplate' => self::CELL, 'visible' => false]),
-            DataTableColumns::configurable('caseStatus', 'encounter.visit_list.column.case_status', 'custom', ['labelDomain' => 'encounter', 'cellTemplate' => self::CELL, 'visible' => false]),
-            DataTableColumns::configurable('department', 'encounter.visit_list.column.department', 'custom', ['labelDomain' => 'encounter', 'cellTemplate' => self::CELL, 'visible' => false]),
+            DataTableColumns::sortable('age', 'encounter.visit_list.column.age', 'custom', ['labelDomain' => 'EdVisit', 'cellTemplate' => self::CELL]),
+            DataTableColumns::configurable('route', 'encounter.visit_list.column.route', 'custom', ['labelDomain' => 'EdVisit', 'cellTemplate' => self::CELL]),
+            DataTableColumns::configurable('triage', 'encounter.visit_list.column.triage', 'custom', ['labelDomain' => 'EdVisit', 'cellTemplate' => self::CELL]),
+            DataTableColumns::configurable('disposition', 'encounter.visit_list.column.disposition', 'custom', ['labelDomain' => 'EdVisit', 'cellTemplate' => self::CELL]),
+            DataTableColumns::configurable('link', 'encounter.visit_list.column.link', 'custom', ['labelDomain' => 'EdVisit', 'cellTemplate' => self::CELL]),
+            DataTableColumns::configurable('referral', 'encounter.visit_list.column.referral', 'custom', ['labelDomain' => 'EdVisit', 'cellTemplate' => self::CELL, 'visible' => false]),
+            DataTableColumns::configurable('caseStatus', 'encounter.visit_list.column.case_status', 'custom', ['labelDomain' => 'EdVisit', 'cellTemplate' => self::CELL, 'visible' => false]),
+            DataTableColumns::configurable('department', 'encounter.visit_list.column.department', 'custom', ['labelDomain' => 'EdVisit', 'cellTemplate' => self::CELL, 'visible' => false]),
         ];
     }
 

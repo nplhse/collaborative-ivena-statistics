@@ -20,7 +20,6 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
  */
 final readonly class CurrentCredentialCheck
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private UserPasswordHasherInterface $passwordHasher,
         private TotpAuthenticatorInterface $totpAuthenticator,

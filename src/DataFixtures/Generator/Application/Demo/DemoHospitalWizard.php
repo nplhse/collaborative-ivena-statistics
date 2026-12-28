@@ -15,6 +15,8 @@ use App\Allocation\Application\Hospital\PreparedLocation\PreparedLocation;
 use App\Allocation\Application\Hospital\PreparedLocation\PreparedLocationApplier;
 use App\Allocation\Domain\Entity\DispatchArea;
 use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Infrastructure\Repository\DispatchAreaRepository;
+use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\DataFixtures\Generator\Application\Dataset\DatasetGenerator;
 use App\DataFixtures\Generator\Application\Dataset\DatasetPeriod;
 use App\DataFixtures\Generator\Application\Dataset\DatasetProgress;
@@ -23,7 +25,7 @@ use App\DataFixtures\Generator\Application\Dataset\DatasetResult;
 use App\DataFixtures\Generator\Application\ProfileSelection;
 use App\DataFixtures\Generator\Application\Run\GenerationRunScope;
 use App\DataFixtures\Generator\Application\Run\GenerationRunTrigger;
-use App\User\Domain\Entity\User;
+use App\User\Infrastructure\Repository\UserRepository;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -53,6 +55,9 @@ final readonly class DemoHospitalWizard
         private HospitalGeocodeService $geocoding,
         private HospitalIsochroneFetchService $isochroneFetch,
         private EntityManagerInterface $entityManager,
+        private HospitalRepository $hospitals,
+        private DispatchAreaRepository $dispatchAreas,
+        private UserRepository $users,
         private Connection $connection,
         private ClockInterface $clock,
         #[Autowire(param: 'kernel.environment')]
@@ -73,7 +78,7 @@ final readonly class DemoHospitalWizard
      */
     public function existingHospitals(): array
     {
-        return $this->entityManager->getRepository(Hospital::class)->findBy([], ['name' => 'ASC', 'id' => 'ASC']);
+        return $this->hospitals->findBy([], ['name' => 'ASC', 'id' => 'ASC']);
     }
 
     /**
@@ -81,7 +86,7 @@ final readonly class DemoHospitalWizard
      */
     public function dispatchAreas(): array
     {
-        return $this->entityManager->getRepository(DispatchArea::class)->findBy([], ['name' => 'ASC', 'id' => 'ASC']);
+        return $this->dispatchAreas->findBy([], ['name' => 'ASC', 'id' => 'ASC']);
     }
 
     /**
@@ -122,11 +127,11 @@ final readonly class DemoHospitalWizard
         try {
             $existing = null;
             if (null !== $request->existingHospitalId) {
-                $existing = $this->entityManager->find(Hospital::class, $request->existingHospitalId)
+                $existing = $this->hospitals->find($request->existingHospitalId)
                     ?? throw new DemoWizardRefused([\sprintf('Unknown hospital #%d.', $request->existingHospitalId)]);
             }
             $participant = $this->setup->createParticipant();
-            $user = $this->entityManager->find(User::class, $participant->userId) ?? throw new \LogicException('The participant was not stored.');
+            $user = $this->users->find($participant->userId) ?? throw new \LogicException('The participant was not stored.');
             $changes = [];
             if ($request->newHospital instanceof NewDemoHospital) {
                 $hospital = $this->setup->createHospital($request->newHospital, $user, $period->firstDay());
@@ -276,6 +281,6 @@ final readonly class DemoHospitalWizard
 
     private function hospital(DemoProvisioning $provisioning): Hospital
     {
-        return $this->entityManager->find(Hospital::class, $provisioning->hospitalId) ?? throw new \DomainException('The hospital was deleted.');
+        return $this->hospitals->find($provisioning->hospitalId) ?? throw new \DomainException('The hospital was deleted.');
     }
 }

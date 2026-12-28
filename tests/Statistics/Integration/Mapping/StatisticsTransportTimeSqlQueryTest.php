@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Statistics\Integration\Mapping;
 
 use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\DBAL\Connection;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * #1787: mean, median and percentiles only use valid transport times (arrival not before creation).
  */
-final class StatisticsTransportTimeSqlQueryTest extends KernelTestCase
+final class StatisticsTransportTimeSqlQueryTest extends DatabaseKernelTestCase
 {
     public function testNegativeDurationsAreLeftOutOfMeanAndMedian(): void
     {

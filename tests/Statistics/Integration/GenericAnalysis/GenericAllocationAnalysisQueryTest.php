@@ -9,8 +9,10 @@ use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisResultRow;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationAnalysisQuery;
+use App\Tests\Statistics\Support\InsertsProjectionRowsTrait;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Fixture: hospital 101 has three allocations in January (urgency 1, 1, 2; transport 10, 20 and 30 minutes) and
@@ -21,6 +23,8 @@ use Doctrine\DBAL\Connection;
  */
 final class GenericAllocationAnalysisQueryTest extends DatabaseKernelTestCase
 {
+    use InsertsProjectionRowsTrait;
+
     private const int HOSPITAL = 101;
     private const int OTHER_HOSPITAL = 102;
 
@@ -68,6 +72,20 @@ final class GenericAllocationAnalysisQueryTest extends DatabaseKernelTestCase
         self::assertEqualsWithDelta(15.0, $result->rows[1]->metrics['mean_transport_time'], 0.001);
     }
 
+    public function testChronologicalUnitsSeparateTheYearsAndWeeksUseTheIsoYear(): void
+    {
+        self::bootKernel();
+        // Friday of week 53 of 2020, Monday of week 1 of 2025, and January 2025 and 2026.
+        foreach (['2021-01-01', '2024-12-30', '2025-01-01', '2025-01-10', '2026-01-09'] as $day) {
+            $this->allocation(self::HOSPITAL, $day.' 08:00:00', 1, 10);
+        }
+
+        self::assertSame([202053 => 1, 202501 => 2, 202502 => 1, 202602 => 1], $this->countsBy('calendar_week'));
+        self::assertSame([202101 => 1, 202412 => 1, 202501 => 2, 202601 => 1], $this->countsBy('calendar_month'));
+        self::assertSame([20211 => 1, 20244 => 1, 20251 => 2, 20261 => 1], $this->countsBy('calendar_quarter'));
+        self::assertSame([1 => 4, 12 => 1], $this->countsBy('month'));
+    }
+
     public function testCasesPerHospitalArePerBucketAndSeries(): void
     {
         self::bootKernel();
@@ -84,6 +102,66 @@ final class GenericAllocationAnalysisQueryTest extends DatabaseKernelTestCase
             ['bucket' => 1, 'series' => null, 'hospitalId' => self::OTHER_HOSPITAL, 'cases' => 1],
             ['bucket' => 2, 'series' => null, 'hospitalId' => self::HOSPITAL, 'cases' => 1],
         ], $rows);
+    }
+
+    /**
+     * @return iterable<string, array{string, ?string, int}>
+     */
+    public static function axesWithUnknownValues(): iterable
+    {
+        yield 'every allocation has an urgency' => ['urgency', null, 8];
+        yield 'no gender in 8' => ['gender', null, 7];
+        yield 'no age in 3, 6 and 8, an age above 99 in 4' => ['age_group', null, 4];
+        yield 'no transport time in 2 and 6, a negative one in 5' => ['transport_time_bucket', null, 5];
+        yield 'age group and transport time are both known in 1 and 7 only' => ['age_group', 'transport_time_bucket', 2];
+        yield 'ventilation is recorded in 1 and 7 only' => ['ventilation', null, 2];
+    }
+
+    /**
+     * The data basis of core dimensions (#2868): eight allocations, some without a known value on an axis. The shown
+     * rows add up to the evaluated allocations.
+     */
+    #[DataProvider('axesWithUnknownValues')]
+    public function testTheDataBasisLeavesOutAllocationsWithoutAKnownValue(string $primary, ?string $series, int $included): void
+    {
+        self::bootKernel();
+        $this->seedUnknownValues();
+        $query = new AnalysisQuery($primary, new StatisticsScopeCriteria([self::HOSPITAL]), new StatisticsPeriodBounds(null), seriesDimensionKey: $series);
+
+        self::assertSame([self::HOSPITAL => ['total' => 8, 'included' => $included, 'all' => 8]], $this->query()->dataBasis($query, false));
+        self::assertSame($included, $this->query()->execute($query)->grandTotal);
+    }
+
+    public function testAClinicalFeatureWithoutAValueCountsAsNo(): void
+    {
+        self::bootKernel();
+        $this->seedUnknownValues();
+        $query = new AnalysisQuery('clinical_features', new StatisticsScopeCriteria([self::HOSPITAL]), new StatisticsPeriodBounds(null));
+
+        self::assertSame([self::HOSPITAL => ['total' => 8, 'included' => 8, 'all' => 8]], $this->query()->dataBasis($query, false));
+    }
+
+    private function seedUnknownValues(): void
+    {
+        // Age, transport time in minutes, gender code, ventilated.
+        foreach ([
+            [30, 10, 1, true],
+            [30, null, 1, null],
+            [null, 10, 1, null],
+            [105, 10, 1, null],
+            [45, -5, 1, null],
+            [null, null, 1, null],
+            [45, 20, 1, false],
+            [null, 20, null, null],
+        ] as [$age, $minutes, $gender, $ventilated]) {
+            $this->insertProjectionRow('2025-01-10 08:00:00', [
+                'hospital_id' => self::HOSPITAL,
+                'age' => $age,
+                'transport_time_minutes' => $minutes,
+                'gender_code' => $gender,
+                'is_ventilated' => $ventilated,
+            ]);
+        }
     }
 
     public function testAnEmptyHospitalScopeGivesAnEmptyResult(): void
@@ -106,6 +184,20 @@ final class GenericAllocationAnalysisQueryTest extends DatabaseKernelTestCase
         $rows = $this->query()->casesPerHospital(new AnalysisQuery('month', new StatisticsScopeCriteria([]), new StatisticsPeriodBounds(null)));
 
         self::assertSame([], $rows);
+    }
+
+    /**
+     * @return array<array-key, int> bucket => cases, in the order of the query
+     */
+    private function countsBy(string $dimension): array
+    {
+        $result = $this->query()->execute(new AnalysisQuery($dimension, new StatisticsScopeCriteria([self::HOSPITAL]), new StatisticsPeriodBounds(null)));
+        $counts = [];
+        foreach ($result->rows as $row) {
+            $counts[(string) $row->bucket] = $row->countValue();
+        }
+
+        return $counts;
     }
 
     private function query(): GenericAllocationAnalysisQuery

@@ -17,7 +17,6 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class DataRequestCommentRedactor
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private AuditedTextRedactor $redactor,
         private ClockInterface $clock,

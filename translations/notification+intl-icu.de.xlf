@@ -267,7 +267,7 @@
       </trans-unit>
       <trans-unit id="Ntf2FBEF284" resname="notification.preferences.intro">
         <source>notification.preferences.intro</source>
-        <target>Legen Sie fest, wie Sie über Ereignisse informiert werden. Ein Haken in der Zeile einer Kategorie gilt für alle ihre Benachrichtigungen, die Sie nicht einzeln geändert haben.</target>
+        <target>Ein Haken in der Zeile einer Kategorie gilt für alle ihre Benachrichtigungen, die Sie nicht einzeln geändert haben.</target>
       </trans-unit>
       <trans-unit id="NtfAA7B724A" resname="notification.preferences.category_row">
         <source>notification.preferences.category_row</source>
@@ -463,7 +463,7 @@
       </trans-unit>
       <trans-unit id="NtfF667FE99" resname="storage.capacity_alert.message">
         <source>storage.capacity_alert.message</source>
-        <target>{direction, select, escalated {Die Speicherstufe ist von „{from, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ auf „{to, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ gestiegen.} resolved {Die Speicherstufe ist von „{from, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ wieder auf „normal“ gesunken.} other {Die Speicherstufe ist von „{from, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ auf „{to, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ gesunken.}} {reference, select, budget {{usedPercent, number} % des konfigurierten Budgets sind belegt ({comparedUsed} von {capacity}), {remaining} verbleiben.} filesystem {{usedPercent, number} % des Dateisystems sind belegt ({comparedUsed} von {capacity}), {remaining} sind frei.} other {Die verbleibende Kapazität ist unbekannt.}}{direction, select, escalated {{to, select, critical { Bitte prüfen Sie die Speichernutzung und geben Sie bald Platz frei.} exceeded { Bitte prüfen Sie die Speichernutzung und geben Sie jetzt Platz frei.} other {}}} other {}}</target>
+        <target>{direction, select, escalated {Die Speicherstufe ist von „{from, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ auf „{to, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ gestiegen.} resolved {Die Speicherstufe ist von „{from, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ wieder auf „normal“ gesunken.} other {Die Speicherstufe ist von „{from, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ auf „{to, select, normal {normal} notice {Hinweis} warning {Warnung} critical {kritisch} exceeded {überschritten} other {unbekannt}}“ gesunken.}} {reference, select, budget {{usedPercent} des konfigurierten Budgets sind belegt ({comparedUsed} von {capacity}), {remaining} verbleiben.} filesystem {{usedPercent} des Dateisystems sind belegt ({comparedUsed} von {capacity}), {remaining} sind frei.} other {Die verbleibende Kapazität ist unbekannt.}}{direction, select, escalated {{to, select, critical { Bitte prüfen Sie die Speichernutzung und geben Sie bald Platz frei.} exceeded { Bitte prüfen Sie die Speichernutzung und geben Sie jetzt Platz frei.} other {}}} other {}}</target>
       </trans-unit>
       <trans-unit id="Ntf67F67CC9" resname="storage.capacity_alert.label">
         <source>storage.capacity_alert.label</source>
@@ -475,7 +475,7 @@
       </trans-unit>
       <trans-unit id="NtfE808360D" resname="storage.daily_report.message">
         <source>storage.daily_report.message</source>
-        <target>{usage, select, measured {Die Anwendung belegt {used}.} other {Der Speicher konnte nicht vollständig gemessen werden.}} {reference, select, budget {Vom konfigurierten Budget von {capacity} verbleiben {remaining} ({remainingPercent, number} %).} filesystem {Vom Dateisystem mit {capacity} sind {remaining} ({remainingPercent, number} %) frei.} unavailable {Die verbleibende Kapazität ist unbekannt.} other {Es ist keine Kapazitätsreferenz konfiguriert.}} {changeDirection, select, up {Das sind {change} mehr als {daysSincePrevious, plural, one {am Vortag} other {vor # Tagen}}. } down {Das sind {change} weniger als {daysSincePrevious, plural, one {am Vortag} other {vor # Tagen}}. } none {Keine Änderung gegenüber {daysSincePrevious, plural, one {dem Vortag} other {vor # Tagen}}. } other {}}Größte Kategorie: {category1, select, database {Datenbank} imports {Importe} media {Medien} application {Anwendung} temporary {Temporäre Dateien} other {Sonstiges}} ({category1Size}).</target>
+        <target>{usage, select, measured {Die Anwendung belegt {used}.} other {Der Speicher konnte nicht vollständig gemessen werden.}} {reference, select, budget {Vom konfigurierten Budget von {capacity} verbleiben {remaining} ({remainingPercent}).} filesystem {Vom Dateisystem mit {capacity} sind {remaining} ({remainingPercent}) frei.} unavailable {Die verbleibende Kapazität ist unbekannt.} other {Es ist keine Kapazitätsreferenz konfiguriert.}} {changeDirection, select, up {Das sind {change} mehr als {daysSincePrevious, plural, one {am Vortag} other {vor # Tagen}}. } down {Das sind {change} weniger als {daysSincePrevious, plural, one {am Vortag} other {vor # Tagen}}. } none {Keine Änderung gegenüber {daysSincePrevious, plural, one {dem Vortag} other {vor # Tagen}}. } other {}}Größte Kategorie: {category1, select, database {Datenbank} imports {Importe} media {Medien} application {Anwendung} temporary {Temporäre Dateien} other {Sonstiges}} ({category1Size}).</target>
       </trans-unit>
       <trans-unit id="Ntf4464643F" resname="storage.daily_report.label">
         <source>storage.daily_report.label</source>
@@ -519,7 +519,7 @@
       </trans-unit>
       <trans-unit id="NtfFD6E6BD6" resname="storage.email.remaining_value">
         <source>storage.email.remaining_value</source>
-        <target>{remaining} ({remainingPercent, number} %)</target>
+        <target>{remaining} ({remainingPercent})</target>
       </trans-unit>
       <trans-unit id="NtfB3E12CF5" resname="storage.email.no_reference">
         <source>storage.email.no_reference</source>
@@ -555,7 +555,7 @@
       </trans-unit>
       <trans-unit id="NtfB84AF2F0" resname="storage.email.compared_used_value">
         <source>storage.email.compared_used_value</source>
-        <target>{comparedUsed} ({usedPercent, number} %)</target>
+        <target>{comparedUsed} ({usedPercent})</target>
       </trans-unit>
       <trans-unit id="NtfA3C9D2EF" resname="storage.email.category_value">
         <source>storage.email.category_value</source>
@@ -735,7 +735,7 @@
       </trans-unit>
       <trans-unit id="fed2a3b19f" resname="security.account_locked.message">
         <source>security.account_locked.message</source>
-        <target>Für Ihr Konto gab es viele fehlgeschlagene Anmeldungen. Die Anmeldung mit Passwort oder Login-Link ist für {hours, plural, one {eine Stunde} other {# Stunden}} gesperrt. Wenn Sie das nicht waren, setzen Sie Ihr Passwort zurück; das hebt die Sperre auch auf.</target>
+        <target>Für Ihr Konto gab es viele fehlgeschlagene Anmeldungen. Die Anmeldung mit Passwort ist für {hours, plural, one {eine Stunde} other {# Stunden}} gesperrt. Wenn Sie das nicht waren, {loginLink, select, yes {melden Sie sich mit einem Anmeldelink an oder setzen Sie Ihr Passwort zurück; beides hebt die Sperre auch auf.} other {setzen Sie Ihr Passwort zurück; das hebt die Sperre auch auf.}}</target>
       </trans-unit>
       <trans-unit id="NtfAccountLockedLabel" resname="security.account_locked.label">
         <source>security.account_locked.label</source>
@@ -955,11 +955,11 @@
       </trans-unit>
       <trans-unit id="84573a0ba5" resname="security.account_locked.email.message">
         <source>security.account_locked.email.message</source>
-        <target>für Ihr Konto gab es viele fehlgeschlagene Anmeldungen. Zum Schutz ist die Anmeldung mit Passwort oder Anmeldelink jetzt für {hours, plural, one {eine Stunde} other {# Stunden}} gesperrt.</target>
+        <target>für Ihr Konto gab es viele fehlgeschlagene Anmeldungen. Zum Schutz ist die Anmeldung mit Passwort jetzt für {hours, plural, one {eine Stunde} other {# Stunden}} gesperrt.</target>
       </trans-unit>
       <trans-unit id="ff99f4f2b5" resname="security.account_locked.email.note">
         <source>security.account_locked.email.note</source>
-        <target>Wenn Sie das nicht waren, setzen Sie Ihr Passwort zurück. Das hebt die Sperre sofort auf.</target>
+        <target>Wenn Sie das nicht waren, {loginLink, select, yes {melden Sie sich mit einem Anmeldelink an oder setzen Sie Ihr Passwort zurück. Beides hebt die Sperre sofort auf.} other {setzen Sie Ihr Passwort zurück. Das hebt die Sperre sofort auf.}}</target>
       </trans-unit>
       <trans-unit id="7221fb7c0d" resname="security.account_locked.email.action">
         <source>security.account_locked.email.action</source>
@@ -1135,7 +1135,7 @@
       </trans-unit>
       <trans-unit id="NtfHospitalDataRemovalFinished02De" resname="hospital_data_removal.finished.message">
         <source>hospital_data_removal.finished.message</source>
-        <target>{outcome, select, completed {Alle Schritte der von Ihnen gestarteten Löschung sind abgeschlossen.} other {Ein Schritt der von Ihnen gestarteten Löschung ist fehlgeschlagen. Die Administration kann sie erneut starten.}}</target>
+        <target>{outcome, select, completed {Alle Schritte der von Ihnen gestarteten Löschung sind abgeschlossen.} other {Ein Schritt der von Ihnen gestarteten Löschung ist auch nach mehreren Versuchen fehlgeschlagen. Ein:e Administrator:in kann sie erneut starten.}}</target>
       </trans-unit>
       <trans-unit id="NtfHospitalDataRemovalFinished03De" resname="hospital_data_removal.finished.label">
         <source>hospital_data_removal.finished.label</source>
@@ -1160,6 +1160,14 @@
       <trans-unit id="NtfHospitalDataRemovalFinished08De" resname="hospital_data_removal.finished.email.action">
         <source>hospital_data_removal.finished.email.action</source>
         <target>Löschung anzeigen</target>
+      </trans-unit>
+      <trans-unit id="desc3689e6d25a" resname="notification.preferences.description">
+        <source>notification.preferences.description</source>
+        <target>Worüber und auf welchem Weg Sie benachrichtigt werden.</target>
+      </trans-unit>
+      <trans-unit id="emptyStateNext01" resname="notification.empty.show_all">
+        <source>notification.empty.show_all</source>
+        <target>Alle Benachrichtigungen anzeigen</target>
       </trans-unit>
     </body>
   </file>

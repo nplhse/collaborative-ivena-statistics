@@ -9,10 +9,12 @@ use App\Allocation\Domain\Entity\HospitalDataRemovalRun;
 use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\User\Domain\Entity\User;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Starts the removal of a hospital's data (#1539, ADR 052 section 9) and previews what it takes.
@@ -28,8 +30,6 @@ final readonly class HospitalDataRemover
 
     /**
      * @param iterable<HospitalDataRemovalParticipantInterface> $participants
-     *
-     * @psalm-suppress PossiblyUnusedMethod Wired by the container.
      */
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -67,21 +67,33 @@ final readonly class HospitalDataRemover
      */
     public function request(Hospital $hospital, ?User $requestedBy): HospitalDataRemovalRun
     {
-        if ($hospital->isDataRemovalPending()) {
-            throw HospitalDataRemovalRefusedException::alreadyRunning();
-        }
-
         $hospitalId = $hospital->getId() ?? throw new \LogicException('Only a stored hospital has data.');
-        $now = $this->clock->now();
-        $hospital->requestDataRemoval($now);
-        $run = new HospitalDataRemovalRun($hospital, $requestedBy, $this->stepKeys(), $now);
-        $this->entityManager->persist($run);
 
-        $this->auditContext->beginIntent(self::REQUESTED_INTENT, ['hospital_id' => $hospitalId]);
-        try {
-            $this->entityManager->flush();
-        } finally {
-            $this->auditContext->endIntent();
+        // The row lock makes a parallel request wait and then see the pending removal (#2690). The refusal leaves the
+        // callback without an exception, because wrapInTransaction() closes the entity manager on one.
+        $run = $this->entityManager->wrapInTransaction(function () use ($hospital, $hospitalId, $requestedBy): ?HospitalDataRemovalRun {
+            $this->entityManager->refresh($hospital, LockMode::PESSIMISTIC_WRITE);
+            if ($hospital->isDataRemovalPending()) {
+                return null;
+            }
+
+            $now = $this->clock->now();
+            $hospital->requestDataRemoval($now);
+            $run = new HospitalDataRemovalRun($hospital, $requestedBy, $this->stepKeys(), $now);
+            $this->entityManager->persist($run);
+
+            $this->auditContext->beginIntent(self::REQUESTED_INTENT, ['hospital_id' => $hospitalId]);
+            try {
+                $this->entityManager->flush();
+            } finally {
+                $this->auditContext->endIntent();
+            }
+
+            return $run;
+        });
+
+        if (!$run instanceof HospitalDataRemovalRun) {
+            throw HospitalDataRemovalRefusedException::alreadyRunning();
         }
 
         $runId = $run->getId() ?? throw new \LogicException('The run was not stored.');
@@ -103,5 +115,21 @@ final readonly class HospitalDataRemover
         }
 
         return $keys;
+    }
+
+    /**
+     * The step names by step key. A stored run can hold a key that is missing here, because the plugin of the step was
+     * removed.
+     *
+     * @return array<string, TranslatableInterface>
+     */
+    public function stepLabels(): array
+    {
+        $labels = [];
+        foreach ($this->participants as $participant) {
+            $labels[$participant->key()] = $participant->label();
+        }
+
+        return $labels;
     }
 }

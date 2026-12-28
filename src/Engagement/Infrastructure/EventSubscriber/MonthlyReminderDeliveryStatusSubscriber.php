@@ -26,8 +26,6 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
  * A failure runs synchronously in the transaction that marks the delivery as failed: if this update fails, the
  * delivery stays pending and is retried. A success runs after the delivery is marked as sent; if this update fails,
  * the reconciliation repeats it.
- *
- * @psalm-suppress UnusedClass Registered via #[AsEventListener].
  */
 final readonly class MonthlyReminderDeliveryStatusSubscriber
 {

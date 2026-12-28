@@ -10,8 +10,6 @@ use Symfony\Component\DependencyInjection\EnvVarProcessorInterface;
  * The CSP `report-uri` (#974): the application's own report endpoint while Sentry is used, nothing otherwise, so
  * browsers never send reports to Sentry directly. Used as %env(csp_report_uri:SENTRY_DSN)% in
  * config/packages/nelmio_security.yaml; Nelmio leaves the directive out when the value is empty.
- *
- * @psalm-suppress UnusedClass
  */
 final class CspReportUriEnvVarProcessor implements EnvVarProcessorInterface
 {

@@ -19,8 +19,9 @@ final class BadgePaletteTest extends TestCase
         $view = new BadgePalette()->resolve('hospital_location', HospitalLocationValue::Urban);
 
         self::assertEquals(new TranslatableMessage('hospital.badge.location.Urban', domain: 'allocation'), $view->label);
-        self::assertSame('bg-indigo text-indigo-fg', $view->cssClass);
-        self::assertSame(BadgePresentation::Badge, $view->presentation);
+        self::assertSame(BadgePresentation::Property, $view->presentation);
+        self::assertSame('tabler:building-skyscraper', $view->icon);
+        self::assertNull($view->level);
         self::assertTrue($view->isTranslatable());
     }
 
@@ -56,7 +57,16 @@ final class BadgePaletteTest extends TestCase
         $view = new BadgePalette()->resolve('allocation_urgency', 1);
 
         self::assertEquals(new TranslatableMessage('allocation.urgency.1', domain: 'allocation'), $view->label);
-        self::assertSame('bg-red text-red-fg', $view->cssClass);
+        self::assertSame('badge-urgency-1', $view->cssClass);
+    }
+
+    public function testUrgencyCodeBadgeCarriesTheNameAsFullLabel(): void
+    {
+        $view = new BadgePalette()->resolve('allocation_urgency_code', 2);
+
+        self::assertEquals(new TranslatableMessage('label.urgency.code.inpatient', domain: 'messages'), $view->label);
+        self::assertEquals(new TranslatableMessage('label.urgency.inpatient', domain: 'messages'), $view->fullLabel);
+        self::assertSame('badge-urgency-2', $view->cssClass);
     }
 
     #[DataProvider('closureCareLevelProvider')]
@@ -74,9 +84,9 @@ final class BadgePaletteTest extends TestCase
      */
     public static function closureCareLevelProvider(): iterable
     {
-        yield 'emergency' => ['emergency', 'bg-red-lt text-red'];
-        yield 'inpatient' => ['inpatient', 'bg-yellow-lt text-yellow'];
-        yield 'outpatient' => ['outpatient', 'bg-green-lt text-green'];
+        yield 'emergency' => ['emergency', 'badge-urgency-1-lt'];
+        yield 'inpatient' => ['inpatient', 'badge-urgency-2-lt'];
+        yield 'outpatient' => ['outpatient', 'badge-urgency-3-lt'];
     }
 
     #[DataProvider('closureReasonProvider')]
@@ -108,7 +118,29 @@ final class BadgePaletteTest extends TestCase
         $view = $palette->resolve('hospital_location', new StringableValue('Urban'));
 
         self::assertEquals(new TranslatableMessage('hospital.badge.location.Urban', domain: 'allocation'), $view->label);
-        self::assertSame('bg-indigo text-indigo-fg', $view->cssClass);
+        self::assertSame(BadgePresentation::Property, $view->presentation);
+    }
+
+    #[DataProvider('orderedPropertyProvider')]
+    public function testOrderedHospitalPropertiesHaveARisingLevel(string $palette, string $value, int $expectedLevel): void
+    {
+        $view = new BadgePalette()->resolve($palette, $value);
+
+        self::assertSame(BadgePresentation::Property, $view->presentation);
+        self::assertSame($expectedLevel, $view->level);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, int}>
+     */
+    public static function orderedPropertyProvider(): iterable
+    {
+        yield 'basic care' => ['hospital_tier', 'Basic', 1];
+        yield 'extended care' => ['hospital_tier', 'Extended', 2];
+        yield 'full care' => ['hospital_tier', 'Full', 3];
+        yield 'small' => ['hospital_size', 'Small', 1];
+        yield 'medium' => ['hospital_size', 'Medium', 2];
+        yield 'large' => ['hospital_size', 'Large', 3];
     }
 
     public function testFalseBecomesAnEmptySecondaryBadge(): void

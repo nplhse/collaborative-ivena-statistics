@@ -164,7 +164,7 @@ the card: they are not shown in this view, and `FeedbackReplyComposer` returns n
 - **Text** (`FeedbackReplyComposer` → `FeedbackReply`): a header with the platform name (`app.title`), date and time of
   the feedback (Europe/Berlin), the category and the page path (without query), then the **complete** message quoted
   line by line with `> ` (never shortened; `FeedbackMailPreview` is only for the admin notification), then the platform
-  name and `APP_URL` as closing. No reply field and no placeholder.
+  name and `DEFAULT_URI` as closing. No reply field and no placeholder.
 - **Language** of subject and text: the user's `locale`; for guests, users without a locale and deleted accounts the
   application's default locale (`kernel.default_locale`). There is no switch in the card. Keys: `feedback.reply.*`
   (domain `feedback`).

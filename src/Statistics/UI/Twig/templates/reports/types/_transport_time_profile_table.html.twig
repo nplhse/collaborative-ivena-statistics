@@ -1,3 +1,4 @@
+{% set hasShortForms = false %}
 <div class="stats-ttp-table-scroll">
     <table class="table card-table mb-0 stats-ttp-table">
         <thead>
@@ -12,33 +13,40 @@
             {% for section in sections %}
                 <tr class="stats-ttp-section-row">
                     <th scope="rowgroup" colspan="{{ 1 + report.bucketLabels|length }}">
-                        {{ section.titleKey|trans({}, 'statistics') }}
+                        <span class="stats-ttp-section-title">{{ section.titleKey|trans({}, 'statistics') }}</span>
                     </th>
                 </tr>
                 {% for row in section.rows %}
                     <tr class="stats-ttp-{{ row.kind }}-row" data-testid="stats-ttp-row-{{ section.key }}-{{ row.key }}">
                         <th scope="row" class="stats-ttp-metric-col">
-                            {{ row.label }}
+                            {% if row.shortLabel %}{{ include('@Shared/_includes/short_label.html.twig', {short: row.shortLabel, full: row.label}, with_context: false) }}{% else %}{{ row.label }}{% endif %}
                             {% if row.overallPercent is not null %}
                                 <span class="d-block small text-secondary fw-normal">
-                                    {{ 'stats.reports.transport_time_profile.overall'|trans({percent: row.overallPercent}, 'statistics') }}
+                                    {{ 'stats.reports.transport_time_profile.overall'|trans({percent: row.overallPercent|format_share(dropZeroFraction: true)}, 'statistics') }}
+                                </span>
+                            {% elseif row.overallSuppressionLabel %}
+                                <span class="d-block small text-secondary fw-normal">
+                                    {{ 'stats.reports.transport_time_profile.overall_hidden'|trans({reason: row.overallSuppressionLabel}, 'statistics') }}
                                 </span>
                             {% endif %}
                         </th>
                         {% for bucket, cell in row.cells %}
                             <td class="{{ row.kind == 'ranked' ? 'stats-ttp-ranked-td' : 'text-end' }} {{ cell.heatClass }} {{ cell.rankShiftClass }}{% if cell.smallSample %} stats-ttp-small-n{% endif %}">
+                                {% if (cell.suppressionLabel ?? null) and stats_cell_suppression_short(cell.suppressionLabel) %}
+                                    {% set hasShortForms = true %}
+                                {% endif %}
                                 {% if (cell.suppressionLabel ?? null) and row.kind == 'ranked' %}
                                     {# #1858: the entity stays, its share is hidden. #}
                                     <div class="stats-ttp-ranked-cell">
                                         <span class="stats-ttp-ranked-label">{{ cell.entityLabel }}</span>
-                                        <div class="small text-secondary stats-ttp-ranked-meta">{{ cell.suppressionLabel }}</div>
+                                        <div class="small text-secondary stats-ttp-ranked-meta"><twig:Statistics:HiddenValue :text="cell.suppressionLabel" :shortInPrint="true" /></div>
                                     </div>
                                 {% elseif cell.suppressionLabel ?? null %}
-                                    <span class="text-secondary text-nowrap">{{ cell.suppressionLabel }}</span>
+                                    <span class="text-secondary text-nowrap"><twig:Statistics:HiddenValue :text="cell.suppressionLabel" :shortInPrint="true" /></span>
                                 {% elseif cell.isEmpty %}
                                     <span class="text-secondary">—</span>
                                 {% elseif row.kind == 'count' %}
-                                    {{ cell.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
+                                    {{ cell.count|format_count }}
                                 {% elseif row.kind == 'ranked' %}
                                     <div class="stats-ttp-ranked-cell">
                                         {% if cell.linkUrl %}
@@ -47,7 +55,7 @@
                                             <span class="stats-ttp-ranked-label">{{ cell.entityLabel }}</span>
                                         {% endif %}
                                         <div class="small text-secondary stats-ttp-ranked-meta">
-                                            {{ cell.percent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%
+                                            {{ cell.percent|format_share(short: true) }}
                                             · #{{ cell.rank }}
                                         </div>
                                         {% if cell.enteredTop or (cell.rankDelta is not null and cell.rankDelta != 0) %}
@@ -65,11 +73,12 @@
                                     </div>
                                 {% else %}
                                     <div class="d-flex flex-column align-items-end gap-1 w-100" title="n={{ cell.count }}">
-                                        <div>{{ cell.percent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%</div>
-                                        {% if cell.deltaBadgeClass %}
+                                        <div>{{ cell.percent|format_share(short: true) }}</div>
+                                        {% if cell.heatClass %}
                                             <twig:Statistics:DeltaIndicator
                                                 :value="cell.deltaPp"
                                                 :colorizeTrend="false"
+                                                :unitInPrint="false"
                                                 unit="pp"
                                                 ariaKey="stats.reports.transport_time_profile.delta.aria"
                                                 extraClass="stats-ttp-marker"
@@ -92,3 +101,6 @@
         </tbody>
     </table>
 </div>
+{% if hasShortForms %}
+    <p class="d-none d-print-block text-secondary small px-3 py-2 mb-0" data-testid="stats-ttp-abbreviations">{{ 'stats.cell_suppression.short_note'|trans({}, 'statistics') }}</p>
+{% endif %}

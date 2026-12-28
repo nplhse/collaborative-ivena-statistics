@@ -19,7 +19,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The activity page and its feed frame. Which activities a page contains, the filters, paging and scheduled posts are
@@ -28,8 +27,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ActivityTimelineControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testEmptyStateForAuthenticatedUser(): void
     {
         $client = self::createClient();
@@ -159,6 +156,7 @@ final class ActivityTimelineControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-testid="activity-timeline-empty"]');
         self::assertSelectorTextContains('body', 'No activities match the selected filters.');
+        self::assertSelectorExists('[data-testid="activity-timeline-empty"] .empty-action a[href="/activity"][target="_top"]');
     }
 
     public function testInvalidCursorFallsBackToFirstPage(): void

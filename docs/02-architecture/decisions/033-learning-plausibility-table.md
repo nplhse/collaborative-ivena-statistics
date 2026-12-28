@@ -2,6 +2,8 @@
 
 **Status:** accepted
 
+Later decisions about this topic that concern only the ED visit plugin are recorded in its [decisions](../../../plugins/ed-visit/docs/decisions/README.md) ([ADR 057](057-plugins-as-separate-packages.md)).
+
 ## Context
 
 Matcher 1.1.0 ([ADR 030](030-encounter-allocation-matching.md)) links about 85 % of the EMS allocations of
@@ -111,7 +113,7 @@ diagram is referenced by curated rules (ADR 032).
   "Unwohlsein bei Erwachsenen") belong to no problem area and stay at 0.
 - The draft mapping of the measurement is the starting point; the user reviews and corrects it in the app
   (development environment) before the first snapshot is activated. Carrying the reviewed seed to production
-  is the export/import follow-up of ADR 032 (#1198, [curation package](../../04-features/encounter/curation-package.md):
+  is the export/import follow-up of ADR 032 (#1198, [curation package](../../../plugins/ed-visit/docs/curation-package.md):
   the areas travel, the target rebuilds its seed draft from them).
 - Problem areas are edited by administrators and reviewers; changes are audited. Editing creates or changes a
   draft snapshot, never the active one.
@@ -240,5 +242,5 @@ them apart, and state the share. Pass-1 links and manual decisions are unaffecte
 - [030-encounter-allocation-matching.md](030-encounter-allocation-matching.md)
 - [032-mts-catalog-as-maintained-data.md](032-mts-catalog-as-maintained-data.md)
 - [../permission-model.md](../permission-model.md)
-- [../../04-features/encounter/README.md](../../04-features/encounter/README.md#plausibility-table)
+- [Plausibility table](../../../plugins/ed-visit/docs/plausibility.md) (ED visit plugin)
 - Issues #1136, #1152, #1153, #1154, #1155, #1156

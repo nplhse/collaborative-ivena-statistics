@@ -14,8 +14,6 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 /**
  * The data preparation tool on the Tools page (#1051), for the encounter beta role and only while a schema
  * contributes to the tool (#1301).
- *
- * @psalm-suppress UnusedClass Tagged via ToolProviderInterface.
  */
 final readonly class DataPrepToolProvider implements ToolProviderInterface
 {

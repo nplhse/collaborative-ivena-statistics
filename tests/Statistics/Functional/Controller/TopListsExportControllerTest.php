@@ -26,13 +26,11 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class TopListsExportControllerTest extends WebTestCase
 {
     use DeniesRateLimiter;
-    use Factories;
     use InteractsWithAuthenticatedUser;
     use RefreshesStatisticsFunctionalDataTrait;
 
@@ -54,7 +52,7 @@ final class TopListsExportControllerTest extends WebTestCase
         self::assertSame('Scope', $lines[0][0]);
         self::assertSame('Rank', $lines[0][2]);
         self::assertSame('Indication', $lines[0][3]);
-        self::assertSame('All assignments', $lines[1][0]);
+        self::assertSame('All allocations', $lines[1][0]);
         self::assertSame('Last 12 months', $lines[1][1]);
         self::assertTrue($this->csvContainsLabel($lines, 'Export Current 01'));
         self::assertFalse($this->csvContainsLabel($lines, 'Export Historic Only'));

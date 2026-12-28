@@ -15,6 +15,8 @@
         <ini name="error_reporting" value="-1" />
         <server name="APP_ENV" value="test" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
+        <!-- Doctrine reports its deprecations only when asked to (#1746). -->
+        <env name="DOCTRINE_DEPRECATIONS" value="trigger" />
     </php>
 
     <testsuites>
@@ -39,6 +41,7 @@
             <directory>tests/Notification/Unit</directory>
             <directory>tests/Onboarding/Unit</directory>
             <directory>tests/PHPStan/Unit</directory>
+            <directory>tests/Plugin/Unit</directory>
             <directory>tests/Research/Unit</directory>
             <directory>tests/Shared/Unit</directory>
             <directory>tests/Statistics/Unit</directory>
@@ -60,6 +63,7 @@
             <directory>tests/Kpi/Integration</directory>
             <directory>tests/Notification/Integration</directory>
             <directory>tests/Onboarding/Integration</directory>
+            <directory>tests/Plugin/Integration</directory>
             <directory>tests/Research/Integration</directory>
             <directory>tests/Shared/Integration</directory>
             <directory>tests/Statistics/Integration</directory>
@@ -82,6 +86,7 @@
             <directory>tests/Kpi/Functional</directory>
             <directory>tests/Notification/Functional</directory>
             <directory>tests/Onboarding/Functional</directory>
+            <directory>tests/Plugin/Functional</directory>
             <directory>tests/Research/Functional</directory>
             <directory>tests/Shared/Functional</directory>
             <directory>tests/Statistics/Functional</directory>
@@ -101,7 +106,6 @@
     </testsuites>
 
     <source ignoreSuppressionOfDeprecations="true"
-            ignoreIndirectDeprecations="true"
             restrictNotices="true"
             restrictWarnings="true"
     >

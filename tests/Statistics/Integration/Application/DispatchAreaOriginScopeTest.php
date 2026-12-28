@@ -37,13 +37,10 @@ use App\Statistics\Infrastructure\Query\ProjectionTimeSeriesQuery;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class DispatchAreaOriginScopeTest extends KernelTestCase
 {
-    use Factories;
-
     public function testMultiDispatchAreaHospitalCountsByOriginNotHospitalPortfolio(): void
     {
         self::bootKernel();

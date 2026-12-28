@@ -103,6 +103,7 @@ final readonly class OperationalDashboardService
             failedMessages: $this->generateFailedMessagesUrl(),
             media: $this->adminUrlGenerator->setRoute('app_admin_dashboard_media_index')->generateUrl(),
             scheduledJobs: $this->adminUrlGenerator->setController(self::JOB_RUN_CONTROLLER)->setAction('index')->generateUrl(),
+            plugins: $this->adminUrlGenerator->setRoute('app_admin_dashboard_operations_plugins_index')->generateUrl(),
         );
     }
 

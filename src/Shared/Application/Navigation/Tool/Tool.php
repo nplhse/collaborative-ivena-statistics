@@ -6,8 +6,6 @@ namespace App\Shared\Application\Navigation\Tool;
 
 /**
  * One interactive workflow on the Tools landing page (ADR 031), contributed by a provider.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the Tools templates.
  */
 final readonly class Tool
 {

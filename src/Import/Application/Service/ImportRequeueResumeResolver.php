@@ -43,22 +43,6 @@ final class ImportRequeueResumeResolver
         };
     }
 
-    public function resolveStartImportId(ImportBatchRunItem $lastItem, int $maxRetriesPerImport): ?int
-    {
-        return match ($lastItem->getStatus()) {
-            ImportBatchRunItemStatus::Running,
-            ImportBatchRunItemStatus::Interrupted,
-            ImportBatchRunItemStatus::DispatchFailed => $this->resolveRetryImportId($lastItem, $maxRetriesPerImport),
-            ImportBatchRunItemStatus::Queued,
-            ImportBatchRunItemStatus::Completed,
-            ImportBatchRunItemStatus::Partial,
-            ImportBatchRunItemStatus::Failed,
-            ImportBatchRunItemStatus::Superseded,
-            ImportBatchRunItemStatus::Skipped => $lastItem->getImportId(),
-            ImportBatchRunItemStatus::Pending => $lastItem->getImportId(),
-        };
-    }
-
     /**
      * @param list<array{id: int, name: ?string, filePath: ?string, hospitalId: ?int}> $imports
      *
@@ -115,14 +99,5 @@ final class ImportRequeueResumeResolver
         }
 
         return null;
-    }
-
-    private function resolveRetryImportId(ImportBatchRunItem $lastItem, int $maxRetriesPerImport): ?int
-    {
-        if ($lastItem->getAttemptCount() >= $maxRetriesPerImport) {
-            return null;
-        }
-
-        return $lastItem->getImportId();
     }
 }

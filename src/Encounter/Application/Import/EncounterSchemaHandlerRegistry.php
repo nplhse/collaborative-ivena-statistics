@@ -19,8 +19,6 @@ final readonly class EncounterSchemaHandlerRegistry
 
     /**
      * @param iterable<EncounterSchemaHandlerInterface> $handlers
-     *
-     * @psalm-suppress PossiblyUnusedMethod Autowired.
      */
     public function __construct(
         #[AutowireIterator(EncounterSchemaHandlerInterface::TAG)]

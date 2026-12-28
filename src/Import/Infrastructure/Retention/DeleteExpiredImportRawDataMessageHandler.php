@@ -10,13 +10,10 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * Daily scheduler job `import_raw_data_retention` (#1574); the counters or the skip reason go to its job run (ADR 019).
- *
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
  */
 #[AsMessageHandler]
 final readonly class DeleteExpiredImportRawDataMessageHandler
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private ImportRawDataRetention $retention,
         private CurrentJobRunInterface $jobRun,

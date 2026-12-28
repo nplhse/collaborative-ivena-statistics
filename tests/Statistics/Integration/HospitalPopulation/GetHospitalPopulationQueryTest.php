@@ -14,13 +14,10 @@ use App\Statistics\HospitalPopulation\Infrastructure\Query\GetHospitalPopulation
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class GetHospitalPopulationQueryTest extends KernelTestCase
 {
-    use Factories;
-
     public function testReturnsHospitalsWithStateAndDispatchArea(): void
     {
         self::bootKernel();

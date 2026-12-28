@@ -59,7 +59,7 @@ final class JobRunTrace
         if ($this->finished) {
             return;
         }
-        $parent = $this->spans[array_key_last($this->spans)];
+        $parent = array_last($this->spans);
         $this->spans[] = $parent->startChild(SpanContext::make()->setOp($op)->setData($data));
     }
 
@@ -90,7 +90,7 @@ final class JobRunTrace
         if ($this->finished) {
             return;
         }
-        $parent = $this->spans[array_key_last($this->spans)];
+        $parent = array_last($this->spans);
         $at = $parent->getStartTimestamp();
         foreach ($phases as $op => $phase) {
             $seconds = max(0.0, $phase['seconds']);

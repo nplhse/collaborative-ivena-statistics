@@ -17,7 +17,6 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The events of the dashboard card "Recent notifications" (#1137) with the context an admin needs; the card itself is
@@ -26,8 +25,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class RecentNotificationEventsTest extends KernelTestCase
 {
-    use Factories;
-
     protected function setUp(): void
     {
         self::bootKernel();

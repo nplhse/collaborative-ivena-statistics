@@ -10,7 +10,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final readonly class RegistrationEmailSuppressionLogger
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by Symfony DI container. */
     public function __construct(
         #[Autowire(service: 'monolog.logger')]
         private LoggerInterface $logger,

@@ -59,6 +59,7 @@ final readonly class ImportAllocationDeduplicationService
             $summary->total,
             max(0, $summary->ok - $result->deletedFromCurrentImport),
             $summary->rejected,
+            shortNameReport: $summary->shortNameReport,
         );
     }
 

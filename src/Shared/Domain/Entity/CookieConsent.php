@@ -56,8 +56,8 @@ class CookieConsent
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $decidedAt = null;
 
+    /** @psalm-suppress UnusedProperty Time of the first consent; nothing reads it yet. */
     #[ORM\Column]
-    /** @psalm-suppress UnusedProperty */
     private \DateTimeImmutable $createdAt;
 
     #[ORM\Column]

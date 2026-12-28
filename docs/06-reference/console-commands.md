@@ -22,6 +22,9 @@ app:<context-or-group>:<subject>:<verb-noun>   # sub-features, e.g. app:statisti
 - `app:demo:*`, `app:generate:*` and `app:dev:*` exist only in development, test and demo environments.
 - Names are not kept as aliases when a command is renamed; [upgrading.md](../05-operations/upgrading.md) lists the old
   names.
+- Since Symfony 8.2 a command can also be called with spaces instead of colons: `bin/console app check health`
+  runs `app:check:health`. Scripts and docs use the colon form. The application defines no grouped parent commands
+  (#2462).
 
 ### Arguments and options
 
@@ -64,7 +67,7 @@ Exceptions that act without `--apply`:
 |---|---|
 | `app:maintenance on\|off` | The argument is the action |
 | `app:backup:create` | Writes a new backup and changes nothing else |
-| `app:user:create`, `app:user:delete`, `app:user:promote-admin`, `app:user:demote-admin`, `app:user:reset-two-factor` | Interactive; ask for confirmation and show the username |
+| `app:user:create`, `app:user:delete`, `app:user:promote-admin`, `app:user:demote-admin`, `app:user:reset-two-factor`, `app:user:unlock` | Interactive; ask for confirmation and show the username |
 | `app:import:start <id>`, `app:generate:run:retry <run>` | One explicit action on one import or run |
 | File writers: `app:demo:csv`, `app:generate:encounter-files`, `app:generate:patterns:write-defaults`, `app:dev:generate-encoding-csv`, `app:reference:export`, `app:reference:propose-from-rejects`, `app:encounter:curation:export` | Write files only and change no state; `app:generate:patterns:write-defaults` replaces an existing file only with `--overwrite` |
 
@@ -114,6 +117,7 @@ Read-only diagnostics. They never write data or repair anything and need no `--a
 | Command | Purpose |
 |---|---|
 | `app:check:environment` | Validate required environment variables (`--check-profile=prod\|beta\|dev`, `--skip-database`). Exit code `1` when a check fails, `2` for an unknown profile. See [configuration.md](configuration.md#appcheckenvironment), [../05-operations/deployment.md](../05-operations/deployment.md). |
+| `app:install:confirm-sample-data <dev\|demo>` | First step of `composer setup-dev` and `composer setup-demo`. Fails when the application runs in another environment, and asks before sample data replaces an existing installation. Changes nothing itself. |
 | `app:check:health` | Run the checks of `GET /health` locally and show every result, including checks that could not run. `--format=json` for scripts. Exit codes `0` healthy, `1` degraded, `2` unhealthy, `3` unknown format. See [../05-operations/health-check.md](../05-operations/health-check.md#console-appcheckhealth). |
 | `app:check:dispatch-areas` | List dispatch areas with allocations but no complete map shape, and districts assigned across a state border. Exit code `1` if an area with allocations has no complete shape. See [../05-operations/hospital-geodata.md](../05-operations/hospital-geodata.md). |
 | `app:check:indication-review` | Consistency of the indication raw review data (legacy migration, allocations, projection). `--format=json`, `--show-samples`. Exit code `1` when a FAIL check reports issues. See [../04-features/allocation/indication-normalization.md](../04-features/allocation/indication-normalization.md). |
@@ -128,13 +132,14 @@ Read-only diagnostics. They never write data or repair anything and need no `--a
 | `app:import:derive-export-periods` | Derive `import.export_starts_at` / `export_ends_at` from imported rows (allocations first, then closures). Dry run by default; `--apply` writes and requests a closure rebuild per changed hospital. `--hospital=<id>` limits the scope, `--show-unchanged` lists every import. Manual periods are kept. See [../04-features/statistics/closure-architecture.md](../04-features/statistics/closure-architecture.md). |
 | `app:import:derive-data-coverage` | Calculate the data coverage summary of completed imports that have none yet. Dry run by default; `--apply` writes. `--hospital=<id>` limits the scope, `--all` recalculates stored summaries too. See [../04-features/import/data-coverage.md](../04-features/import/data-coverage.md). |
 | `app:import:format-profiles` | Summarise the file format variants (encoding, line endings, quoting, …) of allocation and closure imports per hospital and import type, from the stored format profiles. Read only. `--hospital=<id>` and `--type=allocation\|closure` limit the scope. See [../04-features/import/format-profile.md](../04-features/import/format-profile.md). |
+| `app:import:backfill-short-names` | Collect the IVENA hospital short names from the stored allocation and closure files and store them; clear cases are assigned to a hospital, the rest stays unassigned and is listed per hospital with the rows that imports skip. Dry run by default; `--apply` writes. Names assigned before keep their hospital. See [../04-features/allocation/hospital-short-names.md](../04-features/allocation/hospital-short-names.md). |
 | `app:import:analyze-rejects` | Aggregate and export import rejects for transformer planning. See [../04-features/import/reject-analysis.md](../04-features/import/reject-analysis.md). |
 
 ### Reference catalog
 
 | Command | Purpose |
 |---|---|
-| `app:reference:import` | Import a JSON reference catalog package (`--source=`, default `catalog.json` in `app.backup.reference_dir`, i.e. `var/reference/catalog.json`). `--mode=add` (default) validates it, matches rows by id then natural key, creates missing rows with the package ids and never changes existing ones; one conflict stops it before any write. `--mode=replace` restores the whole catalog from a complete package in one transaction; it refuses while operational data, permissions, projections or saved views refer to the catalog, while queues hold messages, or while another restore or reset runs. Without `--apply` it only prints the plan; `--user=<user id>` sets `createdBy` (default: the user `admin`). Clears the reference data cache. See [../04-features/import/reference-catalog.md](../04-features/import/reference-catalog.md). |
+| `app:reference:import` | Import a JSON reference catalog package (`--source=`, default `catalog.json` in `app.backup.reference_dir`, i.e. `var/reference/catalog.json`). `--mode=add` (default) validates it, matches rows by id then natural key, creates missing rows with the package ids and never changes existing ones; one conflict stops it before any write. `--mode=replace` restores the whole catalog from a complete package in one transaction; it refuses while operational data, permissions, projections or saved views refer to the catalog, while queues hold messages, or while another restore or reset runs. Without `--apply` it only prints the plan; `--user=<user id>` sets `createdBy` (default: the active administrator with the lowest ID). Clears the reference data cache. See [../04-features/import/reference-catalog.md](../04-features/import/reference-catalog.md). |
 | `app:reference:export` | Write the current DB catalog into one JSON package (`--output=`, default `catalog-<timestamp>.json` in `app.backup.reference_dir`, i.e. `var/reference/`; optional `--types=`, `--notes=`). Rows carry their public ids and refer to each other by id. The package is checked like `app:reference:validate` before it is written; nothing is written when the data has problems. See [ADR 020](../02-architecture/decisions/020-portable-reference-catalog.md). |
 | `app:reference:validate` | Check a JSON reference catalog package (`--source=`, default `catalog.json` in `app.backup.reference_dir`, i.e. `var/reference/catalog.json`) without importing it: format and version, types, field rules, ids, references, counts and checksum. Lists every problem with its path in the file. See [ADR 020](../02-architecture/decisions/020-portable-reference-catalog.md). |
 | `app:reference:propose-from-rejects` | Read-only on rejects: write a report directory (`report.md`, requeue ID list) with catalog values that rejects miss. Add them through the admin pages, then requeue. |
@@ -143,7 +148,7 @@ Read-only diagnostics. They never write data or repair anything and need no `--a
 
 | Command | Purpose |
 |---|---|
-| `app:encounter:curation:export` | Write the curated MTS catalog (curated entries, aliases to them, assignments) and the plausibility problem areas (PZC codes, rules) into one JSON package (`--output=`, default `var/encounter/curation-<Ymd-His>.json`; `--notes=`). No provisional entries, snapshots, counts or hospital data. Validated before it is written. See [../04-features/encounter/curation-package.md](../04-features/encounter/curation-package.md). |
+| `app:encounter:curation:export` | Write the curated MTS catalog (curated entries, aliases to them, assignments) and the plausibility problem areas (PZC codes, rules) into one JSON package (`--output=`, default `var/encounter/curation-<Ymd-His>.json`; `--notes=`). No provisional entries, snapshots, counts or hospital data. Validated before it is written. See [curation-package.md](../../plugins/ed-visit/docs/curation-package.md) of the ED visit plugin. |
 | `app:encounter:curation:import` | Add a curation package to this instance (`--source=`, required): adds missing rows, skips identical ones, reports every difference as a conflict; one conflict stops it before any write. Never changes, moves or deletes. Rebuilds the seed draft when areas changed; activation stays manual. Without `--apply` it only prints the plan; `--user=<user id>` (default: the user `admin`) is the audit actor. |
 
 ### Encounter
@@ -167,6 +172,7 @@ Writing commands preview without `--apply`. `--hospital` is the integer hospital
 | `app:hospital:remove-data <id>` | Remove all data of a hospital; the hospital row stays, no longer participates and loses its responsible person (#1539). Previews the rows per step; with `--apply` it asks for the hospital's name (with `--no-interaction`, `--apply` counts as the confirmation) and queues the removal. See [hospital-data-removal.md](../05-operations/hospital-data-removal.md). |
 | `app:allocation:backfill-indications` | Repair tool: sync normalized indication fields (not for routine use), with `--apply`; without it the command only counts the rows. After matching a raw in the UI, prefer the `async_priority_low` backfill job; use `--rebuild-projection` if updating the projection too. See [../04-features/allocation/indication-normalization.md](../04-features/allocation/indication-normalization.md) and the STEMI path-B steps in [../04-features/import/repair-indication-corruption.md](../04-features/import/repair-indication-corruption.md). |
 | `app:allocation:evaluate-free-text` | Count fill rate, lengths, keyword and personal-data patterns and EMS radio call signs in the IVENA free text `allocation.notes` (#1571). Prints counts only, never text; counts from 1 to 9 in breakdowns are shown as `< 10` (`--min-cell`). `--hospital=<id>`, `--from`/`--to`, `--by=total\|hospital\|month`, `--format=json`. Read only. Exit code `2` for invalid options. See [../04-features/allocation/free-text-evaluation.md](../04-features/allocation/free-text-evaluation.md). |
+| `app:allocation:extract-free-text` | Free-text extraction (ADR 054). Without `--apply` a dry run over every stored free text that writes nothing; with `--apply` the backfill of the allocations not yet extracted with the current extractor version (vehicle links and version, in batches of 5,000; can be repeated). Prints counts only, never text, call signs or codes. See [../04-features/allocation/free-text-extraction.md](../04-features/allocation/free-text-extraction.md). |
 
 ### Geographic data
 
@@ -186,6 +192,7 @@ Writing commands preview without `--apply`. `--hospital` is the integer hospital
 | `app:statistics:rebuild-closure-volume-projection` | Rebuild closure analysis and `closure_volume_hour` for every hospital, or only `--hospital=<id>` (repeatable), with `--apply`; without it the command only shows the scope. `--reference-window=backward` uses all reference weeks before the event instead of the symmetric window, for comparison runs only. Prints duration, the retained partition heap and the process peak memory; `job_run.metrics` records the window. See [../04-features/statistics/closure-architecture.md](../04-features/statistics/closure-architecture.md). |
 | `app:statistics:closure-rebuild-requests` | List unconsumed closure rebuild requests (read-only without `--apply`) with hospital, changed range (or whole hospital) and state. `--hospital=<id>` filters; with `--apply`, `--retry-failed` re-queues parked requests, `--run` processes the open requests now as the worker does (incremental where they carry a range) and prints the step profile. |
 | `app:statistics:refresh-mviews` | Refresh materialized views manually (`--overview` for the overview group) with `--apply`; without it the command only names the views. |
+| `app:statistics:warm-caches` | Queue the warming of the default views of Benchmarking, Case Flow, the overview, closed department assignments, the transport time profile and Closure Analytics for the worker, with `--apply`. Every deploy runs it. See [result cache](../04-features/statistics/projection-and-materialized-views.md#result-cache-tied-to-the-projection). |
 | `app:statistics:deduplicate-projection` | Report duplicate projection/allocation rows; `--apply` removes them and refreshes the overview views. |
 | `app:statistics:explorer-views:sync` | Seed or update Analysis Explorer system demo views with `--apply`; without it the command only counts what it would create, update or skip. See [../04-features/statistics/analysis-explorer.md](../04-features/statistics/analysis-explorer.md). |
 
@@ -247,11 +254,12 @@ Writing commands preview without `--apply`. `--hospital` is the integer hospital
 
 | Command | Purpose |
 |---|---|
-| `app:user:create` | Interactively create an enabled, email-verified user. Optionally grant `ROLE_ADMIN`. No default credentials. See [../05-operations/deployment.md](../05-operations/deployment.md). |
+| `app:user:create` | Interactively create an enabled, email-verified user. Optionally grant `ROLE_ADMIN`. No default credentials. When the online check for leaked passwords is not reachable, only the rules for length and strength apply, and the command says so. See [../05-operations/deployment.md](../05-operations/deployment.md). |
 | `app:user:promote-admin <user>` | Grant `ROLE_ADMIN` to an existing user identified by its **ID**. Asks for confirmation. |
 | `app:user:demote-admin <user>` | Remove `ROLE_ADMIN` from an existing user identified by its **ID**. Asks for confirmation. Refuses when no other administrator remains who can sign in (enabled, verified, not removed). |
 | `app:user:delete <user>` | Delete an existing user identified by its **ID**, for registrations without history such as spam accounts. Asks for confirmation. Refuses when the user is an administrator and no other administrator remains who can sign in, still owns hospitals, or has history: it lists every table and column that refers to the account (`AccountHistoryQuery`, ADR 052). Accounts with history are removed with *Remove account* in the admin instead. |
 | `app:user:reset-two-factor <user>` | Switch off two-factor authentication (#1357, ADR 040) of a user identified by its **ID**, for an administrator who lost the authenticator app and the backup codes and has no other administrator to reset it. Asks for confirmation, writes an audit entry (`user.two_factor.reset_by_console`) and tells the user by mail. |
+| `app:user:unlock <user>` | Lift the sign-in lock (#1762, #2506) of a user identified by its **ID**, when the page *Sign-in security* in the admin area cannot be reached. Asks for confirmation and writes the same audit entry as that page (`user.login.account_unlocked`). An account without a current lock needs nothing. |
 
 ### Doctrine / ad-hoc SQL
 
@@ -290,7 +298,11 @@ Some commands mirror scheduled Messenger jobs:
 | Every 6 hours | `GenerateDailyKpisMessage` | `app:kpi:aggregate --days=2 --apply` (similar window) |
 | Daily 08:00 Europe/Berlin | `SendMonthlySubmissionRemindersMessage` | `app:reminder:send --hospital=ID --apply` (per hospital) |
 | Daily 02:15 Europe/Berlin | `AggregateDailyAnalyticsMessage` | `app:analytics:aggregate --apply` (yesterday + cleanup; the job also catches up older days) |
+| First day of the month 01:10 Europe/Berlin | `RunCommandMessage` | `cache:pool:prune` |
+| First day of the month 01:20 Europe/Berlin | `RefreshStatisticsCaches` | `app:statistics:warm-caches --apply` |
 | Daily 03:30 Europe/Berlin | `MeasureStorageMessage` | `app:storage:analyze --apply` |
 | Daily 05:10 Europe/Berlin | `CheckMediaIntegrityMessage` | `app:media:verify --apply` |
 | Daily 05:40 Europe/Berlin | `CleanUpReactionsMessage` | none ([reactions](../04-features/content/reactions.md#cleanup)) |
+| Daily 05:50 Europe/Berlin | `DeleteUnusedReferringTermsMessage` | none ([free-text extraction](../04-features/allocation/free-text-extraction.md#cleanup-of-referring-terms)) |
+| Saturdays 05:15 Europe/Berlin | `RefreshPageStatisticsMessage` | none ([statistics on pages](../04-features/content/page-translations.md#statistics-on-pages)) |
 | Hourly at minute 17 | `ReconcileNotificationsMessage` | `app:notification:reconcile --apply` (last 24 hours) |

@@ -8,8 +8,6 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * One line that an import type extension adds to the import detail page of the admin backend (#1563).
- *
- * @psalm-suppress PossiblyUnusedProperty Consumed by ImportCrudController.
  */
 final readonly class ImportTypeAdminDetail
 {

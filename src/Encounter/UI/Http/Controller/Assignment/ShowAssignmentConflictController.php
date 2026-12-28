@@ -7,6 +7,7 @@ namespace App\Encounter\UI\Http\Controller\Assignment;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Assignment\AssignmentCandidateDetail;
 use App\Encounter\Application\Assignment\AssignmentConflictDetail;
+use App\Encounter\Application\Assignment\AssignmentReviewScope;
 use App\Encounter\Application\Contract\AssignmentConflictReaderInterface;
 use App\Encounter\Application\Dimension\EncounterDimensionRegistry;
 use App\Encounter\Application\Display\EncounterListColumnRegistry;
@@ -29,6 +30,7 @@ final class ShowAssignmentConflictController extends AbstractController
 {
     public function __construct(
         private readonly AssignmentConflictReaderInterface $conflicts,
+        private readonly AssignmentReviewScope $reviewScope,
         private readonly EncounterDimensionRegistry $dimensions,
         private readonly PendingRecordDetailsRegistry $details,
         private readonly RecordSectionRegistry $sections,
@@ -41,22 +43,23 @@ final class ShowAssignmentConflictController extends AbstractController
     {
         $this->denyAccessUnlessGranted(EncounterAttribute::REVIEW, $hospital);
         $hospitalId = (int) $hospital->getId();
+        $schemas = $this->reviewScope->schemasFor($hospital);
 
-        $conflict = $this->conflicts->conflict($hospitalId, $pendingId);
+        $conflict = $this->conflicts->conflict($hospitalId, $pendingId, $schemas);
         if (!$conflict instanceof AssignmentConflictDetail) {
             $this->addFlash('warning', new TranslatableMessage('encounter.assignment.flash.not_open', domain: 'encounter'));
 
             return $this->redirectToRoute('app_tools_encounter_assignments_hospital', ['id' => $hospitalId]);
         }
 
-        $next = $this->conflicts->nextOpenAfter($hospitalId, $pendingId);
+        $next = $this->conflicts->nextOpenAfter($hospitalId, $pendingId, $schemas);
         $existing = array_values(array_map(
             static fn (AssignmentCandidateDetail $candidate): int => $candidate->encounterId,
             array_filter($conflict->candidates, static fn (AssignmentCandidateDetail $candidate): bool => $candidate->exists()),
         ));
         $sections = [];
         foreach ($existing as $encounterId) {
-            $sections[$encounterId] = $this->sections->forEncounter($encounterId);
+            $sections[$encounterId] = $this->sections->forEncounter($encounterId, $hospital);
         }
 
         return $this->render('@Encounter/assignment/conflict.html.twig', [

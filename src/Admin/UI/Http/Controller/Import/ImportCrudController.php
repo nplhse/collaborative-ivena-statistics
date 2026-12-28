@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Admin\UI\Http\Controller\Import;
 
+use App\Admin\Application\Service\ImportFormatProfileLines;
+use App\Admin\Application\Service\ImportRejectionRate;
 use App\Admin\UI\Http\Controller\ImportReject\ImportRejectCrudController;
 use App\Admin\UI\Http\Controller\JobRun\JobRunCrudController;
 use App\Admin\UI\Http\Controller\TranslatedEnumChoices;
@@ -27,6 +29,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\Field;
 use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
@@ -56,6 +59,7 @@ final class ImportCrudController extends AbstractCrudController
         private readonly ManagerRegistry $managerRegistry,
         private readonly ImportTypeExtensionRegistry $typeExtensions,
         private readonly TranslatorInterface $translator,
+        private readonly ImportFormatProfileLines $formatProfileLines,
     ) {
     }
 
@@ -184,7 +188,16 @@ final class ImportCrudController extends AbstractCrudController
         yield IntegerField::new('rowsPassed', new TranslatableMessage('import.field.rowsPassed', domain: 'import'))
             ->onlyOnDetail();
         yield IntegerField::new('rowsRejected', new TranslatableMessage('import.field.rowsRejected', domain: 'import'))
-            ->onlyOnDetail();
+            ->hideOnForm()
+            ->setSortable(true);
+        // Rejected per row read, coloured (#2661); computed, so it cannot be sorted.
+        yield Field::new('rejectionRate', new TranslatableMessage('import.field.rejectionRateShort', domain: 'import'))
+            ->onlyOnIndex()
+            ->setVirtual(true)
+            ->setSortable(false)
+            ->formatValue(static fn (mixed $value, Import $import): ?ImportRejectionRate => ImportRejectionRate::of($import->getRowCount(), $import->getRowsRejected()))
+            ->setTemplatePath('@Admin/crud/field/import_rejection_rate.html.twig')
+            ->setTextAlign('right');
         yield IntegerField::new('rowsDeduplicated', new TranslatableMessage('import.field.rowsDeduplicated', domain: 'import'))
             ->onlyOnDetail();
         yield IntegerField::new('rowsDeduplicatedDiscarded', new TranslatableMessage('import.field.rowsDeduplicatedDiscarded', domain: 'import'))
@@ -273,47 +286,7 @@ final class ImportCrudController extends AbstractCrudController
             return;
         }
 
-        $lines = [
-            'encoding' => $this->trans('admin.import.format_profile.value.encoding', [
-                'encoding' => $profile->encoding,
-                'bom' => $profile->byteOrderMark ? 'yes' : 'no',
-            ]),
-            'line_endings' => $this->trans('admin.import.format_profile.value.line_endings', [
-                'style' => strtoupper($profile->lineEnding()),
-                'crlf' => $profile->recordEndings['crlf'],
-                'lf' => $profile->recordEndings['lf'],
-                'cr' => $profile->recordEndings['cr'],
-                'in_fields' => $profile->lineBreaksInFields,
-            ]),
-            'quoting' => $this->trans('admin.import.format_profile.value.quoting', [
-                'style' => $profile->quoting(),
-                'quoted' => $profile->quotedFields,
-                'total' => $profile->quotedFields + $profile->unquotedFields,
-            ]),
-            'records' => $this->trans('admin.import.format_profile.value.records', [
-                'records' => $profile->records,
-                'multi_line' => $profile->multiLineRecords,
-                'max_lines' => $profile->maxLinesPerRecord,
-                'longest' => $profile->longestRecord ?? 0,
-                'bytes' => $profile->longestRecordBytes,
-            ]),
-        ];
-        $layout = $profile->closureLayout();
-        if (null !== $layout) {
-            $lines['closure_layout'] = $this->trans('admin.import.format_profile.value.closure_layout', [
-                'layout' => $layout,
-                'grouped' => $profile->groupedRecords ?? 0,
-            ]);
-        }
-        $lines['columns'] = $this->trans('admin.import.format_profile.value.columns', [
-            'columns' => $profile->headerColumns,
-            'other' => $profile->recordsWithOtherColumnCount,
-        ]);
-        $lines['unknown_columns'] = [] === $profile->unknownColumns
-            ? $this->trans('admin.import.format_profile.value.no_unknown_columns')
-            : implode(', ', $profile->unknownColumns);
-
-        foreach ($lines as $key => $value) {
+        foreach ($this->formatProfileLines->of($profile) as $key => $value) {
             yield $this->detailLine('formatProfile_'.$key, 'admin.import.format_profile.field.'.$key, $value);
         }
     }

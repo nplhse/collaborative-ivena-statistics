@@ -11,8 +11,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * Daily scheduler job `feedback_quarantine_purge` (ADR 019 job run log).
- *
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
  */
 #[AsMessageHandler]
 final readonly class PurgeQuarantinedFeedbackMessageHandler

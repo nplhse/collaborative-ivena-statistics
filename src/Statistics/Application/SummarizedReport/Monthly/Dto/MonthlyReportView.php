@@ -63,6 +63,8 @@ final readonly class MonthlyReportView
         public ?string $allocationCountSuppressionLabel = null,
         public ?string $withPhysicianSuppressionLabel = null,
         public ?string $resusSuppressionLabel = null,
+        /** The mean transport time's text when it or the month's count is hidden (#2869). */
+        public ?string $meanTransportSuppressionLabel = null,
     ) {
     }
 }

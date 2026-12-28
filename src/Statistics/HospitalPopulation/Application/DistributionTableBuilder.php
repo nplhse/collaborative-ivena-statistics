@@ -82,7 +82,8 @@ final readonly class DistributionTableBuilder
      * @param callable(HospitalPopulationSnapshot): string  $columnKeyResolver
      * @param list<string>                                  $rowKeys
      * @param list<string>                                  $columnKeys
-     * @param callable(string): string                      $labelResolver
+     * @param callable(string): string                      $rowLabelResolver
+     * @param callable(string): string                      $columnLabelResolver
      */
     public function buildCrossTable(
         array $snapshots,
@@ -90,12 +91,13 @@ final readonly class DistributionTableBuilder
         callable $columnKeyResolver,
         array $rowKeys,
         array $columnKeys,
-        callable $labelResolver,
+        callable $rowLabelResolver,
+        callable $columnLabelResolver,
     ): CoverageCrossTable {
         $columns = array_map(
             static fn (string $key): CoverageCrossTableColumn => new CoverageCrossTableColumn(
                 key: $key,
-                label: $labelResolver($key),
+                label: $columnLabelResolver($key),
             ),
             $columnKeys,
         );
@@ -141,7 +143,7 @@ final readonly class DistributionTableBuilder
 
             $rows[] = new CoverageCrossTableRow(
                 key: $rowKey,
-                label: $labelResolver($rowKey),
+                label: $rowLabelResolver($rowKey),
                 cells: $cells,
             );
         }

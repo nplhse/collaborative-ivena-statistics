@@ -39,6 +39,8 @@ final class EmbeddedAnalysisChart
 
     public string $explorerSlug = 'age-group-distribution';
 
+    public int $headingLevel = 2;
+
     /** Withheld comparison (#1876): the analysis is not executed and the card shows a chart placeholder. */
     public bool $withheld = false;
 
@@ -50,6 +52,9 @@ final class EmbeddedAnalysisChart
      * @var list<IndicationDistributionRow>|null
      */
     public ?array $rows = null;
+
+    /** Address without the active filters of the embedding page, offered when every value is hidden (#3090). */
+    public ?string $filterResetUrl = null;
 
     /** @var array{hasChart: bool, chartSpecs: array<string, mixed>, defaultChartType: string, explorerUrl: string}|null */
     private ?array $view = null;
@@ -85,6 +90,14 @@ final class EmbeddedAnalysisChart
         ];
     }
 
+    /**
+     * Number of values behind the page's rows (#2996); null without page rows, or when a bar is hidden.
+     */
+    public function valueCount(): ?int
+    {
+        return null === $this->rows || $this->withheld ? null : IndicationDistributionRow::shownCases($this->rows);
+    }
+
     public function explorerUrl(): string
     {
         return $this->urlGenerator->generate('app_stats_analysis_explorer_view', [
@@ -96,7 +109,7 @@ final class EmbeddedAnalysisChart
 
     private function config(): AnalysisViewConfig
     {
-        $rowAxis = new AnalysisAxisRef(AnalysisDimensionKey::AgeGroup, AnalysisDimensionGrain::Total);
+        $rowAxis = new AnalysisAxisRef(AnalysisDimensionKey::AgeGroup->value, AnalysisDimensionGrain::Total);
 
         return new AnalysisViewConfig(
             dataSourceKey: AnalysisDataSourceKey::Allocations,
@@ -106,7 +119,7 @@ final class EmbeddedAnalysisChart
             columnAxis: null,
             statisticsFilter: $this->statisticsFilter,
             presentation: new PresentationConfig(chartType: ChartPresentationType::Bar),
-            title: $this->titleFactory->titleForAxes($rowAxis, null),
+            title: $this->titleFactory->titleForAxes($rowAxis, null, AnalysisDataSourceKey::Allocations, AnalysisMetricKey::AllocationCount),
         );
     }
 

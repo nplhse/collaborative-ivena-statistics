@@ -22,6 +22,7 @@ final class ExposedAllocationRowNormalization
         normalizeUrgencyFromPZC as public;
         normalizeCodeFromPZC as public;
         normalizeIndication as public;
+        normalizeInfection as public;
         normalizeDispatchArea as public;
         normalizeAssessmentAirway as public;
         normalizeAssessmentBreathing as public;

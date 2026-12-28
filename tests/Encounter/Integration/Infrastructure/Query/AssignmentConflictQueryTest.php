@@ -16,25 +16,20 @@ use App\Encounter\Application\Assignment\DeferredAssignment;
 use App\Encounter\Application\Contract\AssignmentConflictReaderInterface;
 use App\Encounter\Contract\Assignment\AssignmentKind;
 use App\Encounter\Contract\Assignment\CandidateReason;
-use App\Encounter\Domain\Enum\Sex;
 use App\Import\Domain\Entity\Import;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
-use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
-use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 
 /**
  * Open assignment conflicts and deferred records of a hospital (#1307), on hand-written pending rows:
  *
- * - Alpha: visits A and B (anchored 2026-10-12 08:15); open conflicts r1 (ambiguous A and B, created 10:00) and
+ * - Alpha: visits A and B of the test schema `test_visit` (anchored 2026-10-12 08:15, linked by the test bundle); open conflicts r1 (ambiguous A and B, created 10:00) and
  *   r2 (contradictory: A by allocation, a deleted encounter by case key, 11:00); r3 without candidate (12:00);
  *   deferred r4 (decided by "reviewer" at 13:00) and r5 (reviewer deleted, 14:00).
  * - Beta: one open conflict; Gamma: only a record without candidate.
@@ -43,7 +38,6 @@ use function Zenstruck\Foundry\Persistence\flush_after;
 final class AssignmentConflictQueryTest extends KernelTestCase
 {
     use EncounterDataFixtures;
-    use Factories;
 
     private const int GONE = 2_000_000_000;
 
@@ -76,7 +70,7 @@ final class AssignmentConflictQueryTest extends KernelTestCase
             $this->encounterImport($this->alpha, 'stays'),
             $this->encounterImport($this->beta, 'beta stays'),
             $this->encounterImport($this->gamma, 'gamma stays'),
-            $this->encounterImport($this->alpha, 'ed visits'),
+            $this->encounterImport($this->alpha, 'visits'),
         ]);
         $this->a = $this->visit($visits, 'A');
         $this->b = $this->visit($visits, 'B');
@@ -262,6 +256,24 @@ final class AssignmentConflictQueryTest extends KernelTestCase
         self::assertNull($deferred[0]->decidedBy);
     }
 
+    public function testOnlyTheRecordsOfTheGivenSchemasAreRead(): void
+    {
+        // A reviewer of one plugin sees the conflicts of its schemas only (#2900).
+        $alpha = (int) $this->alpha->getId();
+        $other = $this->pendingRow($this->alpha, $this->import, 'o1', 'open', 'ambiguous', [[$this->a, 'case_key'], [$this->b, 'case_key']], '2026-10-12 15:00:00', schema: 'other');
+        $reader = $this->reader();
+
+        self::assertSame([1, 0], [$reader->countOf($alpha, ['other']), $reader->countDeferredOf($alpha, ['other'])]);
+        self::assertSame([$other], array_map(static fn (AssignmentConflict $conflict): int => $conflict->id, $reader->conflictsOf($alpha, 10, ['other'])));
+        self::assertNull($reader->conflict($alpha, $this->pending['r1'], ['other']), 'a conflict of another schema');
+        self::assertNull($reader->nextOpenAfter($alpha, $other, ['other']), 'no other open conflict of the schema');
+        self::assertSame([], $reader->deferredOf($alpha, 10, ['other']));
+        self::assertSame(['conflicts' => 1, 'decided' => 0], $reader->progressOf($alpha, ['other']));
+        self::assertSame(1, $reader->poolOf([$alpha], ['other'])[$alpha]['open']);
+        self::assertSame([0, []], [$reader->countOf($alpha, []), $reader->poolOf([$alpha], [])], 'no schema to review');
+        self::assertSame(3, $reader->countOf($alpha), 'every schema');
+    }
+
     private function hospitalNamed(string $name): Hospital
     {
         $state = StateFactory::createOne();
@@ -277,26 +289,14 @@ final class AssignmentConflictQueryTest extends KernelTestCase
 
     private function visit(Import $import, string $label): int
     {
-        $id = $this->encounterRepository()->insertIfNewReturningId(new EdVisit(
-            hospital: $this->alpha,
-            import: $import,
-            keyGeneration: 1,
-            visitFingerprint: hash('sha256', 'visit|'.$label),
-            caseKey: hash('sha256', 'case|'.$label),
-            age: 54,
-            sex: Sex::Female,
-            times: new EncounterTimes(firstAssessmentContactAt: new \DateTimeImmutable('2026-10-12 08:15')),
-        ));
-        self::assertIsInt($id);
-
-        return $id;
+        return $this->insertTestVisit($this->alpha, $import, $label, $label, '2026-10-12 08:15');
     }
 
     /**
      * @param list<array{int, string}>      $candidates     encounter id and reason
      * @param list<array{int, string}>|null $seenCandidates encounter id and reason
      */
-    private function pendingRow(Hospital $hospital, Import $import, string $recordId, string $status, string $kind, array $candidates, string $createdAt, ?array $seenCandidates = null, ?User $decidedBy = null, ?string $decidedAt = null): int
+    private function pendingRow(Hospital $hospital, Import $import, string $recordId, string $status, string $kind, array $candidates, string $createdAt, ?array $seenCandidates = null, ?User $decidedBy = null, ?string $decidedAt = null, string $schema = 'probe'): int
     {
         $json = static fn (array $list): string => json_encode(array_map(static fn (array $candidate): array => ['encounter_id' => $candidate[0], 'reason' => $candidate[1]], $list), \JSON_THROW_ON_ERROR);
 
@@ -304,7 +304,7 @@ final class AssignmentConflictQueryTest extends KernelTestCase
             'INSERT INTO encounter_pending_assignment (hospital_id, key_generation, import_id, exchange_schema, record_id, kind, candidates, created_at, status, seen_kind, seen_candidates, decided_by_id, decided_at)
              VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
             [
-                $hospital->getId(), $import->getId(), 'probe', $recordId, $kind, $json($candidates), $createdAt, $status,
+                $hospital->getId(), $import->getId(), $schema, $recordId, $kind, $json($candidates), $createdAt, $status,
                 null === $seenCandidates ? null : $kind, null === $seenCandidates ? null : $json($seenCandidates), $decidedBy?->getId(), $decidedAt,
             ],
         );
@@ -312,11 +312,7 @@ final class AssignmentConflictQueryTest extends KernelTestCase
 
     private function link(int $encounterId): string
     {
-        $visitUid = $this->connection()->fetchOne('SELECT visit_uid FROM ed_visit WHERE encounter_id = ?', [$encounterId]);
-        $urls = self::getContainer()->get(UrlGeneratorInterface::class);
-        self::assertInstanceOf(UrlGeneratorInterface::class, $urls);
-
-        return $urls->generate('app_explore_ed_visit_show', ['visitUid' => $visitUid]);
+        return '/explore/inpatient-stays?encounterId='.$encounterId;
     }
 
     private function reader(): AssignmentConflictReaderInterface

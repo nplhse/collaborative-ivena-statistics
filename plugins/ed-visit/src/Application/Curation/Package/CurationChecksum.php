@@ -14,7 +14,6 @@ final readonly class CurationChecksum
 {
     private const int JSON_FLAGS = \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_PRESERVE_ZERO_FRACTION | \JSON_THROW_ON_ERROR;
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private NormalizerInterface $normalizer,
     ) {

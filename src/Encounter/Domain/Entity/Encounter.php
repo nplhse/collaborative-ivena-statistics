@@ -6,7 +6,7 @@ namespace App\Encounter\Domain\Entity;
 
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\User\Domain\Entity\User;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -14,14 +14,13 @@ use Symfony\Component\Clock\Clock;
 
 /**
  * One treatment case of a hospital (ADR 037, #1300): the base data that clinical records of every schema
- * share, and the effective assignment to an IVENA allocation. Clinical records (an ED visit, an inpatient
- * stay, …) reference it through `encounter_id`; the database refuses to remove an encounter that a record
+ * share, and the effective assignment to an IVENA allocation. Clinical records of the plugins (for example a visit or an
+ * inpatient stay) reference it through `encounter_id`; the database refuses to remove an encounter that a record
  * still references. An encounter can be left without records for a while (after an import deletion); the
  * cleanup of encounters without records removes it.
  *
  * The case key (pseudonym of the administrative case number) helps to find candidates; it is not the
- * identity of an encounter. The anchor is the time a schema created the encounter from (for `ed_visit` the
- * fingerprint anchor of ADR 029).
+ * identity of an encounter. The anchor is the time a schema created the encounter from (ADR 029).
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'encounter')]
@@ -55,31 +54,31 @@ class Encounter
     #[ORM\Column(type: Types::SMALLINT)]
     private int $age;
 
-    #[ORM\Column(type: Types::STRING, length: 1, enumType: Sex::class)]
-    private Sex $sex;
+    #[ORM\Column(type: Types::STRING, length: 1, enumType: Gender::class)]
+    private Gender $gender;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
     /**
      * Effective assignment to an IVENA allocation (#1300, ADR 037), at most one encounter per allocation. Set
-     * and removed only through EncounterAllocationAssignments; the ED matching keeps its candidates and
-     * decisions in its own history (`encounter_match`).
+     * and removed only through EncounterAllocationAssignments; a schema with its own matching keeps its candidates
+     * and decisions in its own history.
      */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Allocation $allocation = null;
 
-    /** @psalm-suppress UnusedProperty Written with SQL by EncounterAllocationAssignments. */
+    /** Written with SQL by EncounterAllocationAssignments. */
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $allocationAssignedAt = null;
 
-    /** @psalm-suppress UnusedProperty Written with SQL by EncounterAllocationAssignments. */
+    /** Written with SQL by EncounterAllocationAssignments; null for an automatic assignment or a removed account. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?User $allocationAssignedBy = null;
 
-    public function __construct(Hospital $hospital, int $keyGeneration, string $caseKey, \DateTimeImmutable $anchorAt, int $age, Sex $sex)
+    public function __construct(Hospital $hospital, int $keyGeneration, string $caseKey, \DateTimeImmutable $anchorAt, int $age, Gender $gender)
     {
         if ($keyGeneration < 1) {
             throw new \InvalidArgumentException(sprintf('The key generation starts at 1, got %d.', $keyGeneration));
@@ -99,7 +98,7 @@ class Encounter
         $this->caseKey = $caseKey;
         $this->anchorAt = $anchorAt;
         $this->age = $age;
-        $this->sex = $sex;
+        $this->gender = $gender;
         $this->createdAt = Clock::get()->now();
     }
 
@@ -133,9 +132,9 @@ class Encounter
         return $this->age;
     }
 
-    public function getSex(): Sex
+    public function getGender(): Gender
     {
-        return $this->sex;
+        return $this->gender;
     }
 
     public function getCreatedAt(): \DateTimeImmutable
@@ -146,5 +145,15 @@ class Encounter
     public function getAllocation(): ?Allocation
     {
         return $this->allocation;
+    }
+
+    public function getAllocationAssignedAt(): ?\DateTimeImmutable
+    {
+        return $this->allocationAssignedAt;
+    }
+
+    public function getAllocationAssignedBy(): ?User
+    {
+        return $this->allocationAssignedBy;
     }
 }

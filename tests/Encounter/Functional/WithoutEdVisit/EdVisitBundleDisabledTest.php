@@ -16,11 +16,12 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDimension;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayTestBundle;
+use App\Tests\Fixtures\Plugin\InpatientStay\TestVisitDimension;
+use App\Tests\Support\Encounter\EncounterAllocationFixtures;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterFileBuilder;
 use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use App\Tests\Support\Encounter\Poc\InpatientStayPoc;
 use App\Tests\Support\Kernel\KernelWithoutEdVisit;
 use App\User\Domain\Entity\User;
@@ -34,11 +35,10 @@ use Symfony\Component\DomCrawler\Field\FileFormField;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The application with the ED visit plugin disabled (#1300 step 5): only the schemas of the test bundle
- * (`inpatient_stay`, `probe`) are registered. Encounters exist without ED visits, as after disabling the plugin:
+ * (`inpatient_stay`, `test_visit`) and `probe` are registered. Encounters exist without ED visits, as after disabling the plugin:
  * A (case `A`, 08:15), B and C (one case `BC`, 09:15 and 15:40), as in InpatientStayPoc. Each test arranges only
  * what it needs; reviewer R has the grants upload, review and view cases on hospital H.
  *
@@ -57,8 +57,7 @@ final class EdVisitBundleDisabledTest extends WebTestCase
     use EncounterDataFixtures;
     use EncounterImportRunner;
     use EncounterTestFixtures;
-    use Factories;
-    use MatchingDataFixtures;
+    use EncounterAllocationFixtures;
     use NoMissingRouteLinks;
 
     private KernelBrowser $client;
@@ -112,7 +111,7 @@ final class EdVisitBundleDisabledTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(
-            [InpatientStayDimension::SCHEMA, 'probe'],
+            [InpatientStayDimension::SCHEMA, 'probe', TestVisitDimension::SCHEMA],
             $crawler->filter('select[name="import_create[encounterSchema]"] option')->each(static fn (Crawler $option): string => (string) $option->attr('value')),
         );
     }
@@ -185,7 +184,7 @@ final class EdVisitBundleDisabledTest extends WebTestCase
         self::assertStringContainsString('9:15', $candidates->first()->text());
 
         // On the detail page both can be chosen; without the plugin there is no case page to open (#1402).
-        $crawler = $this->client->click($crawler->filter('[data-test="encounter-assignment-open"]')->link());
+        $crawler = $this->client->click($crawler->filter('[data-test="encounter-assignment-open-link"]')->link());
         self::assertResponseIsSuccessful();
         self::assertCount(2, $crawler->filter('[data-test="encounter-assignment-candidates"] input[name="encounter"]:not([disabled])'));
         self::assertCount(0, $crawler->filter('[data-test="encounter-assignment-panel"] a[target="_blank"]'));
@@ -200,6 +199,11 @@ final class EdVisitBundleDisabledTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('a[href="/import/new"]'));
         self::assertCount(0, $crawler->filter('a[href="/tools/encounter-review"]'));
+        // The remaining schemas define no local map, so the guide keeps the step as not needed and links no page (#2737, #2743).
+        self::assertSelectorExists('[data-test="data-prep-step-map"]');
+        self::assertSelectorExists('[data-test="data-prep-map-not-needed"]');
+        self::assertCount(0, $crawler->filter('[data-test="data-prep-step-map"] a'));
+        self::assertSelectorNotExists('[data-test="data-prep-local-map-summary"]');
     }
 
     public function testExploreShowsTheTileOfTheRemainingSchemaWithoutTheEdVisitTile(): void
@@ -358,7 +362,7 @@ final class EdVisitBundleDisabledTest extends WebTestCase
     private function encounter(string $case, string $anchor, ?int $allocationId = null): int
     {
         return (int) $this->connection()->fetchOne(
-            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, sex, created_at, allocation_id) VALUES (?, 1, ?, ?, 70, 'F', '2026-10-12 20:00:00', ?) RETURNING id",
+            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, gender, created_at, allocation_id) VALUES (?, 1, ?, ?, 70, 'F', '2026-10-12 20:00:00', ?) RETURNING id",
             [$this->hospital->getId(), EncounterFileBuilder::caseKey($case), '2026-10-12 '.$anchor.':00', $allocationId],
         );
     }

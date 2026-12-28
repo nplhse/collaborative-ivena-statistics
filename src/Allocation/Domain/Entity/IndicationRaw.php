@@ -41,7 +41,6 @@ class IndicationRaw implements \Stringable
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $updatedAt = null;
 
-    /** @psalm-suppress PropertyNotSetInConstructor */
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(nullable: false)]
     protected ?User $createdBy = null;
@@ -260,6 +259,27 @@ class IndicationRaw implements \Stringable
         $this->firstMatchedAt = $firstMatchedAt;
 
         return $this;
+    }
+
+    /**
+     * Proposes another target for an approved match. The approved match stays in `normalized`, which imports and the
+     * backfill read, until the correction is approved (#3456).
+     */
+    public function proposeCorrection(IndicationNormalized $target): static
+    {
+        $this->normalized ??= $this->target;
+        $this->target = $target;
+        $this->reviewStatus = IndicationRawReviewStatus::NeedsReview;
+
+        return $this;
+    }
+
+    public function hasPendingCorrection(): bool
+    {
+        return IndicationRawReviewStatus::NeedsReview === $this->reviewStatus
+            && $this->target instanceof IndicationNormalized
+            && $this->normalized instanceof IndicationNormalized
+            && $this->normalized !== $this->target;
     }
 
     public function clearMatchAssignment(): static

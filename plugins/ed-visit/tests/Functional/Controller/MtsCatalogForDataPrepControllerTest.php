@@ -16,7 +16,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The public MTS catalog for the data preparation tool (#1157): the curated seed (40 diagrams, 70 indicators) and
@@ -29,8 +28,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class MtsCatalogForDataPrepControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testTheCatalogIsPublicCacheableAndSetsNoCookies(): void
     {
         $client = self::createClient();

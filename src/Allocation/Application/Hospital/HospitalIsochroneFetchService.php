@@ -16,7 +16,7 @@ final readonly class HospitalIsochroneFetchService
         private HospitalGeoScopeResolver $scopeResolver,
         private HospitalIsochroneClientInterface $isochroneClient,
         private HospitalIsochroneStoreInterface $isochroneStore,
-        private OpenRouteServiceCallPacer $pacer = new OpenRouteServiceCallPacer(),
+        private OpenRouteServiceCallPacer $pacer,
     ) {
     }
 

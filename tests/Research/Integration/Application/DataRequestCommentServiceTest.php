@@ -21,7 +21,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Posting on the timeline of a data extract request (ADR 045): the level checks of DataRequestAccess applied to a post,
@@ -32,7 +31,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class DataRequestCommentServiceTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     /**
      * Posts of the applicant that are refused.

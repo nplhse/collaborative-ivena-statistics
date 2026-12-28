@@ -38,13 +38,10 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class GeographicSegmentProfileServiceTest extends KernelTestCase
 {
-    use Factories;
-
     private int $homeId;
 
     private CaseFlowCriteria $criteria;
@@ -72,14 +69,14 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
         );
         // [label, count, segment %, reference %, delta pp, bar class]; 8/12 = 66.7 %, 4/12 = 33.3 %.
         self::assertSame([
-            ['label.urgency.emergency', 8, 66.7, null, null, 'bg-red'],
-            ['label.urgency.inpatient', 4, 33.3, null, null, 'bg-yellow'],
-            ['label.urgency.outpatient', 0, 0.0, null, null, 'bg-green'],
+            ['label.urgency.emergency', 8, 66.7, null, null, 'bg-urgency-1'],
+            ['label.urgency.inpatient', 4, 33.3, null, null, 'bg-urgency-2'],
+            ['label.urgency.outpatient', 0, 0.0, null, null, 'bg-urgency-3'],
         ], $this->rows($profile->groups[0]));
         self::assertSame([
-            ['label.gender.male', 8, 66.7, null, null, 'bg-primary'],
-            ['label.gender.female', 4, 33.3, null, null, 'bg-pink'],
-            ['label.gender.other', 0, 0.0, null, null, 'bg-purple'],
+            ['label.gender.male', 8, 66.7, null, null, 'bg-gender-male'],
+            ['label.gender.female', 4, 33.3, null, null, 'bg-gender-female'],
+            ['label.gender.other', 0, 0.0, null, null, 'bg-gender-other'],
         ], $this->rows($profile->groups[1]));
     }
 
@@ -101,9 +98,9 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
         self::assertSame(100.0, $profile->sharePercent);
         self::assertTrue($profile->showsReferenceComparison());
         self::assertSame([
-            ['label.gender.male', 8, 66.7, 66.7, 0.0, 'bg-primary'],
-            ['label.gender.female', 4, 33.3, 33.3, 0.0, 'bg-pink'],
-            ['label.gender.other', 0, 0.0, 0.0, 0.0, 'bg-purple'],
+            ['label.gender.male', 8, 66.7, 66.7, 0.0, 'bg-gender-male'],
+            ['label.gender.female', 4, 33.3, 33.3, 0.0, 'bg-gender-female'],
+            ['label.gender.other', 0, 0.0, 0.0, 0.0, 'bg-gender-other'],
         ], $this->rows($profile->groups[1]));
     }
 
@@ -192,9 +189,9 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
             ['statistics.distribution.dim.is_with_physician', 8, 66.7, 66.7, 0.0, ''],
             ['statistics.distribution.dim.is_cpr', 0, 0.0, 0.0, 0.0, ''],
             ['statistics.distribution.dim.is_ventilated', 4, 33.3, 33.3, 0.0, ''],
-            ['stats.analysis.feature.is_shock', 0, 0.0, 0.0, 0.0, ''],
-            ['stats.analysis.feature.is_pregnant', 0, 0.0, 0.0, 0.0, ''],
-            ['stats.analysis.feature.is_work_accident', 0, 0.0, 0.0, 0.0, ''],
+            ['stats.analysis.feature.is_shock', 12, 100.0, 100.0, 0.0, ''],
+            ['stats.analysis.feature.is_pregnant', 4, 33.3, 33.3, 0.0, ''],
+            ['stats.analysis.feature.is_work_accident', 8, 66.7, 66.7, 0.0, ''],
             ['field.infection', 0, 0.0, 0.0, 0.0, ''],
         ], $this->rows($profile->groups[0]));
     }
@@ -345,8 +342,8 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
 
     /**
      * Home area, 2026-04, all 15 minutes transport:
-     *  - 8 allocations: male, emergency, age 40, resus, with physician;
-     *  - 4 allocations: female, inpatient, age 12, ventilated.
+     *  - 8 allocations: male, emergency, age 40, resus, with physician, shock, work accident;
+     *  - 4 allocations: female, inpatient, age 17, ventilated, shock, pregnant.
      * Every other clinical flag is false and no allocation has an infection.
      */
     private function seedHomeAreaAllocations(): void
@@ -381,9 +378,7 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
             'infection' => null,
             'requiresCathlab' => false,
             'isCPR' => false,
-            'isShock' => false,
-            'isPregnant' => false,
-            'isWorkAccident' => false,
+            'isShock' => true,
         ];
         AllocationFactory::createMany(8, [
             ...$common,
@@ -393,6 +388,8 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
             'requiresResus' => true,
             'isWithPhysician' => true,
             'isVentilated' => false,
+            'isPregnant' => false,
+            'isWorkAccident' => true,
             'createdAt' => new \DateTimeImmutable('2026-04-01 09:00:00'),
             'arrivalAt' => new \DateTimeImmutable('2026-04-01 09:15:00'),
         ]);
@@ -400,7 +397,9 @@ final class GeographicSegmentProfileServiceTest extends KernelTestCase
             ...$common,
             'gender' => AllocationGender::FEMALE,
             'urgency' => AllocationUrgency::INPATIENT,
-            'age' => 12,
+            'age' => 17,
+            'isPregnant' => true,
+            'isWorkAccident' => false,
             'requiresResus' => false,
             'isWithPhysician' => false,
             'isVentilated' => true,

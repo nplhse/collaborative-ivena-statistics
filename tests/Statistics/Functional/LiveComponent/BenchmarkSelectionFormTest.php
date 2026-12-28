@@ -13,13 +13,11 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class BenchmarkSelectionFormTest extends WebTestCase
 {
     use EligibleBenchmarkScopeTrait;
-    use Factories;
     use InteractsWithLiveComponents;
 
     private ?KernelBrowser $client = null;

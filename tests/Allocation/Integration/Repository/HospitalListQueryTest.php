@@ -14,11 +14,9 @@ use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Allocation\UI\Http\DTO\HospitalQueryParametersDTO;
-use App\Allocation\UI\Twig\HospitalListColumns;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Sorting and filters of the hospital list (#1348). `lastChange` is covered by HospitalAndIndicationListLastChangeSortTest.
@@ -41,16 +39,14 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class HospitalListQueryTest extends KernelTestCase
 {
-    use Factories;
-
     /** @var array<string, list<string>> ascending order per sort key; descending is the reverse */
     private const array ASCENDING = [
         'name' => ['Alpha', 'Bravo', 'Charlie'],
         'dispatchArea' => ['Bravo', 'Charlie', 'Alpha'],
         'state' => ['Alpha', 'Charlie', 'Bravo'],
-        'location' => ['Charlie', 'Alpha', 'Bravo'],
+        'location' => ['Alpha', 'Charlie', 'Bravo'],
         'tier' => ['Bravo', 'Alpha', 'Charlie'],
-        'size' => ['Bravo', 'Charlie', 'Alpha'],
+        'size' => ['Alpha', 'Charlie', 'Bravo'],
         'beds' => ['Charlie', 'Alpha', 'Bravo'],
         'postalCode' => ['Bravo', 'Charlie', 'Alpha'],
         'city' => ['Alpha', 'Charlie', 'Bravo'],
@@ -66,34 +62,28 @@ final class HospitalListQueryTest extends KernelTestCase
         self::bootKernel();
     }
 
-    public function testEverySortKeyOfTheListHasACase(): void
-    {
-        self::assertEqualsCanonicalizing(
-            array_values(array_diff(HospitalListColumns::SORT_KEYS, ['lastChange'])),
-            array_keys(self::ASCENDING),
-        );
-    }
-
     /**
-     * @param list<string> $expected
+     * One seed for all keys; the descending case puts the missing date of Bravo first, the reverse of ascending (#2817).
      */
-    #[DataProvider('sortProvider')]
-    public function testASortKeyOrdersTheList(string $sortBy, string $orderBy, array $expected): void
+    public function testEverySortKeyOrdersTheList(): void
     {
         $this->seed();
 
-        self::assertSame($expected, $this->names(new HospitalQueryParametersDTO(orderBy: $orderBy, sortBy: $sortBy)));
+        foreach (self::ASCENDING as $sortBy => $ascending) {
+            self::assertSame($ascending, $this->names(new HospitalQueryParametersDTO(orderBy: 'asc', sortBy: $sortBy)), $sortBy);
+        }
+        self::assertSame(['Bravo', 'Alpha', 'Charlie'], $this->names(new HospitalQueryParametersDTO(orderBy: 'desc', sortBy: 'participatingSince')));
     }
 
-    /**
-     * @return iterable<string, array{sortBy: string, orderBy: string, expected: list<string>}>
-     */
-    public static function sortProvider(): iterable
+    public function testHospitalsOfOneSizeAreOrderedByBeds(): void
     {
-        foreach (self::ASCENDING as $sortBy => $ascending) {
-            yield $sortBy.' ascending' => ['sortBy' => $sortBy, 'orderBy' => 'asc', 'expected' => $ascending];
-            yield $sortBy.' descending' => ['sortBy' => $sortBy, 'orderBy' => 'desc', 'expected' => array_reverse($ascending)];
+        $state = StateFactory::createOne(['name' => 'Hessen']);
+        $area = DispatchAreaFactory::createOne(['name' => 'Frankfurt', 'state' => $state]);
+        foreach (['Large 900' => [HospitalSize::LARGE, 900], 'Large 1200' => [HospitalSize::LARGE, 1200], 'Large 700' => [HospitalSize::LARGE, 700], 'Small' => [HospitalSize::SMALL, 200]] as $name => [$size, $beds]) {
+            HospitalFactory::createOne(['name' => $name, 'size' => $size, 'beds' => $beds, 'state' => $state, 'dispatchArea' => $area]);
         }
+
+        self::assertSame(['Large 1200', 'Large 900', 'Large 700', 'Small'], $this->names(new HospitalQueryParametersDTO(orderBy: 'desc', sortBy: 'size')));
     }
 
     /**

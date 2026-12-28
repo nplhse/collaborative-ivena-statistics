@@ -27,8 +27,8 @@ final class ReviewPoolColumns
 
         return [
             ['key' => 'name', 'type' => 'custom', 'label' => 'label.hospital', 'cellTemplate' => $cell, 'sortable' => true, 'sortKey' => 'name'],
-            ['key' => 'linked', 'type' => 'custom', 'label' => 'encounter.review.pool.linked', 'labelDomain' => 'encounter', 'cellTemplate' => $cell, 'sortable' => true, 'sortKey' => 'linked_share'],
-            ['key' => 'open', 'type' => 'custom', 'label' => 'encounter.review.pool.open', 'labelDomain' => 'encounter', 'cellTemplate' => $cell, 'sortable' => true, 'sortKey' => 'open'],
+            ['key' => 'linked', 'type' => 'custom', 'label' => 'encounter.review.pool.linked', 'labelDomain' => 'EdVisit', 'cellTemplate' => $cell, 'sortable' => true, 'sortKey' => 'linked_share'],
+            ['key' => 'open', 'type' => 'custom', 'label' => 'encounter.review.pool.open', 'labelDomain' => 'EdVisit', 'cellTemplate' => $cell, 'sortable' => true, 'sortKey' => 'open'],
             self::count('visits_unlinked', 'encounter.review.pool.visits_unlinked'),
         ];
     }
@@ -43,7 +43,7 @@ final class ReviewPoolColumns
         return [
             ['key' => 'name', 'type' => 'custom', 'label' => 'label.hospital', 'cellTemplate' => $cell, 'sortable' => true, 'sortKey' => 'name'],
             self::count('samples', 'encounter.validation.pool.samples'),
-            ['key' => 'judged', 'type' => 'custom', 'label' => 'encounter.validation.pool.judged', 'labelDomain' => 'encounter', 'cellTemplate' => $cell, 'sortable' => true, 'sortKey' => 'judged_share'],
+            ['key' => 'judged', 'type' => 'custom', 'label' => 'encounter.validation.pool.judged', 'labelDomain' => 'EdVisit', 'cellTemplate' => $cell, 'sortable' => true, 'sortKey' => 'judged_share'],
             self::count('open', 'encounter.validation.pool.open'),
         ];
     }
@@ -57,7 +57,7 @@ final class ReviewPoolColumns
             'key' => $key,
             'type' => 'number',
             'label' => $label,
-            'labelDomain' => 'encounter',
+            'labelDomain' => 'EdVisit',
             'property' => $key,
             'align' => 'end',
             'format' => ['decimals' => 0],

@@ -39,6 +39,7 @@ final class IndicationDashboardChartPayloadFactoryTest extends TestCase
                 'labels' => ['2026-01', '2026-02'],
                 'values' => [7, null],
                 'suppressedLabels' => [null, '< 3'],
+                'levels' => [],
             ],
             'heatmapDayTime' => [
                 'rowLabels' => ['Mon', 'Sun'],

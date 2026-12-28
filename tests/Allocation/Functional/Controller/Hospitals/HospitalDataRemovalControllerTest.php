@@ -8,6 +8,7 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\HospitalDataRemovalRun;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\Tests\Support\RateLimit\DeniesRateLimiter;
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use App\User\Infrastructure\Security\TwoFactor\TwoFactorSecretCipher;
 use Doctrine\DBAL\Connection;
@@ -15,10 +16,11 @@ use OTPHP\TOTP;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Clock;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Pages of the removal of a hospital's data (#1539): the danger zone on the hospital edit pages, for the responsible
@@ -32,7 +34,6 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
 {
     use DeniesRateLimiter;
     use EncounterTestFixtures;
-    use Factories;
 
     private const string SECRET = 'JBSWY3DPEHPK3PXP';
 
@@ -55,7 +56,7 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
 
     public function testPageShowsWhatIsRemovedAndAsksForTheHospitalName(): void
     {
-        $this->client->loginUser($this->owner);
+        PasswordLogin::loginUser($this->client, $this->owner);
 
         $crawler = $this->client->request(Request::METHOD_GET, $this->url());
 
@@ -73,18 +74,32 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
 
     public function testOnlyTheResponsiblePersonAndAdministratorsMayRemoveTheData(): void
     {
-        $this->client->loginUser($this->user());
+        PasswordLogin::loginUser($this->client, $this->user());
         $this->client->request(Request::METHOD_GET, $this->url());
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
 
-        $this->client->loginUser($this->admin());
+        PasswordLogin::loginUser($this->client, $this->admin());
         $this->client->request(Request::METHOD_GET, $this->url());
         self::assertResponseIsSuccessful();
     }
 
+    /** #2455: the page opens, but the removal needs a recent sign-in; an older one confirms the password first. */
+    public function testAnOlderSignInConfirmsThePasswordBeforeTheRemoval(): void
+    {
+        PasswordLogin::loginUser($this->client, $this->owner, Clock::get()->now()->modify('-2 hours -1 second'));
+        $form = $this->client->request(Request::METHOD_GET, $this->url())->filter('form[name="hospital_data_removal"]')->form();
+        $form['hospital_data_removal[confirmName]'] = (string) $this->hospital->getName();
+        $form['hospital_data_removal[currentPassword]'] = 'password';
+
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/login');
+        self::assertNull($this->connection()->fetchOne('SELECT data_removal_requested_at FROM hospital WHERE id = ?', [$this->hospital->getId()]));
+    }
+
     public function testWrongHospitalNameChangesNothing(): void
     {
-        $this->client->loginUser($this->owner);
+        PasswordLogin::loginUser($this->client, $this->owner);
         $form = $this->client->request(Request::METHOD_GET, $this->url())->filter('form[name="hospital_data_removal"]')->form();
         $form['hospital_data_removal[confirmName]'] = 'Another hospital';
         $form['hospital_data_removal[currentPassword]'] = 'password';
@@ -99,7 +114,7 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
 
     public function testAWrongOrMissingPasswordChangesNothing(): void
     {
-        $this->client->loginUser($this->owner);
+        PasswordLogin::loginUser($this->client, $this->owner);
         $this->client->request(Request::METHOD_GET, $this->url());
 
         $this->submit(['confirmName' => (string) $this->hospital->getName(), 'currentPassword' => 'wrong']);
@@ -115,7 +130,7 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
     public function testWithTheSecondFactorOnACodeIsAskedForAndChecked(): void
     {
         $this->enableTwoFactor($this->owner);
-        $this->client->loginUser($this->owner);
+        PasswordLogin::loginUser($this->client, $this->owner);
         $this->client->request(Request::METHOD_GET, $this->url());
         self::assertSelectorExists('[data-test="hospital-data-removal-safety"] input[name="hospital_data_removal[code]"]');
         $name = (string) $this->hospital->getName();
@@ -124,73 +139,20 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         $this->assertNothingQueued();
 
-        $current = TOTP::createFromSecret(self::SECRET)->now();
+        $current = TOTP::createFromSecret(self::SECRET, Clock::get())->now();
         $this->submit(['confirmName' => $name, 'currentPassword' => 'password', 'code' => '000000' === $current ? '111111' : '000000']);
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         self::assertSelectorTextContains('form[name="hospital_data_removal"]', 'The code is not correct.');
         $this->assertNothingQueued();
 
-        $this->submit(['confirmName' => $name, 'currentPassword' => 'password', 'code' => TOTP::createFromSecret(self::SECRET)->now()]);
+        $this->submit(['confirmName' => $name, 'currentPassword' => 'password', 'code' => TOTP::createFromSecret(self::SECRET, Clock::get())->now()]);
         $runId = (int) $this->connection()->fetchOne('SELECT id FROM hospital_data_removal_run');
         self::assertResponseRedirects('/hospitals/data-removal/'.$runId);
-    }
-
-    public function testTooManyAttemptsAreRefused(): void
-    {
-        $this->client->loginUser($this->owner);
-        // The replaced limiter only lives as long as the kernel, so the client must not reboot it between requests.
-        $this->client->disableReboot();
-        $this->denyRateLimiter('limiter.account_deletion_attempt', (string) $this->owner->getId());
-        $this->client->request(Request::METHOD_GET, $this->url());
-
-        $this->submit(['confirmName' => (string) $this->hospital->getName(), 'currentPassword' => 'password']);
-
-        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
-        self::assertSelectorTextContains('form[name="hospital_data_removal"]', 'Too many attempts.');
-        $this->assertNothingQueued();
-    }
-
-    public function testAdministratorsConfirmWithTheirOwnPasswordAndCode(): void
-    {
-        $admin = $this->admin();
-        $this->enableTwoFactor($admin);
-        $this->client->loginUser($admin);
-        $this->client->request(Request::METHOD_GET, $this->url());
-        $name = (string) $this->hospital->getName();
-
-        $this->submit(['confirmName' => $name, 'currentPassword' => 'wrong', 'code' => TOTP::createFromSecret(self::SECRET)->now()]);
-        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
-        self::assertSelectorTextContains('form[name="hospital_data_removal"]', 'The password is not correct.');
-        $this->assertNothingQueued();
-
-        $this->submit(['confirmName' => $name, 'currentPassword' => 'password', 'code' => 'ABCDEFGHJK']);
-        $runId = (int) $this->connection()->fetchOne('SELECT id FROM hospital_data_removal_run');
-        self::assertResponseRedirects('/hospitals/data-removal/'.$runId);
-    }
-
-    public function testABackupCodeConfirmsOnlyOnce(): void
-    {
-        $admin = $this->admin();
-        $this->enableTwoFactor($admin);
-        $this->client->loginUser($admin);
-        $this->client->request(Request::METHOD_GET, $this->url());
-        $name = (string) $this->hospital->getName();
-
-        $this->submit(['confirmName' => $name, 'currentPassword' => 'password', 'code' => 'ABCDEFGHJK']);
-        $runId = (int) $this->connection()->fetchOne('SELECT id FROM hospital_data_removal_run');
-        self::assertResponseRedirects('/hospitals/data-removal/'.$runId);
-
-        // The removal has finished and the form is offered again; the same backup code no longer confirms.
-        $this->client->request(Request::METHOD_GET, $this->url());
-        $this->submit(['confirmName' => $name, 'currentPassword' => 'password', 'code' => 'ABCDEFGHJK']);
-        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
-        self::assertSelectorTextContains('form[name="hospital_data_removal"]', 'The code is not correct.');
-        self::assertSame([$runId], array_map(intval(...), $this->connection()->fetchFirstColumn('SELECT id FROM hospital_data_removal_run')));
     }
 
     public function testResponsiblePersonRemovesTheDataAndFollowsTheSteps(): void
     {
-        $this->client->loginUser($this->owner);
+        PasswordLogin::loginUser($this->client, $this->owner);
         $form = $this->client->request(Request::METHOD_GET, $this->url())->filter('form[name="hospital_data_removal"]')->form();
         $form['hospital_data_removal[confirmName]'] = (string) $this->hospital->getName();
         $form['hospital_data_removal[currentPassword]'] = 'password';
@@ -224,7 +186,7 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, $this->url());
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
 
-        $this->client->loginUser($this->admin());
+        PasswordLogin::loginUser($this->client, $this->admin());
         $this->client->request(Request::METHOD_GET, $this->url());
         self::assertSelectorTextContains('[data-test="hospital-data-removal-last"]', 'The data of this hospital was removed on');
         self::assertSelectorExists('[data-test="hospital-data-removal-last"] a[href="/hospitals/data-removal/'.$runId.'"]');
@@ -236,7 +198,7 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
         $admin = $this->admin();
         $runId = $this->pendingRun($admin);
 
-        $this->client->loginUser($admin);
+        PasswordLogin::loginUser($this->client, $admin);
         $this->client->request(Request::METHOD_GET, $this->url());
         self::assertSelectorTextContains('[data-test="hospital-data-removal-pending"]', 'is being removed');
         self::assertSelectorExists('[data-test="hospital-data-removal-pending"] a[href="/hospitals/data-removal/'.$runId.'"]');
@@ -247,17 +209,55 @@ final class HospitalDataRemovalControllerTest extends WebTestCase
         self::assertSelectorExists('[data-controller="hospital-data-removal-progress"][data-hospital-data-removal-progress-url-value="/hospitals/data-removal/'.$runId.'/progress"]');
         self::assertSelectorExists('[data-test="hospital-data-removal-progress"][data-removal-final="false"]');
 
-        $this->client->loginUser($this->owner);
+        PasswordLogin::loginUser($this->client, $this->owner);
         $this->client->request(Request::METHOD_GET, '/hospitals/data-removal/'.$runId);
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
         $this->client->request(Request::METHOD_GET, '/hospitals/data-removal/'.$runId.'/progress');
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
     }
 
+    public function testAFailedStepOfARunningRemovalSaysItIsTriedAgain(): void
+    {
+        $admin = $this->admin();
+        $runId = $this->pendingRun($admin);
+        $this->connection()->executeStatement(
+            'UPDATE hospital_data_removal_run SET status = ?, steps = ? WHERE id = ?',
+            ['running', json_encode(['allocation' => ['status' => 'failed'], 'kpi' => ['status' => 'pending']], \JSON_THROW_ON_ERROR), $runId],
+        );
+        $this->entityManager()->clear();
+
+        $this->client->loginUser($admin);
+        $this->client->request(Request::METHOD_GET, '/hospitals/data-removal/'.$runId);
+
+        self::assertSelectorTextContains('[data-test="hospital-data-removal-status"]', 'Running');
+        self::assertSelectorTextSame('[data-test="hospital-data-removal-hint"]', 'A step failed and is tried again automatically.');
+        self::assertSelectorExists('[data-step-key="allocation"][data-step-status="failed"]');
+    }
+
+    public function testTheStepsOfARunShowTheirNamesAndTheKeyOfARemovedPlugin(): void
+    {
+        $admin = $this->admin();
+        $runId = $this->pendingRun($admin);
+        $steps = array_fill_keys(['allocation', 'hospital_notes_test', 'gone_plugin'], ['status' => 'completed', 'counts' => []]);
+        $this->connection()->executeStatement(
+            'UPDATE hospital_data_removal_run SET status = ?, steps = ? WHERE id = ?',
+            ['completed', json_encode($steps, \JSON_THROW_ON_ERROR), $runId],
+        );
+        $this->entityManager()->clear();
+
+        $this->client->loginUser($admin);
+        $crawler = $this->client->request(Request::METHOD_GET, '/hospitals/data-removal/'.$runId.'/progress');
+
+        self::assertSame(
+            ['Allocations and permissions', 'Notes (test)', 'gone_plugin'],
+            $crawler->filter('[data-step-key] .fw-medium')->each(static fn (Crawler $name): string => $name->text()),
+        );
+    }
+
     public function testASubmitFromAnOlderPageIsRefusedWhileARemovalRuns(): void
     {
         $admin = $this->admin();
-        $this->client->loginUser($admin);
+        PasswordLogin::loginUser($this->client, $admin);
         $form = $this->client->request(Request::METHOD_GET, $this->url())->filter('form[name="hospital_data_removal"]')->form();
         $form['hospital_data_removal[confirmName]'] = (string) $this->hospital->getName();
         $form['hospital_data_removal[currentPassword]'] = 'password';

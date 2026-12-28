@@ -120,7 +120,7 @@ final class MonthlyReminderDispatchRepository extends ServiceEntityRepository
      */
     public function markAttemptSent(int $dispatchId, int $hospitalId, ?string $attemptId, \DateTimeImmutable $deliveredAt): void
     {
-        $updated = $this->getEntityManager()->getConnection()->executeStatement(
+        $updated = (int) $this->getEntityManager()->getConnection()->executeStatement(
             <<<'SQL'
                 UPDATE monthly_reminder_dispatch
                 SET status = :sent, delivered_at = :delivered_at, failure_reason = NULL

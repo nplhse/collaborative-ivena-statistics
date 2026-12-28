@@ -18,7 +18,7 @@
                                 <twig:ux:icon name="{{ node.icon }}" class="w-4 h-4" />
                             </span>
                         {% endif %}
-                        <h3 class="card-title mb-1">{{ node.title }}</h3>
+                        <{{ itemHeading }} class="card-title mb-1">{{ node.title }}</{{ itemHeading }}>
                         {% if node.summary %}
                             <p class="text-secondary mb-0">{{ node.summary }}</p>
                         {% endif %}

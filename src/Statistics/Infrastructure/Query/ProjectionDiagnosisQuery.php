@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Infrastructure\Entity\AllocationStatsProjection;
 use App\Statistics\Infrastructure\Query\Privacy\EntityHospitalIds;
 use Doctrine\ORM\EntityManagerInterface;
@@ -17,10 +18,13 @@ final readonly class ProjectionDiagnosisQuery
         private EntityManagerInterface $entityManager,
         private ProjectionFilterApplier $filterApplier,
         private ProjectionDrawerFilterApplier $drawerFilterApplier,
+        private ProjectionResultCache $cache,
     ) {
     }
 
     /**
+     * Cached until the projection or an indication changes (#3205).
+     *
      * @param list<int>|null $hospitalIds
      *
      * @return list<array{label:string,count:int,indicationId:?int,publicId:?string,hospitalIds:list<int>}>
@@ -33,12 +37,34 @@ final readonly class ProjectionDiagnosisQuery
         ?StatisticsDrawerFilter $drawerFilter = null,
         ?int $dispatchAreaId = null,
     ): array {
-        $qb = $this->createBaseQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId)
-            ->leftJoin(\App\Allocation\Domain\Entity\IndicationNormalized::class, 'inorm', 'WITH', 'inorm.id = p.indicationNormalizedId')
+        return $this->cache->get(
+            'top_diagnosis_aggregates',
+            $this->computeTopDiagnosisAggregates(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $hospitalIds, $limit, $drawerFilter, $dispatchAreaId],
+            ['indication_normalized'],
+        );
+    }
+
+    /**
+     * @param list<int>|null $hospitalIds
+     *
+     * @return list<array{label:string,count:int,indicationId:?int,publicId:?string,hospitalIds:list<int>}>
+     */
+    private function computeTopDiagnosisAggregates(
+        StatisticsPeriodBounds $period,
+        ?array $hospitalIds,
+        int $limit,
+        ?StatisticsDrawerFilter $drawerFilter,
+        ?int $dispatchAreaId,
+    ): array {
+        $qb = $this->createBaseQb($period->from, $period->toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId)
+            ->leftJoin(\App\Allocation\Domain\Entity\IndicationNormalized::class, 'inorm', 'ON', 'inorm.id = p.indicationNormalizedId')
             ->select('inorm.id AS indicationId', 'inorm.publicId AS publicId', 'COALESCE(inorm.name, :unknown) AS label', 'COUNT(p.id) AS cnt')
             ->setParameter('unknown', 'Unknown')
             ->groupBy('indicationId', 'publicId', 'label')
             ->orderBy('cnt', \SortDirection::Descending)
+            ->addOrderBy('inorm.name')
+            ->addOrderBy('indicationId')
             ->setMaxResults($limit);
 
         /** @var list<array{indicationId:int|string|null,publicId:Uuid|string|null,label:string,cnt:numeric-string|int}> $rows */
@@ -65,7 +91,7 @@ final readonly class ProjectionDiagnosisQuery
         );
 
         $hospitalIdsByEntity = EntityHospitalIds::fetch(
-            $this->createBaseQb($from, $toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId),
+            $this->createBaseQb($period->from, $period->toExclusive, $hospitalIds, $drawerFilter, $dispatchAreaId),
             'indicationNormalizedId',
             array_column($ranked, 'indicationId'),
         );

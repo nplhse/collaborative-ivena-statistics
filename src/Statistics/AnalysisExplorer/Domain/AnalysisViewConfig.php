@@ -19,6 +19,8 @@ final readonly class AnalysisViewConfig
      * @param list<int>               $referenceHospitalIds reference hospitals of the comparison (#1346); empty = none.
      *                                                      Stored as configured; the viewer-effective config comes
      *                                                      from ExplorerReferenceComparisonPolicy
+     * @param string|null             $measureKey           the plugin measure of a measure box plot (ADR 059); set only
+     *                                                      with the metric MeasureDistribution
      */
     public function __construct(
         public AnalysisDataSourceKey $dataSourceKey,
@@ -32,12 +34,8 @@ final readonly class AnalysisViewConfig
         public ExplorerHospitalPopulationMode $hospitalPopulationMode = ExplorerHospitalPopulationMode::Participating,
         public array $filters = [],
         public array $referenceHospitalIds = [],
+        public ?string $measureKey = null,
     ) {
-    }
-
-    public function primaryMetricKey(): AnalysisMetricKey
-    {
-        return $this->visualMetricKey;
     }
 
     public function showsPercentOfTotal(): bool
@@ -74,6 +72,7 @@ final readonly class AnalysisViewConfig
             hospitalPopulationMode: $this->hospitalPopulationMode,
             filters: $this->filters,
             referenceHospitalIds: $this->referenceHospitalIds,
+            measureKey: $this->measureKey,
         );
     }
 
@@ -94,6 +93,7 @@ final readonly class AnalysisViewConfig
             hospitalPopulationMode: $this->hospitalPopulationMode,
             filters: $filters,
             referenceHospitalIds: $this->referenceHospitalIds,
+            measureKey: $this->measureKey,
         );
     }
 
@@ -111,6 +111,7 @@ final readonly class AnalysisViewConfig
             hospitalPopulationMode: $this->hospitalPopulationMode,
             filters: $this->filters,
             referenceHospitalIds: $this->referenceHospitalIds,
+            measureKey: $this->measureKey,
         );
     }
 
@@ -131,12 +132,8 @@ final readonly class AnalysisViewConfig
             hospitalPopulationMode: $this->hospitalPopulationMode,
             filters: $this->filters,
             referenceHospitalIds: $this->referenceHospitalIds,
+            measureKey: $this->measureKey,
         );
-    }
-
-    public function withMetric(AnalysisMetricKey $metricKey): self
-    {
-        return $this->withMetrics([$metricKey], $metricKey);
     }
 
     public function withPresentation(PresentationConfig $presentation): self
@@ -153,6 +150,7 @@ final readonly class AnalysisViewConfig
             hospitalPopulationMode: $this->hospitalPopulationMode,
             filters: $this->filters,
             referenceHospitalIds: $this->referenceHospitalIds,
+            measureKey: $this->measureKey,
         );
     }
 
@@ -170,23 +168,7 @@ final readonly class AnalysisViewConfig
             hospitalPopulationMode: $this->hospitalPopulationMode,
             filters: $this->filters,
             referenceHospitalIds: $this->referenceHospitalIds,
-        );
-    }
-
-    public function withDataSourceKey(AnalysisDataSourceKey $dataSourceKey): self
-    {
-        return new self(
-            dataSourceKey: $dataSourceKey,
-            metricKeys: $this->metricKeys,
-            visualMetricKey: $this->visualMetricKey,
-            rowAxis: $this->rowAxis,
-            columnAxis: $this->columnAxis,
-            statisticsFilter: $this->statisticsFilter,
-            presentation: $this->presentation,
-            title: $this->title,
-            hospitalPopulationMode: $this->hospitalPopulationMode,
-            filters: $this->filters,
-            referenceHospitalIds: $this->referenceHospitalIds,
+            measureKey: $this->measureKey,
         );
     }
 
@@ -204,6 +186,7 @@ final readonly class AnalysisViewConfig
             hospitalPopulationMode: $hospitalPopulationMode,
             filters: $this->filters,
             referenceHospitalIds: $this->referenceHospitalIds,
+            measureKey: $this->measureKey,
         );
     }
 
@@ -224,6 +207,25 @@ final readonly class AnalysisViewConfig
             hospitalPopulationMode: $this->hospitalPopulationMode,
             filters: $this->filters,
             referenceHospitalIds: array_values(array_unique($referenceHospitalIds)),
+            measureKey: $this->measureKey,
+        );
+    }
+
+    public function withMeasure(?string $measureKey): self
+    {
+        return new self(
+            dataSourceKey: $this->dataSourceKey,
+            metricKeys: $this->metricKeys,
+            visualMetricKey: $this->visualMetricKey,
+            rowAxis: $this->rowAxis,
+            columnAxis: $this->columnAxis,
+            statisticsFilter: $this->statisticsFilter,
+            presentation: $this->presentation,
+            title: $this->title,
+            hospitalPopulationMode: $this->hospitalPopulationMode,
+            filters: $this->filters,
+            referenceHospitalIds: $this->referenceHospitalIds,
+            measureKey: $measureKey,
         );
     }
 }

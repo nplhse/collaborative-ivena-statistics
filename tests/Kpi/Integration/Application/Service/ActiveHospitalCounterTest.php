@@ -68,6 +68,26 @@ final class ActiveHospitalCounterTest extends DatabaseKernelTestCase
         self::assertSame(4, self::getContainer()->get(ActiveHospitalCounter::class)->count(), 'on track, delayed, quarterly delayed, new with a recent import');
     }
 
+    public function testAPastPeriodIgnoresImportsUploadedAfterIt(): void
+    {
+        // September 2026 (#2656): imports after the period neither shorten the time since the last import at its start
+        // nor count as a delivery.
+        $monthly = $this->hospital(rhythm: SubmissionRhythm::Monthly);
+        $this->imports($monthly, ['2026-05-15', '2026-10-10']);
+        $derived = $this->hospital();
+        $this->imports($derived, ['2026-02-01', '2026-03-01', '2026-04-01', '2026-05-01', '2026-10-01', '2026-11-01']);
+        $delivered = $this->hospital();
+        $this->imports($delivered, ['2026-09-15']);
+
+        $berlin = new \DateTimeZone('Europe/Berlin');
+        $count = self::getContainer()->get(ActiveHospitalCounter::class)->countInPeriod(
+            new \DateTimeImmutable('2026-09-01', $berlin),
+            new \DateTimeImmutable('2026-10-01', $berlin),
+        );
+
+        self::assertSame(1, $count, 'only the delivery on 15 September; the other two were late on 1 September');
+    }
+
     public function testNoParticipatingHospitalMeansNoActiveHospital(): void
     {
         self::assertSame(0, self::getContainer()->get(ActiveHospitalCounter::class)->count());

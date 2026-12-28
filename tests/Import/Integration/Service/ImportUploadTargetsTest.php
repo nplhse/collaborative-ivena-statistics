@@ -19,13 +19,10 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ImportUploadTargetsTest extends KernelTestCase
 {
-    use Factories;
-
     private const array PARTICIPANT = ['ROLE_USER', 'ROLE_PARTICIPANT'];
 
     public function testParticipantWithoutAnyGrantHasNoTarget(): void

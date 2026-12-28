@@ -81,7 +81,8 @@ class PageTranslation implements \Stringable
      * @var list<array{
      *   type: string,
      *   data: array<string, mixed>,
-     *   enabled?: bool
+     *   enabled?: bool,
+     *   shaded?: bool
      * }>
      */
     #[ORM\Column(type: \Doctrine\DBAL\Types\Types::JSON)]
@@ -91,7 +92,7 @@ class PageTranslation implements \Stringable
      * Work in progress of the block editor (ADR 036): saved automatically, never shown publicly, may be incomplete.
      * Null when the editor holds no unsaved changes.
      *
-     * @var list<array{type: string, data: array<string, mixed>, enabled?: bool}>|null
+     * @var list<array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}>|null
      */
     #[Audit\AuditIgnore]
     #[ORM\Column(type: \Doctrine\DBAL\Types\Types::JSON, nullable: true)]
@@ -211,7 +212,7 @@ class PageTranslation implements \Stringable
     }
 
     /**
-     * @return list<array{type: string, data: array<string, mixed>, enabled?: bool}>
+     * @return list<array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}>
      */
     public function getContent(): array
     {
@@ -219,7 +220,7 @@ class PageTranslation implements \Stringable
     }
 
     /**
-     * @param list<array{type: string, data: array<string, mixed>, enabled?: bool}> $content
+     * @param list<array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}> $content
      */
     public function setContent(array $content): self
     {
@@ -232,7 +233,7 @@ class PageTranslation implements \Stringable
     /**
      * Content the editor works on: the draft when there is one, otherwise the saved content.
      *
-     * @return list<array{type: string, data: array<string, mixed>, enabled?: bool}>
+     * @return list<array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}>
      */
     public function getEditorContent(): array
     {
@@ -242,7 +243,7 @@ class PageTranslation implements \Stringable
     /**
      * Explicit save from the editor. The draft is cleared by markSaved() once the content has been validated.
      *
-     * @param list<array{type: string, data: array<string, mixed>, enabled?: bool}> $content
+     * @param list<array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}> $content
      */
     public function setEditorContent(array $content): self
     {
@@ -281,7 +282,7 @@ class PageTranslation implements \Stringable
     }
 
     /**
-     * @return list<array{type: string, data: array<string, mixed>, enabled?: bool}>|null
+     * @return list<array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}>|null
      */
     public function getDraftContent(): ?array
     {
@@ -304,7 +305,7 @@ class PageTranslation implements \Stringable
     }
 
     /**
-     * @param list<array{type: string, data: array<string, mixed>, enabled?: bool}> $content
+     * @param list<array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}> $content
      */
     public function saveDraft(array $content): void
     {

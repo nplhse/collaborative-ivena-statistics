@@ -21,10 +21,10 @@ See [bounded-contexts.md](bounded-contexts.md) for context responsibilities and 
 
 ## Key entry points
 
-- Routing: `config/routes/attributes.php` (attribute routes from `src/` with glob excludes for dev-only code)
+- Routing: `config/routes/attributes.php` (attribute routes from `UI/Http/Controller/` of every context; a controller in another directory gets no route)
 - Service wiring: `config/services.yaml`
 - Messenger routing: `config/packages/messenger.yaml`
-- Doctrine mapping: `config/packages/doctrine.yaml`
+- Doctrine mapping: attributes on the entities, found by the container scan (`auto_discover_entities` in `config/packages/doctrine.yaml`); plugin bundles add their own mapping
 - App configuration: `config/packages/app.yaml`, see [../06-reference/configuration.md](../06-reference/configuration.md)
 
 ## Colocated templates
@@ -34,6 +34,20 @@ Twig templates live next to their controllers under `src/*/UI/Twig/templates/`, 
 ## Security
 
 Hospital-scoped permissions and Symfony roles are documented in [permission-model.md](permission-model.md).
+
+## Ids in requests
+
+Database ids are PostgreSQL `integer` columns, so no id is larger than 2,147,483,647. The application accepts no larger
+id, because the query would fail and the visitor would get an error page (#3156). There is no message about it:
+
+- **Filter in a query string:** the value is dropped and the list shows without this filter. Put `#[DatabaseIdRange]` on
+  every id property of a `#[MapFilterQuery]` DTO.
+- **Id in a path:** 404, like for an id without a record. `DatabaseIdRouteListener` checks the route parameters `id`,
+  `…Id` and `shortName`; give them the requirement `\d+`.
+- **Id read by hand** (form field, single query parameter): use `App\Shared\Domain\DatabaseId::fromInput()`. It returns
+  null for everything that is not a valid id.
+
+The statistics pages read ids with `StatisticsQueryValue`.
 
 ## Async processing
 

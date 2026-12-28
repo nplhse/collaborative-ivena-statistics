@@ -11,8 +11,6 @@ use Doctrine\DBAL\Connection;
 /**
  * Rebuilds a draft snapshot from the curated problem areas in bulk (ADR 033), with the rule of the seed migration
  * Version20261113235145, and writes the cells the learning job estimated (#1155). Run inside the caller's transaction.
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of PlausibilitySnapshotBuilderInterface.
  */
 final readonly class PlausibilitySnapshotBuilder implements PlausibilitySnapshotBuilderInterface
 {
@@ -73,7 +71,7 @@ final readonly class PlausibilitySnapshotBuilder implements PlausibilitySnapshot
                 'positives' => $cell->positives,
                 'negatives' => $cell->negatives,
             ];
-            $updated = $this->connection->executeStatement(
+            $updated = (int) $this->connection->executeStatement(
                 'UPDATE encounter_plausibility_cell SET points = :points, source = :source, positives = :positives, negatives = :negatives
                  WHERE snapshot_id = :id AND diagram_code = :diagram AND indicator_code IS NULL
                    AND pzc IS NOT DISTINCT FROM CAST(:pzc AS SMALLINT) AND area_code IS NOT DISTINCT FROM CAST(:area AS VARCHAR)',

@@ -15,8 +15,6 @@ final readonly class EncounterLinkRegistry
 {
     /**
      * @param iterable<EncounterLinkProviderInterface> $providers
-     *
-     * @psalm-suppress PossiblyUnusedMethod Autowired.
      */
     public function __construct(
         #[AutowireIterator(EncounterLinkProviderInterface::TAG)]

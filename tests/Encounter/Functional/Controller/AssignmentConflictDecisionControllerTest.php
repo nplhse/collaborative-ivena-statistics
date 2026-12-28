@@ -9,17 +9,15 @@ use App\Encounter\Contract\Assignment\AssignmentRequest;
 use App\Encounter\Contract\Assignment\EncounterAssignmentsInterface;
 use App\Encounter\Contract\Import\SchemaWriteContext;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDimension;
+use App\Tests\Support\Encounter\EncounterAllocationFixtures;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterFileBuilder;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use App\User\Domain\Entity\User;
-use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
-use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -29,13 +27,13 @@ use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The decision forms on the detail page of a conflict (#1307, #1402): access, CSRF, redirect, flash and the persisted
  * decision.
- * Visits B and C share one case; the stay of the test bundle with that case is an ambiguous conflict. Reviewer R
- * (upload, review), case viewer V, beta user N without grant; all three have access to the hospital.
+ * Visits B and C (test schema `test_visit`) share one case; the stay of the test bundle with that case is an ambiguous conflict. Reviewer R
+ * (upload, review), case viewer V, beta user N without grant; all three have access to the hospital. Reviewers with a
+ * grant for one plugin show which plugin's REVIEW a decision needs (#2900).
  *
  * Moved/covered:
  * - a decision re-checks the conflict, for assign and defer, and stores the fresh state →
@@ -49,17 +47,16 @@ use Zenstruck\Foundry\Test\Factories;
  *   EncounterReprocessTest::testAReprocessOfAStayImportRemovesItsDecisionsAndOpensTheConflictAgain;
  * - deleting a stay import removes its decisions and pending records →
  *   EncounterImportDataRemoverTest::testDeletingAStayImportRemovesItsPendingRecordsAndTheDecisionsOnThem;
- * - an ED import reopens a deferred conflict and attaches a late candidate →
- *   RetryAssignmentsAfterImportListenerTest::testAnEdImportReopensADeferredConflictWithANewCandidate and
- *   ::testAnEdImportAttachesARecordWhoseOnlyCandidateArrivesLate.
+ * - a visit import reopens a deferred conflict and attaches a late candidate →
+ *   RetryAssignmentsAfterImportListenerTest::testAVisitImportReopensADeferredConflictWithANewCandidate and
+ *   ::testAVisitImportAttachesARecordWhoseOnlyCandidateArrivesLate.
  */
 #[ResetDatabase]
 final class AssignmentConflictDecisionControllerTest extends WebTestCase
 {
+    use EncounterAllocationFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
-    use MatchingDataFixtures;
 
     private KernelBrowser $client;
 
@@ -89,7 +86,7 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
         foreach ([$this->reviewer, ...array_values($this->users)] as $user) {
             $this->hospitalGrant($this->hospital, $user);
         }
-        $this->visitImport = $this->encounterImport($this->hospital, 'ed visits');
+        $this->visitImport = $this->encounterImport($this->hospital, 'visits');
         $this->encounters['B'] = $this->encounter('B', 'BC');
         $this->encounters['C'] = $this->encounter('C', 'BC');
         $this->stayId = $this->pendingStay('BC');
@@ -121,6 +118,7 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
         self::assertSelectorTextContains('.alert-success', 'The record was left unassigned for now.');
         self::assertCount(0, $crawler->filter('[data-testid="encounter-assignment-conflict"]'));
         self::assertSelectorTextContains('[data-test="encounter-assignment-conflicts"] .empty-title', 'There are no open assignment conflicts.');
+        self::assertSelectorExists('[data-test="encounter-assignment-conflicts"] .empty-action a[href="/tools/encounter-assignments"]');
         $crawler = $this->client->click($crawler->filter('ul.nav-tabs .nav-link')->eq(1)->link());
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('ul.nav-tabs .nav-link.active', 'Left unassigned for now (1)');
@@ -157,19 +155,19 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
 
         $crawler = $this->conflictPage();
 
-        self::assertSelectorTextContains('h2.page-title', 'Assign Record '.$this->stayId);
+        self::assertSelectorTextContains('h1.page-title', 'Assign Record '.$this->stayId);
         self::assertSelectorTextContains('[data-test="encounter-assignment-kind"]', 'Several encounters with the same case number');
         // One panel per candidate, B (the first) shown.
         $panels = $crawler->filter('[data-test="encounter-assignment-panel"]');
         self::assertSame([(string) $this->encounters['B'], (string) $this->encounters['C']], $panels->each(static fn (Crawler $panel): string => (string) $panel->attr('data-encounter')));
         self::assertStringNotContainsString('d-none', (string) $panels->eq(0)->attr('class'));
         self::assertStringContainsString('d-none', (string) $panels->eq(1)->attr('class'));
-        // Stay admitted 17:20, B assessed 08:15: 9 hours apart; same case key; the stay has no allocation, age or sex.
+        // Stay admitted 17:20, B assessed 08:15: 9 hours apart; same case key; the stay has no allocation, age or gender.
         $verdicts = [];
         $panels->eq(0)->filter('[data-test^="conflict-row-"]')->each(static function (Crawler $row) use (&$verdicts): void {
             $verdicts[substr((string) $row->attr('data-test'), \strlen('conflict-row-'))] = (string) $row->attr('data-verdict');
         });
-        self::assertSame(['time' => 'info', 'case_key' => 'same', 'allocation' => 'missing', 'age' => 'missing', 'sex' => 'missing'], $verdicts);
+        self::assertSame(['time' => 'info', 'case_key' => 'same', 'allocation' => 'missing', 'age' => 'missing', 'gender' => 'missing'], $verdicts);
         self::assertSame('9 hours apart', trim($panels->eq(0)->filter('[data-test="conflict-distance"]')->text()));
         self::assertStringContainsString('54', $panels->eq(0)->filter('[data-test="conflict-row-age"]')->text());
         // C is linked to an allocation, with a link to its case file.
@@ -276,6 +274,36 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
         self::assertNull($this->stayEncounter());
     }
 
+    public function testAReviewerOfTheProposingPluginDecidesForTheWholeEncounter(): void
+    {
+        // The stay of the test bundle (plugin `inpatient_stay`) proposed the assignment; REVIEW for that plugin is
+        // enough, the decision applies to the encounter and is kept with its reviewer (#2900).
+        $pluginReviewer = $this->pluginReviewer('inpatient_stay');
+        $form = $this->assignForm($this->conflictPage(), 'B');
+        $this->client->loginUser($pluginReviewer);
+
+        $this->client->request(Request::METHOD_POST, $form->getUri(), $form->getValues());
+
+        self::assertResponseRedirects('/tools/encounter-assignments/'.$this->hospital->getId());
+        self::assertSame($this->encounters['B'], $this->stayEncounter());
+        self::assertSame($pluginReviewer->getId(), (int) $this->connection()->fetchOne('SELECT decided_by_id FROM encounter_assignment_decision'));
+    }
+
+    public function testAReviewerOfAnotherPluginNeitherSeesNorDecidesTheConflict(): void
+    {
+        $form = $this->assignForm($this->conflictPage(), 'B');
+        $this->client->loginUser($this->pluginReviewer('ed_visit'));
+
+        $list = $this->client->request(Request::METHOD_GET, '/tools/encounter-assignments/'.$this->hospital->getId());
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $list->filter('[data-testid="encounter-assignment-conflict"]'));
+        $this->client->request(Request::METHOD_POST, $form->getUri(), $form->getValues());
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+        self::assertSame(0, $this->decisionCount());
+        self::assertNull($this->stayEncounter());
+    }
+
     public function testAReviewerCannotDecideThroughTheUrlOfAnotherHospital(): void
     {
         $form = $this->assignForm($this->conflictPage(), 'B');
@@ -365,7 +393,7 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
     /** The detail page of the stay's conflict, opened from its row in the list (#1402). */
     private function conflictPage(): Crawler
     {
-        $crawler = $this->client->click($this->listPage()->filter('[data-testid="encounter-assignment-conflict"] [data-test="encounter-assignment-open"]')->link());
+        $crawler = $this->client->click($this->listPage()->filter('[data-testid="encounter-assignment-conflict"] [data-test="encounter-assignment-open-link"]')->link());
         self::assertResponseIsSuccessful();
 
         return $crawler;
@@ -400,27 +428,25 @@ final class AssignmentConflictDecisionControllerTest extends WebTestCase
         return $crawler->filter('[data-test="encounter-assignment-defer"]')->form();
     }
 
+    /** A reviewer with an encounter grant for one plugin only. */
+    private function pluginReviewer(string $pluginKey): User
+    {
+        $user = $this->user();
+        $this->hospitalGrant($this->hospital, $user);
+        $this->encounterGrant($this->hospital, $user, [EncounterGrantAction::Review], $pluginKey);
+
+        return $user;
+    }
+
     private function pendingId(): int
     {
         return (int) $this->connection()->fetchOne('SELECT id FROM encounter_pending_assignment WHERE record_id = ?', [(string) $this->stayId]);
     }
 
-    /** An ED visit with its encounter, as the ED import writes it. */
+    /** A visit of the test schema `test_visit` with its encounter. */
     private function encounter(string $label, string $case): int
     {
-        $id = $this->encounterRepository()->insertIfNewReturningId(new EdVisit(
-            hospital: $this->hospital,
-            import: $this->visitImport,
-            keyGeneration: 1,
-            visitFingerprint: hash('sha256', 'visit|'.$label),
-            caseKey: EncounterFileBuilder::caseKey($case),
-            age: 54,
-            sex: Sex::Female,
-            times: new EncounterTimes(firstAssessmentContactAt: new \DateTimeImmutable('2026-10-12 08:15')),
-        ));
-        self::assertIsInt($id);
-
-        return $id;
+        return $this->insertTestVisit($this->hospital, $this->visitImport, $label, $case, '2026-10-12 08:15');
     }
 
     /** A stay of the test bundle without encounter and its pending record, as the bundle's handler writes them. */

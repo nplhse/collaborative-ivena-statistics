@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Statistics\AnalysisExplorer\Application;
 
+use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\Exception\InvalidExplorerConfigException;
 use App\Statistics\AnalysisExplorer\Domain\ExplorerAnalysisFilterCatalog;
 use App\Statistics\AnalysisExplorer\UI\Form\Data\ExplorerEditFormData;
 use App\Statistics\Application\Mapping\StatisticsAgeGroupFilter;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisFilter;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisFilterOperator;
 
@@ -72,6 +74,12 @@ final readonly class ExplorerAnalysisFilterMapper
             $filters[] = new AnalysisFilter('indication_group', AnalysisFilterOperator::Equals, $formData->filterIndicationGroupId);
         }
 
+        foreach ($formData->pluginFilters as $dimensionKey => $bucket) {
+            if (null !== $bucket) {
+                $filters[] = new AnalysisFilter($dimensionKey, AnalysisFilterOperator::Equals, $bucket);
+            }
+        }
+
         return $this->sanitize($filters);
     }
 
@@ -93,8 +101,15 @@ final readonly class ExplorerAnalysisFilterMapper
         $formData->filterIndicationId = null;
         $formData->filterSecondaryIndicationId = null;
         $formData->filterIndicationGroupId = null;
+        $formData->pluginFilters = [];
 
         foreach ($this->sanitize($filters) as $filter) {
+            if (AnalysisAxisRef::isPluginKey($filter->dimensionKey)) {
+                $formData->pluginFilters[$filter->dimensionKey] = $this->stringValue($filter->value);
+
+                continue;
+            }
+
             match ($filter->dimensionKey) {
                 'department' => $formData->filterDepartmentId = $this->singleEntityId($filter->value),
                 'speciality' => $formData->filterSpecialityId = $this->singleEntityId($filter->value),
@@ -220,11 +235,7 @@ final readonly class ExplorerAnalysisFilterMapper
             return $value;
         }
 
-        if ('' === $value || !ctype_digit($value)) {
-            return null;
-        }
-
-        return (int) $value;
+        return '0' === $value ? 0 : StatisticsQueryValue::parsePositiveInt($value);
     }
 
     /**

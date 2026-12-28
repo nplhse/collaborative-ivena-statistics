@@ -20,7 +20,6 @@ use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Administrators manage the export queries of an approved request (ADR 045): each query with its own versions, checked
@@ -30,8 +29,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DataRequestQueryServiceTest extends KernelTestCase
 {
-    use Factories;
-
     private const string ALLOWED = 'SELECT count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a';
     private const string BLOCKED = 'SELECT h.name, array_agg(DISTINCT h.id) AS _hospital_ids FROM hospital h GROUP BY h.name';
 

@@ -20,8 +20,6 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * "Was this article helpful?" below help articles (#596), for signed-in users. The article loads the widget into a
  * Turbo Frame; answers replace the frame. Without JavaScript the form posts normally and returns to the article.
- *
- * @psalm-suppress UnusedClass
  */
 #[IsGranted('ROLE_USER')]
 final class HelpFeedbackController extends AbstractController

@@ -9,7 +9,6 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Clock\Clock;
 
-/** @psalm-suppress ClassMustBeFinal */
 #[ORM\Entity]
 #[ORM\Table(name: 'user_activity')]
 #[ORM\UniqueConstraint(name: 'uniq_user_activity_deduplication_key', columns: ['deduplication_key'])]

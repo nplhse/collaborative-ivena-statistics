@@ -7,6 +7,7 @@ namespace App\Statistics\UI\Http\Controller;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\Insights\InsightSubject;
 use App\Statistics\Application\StatisticsQueryKeys;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\Benchmarking\Application\BenchmarkSelectionQueryBuilder;
 use App\Statistics\Benchmarking\UI\Form\BenchmarkSelectionFormDataFactory;
 use App\Statistics\Benchmarking\UI\Form\Data\BenchmarkSelectionFormData;
@@ -95,7 +96,7 @@ final readonly class InsightCompareUrlHelper
         foreach (array_merge(StatisticsQueryKeys::PRIMARY_FILTERS, StatisticsQueryKeys::COMPARISON_FILTERS, StatisticsQueryKeys::INSIGHT_COMPARE_SUBJECT_KEYS, ['dimension', 'id']) as $key) {
             unset($query[$key]);
         }
-        $hadComparisonQuery = array_any(StatisticsQueryKeys::COMPARISON_FILTERS, fn (string $key): bool => '' !== trim((string) $request->query->get($key)));
+        $hadComparisonQuery = array_any(StatisticsQueryKeys::COMPARISON_FILTERS, fn (string $key): bool => '' !== StatisticsQueryValue::text($request->query, $key));
 
         if (self::filtersEqual($primaryFilter, $comparisonFilter) && !$hadComparisonQuery) {
             return $this->navigationUrlBuilder->generate(

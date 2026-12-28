@@ -13,8 +13,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
  * not jump when the system clock is set (NTP, daylight saving time), so a duration is never negative or skewed.
  *
  * The test environment replaces it with `App\Tests\Support\DateTime\ClockDurationClock` (`when@test` in config/services.yaml).
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for DurationClockInterface.
  */
 #[AsAlias(DurationClockInterface::class)]
 final readonly class HrtimeDurationClock extends NanosecondDurationClock

@@ -63,7 +63,6 @@ final readonly class ExportConnection
             )
         SQL;
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private ManagerRegistry $registry,
         #[Autowire(env: 'default::RESEARCH_DATABASE_URL')]

@@ -30,8 +30,6 @@ final readonly class CatalogEntryData
     }
 
     /**
-     * @psalm-suppress PossiblyUnusedReturnValue Choice constraint callback
-     *
      * @return list<string>
      */
     public static function sources(): array

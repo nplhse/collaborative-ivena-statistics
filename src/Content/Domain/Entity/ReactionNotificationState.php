@@ -12,8 +12,6 @@ use Doctrine\ORM\Mapping as ORM;
  * time after it was read: the boundary must survive it, or the next reaction would report all earlier ones as new.
  * Reaction ids mark the boundary because timestamps only have whole seconds. Written via DBAL by the handler.
  *
- * @psalm-suppress ClassMustBeFinal
- * @psalm-suppress UnusedClass Doctrine-mapped; read and written via DBAL.
  * @psalm-suppress UnusedProperty Doctrine-mapped; read and written via DBAL.
  */
 #[ORM\Entity(readOnly: true)]
@@ -40,7 +38,6 @@ class ReactionNotificationState
     #[ORM\Column]
     private int $throughReactionId = 0;
 
-    /** @psalm-suppress PossiblyUnusedMethod Rows are created via DBAL; the constructor keeps the mapping complete. */
     public function __construct(ReactionTargetType $targetType, int $targetId)
     {
         $this->targetType = $targetType;

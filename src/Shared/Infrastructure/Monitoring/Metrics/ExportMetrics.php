@@ -27,7 +27,6 @@ final readonly class ExportMetrics
     public const string REFUSED = 'refused';
     public const string FAILED = 'failed';
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private OperationalMetrics $metrics,
     ) {

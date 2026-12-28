@@ -1,0 +1,15 @@
+{#- Plain-text report for the clipboard, in English for a bug report. The schema comparison is loaded later and is not part of it. -#}
+{%- import '@Admin/operations/system_diagnostics/_macros.html.twig' as diagnostics -%}
+System diagnostics
+{% for section in sections %}
+
+{{ ('diagnostics.section.' ~ section.key)|trans({}, 'admin', 'en') }}
+{% for item in section.items %}
+- {{ diagnostics.text(item.label, 'en') }}: {{ diagnostics.text(item.value, 'en') }} [{{ item.status.value }}]
+{% endfor %}
+{% endfor %}
+
+{{ 'diagnostics.section.health'|trans({}, 'admin', 'en') }}: {{ ('ops.health.status.' ~ ops_health.status.value)|trans({}, 'admin', 'en') }}
+{% for item in ops_health.items %}
+- {{ item.labelKey|trans({}, 'admin', 'en') }}: {{ item.value }}
+{% endfor %}

@@ -11,7 +11,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The page of both indication tabs (#1348). Sorting and search are tested in IndicationListQueryTest, the columns in
@@ -21,7 +20,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class ListIndicationsControllerTest extends WebTestCase
 {
     use InteractsWithAuthenticatedUser;
-    use Factories;
 
     #[DataProvider('tabProvider')]
     public function testTheTabListsItsIndications(string $type, int $userColumn): void
@@ -34,7 +32,7 @@ final class ListIndicationsControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertPageTitleContains('Listing Indications');
-        self::assertSelectorTextContains('h2', 'Listing Indications');
+        self::assertSelectorTextContains('h1', 'Listing Indications');
         self::assertSelectorTextContains('table.table thead th:nth-child(1)', 'Code');
         self::assertSelectorTextContains('table.table thead th:nth-child(2)', 'Name');
         self::assertSelectorTextContains('#result-count', 'Showing 1-2 of 2 results.');

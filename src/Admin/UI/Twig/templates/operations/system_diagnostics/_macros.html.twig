@@ -1,0 +1,12 @@
+{# Label or value of a diagnostics line: text as it is, or a message translated, in the given locale or the page's. #}
+{% macro text(value, locale = null) %}{% if value.message is defined %}{{ locale ? value|trans(locale) : value|trans }}{% else %}{{ value }}{% endif %}{% endmacro %}
+
+{% macro row(item) %}
+    <tr>
+        <th scope="row" class="fw-normal">{{ _self.text(item.label) }}</th>
+        <td class="text-break">{{ _self.text(item.value) }}</td>
+        <td class="text-end">
+            <twig:ea:Badge color="{{ item.status.color }}" data-diagnostics-status="{{ item.status.value }}">{{ ('diagnostics.status.' ~ item.status.value)|trans({}, 'admin') }}</twig:ea:Badge>
+        </td>
+    </tr>
+{% endmacro %}

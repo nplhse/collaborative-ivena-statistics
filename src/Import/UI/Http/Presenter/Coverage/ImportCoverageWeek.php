@@ -6,8 +6,6 @@ namespace App\Import\UI\Http\Presenter\Coverage;
 
 /**
  * One column of the coverage calendar, Monday to Sunday.
- *
- * @psalm-suppress PossiblyUnusedProperty Consumed by the import detail template.
  */
 final readonly class ImportCoverageWeek
 {

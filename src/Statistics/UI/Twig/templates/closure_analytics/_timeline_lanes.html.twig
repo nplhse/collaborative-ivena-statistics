@@ -1,0 +1,60 @@
+{# One line per department and urgency, the time axis above, one bar per closure. The same layout from the year to the day. #}
+<div class="closure-timeline-scroll" data-testid="closure-timeline-lanes">
+    {% for cells in view.headers %}
+        <div class="closure-timeline-row closure-timeline-row--axis">
+            <div class="closure-timeline-label">{% if loop.last %}{{ 'stats.closure.timeline.department'|trans({}, 'statistics') }}{% endif %}</div>
+            <div class="closure-timeline-axis">
+                {% for cell in cells %}
+                    {% if cell.level %}
+                        {% set full = include('@Statistics/closure_analytics/_timeline_label.html.twig', {level: cell.level, date: cell.startsAt, full: true}, with_context: false) %}
+                        <a class="closure-timeline-axis__cell"
+                           href="{{ include('@Statistics/closure_analytics/_timeline_link.html.twig', {level: cell.level, date: cell.startsAt, query: query}, with_context: false) }}"
+                           data-turbo-frame="stats-closure-timeline"
+                           style="left: {{ cell.left }}%; width: {{ cell.width }}%"
+                           title="{{ 'stats.closure.timeline.jump'|trans({period: full}, 'statistics') }}"
+                           aria-label="{{ full }}">
+                            {%- if cell.level.value == 'day' -%}
+                                {{- cell.startsAt|format_date(pattern: view.level.value == 'week' ? 'ccc dd.MM.' : 'd') -}}
+                            {%- elseif cell.level.value != 'week' or cell.width > 4 -%}
+                                {#- One or two days of a week at the edge of a month have no room for the text. -#}
+                                {{- include('@Statistics/closure_analytics/_timeline_label.html.twig', {level: cell.level, date: cell.startsAt}, with_context: false) -}}
+                            {%- endif -%}
+                        </a>
+                    {% else %}
+                        <span class="closure-timeline-axis__cell" style="left: {{ cell.left }}%; width: {{ cell.width }}%">{{ cell.startsAt|date('H:i') }}</span>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    {% endfor %}
+    {% set hospital = null %}
+    {% for lane in lanes %}
+        {% if severalHospitals and hospital != lane.hospitalName %}
+            {% set hospital = lane.hospitalName %}
+            <div class="closure-timeline-day"><span>{{ hospital }}</span></div>
+        {% endif %}
+        <div class="closure-timeline-row" data-testid="closure-timeline-lane">
+            <div class="closure-timeline-label">
+                <strong>{{ lane.departmentName }}</strong>
+                <span>{{ include('@Statistics/closure_analytics/_care_level_label.html.twig', {careLevel: lane.careLevel}, with_context: false) }}</span>
+            </div>
+            <div class="closure-timeline-bars">
+                {% for cell in view.headers|last %}
+                    <i class="closure-timeline-gridline" style="left: {{ cell.left }}%" aria-hidden="true"></i>
+                {% endfor %}
+                {% for bar in lane.bars %}
+                    {% set segment = bar.segment %}
+                    {% set type = segment.eventType.value %}
+                    {% set label = ('stats.closure.events.' ~ type)|trans({}, 'statistics') ~ ' · ' ~ segment.startsAt|date('d.m.Y H:i') ~ ' – ' ~ bar.endsAt|date(segment.startsAt|date('Ymd') == bar.endsAt|date('Ymd') ? 'H:i' : 'd.m.Y H:i') %}
+                    <a href="{{ type == 'single'
+                           ? path('app_stats_closure_analytics_interval', detailQuery|merge({id: segment.intervalId}))
+                           : path('app_stats_closure_analytics_event', detailQuery|merge({eventKey: segment.eventKey})) }}"
+                       class="closure-timeline-segment{{ showsEventTypes ? ' closure-timeline-segment--' ~ type ~ (type == 'source_group' ? ' closure-timeline-segment--grouped') }}"
+                       style="left: {{ bar.left }}%; width: {{ bar.width }}%"
+                       title="{{ label }}"
+                       aria-label="{{ lane.departmentName }}: {{ label }}"></a>
+                {% endfor %}
+            </div>
+        </div>
+    {% endfor %}
+</div>

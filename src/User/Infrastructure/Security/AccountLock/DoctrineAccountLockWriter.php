@@ -12,8 +12,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 /**
  * Flushes the account under the audit intent INTENT_LOCKED or INTENT_UNLOCKED.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for AccountLockWriterInterface.
  */
 #[AsAlias(AccountLockWriterInterface::class)]
 final readonly class DoctrineAccountLockWriter implements AccountLockWriterInterface
@@ -28,14 +26,12 @@ final readonly class DoctrineAccountLockWriter implements AccountLockWriterInter
     ) {
     }
 
-    /** @psalm-suppress UnusedParam The user is managed; flushing writes its lock. */
     #[\Override]
     public function saveLock(User $user): void
     {
         $this->flush(self::INTENT_LOCKED);
     }
 
-    /** @psalm-suppress UnusedParam The user is managed; flushing writes its lock. */
     #[\Override]
     public function saveUnlock(User $user): void
     {

@@ -47,4 +47,16 @@ interface TransactionalMailer
         string $loginUrl,
         string $locale,
     ): void;
+
+    /**
+     * Tells the current address that a new one was entered for the account (#2712); the change takes effect only once
+     * the new address is confirmed.
+     */
+    public function sendEmailChangeNoticeEmail(
+        string $recipientEmail,
+        string $username,
+        string $newEmail,
+        string $passwordResetUrl,
+        string $locale,
+    ): void;
 }

@@ -36,4 +36,33 @@ final class ComparisonPrivacyRule
 
         return max($foreign) * 100 <= (int) array_sum($foreign) * $maxShare;
     }
+
+    /**
+     * Applies the rule to the scope and then to its remainder against all assignments (ADR 058): the remainder must
+     * pass the rule as a result of its own. A result to which only own hospitals contribute skips the remainder: the
+     * remainder holds the same foreign hospitals as all assignments, which is checked as a result of its own.
+     *
+     * @param array<int, array{scope: int, all: int}> $cases          hospital id => cases in the scope and in all assignments
+     * @param list<int>                               $ownHospitalIds
+     *
+     * @return bool|null null when a hospital has more cases in the scope than in all assignments (an invalid remainder)
+     */
+    public static function isShownWithRemainder(array $cases, array $ownHospitalIds): ?bool
+    {
+        $inScope = array_map(static fn (array $counts): int => $counts['scope'], $cases);
+        if (!self::isShown($inScope, $ownHospitalIds)) {
+            return false;
+        }
+
+        if ([] === array_diff_key(array_filter($inScope), array_flip($ownHospitalIds))) {
+            return true;
+        }
+
+        $remainder = array_map(static fn (array $counts): int => $counts['all'] - $counts['scope'], $cases);
+        if ([] !== array_filter($remainder, static fn (int $count): bool => $count < 0)) {
+            return null;
+        }
+
+        return self::isShown($remainder, $ownHospitalIds);
+    }
 }

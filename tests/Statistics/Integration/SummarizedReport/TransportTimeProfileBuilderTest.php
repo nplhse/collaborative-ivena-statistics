@@ -65,6 +65,9 @@ final class TransportTimeProfileBuilderTest extends DatabaseKernelTestCase
         self::assertNotEmpty($view->chartSpecs['cases']['counts']);
         self::assertContains('volume', array_map(static fn (\App\Statistics\Application\SummarizedReport\TransportTimeProfile\Dto\TransportTimeProfileMatrixSection $section): string => $section->key, $view->matrixSections));
         self::assertContains('resources', array_map(static fn (\App\Statistics\Application\SummarizedReport\TransportTimeProfile\Dto\TransportTimeProfileMatrixSection $section): string => $section->key, $view->matrixSections));
+        $urgency = array_find($view->matrixSections, static fn (\App\Statistics\Application\SummarizedReport\TransportTimeProfile\Dto\TransportTimeProfileMatrixSection $section): bool => 'urgency' === $section->key);
+        self::assertSame('SC1 (Emergency care)', $urgency?->rows[0]->label);
+        self::assertSame('SC1', $urgency->rows[0]->shortLabel);
         self::assertSame(['departments', 'specialities', 'indications'], array_map(
             static fn (\App\Statistics\Application\SummarizedReport\TransportTimeProfile\Dto\TransportTimeProfileMatrixSection $section): string => $section->key,
             $view->rankedSections,

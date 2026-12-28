@@ -30,4 +30,17 @@ final class CatalogDimensionKeyTest extends TestCase
         yield 'state' => [CatalogDimensionKey::State, 'state_id'];
         yield 'hospital' => [CatalogDimensionKey::Hospital, 'hospital_id'];
     }
+
+    public function testTheContainedDimensionIsTheReverseOfTheContainingOne(): void
+    {
+        foreach (CatalogDimensionKey::cases() as $dimension) {
+            $contained = $dimension->containedDimension();
+            self::assertSame($contained instanceof CatalogDimensionKey ? $dimension : null, $contained?->containingDimension(), $dimension->value);
+        }
+
+        self::assertSame(
+            [CatalogDimensionKey::DispatchArea, CatalogDimensionKey::Department],
+            [CatalogDimensionKey::State->containedDimension(), CatalogDimensionKey::Speciality->containedDimension()],
+        );
+    }
 }

@@ -30,7 +30,7 @@ final class DataQualityScoreCalculatorTest extends TestCase
     {
         $coverage = new CoverageResult(DataQualityLevel::High, 100, 80, 0.8, 80.0);
         $representativeness = new RepresentativenessResult(DataQualityLevel::High, 0.05, []);
-        $subgroup = new SubgroupSupportResult(DataQualityLevel::Low, 24, 8, 2, 0.40, 0.25, [], []);
+        $subgroup = new SubgroupSupportResult(DataQualityLevel::Low, 0.40, 8, 2, 0.40, 0.25, [], []);
         $allocation = new AllocationVolumeResult(
             DataQualityLevel::High,
             1000,
@@ -70,5 +70,13 @@ final class DataQualityScoreCalculatorTest extends TestCase
         $overall = $this->calculator->calculateOverall($coverage, $representativeness, $subgroup, $allocation);
 
         self::assertSame(DataQualityLevel::High, $overall);
+    }
+
+    public function testTheOverallLevelIsNotBetterThanTheTemporalCoverage(): void
+    {
+        self::assertSame(DataQualityLevel::Medium, $this->calculator->limitByTemporalCoverage(DataQualityLevel::High, DataQualityLevel::Medium));
+        self::assertSame(DataQualityLevel::Low, $this->calculator->limitByTemporalCoverage(DataQualityLevel::Medium, DataQualityLevel::Low));
+        self::assertSame(DataQualityLevel::Medium, $this->calculator->limitByTemporalCoverage(DataQualityLevel::Medium, DataQualityLevel::High));
+        self::assertSame(DataQualityLevel::High, $this->calculator->limitByTemporalCoverage(DataQualityLevel::High, null));
     }
 }

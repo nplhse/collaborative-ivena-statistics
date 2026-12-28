@@ -10,7 +10,7 @@ what other contexts store about the account is deleted or cleared. The
 | Where | Who | Confirmation |
 |-------|-----|--------------|
 | Admin → Users → user detail → *Remove account* (`/admin/users/account-removal/{id}`) | administrators, for other accounts | typing the account's username |
-| Account settings → My account → *Delete account* (`/settings/account/delete`, #1575) | the person, signed in fully | current password, a code of the second factor when it is on (app or backup code), typing the username |
+| Account settings → My account → *Delete account* (`/settings/account/delete`, #1575) | the person, signed in recently ([re-authentication](authentication.md#re-authentication)) | current password, a code of the second factor when it is on (app or backup code), typing the username |
 
 Refused, with nothing changed, for the owner of a hospital (the ownership is transferred first) and for the last
 administrator: an administrator account is only removed while another administrator remains who can sign in

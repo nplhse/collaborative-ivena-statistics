@@ -9,8 +9,6 @@ use App\Onboarding\Domain\Enum\WhatsNewItemKey;
 /**
  * One item of a release in the onboarding overview (#2476): reached users it applies to, users who opened it (null:
  * not recorded for the release) and users whose account shows it done (null: the account cannot tell).
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the admin onboarding overview template.
  */
 final readonly class WhatsNewItemOverview
 {

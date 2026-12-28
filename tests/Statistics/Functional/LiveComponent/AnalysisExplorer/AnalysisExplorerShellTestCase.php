@@ -17,12 +17,10 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 abstract class AnalysisExplorerShellTestCase extends WebTestCase
 {
-    use Factories;
     use InteractsWithLiveComponents;
 
     /**

@@ -29,7 +29,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  */
 final class HospitalAssignmentRequestType extends AbstractType
 {
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this form type */
     public function __construct(
         private readonly HospitalRepository $hospitalRepository,
     ) {

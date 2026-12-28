@@ -1,7 +1,9 @@
 <div {{ attributes }}>
     {% set contextLocationLabel = this.contextLocationLabel %}
     {% set contextPeriodLabel = this.contextPeriodLabel %}
+    {% set contextPeriod = this.contextPeriod %}
     {% set activeFilters = this.activeFilterBadges %}
+    {% set pagesUsingView = this.pagesUsingView %}
     {% set breadcrumbItems = [
         {label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard')},
         {label: t('link.stats.analysis_explorer_library', {}, 'shared'), path: libraryUrl},
@@ -13,23 +15,23 @@
     {% endif %}
     <twig:PageHeader
         :title="savedViewTitle ?? ('stats.analysis_explorer.title'|trans({}, 'statistics'))"
+        :description="savedViewTitle is null ? 'stats.analysis_explorer.description'|trans({}, 'statistics') : null"
+        titleTestId="stats-analysis-explorer-title"
         actionsTestId="stats-analysis-explorer-actions"
     >
         <twig:block name="title">
-            <h2 class="page-title mb-0" data-testid="stats-analysis-explorer-title">
-                <span class="d-inline-flex align-items-center gap-1">
-                    {{ savedViewTitle ?? ('stats.analysis_explorer.title'|trans({}, 'statistics')) }}
-                    {% if canChangeVisibility and viewVisibility != 'public' %}
-                        <span class="d-inline-flex text-secondary"
-                              role="img"
-                              title="{{ 'stats.analysis_explorer.visibility.private_hint'|trans({}, 'statistics') }}"
-                              aria-label="{{ 'stats.analysis_explorer.visibility.private_hint'|trans({}, 'statistics') }}"
-                              data-testid="stats-analysis-explorer-private-lock">
-                            <twig:ux:icon name="tabler:lock" class="icon" style="width: 0.9em; height: 0.9em;" />
-                        </span>
-                    {% endif %}
-                </span>
-            </h2>
+            <span class="d-inline-flex align-items-center gap-1">
+                {{ savedViewTitle ?? ('stats.analysis_explorer.title'|trans({}, 'statistics')) }}
+                {% if canChangeVisibility and viewVisibility != 'public' %}
+                    <span class="d-inline-flex text-secondary"
+                          role="img"
+                          title="{{ 'stats.analysis_explorer.visibility.private_hint'|trans({}, 'statistics') }}"
+                          aria-label="{{ 'stats.analysis_explorer.visibility.private_hint'|trans({}, 'statistics') }}"
+                          data-testid="stats-analysis-explorer-private-lock">
+                        <twig:ux:icon name="tabler:lock" class="icon" style="width: 0.9em; height: 0.9em;" />
+                    </span>
+                {% endif %}
+            </span>
         </twig:block>
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="breadcrumbItems" />
@@ -156,6 +158,11 @@
                     <span class="ms-2">{{ contextPeriodLabel }}</span>
                 </button>
             </div>
+            {{ include('@Statistics/_print_context.html.twig', {
+                location: contextLocationLabel,
+                periodLabel: contextPeriodLabel,
+                period: contextPeriod,
+            }, with_context: false) }}
         </twig:block>
         <twig:block name="primaryActions">
             {% if canSave %}
@@ -209,8 +216,15 @@
                     </twig:Alert>
                 {% endif %}
                 {{ include('@Statistics/analysis_explorer/_config_alert.html.twig') }}
+                {% if canSave and this.hasUnsavedAnalysis and pagesUsingView %}
+                    <twig:Alert type="warning" class="py-2 mb-3" data-testid="stats-analysis-explorer-usage-warning">
+                        {{ 'stats.public_analysis.usage.save'|trans({pages: pagesUsingView}, 'statistics') }}
+                    </twig:Alert>
+                {% endif %}
                 {{ include('@Statistics/analysis_explorer/_chart_card.html.twig') }}
-                {{ include('@Statistics/analysis_explorer/_results_table.html.twig') }}
+                {% if not emptyReason %}
+                    {{ include('@Statistics/analysis_explorer/_results_table.html.twig') }}
+                {% endif %}
                 {{ include('@Statistics/analysis_explorer/_context_modal.html.twig') }}
                 {{ include('@Statistics/analysis_explorer/_edit_drawer.html.twig') }}
                 {{ form_end(form, {render_rest: false}) }}
@@ -232,10 +246,14 @@
     {% if canChangeVisibility %}
         {{ include('@Statistics/analysis_explorer/_edit_metadata_modal.html.twig') }}
         {% if savedViewId %}
+            {% set deleteMessage = 'stats.analysis_explorer.delete.modal.body'|trans({name: savedViewTitle ?? ''}, 'statistics') %}
+            {% if pagesUsingView %}
+                {% set deleteMessage = deleteMessage ~ ' ' ~ 'stats.public_analysis.usage.delete'|trans({pages: pagesUsingView}, 'statistics') %}
+            {% endif %}
             <twig:ConfirmModal
                 id="analysisExplorerDeleteModal"
                 :title="'stats.analysis_explorer.delete.modal.title'|trans({}, 'statistics')"
-                :message="'stats.analysis_explorer.delete.modal.body'|trans({name: savedViewTitle ?? ''}, 'statistics')"
+                :message="deleteMessage"
                 :action="path('app_stats_analysis_explorer_view_delete', {id: savedViewId})"
                 :csrfToken="csrf_token('explorer_view_delete_' ~ savedViewId)"
                 :confirmLabel="'stats.analysis_explorer.delete.modal.confirm'|trans({}, 'statistics')"

@@ -46,7 +46,7 @@ class EncounterKeyState
     private ?string $activeCheckValue = null;
 
     /** @var list<string> check values of earlier generations; uploads carrying one are always rejected */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '[]'])]
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '[]'])]
     private array $retiredCheckValues = [];
 
     /** While true, new encounter uploads are refused (key change, ADR 027). */

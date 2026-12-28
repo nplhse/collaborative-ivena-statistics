@@ -91,6 +91,7 @@ final class ReferenceCatalogFromRejectsProposerTest extends DatabaseKernelTestCa
     {
         yield 'a URL' => [self::NOT_BLANK, ['sekundaeranlass' => 'https://smed.health/#/'], 1];
         yield 'an infection value meaning none' => [self::NOT_BLANK, ['ansteckungsfaehig' => 'Keine'], 1];
+        yield 'the short form for not infectious' => [self::NOT_BLANK, ['ansteckungsfaehig' => 'I-'], 1];
         yield 'a denied occasion' => [self::NOT_BLANK, ['anlass' => 'Erhängen'], 1];
         yield 'mojibake in the message and the row' => ['REF_NOT_FOUND | field=occasion | value="Anlass Ã¤"', ['anlass' => 'Anlass Ã¤'], 2];
         yield 'a dispatch area of underscores only' => ['REF_NOT_FOUND | field=dispatchArea | value="___"', ['zuweisung_durch' => '___'], 1];

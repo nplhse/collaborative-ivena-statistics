@@ -19,7 +19,7 @@ class DistrictGeometry
 {
     #[ORM\Id]
     #[ORM\OneToOne(targetEntity: District::class)]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
     private District $district;
 
     /** GeoJSON geometry in WGS84; null until a boundary is stored. */

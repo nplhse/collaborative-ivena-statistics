@@ -13,7 +13,6 @@ use App\User\Domain\Enum\TermsAcceptanceKind;
 /** Builds the acceptance of the terms as configured and published now (#1564, ADR 043); the caller persists it. */
 final readonly class TermsAcceptanceFactory
 {
-    /** @psalm-suppress PossiblyUnusedMethod Built by the container. */
     public function __construct(
         private TermsVersion $termsVersion,
         private TermsDocumentProviderInterface $termsDocuments,

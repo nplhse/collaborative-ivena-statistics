@@ -9,7 +9,6 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The encounter object of the Explore data catalog (#1415) is shown only to users who may see cases
@@ -22,8 +21,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class EncounterDataCatalogTest extends WebTestCase
 {
-    use Factories;
-
     public function testParticipantWithoutEncounterAccessDoesNotSeeTheEncounterObjectInTheList(): void
     {
         $client = self::createClient();
@@ -65,7 +62,7 @@ final class EncounterDataCatalogTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/help/data-catalog/encounter');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('#encounter-sex [data-testid="data-catalog-codes"]');
+        self::assertSelectorExists('#encounter-gender [data-testid="data-catalog-codes"]');
         self::assertSelectorExists('#encounter-age [data-testid="data-catalog-range"]');
         self::assertSelectorExists('#encounter-allocation a[href="/help/data-catalog/allocation"]');
         self::assertSelectorTextNotContains('body', 'data_catalog.');

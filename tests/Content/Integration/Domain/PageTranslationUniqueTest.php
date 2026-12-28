@@ -13,13 +13,10 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class PageTranslationUniqueTest extends KernelTestCase
 {
-    use Factories;
-
     public function testDuplicateLocaleOnSamePageIsRejected(): void
     {
         $page = PageFactory::createOne([

@@ -8,6 +8,7 @@ enum OnboardingStepKey: string
 {
     case RequestClinicAccess = 'request_clinic_access';
     case VerifyOwnClinic = 'verify_own_clinic';
+    case ChooseSubmissionRhythm = 'choose_submission_rhythm';
     case StartFirstImport = 'start_first_import';
     case ViewExploreData = 'view_explore_data';
     case ViewOverviewStatistics = 'view_overview_statistics';
@@ -20,6 +21,7 @@ enum OnboardingStepKey: string
         return [
             self::RequestClinicAccess,
             self::VerifyOwnClinic,
+            self::ChooseSubmissionRhythm,
             self::StartFirstImport,
             self::ViewExploreData,
             self::ViewOverviewStatistics,

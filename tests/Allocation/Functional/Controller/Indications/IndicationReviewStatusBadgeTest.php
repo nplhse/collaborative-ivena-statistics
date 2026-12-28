@@ -15,7 +15,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The review status of a raw indication has one colour on every page (#1402): "needs review" yellow, "matched"
@@ -24,8 +23,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class IndicationReviewStatusBadgeTest extends WebTestCase
 {
-    use Factories;
-
     /**
      * @return iterable<string, array{IndicationRawReviewStatus, string}>
      */

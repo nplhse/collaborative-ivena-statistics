@@ -20,8 +20,6 @@ use Twig\Environment;
  * the rendered links in `cache.app` (files, not the database), per menu and language, built as for a visitor who is
  * not signed in and renewed at most once an hour. Error pages only read that copy: with it they show the usual links,
  * without it none. The copy has no expiry, so it is still there during an outage; `cache:clear` removes it.
- *
- * @psalm-suppress UnusedClass Registered through #[AsTwigFunction].
  */
 final readonly class NavigationSnapshotExtension
 {
@@ -33,7 +31,6 @@ final readonly class NavigationSnapshotExtension
         'footer' => '@Shared/components/Navigation/Footer.html.twig',
     ];
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private NavigationBuilder $navigationBuilder,
         #[Autowire(service: 'cache.app')]
@@ -46,8 +43,6 @@ final readonly class NavigationSnapshotExtension
     /**
      * Renews the copies for the current language when they are missing or older than an hour. Called by the footer of
      * normal pages, never by the error pages.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Called from Twig.
      */
     #[AsTwigFunction('navigation_snapshot_refresh', needsEnvironment: true)]
     public function refresh(Environment $twig, string $locale): string
@@ -76,8 +71,6 @@ final readonly class NavigationSnapshotExtension
 
     /**
      * The stored links of a menu, or null. Never throws, as it runs while an error page is rendered.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Called from Twig.
      */
     #[AsTwigFunction('navigation_snapshot', isSafe: ['html'])]
     public function snapshot(string $name, string $locale): ?string

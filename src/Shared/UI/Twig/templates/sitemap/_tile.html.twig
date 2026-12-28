@@ -2,13 +2,13 @@
 <section class="card sitemap-tile" data-testid="sitemap-section-{{ section.key }}" aria-labelledby="sitemap-title-{{ section.key }}">
     <header class="sitemap-tile__header">
         <span class="avatar avatar-sm bg-{{ color }}-lt sitemap-tile__icon"><twig:ux:icon name="{{ section.icon ?? 'tabler:link' }}" /></span>
-        <h3 class="sitemap-tile__title" id="sitemap-title-{{ section.key }}">
+        <h2 class="sitemap-tile__title" id="sitemap-title-{{ section.key }}">
             {% if section.url %}
                 <a href="{{ section.url }}" class="link-reset">{{ section.label }}</a>
             {% else %}
                 {{ section.label }}
             {% endif %}
-        </h3>
+        </h2>
         <span class="badge bg-{{ color }}-lt ms-auto">{{ 'sitemap.link_count'|trans({count: section.linkCount}, 'shared') }}</span>
     </header>
     <div class="sitemap-tile__body">

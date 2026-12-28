@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Integration\Query\ClosureAnalytics;
 
+use App\Allocation\Domain\Entity\Department;
+use App\Allocation\Domain\Entity\DispatchArea;
+use App\Allocation\Domain\Entity\Hospital;
+use App\Allocation\Domain\Entity\Speciality;
+use App\Allocation\Domain\Entity\State;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Allocation\Infrastructure\Factory\AllocationFactory;
 use App\Allocation\Infrastructure\Factory\AssignmentFactory;
@@ -14,6 +19,7 @@ use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Statistics\Application\Contract\AllocationStatsProjectionRebuildInterface;
@@ -24,6 +30,8 @@ use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
+use App\Statistics\ClosureAnalytics\Application\ClosureAnalyticsService;
+use App\Statistics\ClosureAnalytics\Application\ClosureOverviewCache;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeAnchorBuilder;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeBurdenCache;
@@ -42,21 +50,45 @@ use App\Statistics\ClosureAnalytics\Infrastructure\Projection\ClosureVolumeProje
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureCoverageQuery;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureEventQuery;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
+use App\Tests\Support\Foundry\CreatesDataForTheClass;
 use App\User\Domain\Factory\UserFactory;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\ErrorHandler\BufferingLogger;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
+#[ShareSetUpBeforeClassChanges]
 final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
+    use CreatesDataForTheClass;
     use RebuildsClosureAnalysis;
+
+    private const array SEED_ENTITIES = [
+        'hospital' => Hospital::class,
+        'department' => Department::class,
+        'import' => Import::class,
+        'foreignHospital' => Hospital::class,
+        'foreignDepartment' => Department::class,
+        'foreignImport' => Import::class,
+        'state' => State::class,
+        'dispatch' => DispatchArea::class,
+        'speciality' => Speciality::class,
+    ];
+
+    /** @var array<string, int> */
+    private static array $seedIds = [];
+
+    #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::$seedIds = self::createDataForTheClass(static fn (): array => self::createComparableTuesday());
+    }
 
     public function testBurdenCacheServesRepeatedRequestsUntilTheNextRebuild(): void
     {
@@ -87,6 +119,43 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
         // Any rebuild clears the cache, here one that only touches the other hospital.
         $volume->rebuild(null, [$seed['foreignHospitalId']]);
         self::assertFalse($cache->burden($criteria, ClosureVolumeStratum::Sk1)->built);
+    }
+
+    public function testOverviewCacheMatchesTheCalculationAndServesItUntilTheNextRebuild(): void
+    {
+        self::bootKernel();
+        $seed = $this->seedComparableTuesday();
+        $connection = self::getContainer()->get(Connection::class);
+        $this->insertClosure($connection, $seed, $seed['departmentId'], '2026-06-02 10:00:00', '2026-06-02 11:00:00', 'cached');
+        $this->insertClosure($connection, $seed, $seed['foreignDepartmentId'], '2026-06-02 10:00:00', '2026-06-02 11:00:00', 'foreign', $seed['foreignHospitalId'], $seed['foreignImportId']);
+        $this->rebuildAllocations($seed['importId'], $seed['foreignImportId']);
+        $this->rebuildClosureAnalysis();
+        $volume = self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class);
+        $volume->rebuild();
+        $cache = self::getContainer()->get(ClosureOverviewCache::class);
+        $criteria = $this->criteria([$seed['hospitalId']]);
+
+        // One closure of one hour in the own hospital.
+        $fresh = self::getContainer()->get(ClosureAnalyticsService::class)->buildOverview($criteria);
+        self::assertSame([1, 60], [$fresh->metrics->closureCount, $fresh->metrics->closedMinutes]);
+        self::assertEquals($fresh, $cache->overview($criteria));
+        self::assertEquals($fresh->metrics, $cache->metrics($criteria));
+        // Another scope is another entry: both hospitals have one closure each.
+        self::assertSame(2, $cache->overview($this->criteria([$seed['hospitalId'], $seed['foreignHospitalId']]))->metrics->closureCount);
+
+        // Without a volume rebuild the stored result is served, although a second closure is now analysed.
+        $this->insertClosure($connection, $seed, $seed['departmentId'], '2026-06-02 12:00:00', '2026-06-02 12:30:00', 'later');
+        $this->rebuildClosureAnalysis();
+        $stored = $cache->overview($criteria);
+        self::assertSame(1, $stored->metrics->closureCount);
+        self::assertSame(1, $cache->metrics($criteria)->closureCount);
+
+        // Any rebuild clears the cache, here one that only touches the other hospital.
+        $volume->rebuild(null, [$seed['foreignHospitalId']]);
+        $recomputed = $cache->overview($criteria);
+        self::assertSame([2, 90], [$recomputed->metrics->closureCount, $recomputed->metrics->closedMinutes]);
+        $recomputedMetrics = $cache->metrics($criteria);
+        self::assertSame(2, $recomputedMetrics->closureCount);
     }
 
     public function testRebuildIsRepeatableAndUnitesOverlappingClosuresWithoutForeignLeakage(): void
@@ -190,7 +259,7 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
         self::assertSame(1, (int) $blocked['blocked_slot_count'], 'The closed 12 May 10:00 slot is counted, not used.');
         self::assertLessThan(1.0, (float) $blocked['expected_area']);
 
-        AllocationFactory::createOne($this->allocation($seed, $seed['department'], '2026-05-05 10:20:00'));
+        AllocationFactory::createOne(self::allocation($seed, $seed['department'], '2026-05-05 10:20:00'));
         $this->rebuildAllocations($seed['importId']);
         $volume->rebuild();
         $changed = $connection->fetchOne(
@@ -304,12 +373,12 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
         foreach (['2026-05-05', '2026-05-12', '2026-05-19', '2026-05-26'] as $day) {
             for ($index = 0; $index < 4; ++$index) {
                 AllocationFactory::createOne([
-                    ...$this->allocation($seed, $seed['foreignDepartment'], $day.' 10:'.(10 + $index).':00', true),
+                    ...self::allocation($seed, $seed['foreignDepartment'], $day.' 10:'.(10 + $index).':00', true),
                     'speciality' => $otherSpeciality,
                 ]);
             }
         }
-        AllocationFactory::createOne($this->allocation($seed, $seed['foreignDepartment'], '2026-06-02 10:15:00', true));
+        AllocationFactory::createOne(self::allocation($seed, $seed['foreignDepartment'], '2026-06-02 10:15:00', true));
 
         $this->rebuildAllocations($seed['importId'], $seed['foreignImportId']);
         $this->rebuildClosureAnalysis();
@@ -345,7 +414,7 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
         $connection = self::getContainer()->get(Connection::class);
         $this->insertClosure($connection, $seed, $seed['departmentId'], '2026-06-02 10:00:00', '2026-06-02 11:00:00', 'share-only-own');
         foreach (['2026-05-05', '2026-05-12', '2026-05-19', '2026-05-26'] as $day) {
-            AllocationFactory::createOne($this->allocation($seed, $seed['foreignDepartment'], $day.' 10:40:00', true));
+            AllocationFactory::createOne(self::allocation($seed, $seed['foreignDepartment'], $day.' 10:40:00', true));
         }
 
         $this->rebuildAllocations($seed['importId'], $seed['foreignImportId']);
@@ -400,7 +469,7 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
         $connection = self::getContainer()->get(Connection::class);
         $sisterDepartment = DepartmentFactory::createOne(['name' => 'Sister Volume Department']);
         $closure = $this->insertClosure($connection, $seed, $seed['departmentId'], '2026-06-02 10:00:00', '2026-06-02 11:00:00', 'sister-scope');
-        AllocationFactory::createOne($this->allocation($seed, $sisterDepartment, '2026-06-02 10:16:00'));
+        AllocationFactory::createOne(self::allocation($seed, $sisterDepartment, '2026-06-02 10:16:00'));
         $this->rebuildAllocations($seed['importId']);
         $this->rebuildClosureAnalysis();
         self::getContainer()->get(ClosureVolumeProjectionRebuildInterface::class)->rebuild();
@@ -453,7 +522,7 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
 
         try {
             $this->expectException(\LogicException::class);
-            $this->expectExceptionMessage('The closure volume rebuild writes with COPY and needs the pdo_pgsql driver, not PgSql\Connection.');
+            $this->expectExceptionMessageIsOrContains('The closure volume rebuild writes with COPY and needs the pdo_pgsql driver, not PgSql\Connection.');
 
             $rebuilder->rebuild();
         } finally {
@@ -659,7 +728,28 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
      *     speciality: object
      * }
      */
+    /**
+     * The seed of setUpBeforeClass(), with its entities loaded in the entity manager of the current kernel.
+     *
+     * @return array<string, mixed>
+     */
     private function seedComparableTuesday(): array
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $seed = self::$seedIds;
+        foreach (self::SEED_ENTITIES as $key => $class) {
+            $entity = $entityManager->find($class, self::$seedIds[$key.'Id']);
+            self::assertNotNull($entity);
+            $seed[$key] = $entity;
+        }
+
+        return $seed;
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private static function createComparableTuesday(): array
     {
         $user = UserFactory::createOne(['username' => 'closure-volume-'.bin2hex(random_bytes(4))]);
         $state = StateFactory::createOne();
@@ -683,6 +773,10 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
             'foreignHospitalId' => (int) $foreignHospital->getId(),
             'foreignDepartmentId' => (int) $foreignDepartment->getId(),
             'foreignImportId' => (int) $foreignImport->getId(),
+            'stateId' => (int) $state->getId(),
+            'dispatchId' => (int) $dispatch->getId(),
+        ];
+        $entities = [
             'hospital' => $hospital,
             'department' => $department,
             'import' => $import,
@@ -694,11 +788,11 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
             'speciality' => $speciality,
         ];
         foreach (['2026-05-05', '2026-05-12', '2026-05-19', '2026-05-26'] as $day) {
-            AllocationFactory::createOne($this->allocation($seed, $department, $day.' 10:10:00'));
+            AllocationFactory::createOne(self::allocation($entities, $department, $day.' 10:10:00'));
         }
-        AllocationFactory::createOne($this->allocation($seed, $department, '2026-06-02 10:15:00'));
+        AllocationFactory::createOne(self::allocation($entities, $department, '2026-06-02 10:15:00'));
         for ($index = 0; $index < 5; ++$index) {
-            AllocationFactory::createOne($this->allocation($seed, $foreignDepartment, '2026-06-02 10:2'.$index.':00', true));
+            AllocationFactory::createOne(self::allocation($entities, $foreignDepartment, '2026-06-02 10:2'.$index.':00', true));
         }
 
         return $seed;
@@ -709,7 +803,7 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
      *
      * @return array<string, mixed>
      */
-    private function allocation(array $seed, object $department, string $createdAt, bool $foreign = false): array
+    private static function allocation(array $seed, object $department, string $createdAt, bool $foreign = false): array
     {
         return [
             'import' => $foreign ? $seed['foreignImport'] : $seed['import'],

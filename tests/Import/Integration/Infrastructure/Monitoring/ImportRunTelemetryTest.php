@@ -13,6 +13,7 @@ use App\Import\Application\Service\ImportRunLifecycle;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportType;
+use App\Import\Domain\ValueObject\ImportShortNameReport;
 use App\Import\Infrastructure\EventSubscriber\ImportRunRetriesExhaustedSubscriber;
 use App\Import\Infrastructure\Monitoring\ImportRunTelemetry;
 use App\Import\Infrastructure\Monitoring\TimedRejectWriter;
@@ -20,10 +21,14 @@ use App\Import\Infrastructure\Monitoring\TimedRowReader;
 use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunRecorder;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunThresholdConfig;
+use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
+use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
+use App\Shared\Infrastructure\Monitoring\Sentry\SentryMonitoringSettings;
 use App\Tests\Import\Doubles\InMemoryRejectWriter;
 use App\Tests\Import\Doubles\InMemoryRowReader;
 use App\Tests\Import\Integration\Application\MessageHandler\ImportAllocationsMessageHandlerTestCase;
 use Doctrine\DBAL\Connection;
+use Psr\Log\NullLogger;
 use Sentry\State\HubInterface;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -173,6 +178,30 @@ final class ImportRunTelemetryTest extends ImportAllocationsMessageHandlerTestCa
         self::assertIsInt($metrics['map_ms']);
     }
 
+    public function testRowsOfOtherHospitalsAndUnknownShortNamesAreCountedAsRowResults(): void
+    {
+        $sent = [];
+        $metrics = new OperationalMetrics(
+            new SentryMonitoringSettings('https://key@o1.ingest.de.sentry.io/2'),
+            new NullLogger(),
+            static function (string $type, string $name, int|float $value, array $attributes) use (&$sent): void {
+                if (MetricCatalog::IMPORT_ROWS === $name) {
+                    $sent[$attributes['result']] = $value;
+                }
+            },
+        );
+        [$telemetry] = $this->telemetry($metrics);
+        [$context, $import] = $this->startedRun();
+        $telemetry->begin($context, $import);
+
+        $telemetry->startRows();
+        $telemetry->rowsImported(new ImportSummary(2, 2, 0, shortNameReport: new ImportShortNameReport([2 => 240, 3 => 10], ['Praxis Ost' => 2])));
+        $telemetry->end('completed');
+
+        self::assertSame(250, $sent['other_hospital'] ?? null);
+        self::assertSame(2, $sent['unknown_short_name'] ?? null);
+    }
+
     /**
      * The phases follow the duration clock (#1755): reading the header takes 4 ms of mocked time, which counts as read
      * time; the rows loop takes no time apart from it, so nothing is left for mapping.
@@ -239,7 +268,7 @@ final class ImportRunTelemetryTest extends ImportAllocationsMessageHandlerTestCa
      *
      * @return array{ImportRunTelemetry, BufferingLogger}
      */
-    private function telemetry(): array
+    private function telemetry(?OperationalMetrics $metrics = null): array
     {
         $container = self::getContainer();
 
@@ -251,6 +280,7 @@ final class ImportRunTelemetryTest extends ImportAllocationsMessageHandlerTestCa
             $this->connection(),
             $this->logger,
             $container->get(DurationClockInterface::class),
+            $metrics,
         ), $this->logger];
     }
 

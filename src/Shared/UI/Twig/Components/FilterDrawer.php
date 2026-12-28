@@ -125,7 +125,6 @@ final class FilterDrawer
             return [];
         }
 
-        /** @var array<array-key, mixed> $query */
         $query = $request->query->all();
 
         if ($this->preserveQuery) {

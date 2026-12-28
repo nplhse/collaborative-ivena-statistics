@@ -14,35 +14,33 @@ use Doctrine\Persistence\ManagerRegistry;
 
 /**
  * @extends ServiceEntityRepository<EncounterAccessGrant>
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of EncounterAccessGrantRepositoryInterface.
  */
 final class EncounterAccessGrantRepository extends ServiceEntityRepository implements EncounterAccessGrantRepositoryInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, EncounterAccessGrant::class);
     }
 
     #[\Override]
-    public function findForUserAndHospital(User $user, Hospital $hospital): ?EncounterAccessGrant
+    public function findForUserAndHospital(User $user, Hospital $hospital): array
     {
         $userId = $user->getId();
         $hospitalId = $hospital->getId();
         if (null === $userId || null === $hospitalId) {
-            return null;
+            return [];
         }
 
-        $grant = $this->createQueryBuilder('g')
+        /** @var list<EncounterAccessGrant> $grants */
+        $grants = $this->createQueryBuilder('g')
             ->andWhere('IDENTITY(g.user) = :userId')
             ->andWhere('IDENTITY(g.hospital) = :hospitalId')
             ->setParameter('userId', $userId, Types::INTEGER)
             ->setParameter('hospitalId', $hospitalId, Types::INTEGER)
             ->getQuery()
-            ->getOneOrNullResult();
+            ->getResult();
 
-        return $grant instanceof EncounterAccessGrant ? $grant : null;
+        return $grants;
     }
 
     #[\Override]
@@ -78,7 +76,7 @@ final class EncounterAccessGrantRepository extends ServiceEntityRepository imple
             ->innerJoin('g.user', 'u')
             ->andWhere('IDENTITY(g.hospital) = :hospitalId')
             ->setParameter('hospitalId', $hospitalId, Types::INTEGER)
-            ->orderBy('u.username', 'ASC')
+            ->orderBy('u.username', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
@@ -99,7 +97,7 @@ final class EncounterAccessGrantRepository extends ServiceEntityRepository imple
             ->innerJoin('g.hospital', 'h')
             ->andWhere('IDENTITY(g.user) = :userId')
             ->setParameter('userId', $userId, Types::INTEGER)
-            ->orderBy('h.name', 'ASC')
+            ->orderBy('h.name', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 

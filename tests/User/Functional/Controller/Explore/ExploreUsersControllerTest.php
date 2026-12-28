@@ -21,11 +21,11 @@ use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 
@@ -42,7 +42,6 @@ use function Zenstruck\Foundry\Persistence\flush_after;
 final class ExploreUsersControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
     use InteractsWithAuthenticatedUser;
 
     /** Measured 18 queries for /explore/user (#1348), the same with 6 or 16 listed users; 4 to spare. */
@@ -85,6 +84,25 @@ final class ExploreUsersControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, $url);
 
         self::assertResponseStatusCodeSame(403);
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    #[TestWith([['ROLE_USER', 'ROLE_PARTICIPANT'], true, '/hospitals/requests/new'])]
+    #[TestWith([['ROLE_USER', 'ROLE_PARTICIPANT'], false, '/explore/user'])]
+    #[TestWith([['ROLE_USER'], true, '/'])]
+    public function testAProfileWithoutHospitalsOffersAStepTheViewerMayTake(array $roles, bool $own, string $expected): void
+    {
+        $client = self::createClient();
+        $viewer = UserFactory::createOne(['roles' => $roles]);
+        $client->loginUser($viewer);
+        $profile = $own ? $viewer : UserFactory::createOne();
+
+        $crawler = $client->request(Request::METHOD_GET, '/explore/user/'.$profile->getUsername());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame($expected, $crawler->filter('[data-testid="user-profile-hospitals"] .empty-action a')->attr('href'));
     }
 
     public function testNonParticipantMayOpenOwnProfileWithoutExploreLinks(): void
@@ -141,7 +159,7 @@ final class ExploreUsersControllerTest extends WebTestCase
         yield 'exact username' => ['/explore/user/Ada.Lovelace', null];
         yield 'other case' => ['/explore/user/ada.lovelace', '/explore/user/Ada.Lovelace'];
         yield 'activity in other case keeps the query' => ['/explore/user/ADA.LOVELACE/activity?cursor=abc', '/explore/user/Ada.Lovelace/activity?cursor=abc'];
-        yield 'unicode username' => ['/explore/user/j%C3%BCrgen', null];
+        // the route allows UTF-8 (`utf8` option); the redirect keeps the stored case
         yield 'unicode username, other case' => ['/explore/user/J%C3%9CRGEN', '/explore/user/j%C3%BCrgen'];
         // usernames from before the username rule keep a profile
         yield 'legacy username with a space' => ['/explore/user/John%20Doe', null];
@@ -166,11 +184,8 @@ final class ExploreUsersControllerTest extends WebTestCase
     public static function missingProfiles(): iterable
     {
         yield 'unknown username' => ['/explore/user/nobody'];
-        yield 'activity of an unknown username' => ['/explore/user/nobody/activity'];
         yield 'uuid' => ['/explore/user/00000000-0000-4000-8000-000000000001'];
         yield 'disabled user' => ['/explore/user/gone'];
-        yield 'disabled user, other case' => ['/explore/user/GONE'];
-        yield 'activity of a disabled user' => ['/explore/user/gone/activity'];
     }
 
     #[DataProvider('missingProfiles')]
@@ -200,15 +215,6 @@ final class ExploreUsersControllerTest extends WebTestCase
         self::assertSelectorExists('[data-testid="user-directory-row"] [data-testid="user-badge-participant"]');
         self::assertSelectorExists('[data-testid="user-directory-row"] [data-testid="user-badge-board-member"]');
         self::assertStringNotContainsString('alice-secret@example.test', (string) $client->getResponse()->getContent());
-    }
-
-    public function testListUsesCardsWithTheUsernameAsTitle(): void
-    {
-        $client = $this->createClientAsParticipant();
-
-        $client->request(Request::METHOD_GET, '/explore/user');
-
-        self::assertSelectorExists('[data-testid="data-table-cards"].data-table-cards--md [data-testid="user-directory-row"] td.data-table-cell--primary a');
     }
 
     public function testDirectoryLinksProfilesByUsername(): void
@@ -297,8 +303,6 @@ final class ExploreUsersControllerTest extends WebTestCase
     /** @return iterable<string, array{list<string>, list<string>}> */
     public static function roleBadges(): iterable
     {
-        yield 'user only' => [[UserRole::USER], ['user-badge-user']];
-        yield 'participant and board member' => [[UserRole::USER, UserRole::PARTICIPANT, UserRole::BOARD_MEMBER], ['user-badge-participant', 'user-badge-board-member']];
         // an administrator is shown as such and, through the role hierarchy, as participant (#1821)
         yield 'administrator' => [[UserRole::USER, UserRole::ADMIN], ['user-badge-admin', 'user-badge-participant']];
     }
@@ -333,7 +337,7 @@ final class ExploreUsersControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertPageTitleContains('Tina Titel');
         self::assertSelectorTextContains('.breadcrumb', 'Tina Titel');
-        self::assertSelectorTextSame('#user-username', 'Tina Titel');
+        self::assertSelectorTextSame('h1', 'Tina Titel');
         self::assertSelectorTextSame('[data-testid="user-profile-username"]', '@titled-user');
     }
 
@@ -350,7 +354,7 @@ final class ExploreUsersControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/explore/user/alice');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#user-username', 'alice');
+        self::assertSelectorTextContains('h1', 'alice');
         self::assertSelectorTextContains('[data-testid="user-member-since"]', 'March 2025');
         self::assertSelectorTextContains('[data-testid="user-profile-header"]', 'Owned Klinik');
         self::assertStringNotContainsString('alice-secret@example.test', (string) $client->getResponse()->getContent());

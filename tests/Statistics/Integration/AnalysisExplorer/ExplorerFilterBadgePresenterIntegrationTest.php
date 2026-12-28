@@ -24,13 +24,10 @@ use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisFilterOperator;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ExplorerFilterBadgePresenterIntegrationTest extends KernelTestCase
 {
-    use Factories;
-
     private ExplorerFilterBadgePresenter $presenter;
 
     #[\Override]
@@ -120,5 +117,14 @@ final class ExplorerFilterBadgePresenterIntegrationTest extends KernelTestCase
             title: 'Filtered view',
             filters: $filters,
         );
+    }
+
+    public function testAPluginFilterShowsTheLabelsOfItsDimensionAndBucket(): void
+    {
+        $badges = $this->presenter->present($this->viewConfig([
+            new AnalysisFilter('inpatient_stay.length_of_stay_class', AnalysisFilterOperator::Equals, 'under_3_days'),
+        ]), 'en');
+
+        self::assertSame([['key' => 'inpatient_stay.length_of_stay_class', 'label' => 'Length of stay class (test)', 'value' => 'Under 3 days']], $badges);
     }
 }

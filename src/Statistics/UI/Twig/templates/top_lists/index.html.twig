@@ -14,6 +14,7 @@
     <twig:PageHeader
         :pretitle="'stats.top_lists.index.pretitle'|trans({}, 'statistics')"
         :title="'stats.top_lists.page_title'|trans({}, 'statistics')"
+        :description="'stats.top_lists.index.description'|trans({}, 'statistics')"
         pretitleTestId="stats-heading-subtitle"
         titleTestId="stats-heading-title"
     >
@@ -44,10 +45,6 @@
 {% block page_content %}
     {{ include('@Statistics/_data_quality_drawer.html.twig') }}
 
-    <p class="text-secondary mb-4" data-testid="stats-top-lists-index-intro">
-        {{ 'stats.top_lists.index.intro'|trans({}, 'statistics') }}
-    </p>
-
     <div class="row row-cards" data-testid="stats-top-lists-index">
         {% for card in indexPage.cards %}
             <div class="col-md-6 col-lg-4">
@@ -56,7 +53,7 @@
                    data-testid="stats-top-lists-card-{{ card.key }}">
                     <div class="card-body">
                         <div class="d-flex align-items-start gap-3">
-                            <span class="avatar bg-primary-lt text-primary">
+                            <span class="avatar flex-shrink-0 bg-primary-lt text-primary">
                                 <twig:ux:icon name="{{ card.icon }}" class="icon" />
                             </span>
                             <div class="min-w-0">
@@ -80,7 +77,11 @@
                 <twig:EmptyState
                     title="{{ 'stats.top_lists.index.empty'|trans({}, 'statistics') }}"
                     icon="tabler:list"
-                />
+                >
+                    <twig:block name="actions">
+                        <a class="btn btn-primary" href="{{ path('app_stats_dashboard') }}">{{ 'stats.reports.monthly.empty.cta_dashboard'|trans({}, 'statistics') }}</a>
+                    </twig:block>
+                </twig:EmptyState>
             </div>
         {% endfor %}
     </div>

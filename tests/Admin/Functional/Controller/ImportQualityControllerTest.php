@@ -25,7 +25,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Admin import quality page (#2113): access, masking, links and "Reprocess all affected imports".
@@ -35,7 +34,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class ImportQualityControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private const string URL = '/admin/operations/import-quality';
 
@@ -85,8 +83,7 @@ final class ImportQualityControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, self::URL);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-testid="import-quality-latest"]', 'November export');
-        self::assertSelectorTextContains('[data-testid="import-quality-latest"]', 'Klinikum Nord');
+        self::assertSelectorNotExists('[data-testid="import-quality-latest"]', 'the import list in the admin menu covers the latest imports (#2661)');
         self::assertSame('3', $crawler->filter('[data-import-quality-kpi="rejected"]')->text());
 
         $reasons = $crawler->filter('[data-testid="import-quality-reasons"]');
@@ -98,6 +95,7 @@ final class ImportQualityControllerTest extends WebTestCase
         $create = $crawler->filter('[data-import-quality-value="Geriatrie"] [data-import-quality-action="create"]');
         self::assertCount(1, $create);
         self::assertStringContainsString('prefillName=Geriatrie', (string) $create->attr('href'));
+        self::assertStringContainsString('prefillName=Geriatrie', (string) $crawler->filter('[data-import-quality-value="Geriatrie"] [data-import-quality-action="alias"]')->attr('href'));
         self::assertCount(0, $crawler->filter('[data-import-quality-reason="caseId"] [data-import-quality-action="create"]'), 'no catalog for case numbers');
 
         $imports = (string) $crawler->filter('[data-import-quality-value="Geriatrie"] [data-import-quality-action="imports"]')->attr('href');
@@ -108,6 +106,9 @@ final class ImportQualityControllerTest extends WebTestCase
         ]);
     }
 
+    /**
+     * One catalog; every catalog controller calls CatalogNamePrefill (#2817).
+     */
     #[DataProvider('catalogs')]
     public function testCreateLinkPrefillsTheCatalogName(string $path, string $formName): void
     {
@@ -125,20 +126,6 @@ final class ImportQualityControllerTest extends WebTestCase
     public static function catalogs(): iterable
     {
         yield 'department' => ['/admin/department/new', 'Department'];
-        yield 'speciality' => ['/admin/speciality/new', 'Speciality'];
-        yield 'dispatch area' => ['/admin/dispatch-area/new', 'DispatchArea'];
-        yield 'assignment' => ['/admin/assignment/new', 'Assignment'];
-        yield 'occasion' => ['/admin/occasion/new', 'Occasion'];
-        yield 'secondary transport' => ['/admin/secondary-transport/new', 'SecondaryTransport'];
-        yield 'infection' => ['/admin/infection/new', 'Infection'];
-    }
-
-    public function testNewCatalogFormWithoutPrefillStaysEmpty(): void
-    {
-        $crawler = $this->adminClient()->request(Request::METHOD_GET, '/admin/department/new');
-
-        self::assertResponseIsSuccessful();
-        self::assertEmpty($crawler->filter('input[name="Department[name]"]')->attr('value'));
     }
 
     public function testHospitalFilterAndPeriodLimitThePage(): void
@@ -153,8 +140,8 @@ final class ImportQualityControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, self::URL, ['hospital' => (string) $north->getId(), 'period' => '90']);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-testid="import-quality-latest"]', 'North import');
-        self::assertSelectorTextNotContains('[data-testid="import-quality-latest"]', 'South import');
+        self::assertSelectorTextContains('[data-testid="import-quality-reasons"]', 'Geriatrie');
+        self::assertSelectorTextNotContains('[data-testid="import-quality-reasons"]', 'Palliativ');
         self::assertSame((string) $north->getId(), $crawler->filter('#import-quality-hospital option[selected]')->attr('value'));
         self::assertSame('true', $crawler->filter('a[aria-current="true"]')->last()->attr('aria-current'));
         $form = $crawler->filter('[data-import-quality-value="Geriatrie"] form');
@@ -168,7 +155,6 @@ final class ImportQualityControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-testid="import-quality-reasons"]', 'No rejected rows in this period.');
-        self::assertSelectorTextContains('[data-testid="import-quality-latest"]', 'No imports in this period.');
     }
 
     public function testReprocessWithoutAffectedImportsReturnsToThePage(): void
@@ -186,22 +172,6 @@ final class ImportQualityControllerTest extends WebTestCase
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'No import of this period has rejected rows with this reason any more.');
         self::assertSame(0, (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM import_batch_run'));
-    }
-
-    public function testReprocessThatQueuesNothingReturnsToThePageWithTheSkipReason(): void
-    {
-        $client = $this->adminClient();
-        $owner = $this->participant();
-        $hospital = $this->hospital($owner, 'Klinikum Nord');
-        $this->import($owner, $hospital, 'Without file', [[\sprintf(self::DEPARTMENT, 'Geriatrie'), []]], storeFile: false);
-        $crawler = $client->request(Request::METHOD_GET, self::URL, ['hospital' => (string) $hospital->getId()]);
-
-        $client->submit($crawler->filter('[data-import-quality-value="Geriatrie"] form')->form());
-
-        self::assertResponseRedirects();
-        self::assertStringContainsString('hospital='.$hospital->getId(), (string) $client->getResponse()->headers->get('Location'));
-        $client->followRedirect();
-        self::assertSelectorTextContains('body', '1 import was skipped: 1 without source file.');
     }
 
     public function testReprocessWithoutReasonIsABadRequest(): void

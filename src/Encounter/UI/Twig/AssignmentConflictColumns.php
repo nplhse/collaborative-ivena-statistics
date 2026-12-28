@@ -22,7 +22,6 @@ final class AssignmentConflictColumns
             self::custom('kind', 'encounter.assignment.column.kind'),
             self::custom('import', 'encounter.assignment.column.import'),
             self::custom('candidates', 'encounter.assignment.column.candidates'),
-            ['key' => 'open', 'type' => 'custom', 'label' => '', 'align' => 'end', 'cellTemplate' => self::CELL],
         ];
     }
 

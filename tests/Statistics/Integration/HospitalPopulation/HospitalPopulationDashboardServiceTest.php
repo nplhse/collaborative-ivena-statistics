@@ -24,13 +24,11 @@ use App\Tests\Support\Geo\DispatchAreaShapes;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class HospitalPopulationDashboardServiceTest extends KernelTestCase
 {
     use DispatchAreaShapes;
-    use Factories;
 
     public function testBuildsDashboardWithCoverageAndAllocationBasis(): void
     {
@@ -116,7 +114,7 @@ final class HospitalPopulationDashboardServiceTest extends KernelTestCase
         self::assertCount(3, $coverage->sizeByTierCrossTable->columns);
         self::assertSame(1, $coverage->sizeByTierCrossTable->rows[2]->cells[2]->participants);
         self::assertSame(0, $coverage->sizeByTierCrossTable->rows[0]->cells[0]->participants);
-        self::assertSame(1, $coverage->urbanityByTierCrossTable->rows[2]->cells[0]->participants);
+        self::assertSame(1, $coverage->urbanityByTierCrossTable->rows[2]->cells[2]->participants);
 
         self::assertCount(3, $allocations->allocationBasis->byTier);
         self::assertCount(3, $allocations->allocationBasis->byLocation);

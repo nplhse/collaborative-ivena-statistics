@@ -16,8 +16,6 @@ use Symfony\Component\Uid\Uuid;
  * Visits and their ED matching links for the hospital course (#1055, #1178). The partial unique indexes
  * `uniq_encounter_match_effective_allocation` and `uniq_encounter_match_effective_encounter` guarantee at
  * most one effective link per allocation and per visit.
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of HospitalCourseReaderInterface.
  */
 final readonly class HospitalCourseQuery implements HospitalCourseReaderInterface
 {
@@ -91,8 +89,8 @@ final readonly class HospitalCourseQuery implements HospitalCourseReaderInterfac
             ->andWhere('m.status = :proposed')
             ->setParameter('encounter', (int) $visit->getId(), Types::INTEGER)
             ->setParameter('proposed', MatchStatus::Proposed)
-            ->orderBy('m.score', 'DESC')
-            ->addOrderBy('m.id', 'ASC')
+            ->orderBy('m.score', \SortDirection::Descending)
+            ->addOrderBy('m.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 

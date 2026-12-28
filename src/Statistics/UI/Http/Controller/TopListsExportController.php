@@ -27,7 +27,6 @@ final class TopListsExportController extends AbstractController
 {
     public function __construct(
         private readonly ClientRateLimit $clientRateLimit,
-        private readonly TopListsRequestModelFactory $topListsRequestModelFactory,
         private readonly TopListDefinitionRegistry $topListDefinitionRegistry,
         private readonly TopListResultLoader $topListResultLoader,
         private readonly TopListExportBuilder $topListExportBuilder,
@@ -49,6 +48,7 @@ final class TopListsExportController extends AbstractController
         string $report,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(TopListsRequestModelValueResolver::class)] TopListsRequestModel $topListsRequest,
         #[Autowire(service: 'limiter.top_lists_export')]
         RateLimiterFactory $topListsExportLimiter,
     ): \Symfony\Component\HttpFoundation\StreamedResponse {
@@ -64,7 +64,6 @@ final class TopListsExportController extends AbstractController
             throw new NotFoundHttpException(sprintf('Unknown top list "%s".', $report));
         }
 
-        $topListsRequest = $this->topListsRequestModelFactory->fromQuery($request->query->all(), $report);
         $resolved = $this->topListResultLoader->load(
             $request,
             $user,

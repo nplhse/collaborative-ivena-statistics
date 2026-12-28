@@ -42,7 +42,7 @@ final class MatchReviewDecisionType extends AbstractType
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
-            'translation_domain' => 'encounter',
+            'translation_domain' => 'EdVisit',
             'csrf_token_id' => 'encounter_match_review',
         ]);
         $resolver->setRequired('candidates');

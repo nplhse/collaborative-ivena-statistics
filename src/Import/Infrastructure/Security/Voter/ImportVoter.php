@@ -29,7 +29,6 @@ final class ImportVoter extends Voter
 
     public const string REPROCESS = 'REPROCESS';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly ImportListAccess $importListAccess,
         private readonly HospitalPermissionAccess $hospitalPermissionAccess,
@@ -92,7 +91,9 @@ final class ImportVoter extends Voter
 
     /**
      * Source files hold the IVENA free text and the case number in clear, so only administrators and the owner of
-     * the import's hospital may download them (#1569), not the creator or other grantees.
+     * the import's hospital may download them (#1569), not the creator or other grantees. The file of an import copied
+     * from another hospital also holds the rows of that hospital (#3287), so the owner needs to have created the copy
+     * from their own upload (#3403).
      */
     private function canDownloadSource(Import $subject, User $user, ?int $hospitalId): bool
     {
@@ -105,7 +106,11 @@ final class ImportVoter extends Voter
             return $this->importListAccess->canAccessImportHospital($user, $hospitalId);
         }
 
-        return $this->hospitalPermissionAccess->isOwner($user, $hospital);
+        if (!$this->hospitalPermissionAccess->isOwner($user, $hospital)) {
+            return false;
+        }
+
+        return !$subject->isCopiedFromOtherHospital() || $subject->getCreatedBy()?->getId() === $user->getId();
     }
 
     /**

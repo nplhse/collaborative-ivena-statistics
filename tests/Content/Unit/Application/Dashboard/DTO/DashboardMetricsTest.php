@@ -28,7 +28,7 @@ final class DashboardMetricsTest extends TestCase
         ]);
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Unknown dashboard metric "allocations".');
+        $this->expectExceptionMessageIsOrContains('Unknown dashboard metric "allocations".');
         $metrics->value('allocations');
     }
 }

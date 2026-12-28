@@ -1,0 +1,12 @@
+{#- Label of a category in a chart legend, tile or table. An urgency level shows its code, the name is the tooltip (#3003). -#}
+{%- set codeKey = {
+    'label.urgency.emergency': 'label.urgency.code.emergency',
+    'label.urgency.inpatient': 'label.urgency.code.inpatient',
+    'label.urgency.outpatient': 'label.urgency.code.outpatient',
+}[labelKey] ?? null -%}
+{%- set full = labelKey|trans({}, statistics_label_domain(labelKey)) -%}
+{%- if codeKey -%}
+    {{- include('@Shared/_includes/short_label.html.twig', {short: codeKey|trans({}, 'messages'), full: full}, with_context: false) -}}
+{%- else -%}
+    {{- full -}}
+{%- endif -%}

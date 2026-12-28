@@ -22,7 +22,6 @@ final readonly class StorageReportService
     /** The history covers one year, the longest chart range. */
     public const int HISTORY_DAYS = 365;
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private StorageMeasurementRepositoryInterface $measurements,
         private DatabaseTableSizeReaderInterface $tableSizeReader,

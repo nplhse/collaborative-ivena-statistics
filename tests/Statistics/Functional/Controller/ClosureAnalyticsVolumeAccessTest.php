@@ -20,12 +20,10 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ClosureAnalyticsVolumeAccessTest extends WebTestCase
 {
-    use Factories;
     use RebuildsClosureAnalysis;
 
     public function testVolumeStaysInsideTheAuthorizedHospital(): void
@@ -71,14 +69,14 @@ final class ClosureAnalyticsVolumeAccessTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics/intervals/'.$this->analysisIntervalId($seed['hospitalId'], 'short-volume'));
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('[data-testid="stats-closure-volume-chart-card"] .card-title', 'Assignments per hour');
+        $this->assertSelectorTextContains('[data-testid="stats-closure-volume-chart-card"] .card-title', 'Allocations per hour');
         // #2356: the interval page has no analysis context, so the PNG export names the interval itself.
         foreach (['stats-closure-volume-chart-card', 'stats-closure-volume-ratio-card'] as $id) {
             $card = $client->getCrawler()->filter(\sprintf('[data-testid="%s"]', $id));
             self::assertCount(1, $card->filter('[data-testid="chart-card-download"]'), $id);
             self::assertMatchesRegularExpression('/ · \d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/', (string) $card->attr('data-chart-download-context-value'), $id);
         }
-        $this->assertSelectorTextContains('[data-testid="stats-closure-volume-ratio-card"] .card-header', '100 % means as many assignments as usual');
+        $this->assertSelectorTextContains('[data-testid="stats-closure-volume-ratio-card"] .card-header', '100% means as many allocations as usual');
         $this->assertSelectorExists('[data-testid="stats-closure-volume-chart-help"]');
         $this->assertSelectorExists('[data-testid="stats-closure-volume-ratio-help"]');
         $this->assertSelectorTextContains('[data-testid="stats-closure-volume-chart-help"]', 'weeks before the start');
@@ -106,7 +104,7 @@ final class ClosureAnalyticsVolumeAccessTest extends WebTestCase
 
         $volume = $this->chartPayload($client)['volume'];
         self::assertSame(18, $volume['hiddenHours']);
-        self::assertSame('18 h hidden', $volume['gapLabel']);
+        self::assertSame("18\u{a0}h hidden", $volume['gapLabel']);
         self::assertCount(6 + 3 + 1 + 3 + 6, $volume['categories']);
         self::assertSame(9, $volume['gapIndex']);
     }

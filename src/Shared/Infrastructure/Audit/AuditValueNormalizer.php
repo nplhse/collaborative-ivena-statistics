@@ -10,9 +10,6 @@ use Doctrine\Persistence\Mapping\MappingException;
 
 final readonly class AuditValueNormalizer
 {
-    /**
-     * @psalm-suppress PossiblyUnusedMethod
-     */
     public function __construct(
         private EntityManagerInterface $em,
     ) {
@@ -102,7 +99,7 @@ final readonly class AuditValueNormalizer
 
         return [
             'class' => $meta->getName(),
-            'id' => 1 === \count($ids) ? array_values($ids)[0] : $ids,
+            'id' => 1 === \count($ids) ? array_first($ids) : $ids,
         ];
     }
 }

@@ -48,6 +48,9 @@ final class AllocationRowDTO
     #[Assert\Type('bool')]
     public ?bool $isCPR = null;
 
+    /** The export does not record CPR, so the normalized indication decides (AllocationCprFromIndicationResolver). */
+    public bool $isCprDerivable = false;
+
     #[Assert\NotNull]
     #[Assert\Type('bool')]
     public ?bool $isVentilated = null;

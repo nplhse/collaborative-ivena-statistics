@@ -17,8 +17,8 @@ final class MonthlyReminderClosedDepartmentTest extends KernelTestCase
         $html = $this->render('de', 1234, 25.0);
 
         self::assertStringContainsString('1.234', $html);
-        self::assertStringContainsString('12,5%', $html);
-        self::assertStringContainsString('+25,0%', $html);
+        self::assertStringContainsString("12,5\u{00A0}%", $html);
+        self::assertStringContainsString("+25,0\u{00A0}%", $html);
     }
 
     public function testEnglishRecipientGetsEnglishSeparators(): void
@@ -35,7 +35,7 @@ final class MonthlyReminderClosedDepartmentTest extends KernelTestCase
     {
         $html = $this->render('de', 1234, $momPercent);
 
-        self::assertStringContainsString('<span style="color:#667382;">0,0%</span>', $html);
+        self::assertStringContainsString("<span style=\"color:#667382;\">0,0\u{00A0}%</span>", $html);
         self::assertStringNotContainsString('+0,0', $html);
         self::assertStringNotContainsString('-0,0', $html);
     }

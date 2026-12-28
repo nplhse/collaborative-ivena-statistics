@@ -18,7 +18,6 @@ use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-/** @psalm-suppress UnusedClass */
 #[IsGranted('ROLE_USER')]
 final class ActivityTimelineController extends AbstractController
 {

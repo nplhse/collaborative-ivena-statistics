@@ -32,7 +32,8 @@ bin/console app:statistics:explorer-views:sync          # preview: counts views 
 bin/console app:statistics:explorer-views:sync --apply
 ```
 
-The seeder assigns `createdBy` to the admin user (`username: admin`).
+The seeder assigns `createdBy` of new system views to the active administrator with the lowest ID. Existing system views
+keep their creator. Without an active administrator the command stops with an error.
 
 ### Access model
 
@@ -50,6 +51,24 @@ Favorites are stored in `saved_explorer_view_favorite` as a per-user relation to
 ### Library sections
 
 The analysis library **Overview** lists every analysis the viewer may open: system views, their own saved views, and — for participants — public views from other users. The active tab uses a surface background and a primary underline. A narrow filter column, laid out like the activity timeline, narrows the active tab by data source, origin, dimension, chart, grain, and username. Data source, origin, dimension, chart, and grain are dropdowns. Active filters are summarized above the results. Category filters follow the subject (allocations or hospitals), including user views via their data source. Cards are listed in a single column, 10 per page, with the same previous, numbered, and next links as the blog. The same row shows the visible range on the left, for example 11–20 of 27, and centers the page links. Library cards use the shared Card component. The title is a primary-colored link that opens the explorer and sits with the favorite control in the card header; provenance, description, and badges sit in the body. Data source sits with the dimension, grain, and chart badges; the hospitals source is labeled Krankenhäuser. Clicking any of those badges applies that filter and keeps the other active filters. **Favorites** and **My views** stay personal. Switching among Overview, Favorites, and My views clears the library filters and keeps the statistics scope and period. Save as lets the creator choose private or public, defaulting to private. Visibility of an existing view changes only in the edit dialog. The creator can delete the view, including a public one, from the edit dialog after a confirmation. The viewer's own private views appear in the overview beside public views from other participants. A private view shows a lock beside the title in the library and on the explorer page; hovering the lock explains that only its owner can see it. Public views have no visibility badge; the author line identifies who created them. Cards and the explorer page show provenance on one line (`admin · 33 minutes ago` or `From the system · 2 months ago`). The saved description sits under the explorer title and on the card.
+
+### Saved views on public pages (#1801)
+
+`PublicAnalysisProvider` gives a saved view as a guest may see it, for pages without sign-in
+([ADR 060](../../02-architecture/decisions/060-saved-explorer-views-on-public-pages.md)).
+
+| Item | Behaviour |
+|---|---|
+| Allowed views | `PublicAnalysisPolicy`: public views saved by users, data source `allocations`, scope all allocations, state, dispatch area or cohort. Not allowed: system views, filters, reference hospitals, plugin dimensions and measures, and the dimensions hospital, state and dispatch area. |
+| Viewer | Always a guest without own hospitals, also for administrators. The viewer is passed to every step of the analysis; no step looks up who is signed in. |
+| Nothing is replaced | The Explorer replaces what is not available, for example a scope by all allocations or an unknown period by the last 12 months. Here the analysis that ran is compared with the stored one (scope, period, axes, metrics). When they differ, the view is not shown (`NotAllowed`). |
+| Stored result | Pool `cache.statistics.public_analysis`, one entry per configuration, language and application version, for 8 days. `get()` computes only when there is no entry, `refresh()` replaces it. |
+| Failed computation | Not stored. A result that is already stored stays. |
+
+`PublicAnalysisViewChoices` lists the views an editor can choose. `PublicAnalysisUsageInterface` tells the Explorer which
+pages use a view, for the warnings before deleting it, making it private or saving a changed analysis. Content implements it.
+The page block and the weekly refresh belong to Content
+([Statistics on pages](../content/page-translations.md#statistics-on-pages)).
 
 ### System view labels (i18n)
 
@@ -69,6 +88,13 @@ AnalysisExplorerController (saved view route)
 ```
 
 Invalid saved config falls back to the default analysis and shows `stats.analysis_explorer.saved_view.invalid_config`.
+A view whose row, column or plugin measure is not available to the viewer (plugin removed, missing right, other scope)
+falls back in the same way with `stats.analysis_explorer.saved_view.unavailable`. The stored configuration stays
+unchanged, and the view works again when the dimension or measure is back (ADR 059, section 8).
+
+Whenever the page shows a fallback, the view cannot be saved; "save as" creates a new view. Editing title, description
+and visibility (`SavedExplorerViewService::updateDetails()`) never changes the stored analysis of a view. An
+inadmissible filter is no fallback: it is left out, and saving a changed analysis stores it without the filter.
 
 Links from statistics pages into a saved view keep the page's scope and period (#1875): every
 `StatisticWidgetNavigationTarget` to `app_stats_analysis_explorer_view` gets `usePageScope=1` in
@@ -88,6 +114,64 @@ The structure step sets the row dimension in its own field. The time-series ques
 
 Opening the proposal goes to the blank explorer. When `guide` is present, `AnalysisExplorerController` replaces the default start configuration. Afterwards the shell is a normal editable analysis: it can be refined, filtered, saved, and exported. There is no separate assistant store or query.
 
+## Order of the column values
+
+The values of the column dimension have one order in chart, legend, table and CSV, whichever rows have data. It is the
+order the dimension has as rows: by key, or for a plugin dimension the order the plugin gives its values (ADR 059). The
+groups of a reference comparison keep their own order: the selected hospitals, then the others.
+
+## Data basis
+
+A line above the chart says how many allocations the analysis evaluates, for example "Data basis: 80 of 120 allocations
+(66.7%) were included in this analysis." (ADR 059, section 5).
+
+- **Total:** the allocations of the scope and period with all active filters, also the filters by plugin dimensions.
+- **Included:** the allocations with a valid value in rows and columns; for a transport-time or plugin box plot also with
+  a valid measurement. Each allocation counts once. The mean, the median and the percentiles of the transport time as
+  plain metrics do not reduce this number, although allocations without a valid transport time do not enter them.
+- **Shown:** always, also at 100 %. The line is missing only when there is no allocation, for the hospitals data source,
+  and when the privacy rules withhold it: `ExplorerDataBasisFactory` checks the total like a result of its own (comparison
+  rule and remainder), and the included and the left-out allocations as cells. A hidden grand total hides the line, too.
+- **Missing imports:** the mark "unvollständig" stands at the end of the line by the rule of the central case count
+  ([Case count](statistics-filter-and-scope.md)). It judges the selection, not the reference of a comparison. Without a
+  result, the empty state names the missing imports in a sentence. Analyses of the hospitals data source have no mark.
+- The CSV and PNG exports do not contain the line.
+
+**Empty results:** `AnalysisExecution` names the reason (`emptyReason`), and `_empty_state.html.twig` shows the text and the
+button for it. It stands in the chart card; the card with the results table is left out. The reason `no_values` means that
+the selection has allocations, but none with a value for the analysis (0 allocations included in the data basis). When the
+privacy rules withhold the data basis, the reason stays `no_data`, so that the text does not say that allocations exist.
+
+**Core dimensions (#2868).** An allocation without a known value on an axis is left out of the rows, of the percentages
+and of the included allocations. With two axes, one unknown value is enough. The line does not say which axis it was
+(ADR 059 defers a breakdown per dimension).
+
+| Dimension | Left out as unknown |
+|---|---|
+| Age group | no age, or an age above 99 |
+| Transport time (groups) | no transport time, or a negative one |
+| Gender, occasion, indication, secondary indication, infection, transport type, hospital cohort | no value |
+| A single clinical feature or resource, for example ventilation | no value; "no" is a known value |
+| Clinical features, clinical resources (all in one axis) | nothing: a feature without a value counts like "no", so the line shows 100 % |
+| Time, urgency, department, speciality, assignment, hospital, dispatch area, state | nothing: the projection always has a value |
+
+For the secondary indication and the infection, no value can also mean that there is none.
+
+## Acceptance tests of plugin dimensions
+
+The criteria of ADR 059, section 12, for the Analysis Explorer and the tests that cover them (#2845):
+
+| Criterion | Test |
+|---|---|
+| The six research questions, including the linkage coverage with its four cases | `ResearchQuestionsTest` of the ED visit plugin, ten allocations in one table |
+| Missing permission | `SavedExplorerViewLoaderTest` (view), `AnalysisExplorerShellPluginFilterTest` (filter), `AnalysisExplorerExportControllerTest` (CSV) |
+| Mixed scope, empty scope, grant per plugin | `EncounterPluginAggregateAccessTest`, `ExplorerPluginDimensionsTest` |
+| Two plugins need both grants | `ResearchQuestionsTest` |
+| Invalid saved view | `SavedExplorerViewLoaderTest` |
+| Privacy suppression | `ExplorerPrivacyGuardTest`, `ExplorerComparisonGateTest`, `ExplorerDataBasisFactoryTest`, `AnalysisExplorerExportControllerTest` |
+| Removed plugin and its return | `RemovedPluginSavedViewTest`, `AnalysisExplorerExportControllerTest` (CSV) |
+| Plugin key of another package | `PluginStatusTest`, `RegisteredPluginRepositoryTest`, `PluginKeyCheckTest` |
+
 ## Current limitations (intentional)
 
 - Public user views are readable by `ROLE_PARTICIPANT`. Guests do not see them. There is no organization-wide audience.
@@ -100,6 +184,8 @@ Opening the proposal goes to the blank explorer. When `guide` is present, `Analy
 - Charts display a single `visualMetric`; additional metrics appear in the table only.
 - Chart axis titles (`xAxisLabel` / `yAxisLabel`) render inside ApexCharts; the analysis title stays in the card header and is added to PNG exports only.
 - The value axis title uses the same translated metric label as the results table and the export (`stats.analysis_explorer.metric.<key>`; distribution profiles use their profile label). Every chartable metric therefore needs that key in EN and DE; `ExplorerChartMetricLabelTranslationTest` checks it.
+- Axes and legend show the urgency by its code (SK1). The tooltips add the name, "SK1 (Notfallversorgung)": `tooltipLabels` in the chart spec holds the longer text by label (#3069). The tooltip of a heatmap names the row and the column.
+- The tooltip of a box plot names the category and, with columns, the series, with the same longer text. It lists the five values with the labels of the results table (`boxLabels` in the chart spec) and at most one decimal (#3177).
 - Default locale remains `en`; German catalog exists for explorer keys in `statistics+intl-icu.de.xlf`.
 
 ## Architecture
@@ -134,8 +220,9 @@ Explorer queries reuse **Generic Analysis** aggregation via a thin bridge layer.
 | Count | `allocation_count` | `count` | Primary default; charts use `visualMetric` |
 | Distribution | `percent_of_total` | `percent_of_total` | Optional table column via checkbox; applies to all summable table metrics (count, sum beds, …), not avg/min/max |
 | Rate | `*_rate` | same | SQL aggregate per bucket |
-| Statistical | `mean_transport_time`, … | same | Registered, not enabled yet |
+| Statistical | `mean_transport_time`, … | same | Registered, not enabled yet. Enabling them needs the rule of #2869: each value judged by its valid transport times and their hospitals, and the number of values shown |
 | Distribution profile | `transport_time_distribution` | — | Allocations: per-allocation transport minutes, box plot |
+| Distribution profile | `measure_distribution` | — | Allocations: minutes of a plugin measure per allocation, box plot; offered per measure for the user's own hospitals (ADR 059, [extension points](../../02-architecture/extension-points.md)) |
 
 Multi-metric tables: `metricKeys[]` in config; charts use a single `visualMetric`. Boolean breakdown counts (e.g. CPR cases) use dimension + `allocation_count`, not a separate metric.
 
@@ -164,7 +251,7 @@ Schema **v3** replaces implicit `dimension` + `grain` with explicit axes:
 
 **Execution:** flat result rows (`bucket` = row key, `seriesKey` = column key) plus `AnalysisMatrix` for chart/table presenters. `AnalysisTotals` holds grand/row/column sums for summable metrics.
 
-**Titles:** `distribution` / `over time` / `by` naming via `ExplorerTitleFactory::titleForAxes()`.
+**Titles:** `distribution` / `over time` / `by` naming via `ExplorerTitleFactory::titleForAxes()`, `ExplorerDescriptionFactory` adds the generated description. Both name the shown metric with the label of the chart and the table (`ExplorerMetricLabel`), for example "Resuscitation room rate by Speciality over time". Only an analysis of case or hospital counts, also shown as a share, speaks of allocations or hospitals (#3100).
 
 ### Natural-language analysis summary
 
@@ -188,6 +275,8 @@ This is separate from saved-view metadata (`savedViewDescription` / `ExplorerDes
 | PNG (chart) | Client Stimulus `generic-analysis-chart#exportPng` | `downloadChartPng()` from `assets/lib/chart-png-export.js` (off-screen ApexCharts instance + `dataURI({ scale: 2 })`), shared with the chart cards (#2356) | Same chart spec as UI; adds `result.title` and Tabler font stack for export only |
 
 CSV export re-runs the normalizer + runner pipeline and the comparison rule (see [Comparison rule](#comparison-rule-1859)). Config is submitted via POST with CSRF as `appliedConfigState`. Scope, period, filters, axes and metrics come from that state — the same source as the chart and data table. URL query parameters are not overlaid onto the export (URL scope/period overlay applies only when loading a saved view).
+
+When an axis or the plugin measure of the state is not available to the viewer any more (`ExplorerViewAvailability`, the same check as for saved views), there is no file. The user returns to the start of the explorer with a notice (#3271). A filter that is not available is left out, as on the page.
 
 ### Reference hospital comparison (#1346)
 
@@ -213,25 +302,86 @@ own hospitals is always shown. Administrators are exempt.
 
 | Item | Behaviour |
 |---|---|
-| Input | `ExplorerCasesPerHospitalQuery`: the result's population after scope, period, analysis filters, the axes' missing-value handling and the reference comparison, as cases per hospital. It maps a count-only copy of the query and runs `GenericAllocationAnalysisQuery::casesPerHospital()` (same `FROM`/`WHERE` as the result, grouped by bucket, series and hospital). The hospitals data source counts every hospital of the population once (`GenericHospitalAnalysisQuery::casesPerHospital()`). |
-| Where | `AnalysisExecution` (live explorer, saved and public views, embedded charts) and the CSV export, after the runner. An empty result is not checked. |
+| Input | `ExplorerCasesPerHospitalQuery`: the result's population after scope, period, analysis filters, the axes' missing-value handling and the reference comparison, as cases per hospital. It maps a count-only copy of the query and runs `GenericAllocationAnalysisQuery::casesPerHospital()` (same `FROM`/`WHERE` as the result, grouped by bucket, series and hospital). The comparison rule counts every allocation once per hospital (`GenericAllocationAnalysisQuery::casesByHospital()`, #2905): with clinical resources or features on an axis an allocation falls into several buckets, and the cells count its indicators. The hospitals data source counts every hospital of the population once (`GenericHospitalAnalysisQuery::casesPerHospital()`). |
+| Remainder (ADR 058, #2836) | For the allocations data source and a scope narrower than all assignments, the remainder "all assignments minus the scope" must also pass the rule. `ExplorerCasesPerHospitalQuery::casesByHospitalWithAllAssignments()` reads the cases per hospital in the scope and in all assignments in one statement (`GenericAllocationAnalysisSqlBuilder::buildCasesPerHospitalWithAllAssignments()`), with the same population otherwise, including excluded hospitals and the reference parameters. The rule is applied in PHP (`ComparisonPrivacyRule::isShownWithRemainder()`), as on the other pages. An empty remainder passes; a hospital with more cases in the scope than in all assignments withholds the result and logs a warning; a result of own hospitals only is shown as before. The hospitals data source and the small cells are not checked against the remainder. |
+| Where | `AnalysisExecution` (live explorer, saved and public views, embedded charts) and the CSV export, both through `ExplorerPrivacyGuard` (#2843). The rule is checked before the runner, so a withheld result is not computed. An empty result passes. A result with values but without any contributing hospital is withheld as well (fail closed, ADR 059). |
 | Withheld | The page shows the empty state `withheld` with the shared texts `stats.comparison_withheld.*` (one text for every reason) instead of chart and table. The CSV keeps the header of an empty result and has one row with `stats.comparison_withheld.export_notice`, like the top lists. |
 
 ### Small cells (#1859)
 
 Within a shown result, `ExplorerCellSuppressor` applies the small-cell rule of #1858 (definitions in
-[statistics-filter-and-scope.md](statistics-filter-and-scope.md)) for non-admins, right after the comparison rule in
-`AnalysisExecution` and the CSV export. Administrators see every number.
+[statistics-filter-and-scope.md](statistics-filter-and-scope.md)) for non-admins, as the last step of
+`ExplorerPrivacyGuard`. Administrators see every number.
 
 | Item | Behaviour |
 |---|---|
 | Cells | The bucket × series combinations of the result, plus the row, column and grand totals. Cases and hospitals per cell come from `ExplorerCasesPerHospitalQuery::cells()` (same population as the result). A cell is hidden with < 10 cases or < 3 contributing hospitals (< 2 foreign); a cell of own hospitals only is shown. Reference hospitals of a comparison count as own (the viewer holds Benchmarking on them). |
 | Complement | Without a column axis all buckets with the total form one partition. In a matrix every row and every column with its total, the row totals and the column totals are partitions; a partition with exactly one hidden cell, or whose hidden cells fail the rule together (cases added up, hospitals united, #2517), hides its smallest shown cell with foreign hospitals, repeated until nothing changes (`CellSuppression::partitions()`). Clinical resources and features (one case in several buckets) only hide single cells. |
 | Derived metrics | Every metric of a hidden cell is hidden: shares, means, medians, percentiles. A rate is also hidden on its own when its numerator (rate × cases ÷ 100) has < 10 cases. |
-| Hospitals data source | Cells count hospitals: a cell needs ≥ 3 hospitals, ≥ 2 foreign; the case minimum does not apply. Minimum and maximum (beds, allocations) are never shown to non-admins, also not in the footer. |
-| Box plots | Transport time per allocation: the cell rule on the box's count. Profiles of one value per hospital (beds, allocations per hospital, median transport time per hospital): the hospital rule, and minimum and maximum are left out, so the whiskers end at the quartiles and the table shows "—". |
+| Hospitals data source | Cells count hospitals: a cell needs ≥ 3 hospitals, ≥ 2 foreign; the case minimum does not apply. Minimum and maximum of beds follow the cell. Minimum and maximum of allocations also need ≥ 10 hospitals in the cell, otherwise they show "< 10 hospitals" (#3198). The footer hides the minimum and maximum of all rows when a row hides its own, because they could be the hidden value. With allocation figures the comparison rule reads each hospital's allocations as its cases (#2821). |
+| Box plots | Transport time per allocation: the cell rule on the allocations with a valid transport time, the values the box is drawn from. A plugin measure works the same way on the allocations with a valid value of the measure (`AnalysisQuery::$measureKey`). Cases and hospitals of every cell, the comparison rule and the remainder check read this population (`AnalysisQuery::$validTransportTimeOnly`, #2862); the distribution query leaves out the excluded hospitals of a reference comparison like the result. All allocation queries (result, cases per hospital, remainder, box plot) are built on one population (`AllocationPopulationSqlBuilder`). With a clinical indicator axis an allocation gives one value for every indicator it has, as it is counted once per indicator (#2913). Profiles of one value per hospital (beds, allocations per hospital, median transport time per hospital): the hospital rule; the box is shown with its exact minimum and maximum (#3198). Allocations per hospital and median transport time per hospital also need ≥ 10 hospitals in the cell (`ScopePrivacyPolicy::MIN_HOSPITALS_FOR_LOCATION_MEASURES`, #2821); below it the box plot is left out and the table shows "< 10 hospitals". A row with a value but without a known cell is hidden (#3286). |
 | Totals | Totals are computed before hiding and stay (the complement protects them); hidden totals show the text. |
 | Display | Table and CSV show "< 10", "< 3 hospitals" or "hidden" instead of the number (`AnalysisRunResult::suppressedLabel()`), the table explains the texts below. Charts show a gap with the text in the tooltip: `suppressedLabels` per chart for one series, per series for several, per cell for the heatmap; hidden box plots are left out. |
+
+### Values that do not exist (#2996)
+
+A count is 0 without cases. A rate, a mean, a minimum or a maximum is not defined then, and is not 0.
+
+| State | When | Table | Chart |
+|---|---|---|---|
+| Zero | the value was observed | `0`, `0 %` | drawn |
+| Not applicable | no cases in this combination or in this filled month, or a share of zero | `n/a` | gap |
+| Missing | cases, but no recorded value; also a total that is not computed (rates, means) | `–` | gap |
+| Hidden | see [Small cells](#small-cells-1859); always comes first | its text | gap |
+
+- `AnalysisResultRow::$metricValues` has no entry for a value that is not applicable, and `null` for a missing one.
+  `AnalysisMetricKey::isAdditive()` says which metrics are 0 without cases. The table shows `ExplorerValueState`.
+- Charts carry the reason in `absentLabels`, parallel to `suppressedLabels`. The heatmap draws both in grey.
+- A hidden bar has a flat grey line on the zero line, always of the same size (#3311). A zero and a value that does not
+  exist have no mark. A hidden part of a stacked bar has no place of its own, and a line has a gap. A note below the chart
+  explains each case (`_hidden_values_legend.html.twig`), also in print and in the PNG export.
+  The bar charts of the overview, Insights, Benchmarking, the closed department assignments, the hospital population and
+  the monthly report use the same mark and note (#3441).
+- The CSV has an empty field for both states. Before #2996 a rate of a filled month was `0` there.
+- A chart that shows nothing because of hidden values is replaced by the text "All values hidden", without the image
+  download and without its data in the page (`allHidden` in the chart spec). Zeros next to hidden values do not count as
+  shown. A box plot is hidden when no box is left and a cell is hidden. The table stays.
+- A share is left out when its denominator is hidden, because "not applicable" would say that the denominator is 0.
+- On a chronological time axis, a period without any import has no value (#2997, see [Time axis](#time-axis)).
+
+### Time axis
+
+The time dimension has two kinds of units (`AnalysisDimensionGrain`, #2997):
+
+| Unit | Values | Bucket |
+|---|---|---|
+| Chronological | `day`, `calendar_week`, `calendar_month`, `calendar_quarter`, `year` | one period with its year |
+| Seasonal | `week`, `month`, `quarter` | the same period of all years, added up |
+
+- The seasonal values are older. Stored analyses and links use them, so they keep their meaning and their numbers.
+- Calendar weeks use the ISO week year. The projection stores the ISO week with the calendar year, and the
+  `DimensionRegistry` derives the week year from both: 2024-12-30 is in week 1 of 2025.
+- A chronological row axis shows every period (`ExplorerChronologicalAxis`). It starts with the selection, or with the
+  first observed period when the selection is open, and ends with the selection or the running period.
+- `ExplorerTimeAxisLevels` gives each period a data level, by the rules in
+  [Time series data levels](statistics-filter-and-scope.md#time-series-data-levels-2997). A period without data has no
+  value. With data and without a matching case it counts 0.
+- A period is marked as incomplete when it is running or when the selection cuts it off; every viewer sees this. A period
+  with a partial delivery is marked only for viewers who may see the data of every hospital of the scope.
+- The mark is a hollow marker in line charts and a pale fill with an outline in bar charts, both explained by a line under
+  the chart (`_incomplete_periods_legend.html.twig`), which the PNG export repeats. It is also a text in the tooltip and in
+  the heatmap label, a badge in the table and a text in the CSV.
+- New analyses, the assistant and the system views `allocations-over-time` and `gender-over-time` use the chronological
+  month. An analysis stored without a unit still means the seasonal month.
+- A seasonal axis follows the year: January to December, quarter 1 to 4, week 1 to 52 (53 when it was observed). A closed
+  selection shows only the parts of the year that it contains.
+- The label of a seasonal axis names the years with data, for example `Month (seasonal), 2022–2024`. It is part of the
+  chart, the table and the CSV, and `AnalysisRunResult::$seasonalYears` holds it.
+- A seasonal value is a sum, not a mean per year. A seasonal period is marked as incomplete when it is incomplete in one of
+  the years, or when it is complete in fewer years than the other periods. Week 53 is not compared with the other weeks.
+- The years come from the scope as a whole. That hospitals joined in different years is not marked.
+- The levels apply to the row axis. A time dimension in the columns has its year or names its years, but has no filled
+  periods and no marks.
 
 ### Chart row limit
 
@@ -280,8 +430,9 @@ v1–v4 configs with known fields are upgraded on load via `ExplorerConfigMapper
 | Blank explorer URL | `?dataSource=hospitals` opens the hospitals default; saved views use `configJson.dataSource` (no in-page switcher) |
 | Default view | `hospital_master_cohort` × `hospital_count`, population `participating`, bar chart |
 | Available metrics | Aggregate metrics (`hospital_count`, `sum_beds`, …) plus distribution profiles (`beds_distribution`, `allocations_per_hospital_distribution`, `transport_time_per_hospital_distribution`) |
+| Hospitals with allocations (#2821) | Allocation figures (`total_allocations`, `avg_allocations_per_hospital`, `min_allocations`, `max_allocations`, the two per-hospital allocation profiles) count only hospitals with allocations in the period. A query that mixes them with master-data metrics uses that population for every metric, beds and hospital count included. Master-data-only queries count every hospital of the population. This applies to administrators as well. |
 | Multi-metric tables | Chart metric + optional additional table metrics in the edit drawer (aggregate metrics only; distribution profiles use fixed n/min/p25/median/p75/max columns) |
-| Distribution profiles | Selecting a profile sets `chartType` to `box_plot`, runs raw-value SQL (per hospital or per allocation depending on data source), and aggregates with `DescriptiveStatisticsCalculator` per `(row bucket, series)` cell. Transport-time profiles format values in minutes. Supports an optional column axis or hospital compare mode as the series dimension; not combinable with temporal row dimensions. Compare mode and a manual column axis remain mutually exclusive. Choosing a column other than the participation group switches the population back to participating hospitals and disables the compare option. |
+| Distribution profiles | Selecting a profile sets `chartType` to `box_plot`, runs raw-value SQL (per hospital or per allocation depending on data source), and aggregates with `DescriptiveStatisticsCalculator` per `(row bucket, series)` cell. Transport-time profiles format values in minutes. Supports an optional column axis or hospital compare mode as the series dimension; not combinable with temporal row dimensions: choosing a profile in a view with time rows switches the rows to the column dimension (the column is then empty), or to `urgency` without a column, and a notice names the new rows (`ExplorerBoxPlotRowSwitcher`, #3010). Choosing time rows in a box plot view switches the metric back to the default count. Compare mode and a manual column axis remain mutually exclusive. Choosing a column other than the participation group switches the population back to participating hospitals and disables the compare option. |
 | Box plot chart type | `box_plot` — only available when `visualMetric` is a distribution profile |
 | Schema field | `query.hospitalPopulation` (`all`, `participating`, `compare`) |
 | System views category | `Hospitals` (seeded by `app:statistics:explorer-views:sync`) |
@@ -318,7 +469,7 @@ Legacy v1/v2 examples are upgraded on load. Current serialisation format:
 
 Legacy flat state (`scopeGroup`, `period`, `dimensionGrain`, …) is upgraded on load via `ExplorerConfigMapper::upgradeLegacyState()`.
 
-`ExplorerConfigMapper::buildViewConfig()` / `filterToStateArray()` / `viewPreferencesToStateArray()` are convenience helpers for future URL or partial-state composition.
+`ExplorerConfigMapper::buildViewConfig()` builds the system views from a filter state and view preferences. `filterToStateArray()` writes the page filter as such a state.
 
 ### Analysis filters (drawer)
 
@@ -337,16 +488,19 @@ Analysis filters narrow the allocation set **before** row/column grouping. They 
 | `age_group` | `filterAgeGroup` | `equals` | Aggregate buckets `under_18`, `adults` (18 and over), `over_80` plus the age buckets `0_17`, `18_29` … `90_99`; cases without age are excluded, see [Age group filter](statistics-filter-and-scope.md#age-group-filter) |
 | `resus` / `cpr` / `ventilation` | boolean fields | `equals` | `0` / `1` |
 | `assignment` | `filterAssignmentId` | `equals` | |
+| `<plugin key>.<name>` | `pluginFilters` (dimension key to bucket key) | `equals` | Single-select per plugin dimension, one group per plugin; own hospitals only (ADR 059, [extension points](../../02-architecture/extension-points.md)) |
 
 **Legacy saved views:** Older configs may still store `department` / `speciality` / `indication` filters with operator `in` and an array value. On load, only the first ID is applied to the dropdown.
 
 **Axis conflict:** A filter is disabled (and removed from config) when its dimension is already used as a row or column axis. `indication_group` is also disabled when `indication` is an axis (it resolves to the same column).
 
+**Plugin filters:** A plugin filter counts only allocations whose assigned encounter has the chosen value. `ExplorerAnalysisFilterPolicy` leaves out a filter whose dimension or bucket is not in the capabilities of the viewer and the scope, for example in a public view opened without the grant. The filter then appears neither in the drawer nor in the active filters, and page and CSV export show the unfiltered figures. No notice is shown.
+
 **Hospitals data source:** All analysis filters are disabled; only allocation analyses support drawer filters.
 
 **Combined filters:** Multiple filters are combined with AND logic. Selecting both specific indications and an indication group restricts to the intersection.
 
-**Filter state is not URL input (#2047):** Analysis filters never come from URL query parameters, so the rule of [invalid filter values (#1796)](statistics-filter-and-scope.md#invalid-filter-values-1796) does not apply to them. An unknown filter dimension or operator makes `ExplorerAnalysisFilterMapper::fromStateArray()` throw `InvalidExplorerConfigException`, and each way into it handles that: a saved view falls back to the default analysis with the invalid-configuration notice (`SavedExplorerViewLoader`); the Live Component state `appliedConfigState` is a non-writable `#[LiveProp]` protected by the Live Component checksum; the CSV export answers 422 without naming the value (`AnalysisExplorerExportController`).
+**Filter state is not URL input (#2047):** Analysis filters never come from URL query parameters, so the rule of [invalid filter values (#1796)](statistics-filter-and-scope.md#invalid-filter-values-1796) does not apply to them. A filter key that is neither a core filter nor of the form `<plugin key>.<name>`, or an unknown operator, makes `ExplorerAnalysisFilterMapper::fromStateArray()` throw `InvalidExplorerConfigException`, and each way into it handles that: a saved view falls back to the default analysis with the invalid-configuration notice (`SavedExplorerViewLoader`); the Live Component state `appliedConfigState` is a non-writable `#[LiveProp]` protected by the Live Component checksum; the CSV export answers 422 without naming the value (`AnalysisExplorerExportController`).
 
 **Reference data cache:** Entity-backed dropdown choices (department, speciality, assignment, indication, indication group) are loaded through [`ExploreFilterOptionsProvider`](../allocation/explore-filter-reference-cache.md) (`cache.allocation.reference_data`, TTL 1 hour). After cache warmup, opening or refreshing the edit drawer does not re-query those tables. Manual invalidation: `bin/console cache:pool:clear cache.allocation.reference_data`.
 
@@ -363,7 +517,7 @@ Analysis filters narrow the allocation set **before** row/column grouping. They 
 | Distribution metric | `percent_of_total` (table column; requires `allocation_count`, breakdown + `total` grain) |
 | Rate metrics | `prevalence_rate` (clinical indicator dimensions only), `cpr_rate`, `resus_rate`, `shock_rate`, `ventilation_rate`, `cathlab_rate`, `pregnancy_rate`, `work_accident_rate`, `with_physician_rate`, `infection_rate` |
 | Statistical metrics | catalogued but disabled in Phase 7 (`mean_transport_time`, …) |
-| Temporal dimension | `time` — grains: `month`, `year`, `quarter`, `week` |
+| Temporal dimension | `time`, units: see [Time axis](#time-axis) |
 | Breakdown dimensions | `gender`, `urgency`, `age_group`, `department`, `hospital_cohort`, `speciality`, `occasion`, `assignment`, `indication`, `infection`, `weekday`, `hour`, `clinical_resources`, `clinical_features`, `resus`, `cathlab`, `cpr`, `ventilation`, `shock`, `workAccident`, `pregnancy`, `with_physician`, `secondary_indication`, `transport_type`, `transport_time_bucket`, `day_time_bucket`, `shift_bucket` |
 | Scope-gated breakdowns | `hospital` (admins only, in every scope: it names each hospital with its figures), `state`, `dispatchArea` (visible when `GenericAnalysisDimensionPolicy` allows for user + filter scope) |
 | Grains (breakdown dims) | `total` (default); `month`, `year` for multi-series over time |
@@ -386,15 +540,19 @@ Six original views (`allocations-over-time`, `gender-over-time`, …) plus eight
 ## How to add another allocations dimension
 
 1. Register the dimension in `DimensionRegistry` (if not already present) with projection column and label metadata.
-2. Add `AnalysisDimensionKey` enum case to `allocationsCatalog()`.
+2. Add an `AnalysisDimensionKey` enum case to `allocationsCatalog()` and its group to `explorerCategory()`.
 3. Capabilities are derived automatically; scope-gated dims need `GenericAnalysisDimensionPolicy` rules.
+
+The enum is the catalog of core dimension keys. Axes, capabilities and saved configurations carry the key as a string (`AnalysisAxisRef::$dimensionKey`, `DataSourceCapabilities::$dimensions`), and the capabilities give the group of each dimension in the choice lists (`DataSourceCapabilities::categoryOf()`), so keys that are not enum cases can be added later (ADR 059, #2845). Only keys that are enum cases are accepted today.
 4. Add i18n key `stats.analysis_explorer.dimension.{key}` (EN + DE).
-5. Optionally add a system demo view in `ExplorerSystemViewSeeder`.
-6. Add unit tests (capabilities, query mapper, label resolver) and integration coverage.
+5. If a glossary page explains the values, add it to `ExplorerDimensionGlossary`. A plugin names the page in its
+   `FactDimension` (`glossaryRoute`, `glossarySection`).
+6. Optionally add a system demo view in `ExplorerSystemViewSeeder`.
+7. Add unit tests (capabilities, query mapper, label resolver) and integration coverage.
 
 No changes to `AllocationsCountQuery` SQL are required when the dimension is in `DimensionRegistry` — the GA bridge handles aggregation and labeling.
 
-Grain resolution is centralized in `AnalysisAxisResolver` (per-axis defaults, capability clamping, and period-based time-grain clamp via `TimeSeriesGrainResolver`). A month period refines `month`/`quarter`/`year` to `day`; a quarter/year period refines coarser grains to `month`. `all` + explicit `year` is left unchanged. Monthly time axes omit the in-progress calendar month; daily axes include today only. Zero-fill for `day`/`month` row axes uses `TimeSeriesAxisFiller`.
+Grain resolution is centralized in `AnalysisAxisResolver` (per-axis defaults, capability clamping, and period-based time-grain clamp via `TimeSeriesGrainResolver`). A month period refines every coarser unit to `day`. A quarter period refines `quarter` to `month`, and `calendar_quarter` and `year` to `calendar_month`. A year period refines `year` to `calendar_month`. `all` + explicit `year` is left unchanged. The periods of an axis are described in [Time axis](#time-axis).
 
 ## How to add another data source later
 

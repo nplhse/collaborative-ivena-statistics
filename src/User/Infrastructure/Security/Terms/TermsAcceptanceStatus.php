@@ -18,7 +18,6 @@ final readonly class TermsAcceptanceStatus
 {
     private const string SESSION_KEY = '_app_terms_accepted';
 
-    /** @psalm-suppress PossiblyUnusedMethod Built by the container. */
     public function __construct(
         private TermsVersion $termsVersion,
         private TermsAcceptanceRepository $acceptances,

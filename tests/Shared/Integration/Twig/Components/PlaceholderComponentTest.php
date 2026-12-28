@@ -18,6 +18,7 @@ final class PlaceholderComponentTest extends KernelTestCase
     {
         yield 'kpi' => [['shape' => 'kpi'], '.placeholder'];
         yield 'bar chart' => [['shape' => 'chart', 'chart' => 'bar'], '[data-placeholder-chart="bar"] .placeholder'];
+        yield 'horizontal bar chart' => [['shape' => 'chart', 'chart' => 'bar-horizontal'], '[data-placeholder-chart="bar-horizontal"] .placeholder'];
         yield 'line chart' => [['shape' => 'chart', 'chart' => 'line'], '[data-placeholder-chart="line"] svg polyline'];
         yield 'heatmap' => [['shape' => 'chart', 'chart' => 'heatmap'], '[data-placeholder-chart="heatmap"] .placeholder'];
         yield 'table' => [['shape' => 'table'], 'table td .placeholder'];

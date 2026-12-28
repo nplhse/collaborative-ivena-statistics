@@ -20,6 +20,8 @@ use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\Application\StatisticsScopeResolver;
+use App\Statistics\Application\StatisticsSourceDataProbe;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevels;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrainResolver;
 use App\Statistics\UI\Http\Controller\IndicationDashboardChartPayloadFactory;
 use App\Statistics\UI\Http\Controller\IndicationGroupComparePickerViewModelFactory;
@@ -58,6 +60,8 @@ final class InsightsDashboardController extends AbstractController
         private readonly ComparisonWidenUrlBuilder $comparisonWidenUrlBuilder,
         private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
         private readonly CellSuppressionViewer $cellSuppressionViewer,
+        private readonly StatisticsSourceDataProbe $sourceDataProbe,
+        private readonly TimeSeriesDataLevels $dataLevels,
     ) {
     }
 
@@ -181,6 +185,12 @@ final class InsightsDashboardController extends AbstractController
             [
                 'dashboard' => $result,
                 'comparisonWithheld' => $comparisonWithheld,
+                'caseCountIncomplete' => !$comparisonWithheld && $this->dataLevels->isIncomplete($scope, $period, $this->cellSuppressionViewer->context($user)),
+                'emptySelection' => !$comparisonWithheld && 0 === $result->metrics->totalIndication ? [
+                    'hasSourceData' => $this->sourceDataProbe->hasSourceData($user, $filter),
+                    'canImport' => $this->sourceDataProbe->canImport($user),
+                ] : null,
+                'dashboardUrl' => $this->navigationUrlBuilder->build($request, 'app_stats_dashboard', removeKeys: ['dimension', 'id']),
                 'comparisonWidenUrl' => $comparisonWithheld ? $this->comparisonWidenUrlBuilder->build(
                     $request,
                     'app_stats_insights_show',
@@ -217,9 +227,8 @@ final class InsightsDashboardController extends AbstractController
                 'isochroneOriginMapUrl' => $this->navigationUrlBuilder->build(
                     $request,
                     'app_stats_isochrone_origin_map',
-                    ['indicationId' => null, 'groupId' => null],
                     // The map reads the drawer keys of its URL (#1041), except the ones this page does not offer.
-                    $hiddenDrawerKeys,
+                    removeKeys: $hiddenDrawerKeys,
                 ),
             ],
         ));

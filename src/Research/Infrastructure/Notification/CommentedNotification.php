@@ -12,8 +12,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
 /**
  * A new comment (ADR 045): on a request the Board member or administrator took part in, or on the own request of the
  * applicant, publicly or privately. Parameter `own`: 1 for the applicant.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: self::TYPE,

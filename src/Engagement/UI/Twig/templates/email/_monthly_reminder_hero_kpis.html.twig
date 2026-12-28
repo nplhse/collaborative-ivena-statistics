@@ -12,10 +12,10 @@
             {% if momShown is null %}
                 <div style="font-size:12px;color:#667382;" data-mom="unavailable">—</div>
             {% elseif momShown == 0 %}
-                <div style="font-size:12px;color:#667382;" data-mom="flat">0%</div>
+                <div style="font-size:12px;color:#667382;" data-mom="flat">{{ 0|format_share(dropZeroFraction: true) }}</div>
             {% else %}
                 <div style="font-size:12px;color:{{ momShown > 0 ? '#2fb344' : '#d63939' }};" data-mom="{{ momShown > 0 ? 'up' : 'down' }}">
-                    {{ momShown > 0 ? '▲' : '▼' }} {{ momShown|abs|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) }}%
+                    {{ momShown > 0 ? '▲' : '▼' }} {{ momShown|abs|format_share(dropZeroFraction: true) }}
                 </div>
             {% endif %}
             <div style="color:#667382;font-size:12px;margin-top:4px;">{{ 'monthly_reminder.kpi.allocations'|trans({unit: content.periodUnit}, 'engagement') }}</div>
@@ -27,7 +27,7 @@
     </tr>
     <tr>
         <td align="center" style="width:50%;padding:8px;vertical-align:top;">
-            <div style="font-size:24px;font-weight:600;color:#232b42;">{{ content.withPhysicianPercent is null ? '—' : content.withPhysicianPercent|format_number(oneDigit) ~ '%' }}</div>
+            <div style="font-size:24px;font-weight:600;color:#232b42;">{{ content.withPhysicianPercent is null ? '—' : content.withPhysicianPercent|format_share }}</div>
             {% if physicianDelta is not null and content.baselinePeriodLabel %}
                 <div style="font-size:12px;color:#667382;">{{ 'monthly_reminder.kpi.physician_baseline_delta'|trans(({
                     delta: (physicianDelta > 0 ? '+' : '') ~ (physicianDelta == 0 ? 0 : physicianDelta)|format_number(oneDigit) ~ ' ' ~ 'monthly_reminder.unit.percentage_points'|trans({}, 'engagement'),

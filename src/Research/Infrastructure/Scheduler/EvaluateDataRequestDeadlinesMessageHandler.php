@@ -17,8 +17,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * Scheduler job `research_data_request_deadlines` (ADR 019 job run log): evaluates voting rounds whose deadline
  * passed, lets requested revisions expire that were not submitted in time and sends the reminders before deadlines
  * (ADR 045).
- *
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
  */
 #[AsMessageHandler]
 final readonly class EvaluateDataRequestDeadlinesMessageHandler

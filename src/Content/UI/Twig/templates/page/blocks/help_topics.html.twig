@@ -12,7 +12,7 @@
                                 <twig:ux:icon name="{{ topic.icon }}" class="w-4 h-4" />
                             </span>
                         {% endif %}
-                        <h3 class="card-title mb-2"><a href="{{ topic.url }}">{{ topic.title }}</a></h3>
+                        <{{ itemHeading }} class="card-title mb-2"><a href="{{ topic.url }}">{{ topic.title }}</a></{{ itemHeading }}>
                         {% if topic.summary %}
                             <p class="text-secondary small mb-2">{{ topic.summary }}</p>
                         {% endif %}

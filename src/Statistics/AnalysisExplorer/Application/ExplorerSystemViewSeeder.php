@@ -12,8 +12,6 @@ use App\User\Infrastructure\Repository\UserRepository;
 
 final readonly class ExplorerSystemViewSeeder
 {
-    private const string ADMIN_USERNAME = 'admin';
-
     public function __construct(
         private SavedExplorerViewRepository $repository,
         private ExplorerConfigMapper $configMapper,
@@ -73,7 +71,7 @@ final readonly class ExplorerSystemViewSeeder
                 continue;
             }
 
-            if ($this->isUpToDate($existing, $definition, $configJson, $admin)) {
+            if ($this->isUpToDate($existing, $definition, $configJson)) {
                 ++$skipped;
                 continue;
             }
@@ -113,19 +111,15 @@ final readonly class ExplorerSystemViewSeeder
 
     private function resolveAdminUser(): User
     {
-        $admin = $this->userRepository->findOneBy(['username' => self::ADMIN_USERNAME]);
-        if (!$admin instanceof User) {
-            throw new \RuntimeException(sprintf('Explorer system views require an admin user with username "%s".', self::ADMIN_USERNAME));
-        }
-
-        return $admin;
+        return $this->userRepository->findFirstActiveAdministrator()
+            ?? throw new \RuntimeException('Explorer system views require an active administrator (enabled, verified, ROLE_ADMIN).');
     }
 
     /**
      * @param array{slug: string, category: string, preferences: array<string, mixed>} $definition
      * @param array<string, mixed>                                                     $configJson
      */
-    private function isUpToDate(SavedExplorerView $existing, array $definition, array $configJson, User $admin): bool
+    private function isUpToDate(SavedExplorerView $existing, array $definition, array $configJson): bool
     {
         $slug = $definition['slug'];
 
@@ -134,7 +128,7 @@ final readonly class ExplorerSystemViewSeeder
             && $definition['category'] === $existing->getCategory()
             && $existing->isSystem()
             && $existing->getConfigJson() === $configJson
-            && $existing->wasCreatedBy($admin);
+            && $existing->getCreatedBy() instanceof User;
     }
 
     /**

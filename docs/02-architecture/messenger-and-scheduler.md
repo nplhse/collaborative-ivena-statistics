@@ -27,9 +27,11 @@ Default DSN: `doctrine://default?auto_setup=0` (PostgreSQL `messenger_messages` 
 | `DeleteImportsMessage` (bulk deletion from the import list) | `async_priority_low` |
 | `RebuildAllocationStatsProjection` | `async_priority_low` |
 | `WarmHospitalDataSnapshot` (My Hospitals cache, one hospital; see [my-hospitals.md](../04-features/allocation/my-hospitals.md#cache)) | `async_priority_low` |
-| `WarmClosureVolumeBurdenCache` (closure volume burden cache after a volume rebuild; see [closure-analytics.md](../04-features/statistics/closure-analytics.md#expected-assignment-volume)) | `async_priority_low` |
+| `RefreshStatisticsCaches` (queues the four `Warm…` messages below, after a deploy and at the start of a month; see [projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md#result-cache-tied-to-the-projection)) | `async_priority_low` |
+| `WarmClosureVolumeBurdenCache` (closure volume burden cache after a volume rebuild; see [closure-analytics.md](../04-features/statistics/closure-analytics.md#expected-allocation-volume)) | `async_priority_low` |
 | `WarmBenchmarkingCache` (benchmarking report cache for the default view after the projection changed; see [projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md#result-cache-tied-to-the-projection)) | `async_priority_low` |
 | `WarmCaseFlowCache` (Case Flow result cache for the public view after the projection changed; see [projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md#result-cache-tied-to-the-projection)) | `async_priority_low` |
+| `WarmPublicViewsCache` (result cache of the public overview, closed department assignments and transport time profile after the projection changed; see [projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md#result-cache-tied-to-the-projection)) | `async_priority_low` |
 | `GenerateDailyKpisMessage` | `async_priority_low` |
 | `SendMonthlySubmissionRemindersMessage` | `async_priority_low` |
 | `AggregateDailyAnalyticsMessage` | `async_priority_low` |
@@ -50,6 +52,8 @@ In `dev`, mail is synchronous. In `test`, most messages use `sync`.
 |----------|---------|
 | `0 */6 * * *` (every 6 hours) | `GenerateDailyKpisMessage` |
 | `0 8 * * *` (daily 08:00 Europe/Berlin) | `SendMonthlySubmissionRemindersMessage` |
+| `10 1 1 * *` (first day of the month 01:10 Europe/Berlin) | `RunCommandMessage` with `cache:pool:prune` (deletes expired cache entries, #3205) |
+| `20 1 1 * *` (first day of the month 01:20 Europe/Berlin) | `RefreshStatisticsCaches` (warms the default statistics views, #3205) |
 | `15 2 * * *` (daily 02:15 Europe/Berlin) | `AggregateDailyAnalyticsMessage` |
 | `45 2 * * *` (daily 02:45 Europe/Berlin) | `CleanUpNotificationsMessage` |
 | `17 * * * *` (hourly) | `ReconcileNotificationsMessage` |
@@ -59,9 +63,16 @@ In `dev`, mail is synchronous. In `test`, most messages use `sync`.
 | `10 3 * * *` (daily 03:10 Europe/Berlin) | `DeleteExpiredEncounterSourceFilesMessage` (encounter upload file retention, ADR 026) |
 | `0 8 * * 1` (Mondays 08:00 Europe/Berlin) | `SendFeedbackQuarantineSummaryMessage` (weekly feedback quarantine summary) |
 | `10 4 * * *` (daily 04:10 Europe/Berlin) | `PurgeQuarantinedFeedbackMessage` (feedback quarantine retention) |
+| `50 5 * * *` (daily 05:50 Europe/Berlin) | `DeleteUnusedReferringTermsMessage` (open referring terms without an allocation, #3279) |
 | `40 * * * *` (hourly, Europe/Berlin) | `RebuildClosureVolumeProjection` with `waitForLock: false` (closure volume rebuild, skipped while another rebuild holds the lock) |
 
 The scheduler requires a running worker consuming `scheduler_default`. Locally: `make consume`.
+
+Scheduled messages follow their Messenger routing (`scheduler.use_messenger_routing: true` in
+`config/packages/scheduler.yaml`, #2578): the scheduler worker sends a job with a route on to that transport, in practice
+`async_priority_low`, where it is handled with retries and the `failed` transport like any other message. A job without a
+route (for example `SchedulerHeartbeatMessage` or `WatchHealthMessage`) is still handled in the scheduler worker. `JobRunMiddleware` records a
+forwarded job once, in the worker that handles it, with the trigger `scheduler`.
 
 ### Scheduler state
 

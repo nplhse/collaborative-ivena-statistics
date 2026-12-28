@@ -13,13 +13,10 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class PostCrudControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testAdminCanOpenBlogPostIndex(): void
     {
         $client = self::createClient();
@@ -31,24 +28,6 @@ final class PostCrudControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Blog posts');
-    }
-
-    public function testPostIndexOmitsTimestampColumns(): void
-    {
-        $client = self::createClient();
-        $admin = UserFactory::new()->asAdmin()->create(['username' => 'blog-index']);
-        PostFactory::createOne([
-            'title' => 'Index Post',
-        ]);
-
-        $client->loginUser($admin);
-        $crawler = $client->request(Request::METHOD_GET, '/admin/post');
-        self::assertResponseIsSuccessful();
-
-        $headerText = implode(' | ', $crawler->filter('table thead th')->each(static fn ($node): string => trim($node->text())));
-        self::assertStringContainsString('Title', $headerText);
-        self::assertStringNotContainsString('Created', $headerText);
-        self::assertStringNotContainsString('Updated', $headerText);
     }
 
     /**

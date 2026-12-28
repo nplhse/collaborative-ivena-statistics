@@ -21,7 +21,7 @@ final readonly class BenchmarkReportService
 
     private const int MIN_COMPARISON_CASES = 500;
 
-    private const int MIN_CASES_RATIOS = 20;
+    public const int MIN_CASES_RATIOS = 20;
 
     public function __construct(
         private BenchmarkAggregationProviderInterface $aggregationProvider,

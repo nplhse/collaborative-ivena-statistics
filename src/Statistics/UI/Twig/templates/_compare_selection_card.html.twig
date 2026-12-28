@@ -1,19 +1,20 @@
-<div class="{{ wrapperClass|default('mb-3') }}" data-testid="{{ testId|default('stats-compare-selection') }}">
+<div class="{{ wrapperClass|default('mb-3') }}" data-print-context="{{ [sideAHeading, sideASubheading|default('')]|filter(part => part)|join(' · ') }} / {{ [sideBHeading, sideBSubheading|default('')]|filter(part => part)|join(' · ') }}"
+     data-testid="{{ testId|default('stats-compare-selection') }}">
     <div class="row g-3 align-items-stretch">
         <div class="col-md">
             <div class="rounded-3 p-3 h-100 bg-primary-lt border-start border-4 stats-compare-side-a">
                 <div class="d-flex align-items-start gap-3">
                     <span class="avatar avatar-md bg-primary text-white fw-bold flex-shrink-0">{{ sideAAvatar|default('A') }}</span>
                     <div class="min-w-0 flex-grow-1">
-                        <div class="d-flex align-items-start justify-content-between gap-2">
+                        <div class="d-flex flex-wrap align-items-start justify-content-between column-gap-2">
                             <div class="text-primary fw-medium small text-uppercase mb-1">
                                 {{ sideATitleKey|trans({}, 'statistics') }}
                             </div>
                             {% if (sideAContinueUrl is defined and sideAContinueUrl) or (sideAEditModalTarget is defined and sideAEditModalTarget) %}
-                                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                <div class="d-flex align-items-center gap-2 mb-1">
                                     {% if sideAContinueUrl is defined and sideAContinueUrl %}
                                         {% set sideAContinueLabel = (sideAContinueLabelKey|default('stats.top_lists.comparison.open_as_top_list'))|trans({}, 'statistics') %}
-                                        <a class="btn btn-sm stats-top-lists-compare-continue"
+                                        <a class="btn btn-sm btn-icon"
                                            href="{{ sideAContinueUrl }}"
                                            data-testid="{{ sideAContinueTestId|default(testId ~ '-continue-a') }}"
                                            aria-label="{{ sideAContinueLabel }}"
@@ -23,18 +24,19 @@
                                     {% endif %}
                                     {% if sideAEditModalTarget is defined and sideAEditModalTarget %}
                                         <button type="button"
-                                                class="btn btn-sm flex-shrink-0"
+                                                class="btn btn-sm"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="{{ sideAEditModalTarget }}"
-                                                data-testid="{{ sideAEditTestId|default(testId ~ '-a-edit') }}">
+                                                data-testid="{{ sideAEditTestId|default(testId ~ '-a-edit') }}"
+                                                aria-label="{{ (sideAEditLabelKey|default('stats.top_lists.comparison.edit_a'))|trans({}, 'statistics') }}">
                                             <twig:ux:icon name="tabler:pencil" class="icon icon-sm" />
-                                            {{ (sideAEditLabelKey|default('stats.top_lists.comparison.edit_a'))|trans({}, 'statistics') }}
+                                            {{ 'stats.top_lists.comparison.edit'|trans({}, 'statistics') }}
                                         </button>
                                     {% endif %}
                                 </div>
                             {% endif %}
                         </div>
-                        <h3 class="h2 mb-{% if sideASubheading is defined and sideASubheading %}1{% else %}2{% endif %}">
+                        <h2 class="mb-{% if sideASubheading is defined and sideASubheading %}1{% else %}2{% endif %}">
                             {% if sideAUrl is defined and sideAUrl %}
                                 <a href="{{ sideAUrl }}"
                                    class="text-reset stats-compare-subject-link"
@@ -44,10 +46,14 @@
                             {% else %}
                                 <span data-testid="{{ sideATestId|default(testId ~ '-a') }}">{{ sideAHeading }}</span>
                             {% endif %}
-                        </h3>
+                        </h2>
                         {% if sideASubheading is defined and sideASubheading %}
                             <div class="text-secondary mb-2" data-testid="{{ sideASubheadingTestId|default(testId ~ '-period-a') }}">
                                 {{ sideASubheading }}
+                                {% set sideADates = stats_print_period_dates(sideAPeriod|default(null)) %}
+                                {% if sideADates %}
+                                    <span class="d-none d-print-inline">({{ sideADates }})</span>
+                                {% endif %}
                             </div>
                         {% endif %}
                         {# Withheld comparison (#1876): case counts are figures too. #}
@@ -56,9 +62,12 @@
                                 {% if sideACountLabel is defined and sideACountLabel %}
                                     {{ sideACountLabel }}
                                 {% else %}
-                                    {{ sideACount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }} {{ 'stats.indication.kpi.cases'|trans({}, 'statistics') }}
+                                    {{ sideACount|format_count }} {{ 'stats.indication.kpi.cases'|trans({}, 'statistics') }}
                                 {% endif %}
                             </span>
+                            {% if sideAIncomplete|default(false) %}
+                                {{ include('@Statistics/_incomplete_badge.html.twig', {testId: testId|default('stats-compare-selection') ~ '-incomplete-a'}, with_context: false) }}
+                            {% endif %}
                         {% endif %}
                     </div>
                 </div>
@@ -83,15 +92,15 @@
                 <div class="d-flex align-items-start gap-3">
                     <span class="avatar avatar-md bg-secondary text-secondary-fg fw-bold flex-shrink-0">{{ sideBAvatar|default('B') }}</span>
                     <div class="min-w-0 flex-grow-1">
-                        <div class="d-flex align-items-start justify-content-between gap-2">
+                        <div class="d-flex flex-wrap align-items-start justify-content-between column-gap-2">
                             <div class="text-secondary fw-medium small text-uppercase mb-1">
                                 {{ sideBTitleKey|trans({}, 'statistics') }}
                             </div>
                             {% if (sideBContinueUrl is defined and sideBContinueUrl) or (sideBEditModalTarget is defined and sideBEditModalTarget) %}
-                                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                <div class="d-flex align-items-center gap-2 mb-1">
                                     {% if sideBContinueUrl is defined and sideBContinueUrl %}
                                         {% set sideBContinueLabel = (sideBContinueLabelKey|default('stats.top_lists.comparison.open_as_top_list'))|trans({}, 'statistics') %}
-                                        <a class="btn btn-sm stats-top-lists-compare-continue"
+                                        <a class="btn btn-sm btn-icon"
                                            href="{{ sideBContinueUrl }}"
                                            data-testid="{{ sideBContinueTestId|default(testId ~ '-continue-b') }}"
                                            aria-label="{{ sideBContinueLabel }}"
@@ -101,18 +110,19 @@
                                     {% endif %}
                                     {% if sideBEditModalTarget is defined and sideBEditModalTarget %}
                                         <button type="button"
-                                                class="btn btn-sm flex-shrink-0"
+                                                class="btn btn-sm"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="{{ sideBEditModalTarget }}"
-                                                data-testid="{{ sideBEditTestId|default(testId ~ '-b-edit') }}">
+                                                data-testid="{{ sideBEditTestId|default(testId ~ '-b-edit') }}"
+                                                aria-label="{{ (sideBEditLabelKey|default('stats.top_lists.comparison.edit_b'))|trans({}, 'statistics') }}">
                                             <twig:ux:icon name="tabler:pencil" class="icon icon-sm" />
-                                            {{ (sideBEditLabelKey|default('stats.top_lists.comparison.edit_b'))|trans({}, 'statistics') }}
+                                            {{ 'stats.top_lists.comparison.edit'|trans({}, 'statistics') }}
                                         </button>
                                     {% endif %}
                                 </div>
                             {% endif %}
                         </div>
-                        <h3 class="h2 mb-{% if sideBSubheading is defined and sideBSubheading %}1{% else %}2{% endif %}">
+                        <h2 class="mb-{% if sideBSubheading is defined and sideBSubheading %}1{% else %}2{% endif %}">
                             {% if sideBUrl is defined and sideBUrl %}
                                 <a href="{{ sideBUrl }}"
                                    class="text-reset stats-compare-subject-link"
@@ -122,10 +132,14 @@
                             {% else %}
                                 <span data-testid="{{ sideBTestId|default(testId ~ '-b') }}">{{ sideBHeading }}</span>
                             {% endif %}
-                        </h3>
+                        </h2>
                         {% if sideBSubheading is defined and sideBSubheading %}
                             <div class="text-secondary mb-2" data-testid="{{ sideBSubheadingTestId|default(testId ~ '-period-b') }}">
                                 {{ sideBSubheading }}
+                                {% set sideBDates = stats_print_period_dates(sideBPeriod|default(null)) %}
+                                {% if sideBDates %}
+                                    <span class="d-none d-print-inline">({{ sideBDates }})</span>
+                                {% endif %}
                             </div>
                         {% endif %}
                         {# Withheld comparison (#1876): case counts are figures too. #}
@@ -134,9 +148,12 @@
                                 {% if sideBCountLabel is defined and sideBCountLabel %}
                                     {{ sideBCountLabel }}
                                 {% else %}
-                                    {{ sideBCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }} {{ 'stats.indication.kpi.cases'|trans({}, 'statistics') }}
+                                    {{ sideBCount|format_count }} {{ 'stats.indication.kpi.cases'|trans({}, 'statistics') }}
                                 {% endif %}
                             </span>
+                            {% if sideBIncomplete|default(false) %}
+                                {{ include('@Statistics/_incomplete_badge.html.twig', {testId: testId|default('stats-compare-selection') ~ '-incomplete-b'}, with_context: false) }}
+                            {% endif %}
                         {% endif %}
                     </div>
                 </div>

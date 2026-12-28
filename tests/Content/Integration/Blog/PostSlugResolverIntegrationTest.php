@@ -9,13 +9,10 @@ use App\Content\Domain\Entity\Post;
 use App\Content\Infrastructure\Factory\PostFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class PostSlugResolverIntegrationTest extends KernelTestCase
 {
-    use Factories;
-
     private PostSlugResolver $resolver;
 
     #[\Override]

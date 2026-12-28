@@ -4,6 +4,10 @@
 
 {% block title %}{{ 'inpatient_stay_test.explore.title'|trans({}, d) }} - {{ parent() }}{% endblock %}
 
+{% block page_header %}
+    <twig:PageHeader :title="'inpatient_stay_test.explore.title'|trans({}, d)" />
+{% endblock %}
+
 {% block page_content %}
     <div class="card">
         <div class="table-responsive">

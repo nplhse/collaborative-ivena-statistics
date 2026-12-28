@@ -3,7 +3,7 @@
 {% block title %}{{ 'title.import.index'|trans({}, 'import') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="'title.import.index'|trans({}, 'import')">
+    <twig:PageHeader :title="'title.import.index'|trans({}, 'import')" :description="'import.index.description'|trans({}, 'import')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.import', {}, 'shared') }

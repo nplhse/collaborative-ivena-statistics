@@ -58,9 +58,9 @@ content pages should not look like an admin tool.
   sidebar to an icon rail (about 4rem instead of 15rem), so charts, maps and wide tables get the width.
   In the rail, labels and badges are hidden and section titles become separator lines; every entry keeps
   its icon and its title as a tooltip. The icon of the top-level entry that contains the active view stays
-  marked as active. Activating a group while the sidebar is folded (click, tap or Enter, in the rail or in
-  the hover preview) pins the sidebar open and opens that group, in addition to the groups of the active
-  path; it does not toggle the group. There are no flyouts. The folded rail
+  marked as active. Activating a group while the sidebar is folded (click, tap or Enter) toggles the group
+  in the preview and never changes the fold state; only the fold toggle does (#3071). There are no
+  flyouts. The folded rail
   reserves only its own width and the content moves over accordingly.
 - **Fold toggle.** One labelled entry in the sidebar footer, visible in every state. It has the sidebar's
   background and sits above the menu, so rail entries that run under it (the rail does not scroll) are
@@ -84,7 +84,7 @@ the mobile collapse come with Tabler:
 | Sidebar and top navbar together | `aside.navbar.navbar-vertical.navbar-expand-lg` and `header.navbar` as direct children of `.page`, the `aside` first; `data-bs-navbar-position="combined"` on `<html>`, set server-side only on pages that render the sidebar |
 | Groups | `li.nav-section-title` before the first item of a titled group; a group without label gets an empty title as divider, except as the first group of the menu, which gets nothing |
 | Nesting | a group toggle (`nav-link` with `data-bs-toggle="collapse"`, `aria-expanded`, `aria-controls`) and a nested `navbar-nav` in a Bootstrap `collapse`, repeatable on every level; not Tabler's `dropdown`, whose rail flyouts are not used |
-| Fold toggle and click on a group icon in the rail | the only own JavaScript: one small Stimulus controller. It sets the same `data-bs-sidebar` attribute and `localStorage` key (`tabler-sidebar`) as Tabler's pin button, so Tabler's CSS works unchanged, fires `site-sidebar:folded` on `document`, and dispatches a window `resize` after the width transition, because charts and maps only redraw on window resize (checked: without it ApexCharts kept the old width). It also suspends the hover preview after a collapse until the pointer leaves the rail. Tabler's own pin button is not used: it is only visible while the pointer is over the sidebar, and folding to `folded-hover` under the pointer leaves the sidebar open, which reads as if nothing happened |
+| Fold toggle | the only own JavaScript: one small Stimulus controller. It sets the same `data-bs-sidebar` attribute and `localStorage` key (`tabler-sidebar`) as Tabler's pin button, so Tabler's CSS works unchanged, fires `site-sidebar:folded` on `document`, and dispatches a window `resize` after the width transition, because charts and maps only redraw on window resize (checked: without it ApexCharts kept the old width). It also suspends the hover preview after a collapse until the pointer leaves the rail. Tabler's own pin button is not used: it is only visible while the pointer is over the sidebar, and folding to `folded-hover` under the pointer leaves the sidebar open, which reads as if nothing happened |
 | Trailing entries | an untitled last group (Classifications in Explore) with a divider; Tabler's `.navbar-side` is not used, so the entry stays in the scrolling list and in the rail |
 | Fold state | `data-bs-sidebar="folded-hover"` on `<html>`; Tabler's CSS turns the sidebar into the rail, shifts the content and handles the hover preview |
 | Fold toggle placement | `.navbar-footer` with a `nav-link`, pinned to the bottom of the sidebar; in the rail only its icon shows |
@@ -95,14 +95,18 @@ the viewport and the top navbar starts to its right, so the sidebar would sit be
 instead of below it. We keep the brand as the top of the hierarchy instead: from `lg` up the top navbar keeps the
 full width and is sticky (`data-bs-navbar="sticky"`, a Tabler option), and the sidebar starts below it.
 This takes two CSS rules on top of Tabler: `top` of the sidebar set to the height of the top navbar, and
-the left margin Tabler gives the top navbar removed. Folding and the content offset keep working
+the left margin Tabler gives the top navbar removed. A third rule gives the site footer the same left margin
+as the content, because the footer is outside `.page-wrapper`. Folding and the content offset keep working
 unchanged, because they only depend on the sidebar width. The top navbar keeps its `container-xl`, so it
 looks the same on pages with and without sidebar.
 
 The project does not load `tabler-theme.js`. The stored fold state is applied by a few lines in the
 existing colour-scheme include in `<head>`, before the page renders, so the layout does not jump on
-reload. `data-bs-navbar-position="combined"` is set on every page: pages without sidebar are not
-affected, because Tabler's rules only apply when both navbars are present. The sidebar is rendered as
+reload. Without a stored choice, the sidebar starts folded below `xxl` (1400 px), for example on tablets in
+landscape and on small laptops, and pinned open from `xxl` up. The width counts only when the page loads;
+a choice made with the fold toggle is stored and applies at every width.
+`data-bs-navbar-position="combined"` is set on every page: pages without sidebar are not affected, because
+Tabler's rules only apply when both navbars are present. The sidebar is rendered as
 `<twig:Navigation:Sidebar menu="statistics" />` in the `header_after` block of a page, so in the DOM it
 follows the top navbar; Tabler's content offset only needs it before `.page-wrapper`. All own CSS is in
 `assets/styles/navigation.css` (sticky top navbar and sidebar offset, nesting, rail, fold toggle, mobile
@@ -212,7 +216,7 @@ One tree that the contexts contribute to, following the `shared.tool` pattern:
   `<twig:Navigation:Primary />`, `<twig:Navigation:Footer />`, `<twig:Navigation:Sidebar menu="statistics" />`.
   Plain server-rendered components, no Live Components. Folding and the mobile collapse are Tabler's own
   behaviour, nesting is Bootstrap `collapse`; the only own JavaScript is the Stimulus controller for the
-  fold toggle and the click on a group icon in the rail.
+  fold toggle.
 - `ToolRegistry` stays and becomes the source of the Tools entry in the `primary` menu. Content becomes
   a provider for header pages and footer page links.
 
@@ -238,7 +242,7 @@ browser; it searches only that menu, not other areas, pages or data.
 
 - **What matches.** Matching ignores case and accents ("anlasse" finds "Anlässe", "ss" finds "ß") and
   uses the translated labels the page renders. A single word only has to occur in the entry's own label,
-  however deep the entry is: "Fachbereich" finds Insights › Dimensions › Specialities. With several words,
+  however deep the entry is: "Fachrichtung" finds Insights › Dimensions › Specialities. With several words,
   every word has to occur somewhere on the path (section title, groups, the entry) and at least one in the
   entry itself, so "insights übersicht" finds only the Insights overview. Badges ("Beta", counts) are not
   part of the label and are never searched.

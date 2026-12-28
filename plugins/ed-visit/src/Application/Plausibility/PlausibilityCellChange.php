@@ -9,8 +9,6 @@ use Cois\Plugin\EdVisit\Domain\Enum\PlausibilityCellSource;
 /**
  * Points of one cell in a reviewed snapshot and in the active snapshot (ADR 033, Privacy: points, source and change
  * only, never counts). A null value means the snapshot has no such cell.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the snapshot review template.
  */
 final readonly class PlausibilityCellChange
 {

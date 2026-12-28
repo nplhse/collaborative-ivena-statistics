@@ -23,7 +23,6 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Fixture: seven raw terms, each breaking at most two mapping rules.
@@ -36,6 +35,7 @@ use Zenstruck\Foundry\Test\Factories;
  * | lost   | –      | –          | matched      | –           | –             | matched_without_target, matched_without_reviewed_by |
  * | noise  | –      | B          | unreviewed   | –           | –             | normalized_without_target                           |
  * | split  | A      | B          | matched      | yes         | yes           | target_normalized_mismatch                          |
+ * | fix    | A      | B          | needs_review | yes         | yes           | target_not_matched (a pending correction, #3456)    |
  * | stuck  | –      | –          | needs_review | –           | –             | needs_review_without_target                         |
  *
  * Allocations of "clean": one without a normalized indication, one with B instead of A.
@@ -43,8 +43,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class IndicationRawReviewHealthCheckQueryTest extends KernelTestCase
 {
-    use Factories;
-
     /** @var array<string, IndicationRaw> */
     private array $raws = [];
 
@@ -59,7 +57,7 @@ final class IndicationRawReviewHealthCheckQueryTest extends KernelTestCase
         $results = $this->query()->runMappingIntegrityChecks();
 
         self::assertSame([
-            'target_not_matched' => 2,
+            'target_not_matched' => 3,
             'matched_without_target' => 1,
             'normalized_without_target' => 1,
             'target_normalized_mismatch' => 1,
@@ -73,11 +71,11 @@ final class IndicationRawReviewHealthCheckQueryTest extends KernelTestCase
     {
         $counts = $this->counts($this->query()->runAll());
 
-        self::assertSame(7, $counts['raw_total']);
+        self::assertSame(8, $counts['raw_total']);
         self::assertSame(3, $counts['raw_by_status:matched']);
-        self::assertSame(3, $counts['raw_by_status:needs_review']);
+        self::assertSame(4, $counts['raw_by_status:needs_review']);
         self::assertSame(1, $counts['raw_by_status:unreviewed']);
-        self::assertSame(4, $counts['raw_open_queue']);
+        self::assertSame(5, $counts['raw_open_queue']);
         self::assertSame(1, $counts['alloc_primary_missing_normalized']);
         self::assertSame(1, $counts['alloc_primary_normalized_mismatch']);
         self::assertSame(0, $counts['projection_orphan_rows']);
@@ -122,6 +120,7 @@ final class IndicationRawReviewHealthCheckQueryTest extends KernelTestCase
         $this->raw('lost', 4, null, null, Status::Matched, null);
         $this->raw('noise', 5, null, $b, Status::Unreviewed, null);
         $this->raw('split', 6, $a, $b, Status::Matched, $reviewer);
+        $this->raw('fix', 8, $a, $b, Status::NeedsReview, $reviewer);
         $this->raw('stuck', 7, null, null, Status::NeedsReview, null);
 
         $state = StateFactory::createOne(['name' => 'Hessen']);

@@ -21,7 +21,6 @@ final class CurrentUserNotificationState implements ResetInterface
     /** @var array<int, NotificationSnapshot> */
     private array $snapshots = [];
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private readonly Security $security,
         private readonly NotificationSnapshotProvider $snapshotProvider,

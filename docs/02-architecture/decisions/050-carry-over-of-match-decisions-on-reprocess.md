@@ -2,6 +2,8 @@
 
 **Status:** accepted
 
+Later decisions about this topic that concern only the ED visit plugin are recorded in its [decisions](../../../plugins/ed-visit/docs/decisions/README.md) ([ADR 057](057-plugins-as-separate-packages.md)).
+
 Amends the consequences of [ADR 029](029-encounter-import-lifecycle.md) and
 [ADR 030](030-encounter-allocation-matching.md) for reprocessing, requeueing and the deduplication of
 allocations. Deletion is unchanged.

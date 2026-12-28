@@ -13,8 +13,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
 /**
  * A day with a suspicious pattern of failed sign-ins (#1487): one username tried from many IPs, or one IP trying many
  * usernames. At most one per day; administrators can switch off the email.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: self::TYPE,

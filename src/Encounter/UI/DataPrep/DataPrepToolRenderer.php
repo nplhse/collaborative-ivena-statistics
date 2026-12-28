@@ -22,7 +22,6 @@ final readonly class DataPrepToolRenderer
 
     private const string APP = 'js/data-prep-app.js';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Environment $twig,
         private UrlGeneratorInterface $urlGenerator,
@@ -62,6 +61,7 @@ final readonly class DataPrepToolRenderer
             'scripts' => $scripts,
             'schemas' => $this->contributions->schemas(),
             'profiles' => $this->contributions->profiles(),
+            'schema_messages' => $this->contributions->messages(),
             'catalog_urls' => $catalogUrls,
             'catalogs' => array_combine(
                 array_map(static fn (DataPrepCatalog $catalog): string => $catalog->id, $catalogs),

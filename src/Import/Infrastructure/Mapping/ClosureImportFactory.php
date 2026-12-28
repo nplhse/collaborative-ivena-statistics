@@ -9,7 +9,6 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Import\Application\DTO\ClosureRowDTO;
 use App\Import\Application\Mapping\ClosureCareLevelCatalog;
 use App\Import\Application\Mapping\ClosureFacilityKindCatalog;
-use App\Import\Application\Mapping\ClosureHospitalGuard;
 use App\Import\Application\Mapping\ClosureHospitalProfile;
 use App\Import\Application\Mapping\ClosureIntervalClock;
 use App\Import\Application\Mapping\ClosureReasonCatalog;
@@ -25,7 +24,6 @@ final readonly class ClosureImportFactory
     public function __construct(
         private ReadOnlyAssociationReferencer $referencer,
         private SpecialityDepartmentReferenceStrategy $references,
-        private ClosureHospitalGuard $hospitalGuard,
         private ClosureCareLevelCatalog $careLevels,
         private ClosureReasonCatalog $reasons,
         private ClosureFacilityKindCatalog $facilityKinds,
@@ -40,8 +38,6 @@ final readonly class ClosureImportFactory
 
     public function fromDto(ClosureRowDTO $dto, Import $import, ClosureHospitalProfile $profile): ClosureInterval
     {
-        $this->hospitalGuard->assertRow($profile, $dto->hospitalShortName);
-
         $careLevel = $this->careLevels->resolve((string) $dto->careLevelLabel);
         $reason = $this->reasons->resolve((string) $dto->reasonLabel);
         $facilityKind = $this->facilityKinds->resolve((string) $dto->facilityKindLabel);

@@ -64,18 +64,6 @@ final class AppExtension extends Extension
 
         // Encounter upload file retention and data preparation tool (ADR 026)
         $container->setParameter('app.encounter.source_file_retention_days', $config['encounter']['source_file_retention_days']);
-        $matchingConfig = $config['encounter']['matching'];
-        $container->setParameter('app.encounter.matching.auto_accept_threshold', $matchingConfig['auto_accept_threshold']);
-        $container->setParameter('app.encounter.matching.proposal_threshold', $matchingConfig['proposal_threshold']);
-        $container->setParameter('app.encounter.matching.pass1', $matchingConfig['pass1']);
-        $container->setParameter('app.encounter.matching.pass2', $matchingConfig['pass2']);
-        $container->setParameter('app.encounter.matching.carry_over_retention_days', $matchingConfig['carry_over_retention_days']);
-        $container->setParameter('app.encounter.validation.score_bands', $config['encounter']['validation']['score_bands']);
-        $container->setParameter('app.encounter.validation.sample_size', $config['encounter']['validation']['sample_size']);
-        $container->setParameter('app.encounter.plausibility.min_observations', $config['encounter']['plausibility']['min_observations']);
-        $container->setParameter('app.encounter.plausibility.learning.smoothing', $config['encounter']['plausibility']['learning']['smoothing']);
-        $container->setParameter('app.encounter.plausibility.learning.shrinkage', $config['encounter']['plausibility']['learning']['shrinkage']);
-        $container->setParameter('app.encounter.plausibility.learning.fold', $config['encounter']['plausibility']['learning']['fold']);
         $dataPrepConfig = $config['encounter']['data_prep'];
         $container->setParameter('app.encounter.data_prep.version', $dataPrepConfig['version']);
         $container->setParameter('app.encounter.data_prep.min_version', $dataPrepConfig['min_version']);

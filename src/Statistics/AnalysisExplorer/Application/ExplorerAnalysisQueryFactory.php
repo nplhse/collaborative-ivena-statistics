@@ -45,6 +45,7 @@ final readonly class ExplorerAnalysisQueryFactory
             filters: $filters,
             referenceHospitalIds: $config->referenceHospitalIds,
             excludedHospitalIds: $this->excludedHospitalIds($config, $user),
+            measureKey: $config->measureKey,
         );
     }
 

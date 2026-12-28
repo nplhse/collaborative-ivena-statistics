@@ -2,7 +2,7 @@
 {% set withheld = comparisonWithheld|default(false) %}
 
 {% if not withheld and not report.hasData %}
-    {{ include('@Statistics/reports/types/_report_empty.html.twig', {
+    {{ include('@Statistics/_empty_selection.html.twig', {
         testId: 'stats-monthly-report-empty',
         icon: 'tabler:file-analytics',
         contextTitle: 'stats.reports.monthly.empty.title'|trans({}, 'statistics'),
@@ -17,12 +17,14 @@
     {% set allocationValue = report.allocationCountSuppressionLabel ?? report.allocationCount %}
     {% set physicianHiddenLabel = report.withPhysicianSuppressionLabel ?? null %}
     {% set physicianValue = physicianHiddenLabel ?? report.withPhysicianPercent %}
-    {% set physicianUnit = physicianHiddenLabel ? null : '%' %}
     {% set resusHiddenLabel = report.resusSuppressionLabel ?? null %}
     {% set resusValue = resusHiddenLabel ?? report.resusPercent %}
-    {% set resusUnit = resusHiddenLabel ? null : '%' %}
+    {# #2790: the mean transport time follows the hidden allocation count; #2869: it also needs enough values. #}
+    {% set transportHiddenLabel = report.meanTransportSuppressionLabel ?? null %}
+    {% set transportValue = transportHiddenLabel ?? report.meanTransportMinutes %}
+    {% set transportUnit = transportHiddenLabel ? null : 'stats.reports.monthly.kpi.minutes'|trans({}, 'statistics') %}
     {% set closedHiddenLabel = report.closedDepartment.closedCountSuppressionLabel ?? null %}
-    {% set closedValue = closedHiddenLabel ?? report.closedDepartment.closedCount|format_number({fraction_digit: 0}) %}
+    {% set closedValue = closedHiddenLabel ?? report.closedDepartment.closedCount|format_count %}
     {% set closedDepartmentValue = closedHiddenLabel ? null : report.closedDepartment.departmentCount %}
     <div class="row row-deck row-cards mb-3" data-testid="stats-monthly-report-summary">
         <div class="col-12 col-md-6 col-lg-4">
@@ -41,11 +43,10 @@
                     {% if withheld %}
                         {{ include('@Statistics/_distribution_withheld.html.twig', {placeholderRows: 2}) }}
                     {% else %}
-                    <div class="progress progress-separated mb-3">
+                    <div class="progress progress-separated mb-3" aria-hidden="true">
                         {% for segment in report.genderSegments %}
                             <div class="progress-bar {{ segment.barClass }}"
-                                 style="width: {{ segment.percent }}%"
-                                 aria-label="{{ segment.label }}"></div>
+                                 style="width: {{ segment.percent }}%"></div>
                         {% endfor %}
                     </div>
                     {{ include('@Statistics/reports/types/_distribution_legend.html.twig', {segments: report.genderSegments}) }}
@@ -60,11 +61,10 @@
                     {% if withheld %}
                         {{ include('@Statistics/_distribution_withheld.html.twig', {placeholderRows: 2}) }}
                     {% else %}
-                    <div class="progress progress-separated mb-3">
+                    <div class="progress progress-separated mb-3" aria-hidden="true">
                         {% for segment in report.urgencySegments %}
                             <div class="progress-bar {{ segment.barClass }}"
-                                 style="width: {{ segment.percent }}%"
-                                 aria-label="{{ segment.label }}"></div>
+                                 style="width: {{ segment.percent }}%"></div>
                         {% endfor %}
                     </div>
                     {{ include('@Statistics/reports/types/_distribution_legend.html.twig', {segments: report.urgencySegments}) }}
@@ -80,23 +80,26 @@
             <twig:ChartCard
                 title="{{ 'stats.reports.monthly.chart.daily'|trans({}, 'statistics') }}"
                 :withheld="withheld"
+                :allHidden="not withheld and stats_all_values_hidden(report.dailyChart.counts, report.dailyChart.suppressedLabels)"
                 download
                 :rows="12"
                 class="h-100"
                 headerClass=""
                 data-testid="stats-monthly-report-chart"
             >
+                <twig:block name="hiddenActions">{{ include('@Statistics/_hidden_chart_actions.html.twig') }}</twig:block>
                 <div data-controller="analysis-chart"
                      data-analysis-chart-spec-value="{{ report.dailyChart|json_encode|e('html_attr') }}">
                     <div class="chart-lg" data-analysis-chart-target="chart"></div>
                 </div>
+                {{ include('@Statistics/_hidden_values_legend.html.twig', {spec: report.dailyChart}, with_context: false) }}
             </twig:ChartCard>
         </div>
         {% if showInsights %}
             <div class="col-lg-4">
                 <div class="card h-100 d-flex flex-column" data-testid="stats-monthly-report-insights">
                     <div class="card-header">
-                        <h3 class="card-title mb-0">{{ 'stats.reports.monthly.insights.title'|trans({}, 'statistics') }}</h3>
+                        <h2 class="card-title mb-0">{{ 'stats.reports.monthly.insights.title'|trans({}, 'statistics') }}</h2>
                     </div>
                     <div class="list-group list-group-flush list-group-hoverable flex-grow-1">
                         {% for insight in report.insights %}
@@ -109,7 +112,7 @@
                             </div>
                         {% endfor %}
                     </div>
-                    <div class="card-footer mt-auto">
+                    <div class="card-footer d-print-none mt-auto">
                         <a href="{{ report.benchmarkingUrl }}" class="btn btn-outline-primary w-100" data-testid="stats-monthly-report-insights-benchmarking">
                             {{ 'monthly_reminder.insight.link'|trans({}, 'engagement') }}
                         </a>
@@ -125,7 +128,7 @@
                 :withheld="withheld"
                 :label="'stats.reports.monthly.kpi.with_physician'|trans({}, 'statistics')"
                 :value="physicianValue"
-                :unit="physicianUnit"
+                format="share"
                 :delta="report.withPhysicianMomPercent"
                 :deltaUnit="'stats.unit.percentage_points.short'|trans({}, 'statistics')"
                 :comparisonLabel="'stats.reports.monthly.kpi.mom'|trans({}, 'statistics')"
@@ -138,12 +141,10 @@
             <twig:KpiCard
                 :withheld="withheld"
                 :label="'stats.reports.monthly.kpi.mean_transport'|trans({}, 'statistics')"
-                :value="report.meanTransportMinutes"
-                :unit="'stats.reports.monthly.kpi.minutes'|trans({}, 'statistics')"
+                :value="transportValue"
+                :unit="transportUnit"
                 :delta="report.meanTransportMomMinutes"
                 :comparisonLabel="'stats.reports.monthly.kpi.mom'|trans({}, 'statistics')"
-                :colorizeTrend="true"
-                :invertTrend="true"
                 :fractionDigits="1"
                 data-testid="stats-monthly-report-mean-transport"
             />
@@ -153,7 +154,7 @@
                 :withheld="withheld"
                 :label="'stats.reports.monthly.kpi.resus'|trans({}, 'statistics')"
                 :value="resusValue"
-                :unit="resusUnit"
+                format="share"
                 :delta="report.resusMomPercent"
                 :deltaUnit="'stats.unit.percentage_points.short'|trans({}, 'statistics')"
                 :comparisonLabel="'stats.reports.monthly.kpi.mom'|trans({}, 'statistics')"
@@ -166,7 +167,7 @@
 
     <div class="card mb-3" data-testid="stats-monthly-report-closed-department">
         <div class="card-header py-2 d-flex justify-content-between align-items-center">
-            <h3 class="card-title mb-0">{{ 'stats.reports.monthly.closed_department.title'|trans({}, 'statistics') }}</h3>
+            <h2 class="card-title mb-0">{{ 'stats.reports.monthly.closed_department.title'|trans({}, 'statistics') }}</h2>
             <a href="{{ report.closedDepartment.detailUrl }}" class="small" data-testid="stats-monthly-report-closed-department-link">
                 {{ 'stats.reports.monthly.closed_department.link'|trans({}, 'statistics') }}
             </a>
@@ -180,7 +181,7 @@
                         :label="'stats.reports.monthly.closed_department.count'|trans({}, 'statistics')"
                         :value="closedValue"
                         :description="report.closedDepartment.sharePercent is not null
-                            ? report.closedDepartment.sharePercent|format_number({max_fraction_digit: 1}) ~ '% ' ~ 'stats.reports.monthly.closed_department.share_hint'|trans({}, 'statistics')
+                            ? report.closedDepartment.sharePercent|format_share(dropZeroFraction: true) ~ ' ' ~ 'stats.reports.monthly.closed_department.share_hint'|trans({}, 'statistics')
                             : null"
                         :delta="report.closedDepartment.closedMomPercent"
                         deltaUnit="%"
@@ -198,7 +199,7 @@
                         :withheld="withheld"
                         :label="'stats.reports.monthly.closed_department.departments'|trans({}, 'statistics')"
                         :value="closedDepartmentValue"
-                        :description="'stats.reports.monthly.closed_department.departments_hint'|trans({total: report.closedDepartment.totalDepartmentCount|format_number}, 'statistics')"
+                        :description="'stats.reports.monthly.closed_department.departments_hint'|trans({total: report.closedDepartment.totalDepartmentCount|format_count}, 'statistics')"
                         :colorizeTrend="true"
                         :invertTrend="true"
                         class="h-100"
@@ -218,11 +219,10 @@
                                 {{ 'stats.reports.monthly.closed_department.empty'|trans({}, 'statistics') }}
                             </p>
                         {% else %}
-                            <div class="progress progress-separated my-3">
+                            <div class="progress progress-separated my-3" aria-hidden="true">
                                 {% for segment in report.closedDepartment.urgencySegments %}
                                     <div class="progress-bar {{ segment.barClass }}"
-                                         style="width: {{ segment.percent }}%"
-                                         aria-label="{{ segment.label }}"></div>
+                                         style="width: {{ segment.percent }}%"></div>
                                 {% endfor %}
                             </div>
                             {{ include('@Statistics/reports/types/_distribution_legend.html.twig', {segments: report.closedDepartment.urgencySegments}) }}
@@ -243,7 +243,7 @@
             <div class="col-lg-4">
                 <div class="card h-100">
                     <div class="card-header py-2">
-                        <h3 class="card-title mb-0">{{ table.titleKey|trans({}, 'statistics') }}</h3>
+                        <h2 class="card-title mb-0">{{ table.titleKey|trans({}, 'statistics') }}</h2>
                     </div>
                     <div class="card-body{% if withheld or table.rows is not empty %} p-0{% endif %}">
                         {% if withheld %}
@@ -267,8 +267,8 @@
                                             <tr>
                                                 <td>{{ row.rank }}</td>
                                                 <td>{{ row.label }}</td>
-                                                <td class="text-end text-nowrap">{{ row.suppressionLabel ?? row.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
-                                                <td class="text-end">{{ row.shareDisplay }}</td>
+                                                <td class="text-end text-nowrap">{% if row.suppressionLabel is not null %}<twig:Statistics:HiddenValue :text="row.suppressionLabel" />{% else %}{{ row.count|format_count }}{% endif %}</td>
+                                                <td class="text-end">{% if row.suppressionLabel is not null %}<twig:Statistics:HiddenValue :text="row.suppressionLabel" printText="—" />{% else %}{{ row.shareDisplay }}{% endif %}</td>
                                             </tr>
                                         {% endfor %}
                                     </tbody>

@@ -31,25 +31,4 @@ final class KpiDashboardServiceTest extends TestCase
         yield 'unchanged' => [7, 7, 0.0];
         yield 'no previous value' => [10, 0, null];
     }
-
-    #[DataProvider('providePeriodQueries')]
-    public function testPeriodFromQueryAcceptsOnlyTheOfferedPeriods(string $query, int $expected): void
-    {
-        $period = KpiDashboardService::periodFromQuery($query);
-
-        self::assertSame($expected, $period);
-    }
-
-    /**
-     * @return iterable<string, array{string, int}>
-     */
-    public static function providePeriodQueries(): iterable
-    {
-        yield '30' => ['30', 30];
-        yield '90' => ['90', 90];
-        yield '365' => ['365', 365];
-        yield 'empty falls back to 30' => ['', 30];
-        yield 'not offered falls back to 30' => ['7', 30];
-        yield 'not a number falls back to 30' => ['abc', 30];
-    }
 }

@@ -83,7 +83,6 @@ class Post implements \Stringable
     private ?\DateTimeImmutable $updatedAt = null;
 
     // Deleting a user keeps their posts (#2104): the references become NULL, and the post shows "deleted user".
-    /** @psalm-suppress PropertyNotSetInConstructor */
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     protected ?User $createdBy = null;

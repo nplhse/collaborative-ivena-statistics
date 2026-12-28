@@ -21,13 +21,10 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class InsightDimensionProviderTest extends KernelTestCase
 {
-    use Factories;
-
     public function testEveryRegisteredProviderExposesCatalogMetadataAndResolvesNothingForUnknownIds(): void
     {
         self::bootKernel();
@@ -64,21 +61,6 @@ final class InsightDimensionProviderTest extends KernelTestCase
         $infections = $registry->get(InsightDimensionKey::Infections);
         self::assertSame(['infectious'], $infections->disabledInsightIds());
 
-        self::assertSame(
-            [
-                InsightDimensionKey::Indications,
-                InsightDimensionKey::Specialities,
-                InsightDimensionKey::Departments,
-                InsightDimensionKey::Assignments,
-                InsightDimensionKey::Occasions,
-                InsightDimensionKey::Infections,
-                InsightDimensionKey::SecondaryTransports,
-            ],
-            array_map(
-                static fn (InsightDimensionProviderInterface $provider): InsightDimensionKey => $provider->key(),
-                $registry->primaryNav(),
-            ),
-        );
         self::assertSame(
             [
                 InsightDimensionKey::Specialities,

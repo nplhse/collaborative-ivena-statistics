@@ -6,13 +6,14 @@ namespace App\Admin\UI\Http\Controller\User;
 
 use App\Admin\Application\Service\HospitalPermissionLabelFormatter;
 use App\Admin\Application\Service\TermsAcceptanceLabelFormatter;
-use App\Admin\UI\Filter\IdSetFilter;
 use App\Admin\UI\Http\Controller\Hospital\HospitalAccessGrantCrudController;
 use App\Admin\UI\Http\Controller\Hospital\HospitalCrudController;
 use App\Allocation\Infrastructure\Repository\HospitalAccessGrantRepository;
 use App\Shared\Application\Locale\SupportedLocales;
+use App\Shared\Application\Plugin\PluginRoleLabelsInterface;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Shared\Infrastructure\Doctrine\SortDirections;
+use App\Shared\UI\Filter\IdSetFilter;
 use App\User\Application\AdministrativeUser\AdministrativeUserService;
 use App\User\Application\AdministrativeUser\UserNotDeletableException;
 use App\User\Application\Event\UserBecameParticipant;
@@ -61,6 +62,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * @extends AbstractCrudController<User>
@@ -69,17 +71,6 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 final class UserCrudController extends AbstractCrudController
 {
     private const string RESET_TWO_FACTOR_CSRF_TOKEN_ID = 'admin_user_reset_two_factor';
-
-    /** Roles an admin can assign, in the order of the form. */
-    private const array ROLES = [
-        UserRole::ADMIN,
-        UserRole::PARTICIPANT,
-        UserRole::BOARD_MEMBER,
-        UserRole::USER,
-        UserRole::REVIEW_INDICATIONS,
-        UserRole::ENCOUNTER_BETA,
-        UserRole::ENCOUNTER_CATALOG_REVIEWER,
-    ];
 
     public function __construct(
         private readonly UserPasswordHasherInterface $passwordHasher,
@@ -93,6 +84,7 @@ final class UserCrudController extends AbstractCrudController
         private readonly TwoFactorReset $twoFactorReset,
         private readonly TermsAcceptanceLabelFormatter $termsAcceptanceLabels,
         private readonly AdministrativeUserService $administrativeUsers,
+        private readonly PluginRoleLabelsInterface $pluginRoles,
     ) {
     }
 
@@ -172,7 +164,6 @@ final class UserCrudController extends AbstractCrudController
             ->disable(Action::BATCH_DELETE)
             ->add(Crud::PAGE_INDEX, Action::DETAIL)
             ->add(Crud::PAGE_INDEX, $this->createNewestNonParticipantsAction())
-            ->add(Crud::PAGE_INDEX, $this->createImpersonateAction())
             ->add(Crud::PAGE_DETAIL, $this->createImpersonateAction())
             ->add(Crud::PAGE_DETAIL, $this->createAccessGrantsAction())
             ->add(Crud::PAGE_DETAIL, $this->createOnboardingAction())
@@ -366,7 +357,7 @@ final class UserCrudController extends AbstractCrudController
      * Not for the own account: administrators switch it off in their settings.
      */
     #[AdminRoute(path: '/{entityId}/reset-two-factor', name: 'reset_two_factor', options: ['methods' => ['POST']])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[IsGranted('IS_AUTHENTICATED_RECENTLY')]
     public function resetTwoFactor(#[MapEntity(id: 'entityId')] User $user, Request $request): RedirectResponse
     {
         if (!$this->isCsrfTokenValid(self::RESET_TWO_FACTOR_CSRF_TOKEN_ID, $request->query->getString('token'))) {
@@ -427,12 +418,15 @@ final class UserCrudController extends AbstractCrudController
             ->displayIf(fn (User $user): bool => !$user->isDeleted() && !$this->isCurrentUser($user));
     }
 
+    /**
+     * Only on the detail page: the template renders a form with a submit button, so the stateless CSRF token is
+     * double-submitted (#2572). The dropdown of the index submits forms by script without that token.
+     */
     private function createImpersonateAction(): Action
     {
         return Action::new('impersonate', 'label.impersonate', 'fas fa-user-secret')
-            ->linkToUrl(fn (User $user): string => $this->urlGenerator->generate('app_default', [
-                '_switch_user' => $user->getUserIdentifier(),
-            ]))
+            ->linkToUrl($this->urlGenerator->generate('app_switch_user'))
+            ->setTemplatePath('@Admin/user/impersonate_action.html.twig')
             ->displayIf(function (User $user): bool {
                 if (!$user->isEnabled()) {
                     return false;
@@ -497,10 +491,7 @@ final class UserCrudController extends AbstractCrudController
             ->setFormat('dd.MM.yyyy HH:mm')
             ->onlyOnIndex();
         yield ChoiceField::new('roles', new TranslatableMessage('admin.user.field.roles', domain: 'admin'))
-            ->setTranslatableChoices(array_combine(
-                self::ROLES,
-                array_map(static fn (string $role): TranslatableMessage => new TranslatableMessage('admin.user.role.'.strtolower(substr($role, 5)), domain: 'admin'), self::ROLES),
-            ))
+            ->setTranslatableChoices($this->assignableRoles())
             ->allowMultipleChoices()
             // roles is a JSON column, which PostgreSQL cannot order (#1714).
             ->setSortable(false)
@@ -511,7 +502,7 @@ final class UserCrudController extends AbstractCrudController
                 UserRole::USER => 'primary',
                 UserRole::REVIEW_INDICATIONS => 'secondary',
                 UserRole::ENCOUNTER_BETA => 'dark',
-                UserRole::ENCOUNTER_CATALOG_REVIEWER => 'dark',
+                ...array_fill_keys(array_keys($this->pluginRoles->labels()), 'dark'),
             ]);
 
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.hospitals', domain: 'admin'));
@@ -638,7 +629,6 @@ final class UserCrudController extends AbstractCrudController
             return;
         }
 
-        $becameParticipant = false;
         $this->auditContext->beginIntent('user.admin.updated', ['source' => 'easyadmin']);
         try {
             $currentUser = $this->security->getUser();
@@ -655,7 +645,9 @@ final class UserCrudController extends AbstractCrudController
 
             $this->applyPasswordOnUpdate($entityManager, $entityInstance);
 
+            /** @var list<string> $originalRoles */
             $originalRoles = $entityManager->getUnitOfWork()->getOriginalEntityData($entityInstance)['roles'] ?? [];
+            $this->keepRolesOfRemovedPlugins($entityInstance, $originalRoles);
             $becameParticipant = !UserRole::containsParticipant($originalRoles)
                 && UserRole::containsParticipant($entityInstance->getRoles());
 
@@ -669,6 +661,35 @@ final class UserCrudController extends AbstractCrudController
             if (null !== $userId) {
                 $this->eventDispatcher->dispatch(new UserBecameParticipant($userId));
             }
+        }
+    }
+
+    /**
+     * Roles an admin can assign, in the order of the form.
+     *
+     * @return array<string, TranslatableInterface> label by role
+     */
+    private function assignableRoles(): array
+    {
+        $roles = [];
+        foreach (UserRole::ALL as $role) {
+            $roles[$role] = new TranslatableMessage('label.user.badge.'.strtolower(substr($role, 5)), domain: 'user');
+        }
+
+        return $roles + $this->pluginRoles->labels();
+    }
+
+    /**
+     * The form drops stored roles it does not offer, so saving a user would take away the role of a plugin that is
+     * only removed for a while (#2887).
+     *
+     * @param list<string> $originalRoles
+     */
+    private function keepRolesOfRemovedPlugins(User $user, array $originalRoles): void
+    {
+        $unknown = array_diff($originalRoles, array_keys($this->assignableRoles()));
+        if ([] !== $unknown) {
+            $user->setRoles(array_values(array_unique([...$user->getRoles(), ...$unknown])));
         }
     }
 

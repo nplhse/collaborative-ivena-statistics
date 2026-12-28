@@ -11,7 +11,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 
@@ -19,7 +18,6 @@ use function Zenstruck\Foundry\Persistence\flush_after;
 final class ListInfectionsControllerTest extends WebTestCase
 {
     use InteractsWithAuthenticatedUser;
-    use Factories;
 
     public function testTableWithResultsIsShown(): void
     {
@@ -34,7 +32,7 @@ final class ListInfectionsControllerTest extends WebTestCase
         // Assert
         self::assertResponseIsSuccessful();
         self::assertPageTitleContains('Infections');
-        self::assertSelectorTextContains('h2', 'Infections');
+        self::assertSelectorTextContains('h1', 'Infections');
 
         // Check for the table structure
         self::assertSelectorExists('table.table tbody');
@@ -107,13 +105,14 @@ final class ListInfectionsControllerTest extends WebTestCase
         ];
     }
 
-    public function testInvalidPageIsRejected(): void
+    public function testInvalidPageFallsBackToTheFirstPage(): void
     {
+        // #2874: invalid list parameters are dropped silently.
         $client = $this->createClientAsAreaUser();
 
         $client->request(Request::METHOD_GET, '/explore/infection?page=0');
 
-        self::assertResponseStatusCodeSame(404);
+        self::assertResponseIsSuccessful();
     }
 
     public function testNumberedListRunsOneCountAndOneDataQuery(): void

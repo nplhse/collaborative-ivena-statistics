@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\Overview;
 
-use App\Shared\Application\Locale\LocaleNumberFormat;
+use App\Shared\Application\Locale\ShareFormatter;
 use App\Statistics\Application\CellSuppression\CellSuppression;
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
@@ -25,6 +25,7 @@ final readonly class OverviewIndicationSectionFactory
         private TopDiagnosesQuery $topDiagnosesQuery,
         private StatisticsNavigationUrlBuilder $navigationUrlBuilder,
         private CellSuppressionLabel $cellSuppressionLabel,
+        private ShareFormatter $shareFormatter,
     ) {
     }
 
@@ -66,12 +67,12 @@ final readonly class OverviewIndicationSectionFactory
 
             $count = $row['count'];
             $total = $current['totalAllocations'];
-            $share = $total > 0 ? round(100 * $count / $total, 1) : 0.0;
+            $share = $total > 0 ? (float) (100 * $count / $total) : 0.0;
             $rows[] = new OverviewIndicationRow(
                 $rank,
                 $row['label'],
                 $count,
-                LocaleNumberFormat::percent($share, 1, $request->getLocale()),
+                $this->shareFormatter->format($share, $request->getLocale(), short: true),
                 $row['indicationId'] ?? null,
                 isset($row['indicationId'])
                     ? $this->navigationUrlBuilder->build(

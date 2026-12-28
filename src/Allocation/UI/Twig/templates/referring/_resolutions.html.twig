@@ -1,0 +1,20 @@
+{# How the allocations of a referring term resolve now. Expects `resolutions` of ReferringReviewReaderInterface. #}
+{% if resolutions is empty %}
+    <div class="card-body">
+        <p class="text-secondary mb-0">{{ 'referring.review.no_links'|trans({}, 'allocation') }}</p>
+    </div>
+{% else %}
+    <div class="list-group list-group-flush">
+        {% for resolution in resolutions %}
+            <div class="list-group-item" data-test="referring-review-resolution">
+                <div class="d-flex align-items-start gap-2">
+                    <strong class="flex-fill">{{ resolution.hospital_name ?? 'referring.review.unresolved'|trans({}, 'allocation') }}</strong>
+                    <span class="text-secondary text-nowrap">{{ 'label.referring.allocation_count'|trans({count: resolution.allocations}, 'allocation') }}</span>
+                </div>
+                {% if resolution.resolved_by %}
+                    <twig:Badge variant="secondary">{{ ('referring.resolution.' ~ resolution.resolved_by)|trans({}, 'allocation') }}</twig:Badge>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}

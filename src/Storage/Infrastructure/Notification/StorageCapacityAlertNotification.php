@@ -10,12 +10,11 @@ use App\Notification\Domain\Enum\NotificationAccessScope;
 use App\Notification\Domain\Enum\NotificationCategory;
 use App\Notification\Domain\Enum\NotificationChannel;
 use App\Notification\Domain\Enum\NotificationPriority;
+use App\Storage\Application\Notification\StorageNotificationParameters;
 
 /**
  * The storage capacity level changed (ADR 017, "Notifications"). One type for rising and falling levels,
  * so administrators configure storage alerts once; the email is {@see StorageEmailCustomizer}.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: self::TYPE,
@@ -50,5 +49,11 @@ final class StorageCapacityAlertNotification extends AppNotification
             'warning' => 'warning',
             default => 'info',
         };
+    }
+
+    #[\Override]
+    public static function displayParameters(array $parameters, string $locale): array
+    {
+        return StorageNotificationParameters::forDisplay($parameters, $locale);
     }
 }

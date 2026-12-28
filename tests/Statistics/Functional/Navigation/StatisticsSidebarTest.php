@@ -10,7 +10,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The statistics sidebar (ADR 035, step 5): entries per role, active path, and which query parameters the
@@ -19,8 +18,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class StatisticsSidebarTest extends WebTestCase
 {
-    use Factories;
-
     public function testAUserWithoutBetaRolesSeesNoBetaEntries(): void
     {
         $crawler = $this->get($this->client(['ROLE_USER']), '/statistics/top-lists');

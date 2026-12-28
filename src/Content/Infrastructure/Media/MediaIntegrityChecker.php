@@ -31,8 +31,6 @@ use Symfony\Component\Lock\LockFactory;
  * are older than the grace period, which protects an upload whose row is not committed yet. Orphans are kept and the
  * run only reports when the library is empty or when they are many and a large share of the files: that points to a
  * wrong database or an incomplete restore, not to leftovers.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for MediaIntegrityCheckerInterface.
  */
 #[AsAlias(MediaIntegrityCheckerInterface::class)]
 final readonly class MediaIntegrityChecker implements MediaIntegrityCheckerInterface
@@ -53,7 +51,6 @@ final readonly class MediaIntegrityChecker implements MediaIntegrityCheckerInter
     private const string KEY_PATTERN = '#^originals/\d{4}/\d{2}/[0-9a-f-]{36}\.[a-z0-9]{1,8}$#';
     private const string VARIANT_PATTERN = '#^variants/\d{4}/\d{2}/([0-9a-f-]{36})$#';
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private MediaStorage $storage,
         private Connection $connection,

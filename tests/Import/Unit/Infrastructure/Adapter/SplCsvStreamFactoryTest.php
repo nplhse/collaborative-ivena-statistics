@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Path;
 
 /**
- * The fixtures hold the same header in UTF-8, UTF-8 with BOM and ISO-8859-1. The source
+ * The fixtures hold the same header in UTF-8, UTF-8 with BOM, ISO-8859-1 and CP850. The source
  * encodings are the ones EncodingDetector detects for them (see EncodingDetectorTest).
  */
 final class SplCsvStreamFactoryTest extends TestCase
@@ -57,6 +57,7 @@ final class SplCsvStreamFactoryTest extends TestCase
         yield 'UTF-8' => ['utf8.csv', 'UTF-8'];
         yield 'UTF-8 with BOM' => ['utf8_bom.csv', 'UTF-8'];
         yield 'ISO-8859-1' => ['iso8859_1.csv', 'ISO-8859-1'];
+        yield 'CP850' => ['cp850.csv', 'CP850'];
     }
 
     /**
@@ -67,6 +68,7 @@ final class SplCsvStreamFactoryTest extends TestCase
         yield 'UTF-8' => ['utf8.csv', 'UTF-8', 'CSV opened as UTF-8 (no conversion).'];
         yield 'UTF-8 with BOM' => ['utf8_bom.csv', 'UTF-8', 'CSV opened as UTF-8 (no conversion).'];
         yield 'ISO-8859-1' => ['iso8859_1.csv', 'ISO-8859-1', 'CSV opened with iconv filter (ISO-8859-1 → UTF-8).'];
+        yield 'CP850' => ['cp850.csv', 'CP850', 'CSV opened with iconv filter (CP850 → UTF-8).'];
     }
 
     private function fixture(string $file): string

@@ -15,8 +15,6 @@ use Doctrine\Migrations\Version\Version;
  * all of them: equal timestamps are ordered by the full name (`strcmp`), so the order is total and, for the
  * core migrations of one namespace, the same as before. A name without that timestamp is refused instead of
  * being compared differently, which could make the order inconsistent for mixed names.
- *
- * @psalm-suppress UnusedClass Registered as the migrations comparator in config/packages/doctrine_migrations.yaml.
  */
 final readonly class TimestampMigrationComparator implements Comparator
 {

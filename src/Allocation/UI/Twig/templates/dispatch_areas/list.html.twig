@@ -105,6 +105,8 @@
             <twig:block name="empty_actions">
                 {% if activeFilterCount > 0 %}
                     <a class="btn btn-primary" href="{{ path('app_explore_dispatch_area_list') }}">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
+                {% else %}
+                    <a class="btn" href="{{ path('app_explore_index') }}" target="_top">{{ 'empty.explore.cta'|trans({}, 'shared') }}</a>
                 {% endif %}
             </twig:block>
         </twig:DataTable>

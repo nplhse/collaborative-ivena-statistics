@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Research\Domain\Enum;
 
 /**
- * Places of the `data_request` state machine (ADR 045). The values are the place names in `workflow.yaml`.
+ * Places of the `data_request` state machine (ADR 045). `DataRequestWorkflow` in the Research application layer takes
+ * its places from this enum, so every case is a place and every place is a case.
  */
 enum DataRequestStatus: string
 {
@@ -26,13 +27,13 @@ enum DataRequestStatus: string
         return \in_array($this, [self::Rejected, self::Expired, self::Withdrawn], true);
     }
 
-    /** The applicant may change the current version: a draft, or a request handed back for changes. */
     /** Submitted and not decided yet: the formal check, a vote, a requested revision or a stop by veto. */
     public function isUnderReview(): bool
     {
         return \in_array($this, [self::Submitted, self::Returned, self::InReview, self::RevisionRequested, self::Stalled], true);
     }
 
+    /** The applicant may change the current version: a draft, or a request handed back for changes. */
     public function isEditable(): bool
     {
         return \in_array($this, [self::Draft, self::Returned, self::RevisionRequested], true);

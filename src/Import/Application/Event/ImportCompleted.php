@@ -4,13 +4,10 @@ declare(strict_types=1);
 
 namespace App\Import\Application\Event;
 
-/** @psalm-suppress PossiblyUnusedProperty runId is read by notification subscribers (ADR 016) */
 final class ImportCompleted
 {
     /**
-     * @param string|null $runId Null for runs started by legacy messages
-     *
-     * @psalm-suppress PossiblyUnusedMethod
+     * @param string|null $runId Set by every import run since #2837; nullable for plugin API compatibility
      */
     public function __construct(
         public int $importId,

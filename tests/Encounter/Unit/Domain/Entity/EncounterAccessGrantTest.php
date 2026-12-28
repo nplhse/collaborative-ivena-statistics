@@ -11,7 +11,8 @@ use App\User\Domain\Entity\User;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Actions of a per-hospital encounter grant: review implies viewing cases, upload does not.
+ * Actions of a per-hospital encounter grant: review implies viewing cases, upload does not. The plugins it applies
+ * to: all, or the one of its plugin key (#2900).
  */
 final class EncounterAccessGrantTest extends TestCase
 {
@@ -46,5 +47,25 @@ final class EncounterAccessGrantTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
 
         new EncounterAccessGrant(new Hospital(), new User(), []);
+    }
+
+    public function testAGrantWithoutPluginKeyAppliesToEveryPlugin(): void
+    {
+        $grant = new EncounterAccessGrant(new Hospital(), new User(), [EncounterGrantAction::Upload]);
+
+        self::assertTrue($grant->coversAllPlugins());
+        self::assertNull($grant->getPluginKey());
+        self::assertTrue($grant->appliesTo('ed_visit'));
+        self::assertTrue($grant->appliesTo('inpatient_stay'));
+    }
+
+    public function testAGrantWithPluginKeyAppliesToThatPluginOnly(): void
+    {
+        $grant = new EncounterAccessGrant(new Hospital(), new User(), [EncounterGrantAction::Upload], pluginKey: 'ed_visit');
+
+        self::assertFalse($grant->coversAllPlugins());
+        self::assertSame('ed_visit', $grant->getPluginKey());
+        self::assertTrue($grant->appliesTo('ed_visit'));
+        self::assertFalse($grant->appliesTo('inpatient_stay'));
     }
 }

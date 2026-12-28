@@ -38,7 +38,7 @@ Details: [../04-features/statistics/statistics-filter-and-scope.md](../04-featur
 
 ## Sequence
 
-1. Create upload/import (`NewImportController`; upload validated before dispatch — see [upload validation](../04-features/import/import-pipeline.md#upload-validation))
+1. Create upload/import (`NewImportController`, stored and started by `ImportCreator`; upload validated before dispatch — see [upload validation](../04-features/import/import-pipeline.md#upload-validation))
 2. Dispatch `ImportAllocationsMessage`
 3. Process in `ImportAllocationsMessageHandler`
 4. Emit domain event `ImportCompleted`

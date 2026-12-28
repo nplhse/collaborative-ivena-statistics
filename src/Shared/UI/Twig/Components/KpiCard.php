@@ -33,6 +33,14 @@ final class KpiCard
 
     public ?string $description = null;
 
+    /**
+     * First and third quartile of a median, shown as a badge below the value (#3326). Formatted like the value. The
+     * label names the median.
+     *
+     * @var array{float|int, float|int}|null
+     */
+    public ?array $interquartileRange = null;
+
     public ?string $icon = null;
 
     public int|float|null $delta = null;
@@ -49,6 +57,12 @@ final class KpiCard
     public ?string $href = null;
 
     public int $fractionDigits = 0;
+
+    /**
+     * `share`: the value is a percentage and is shown by the share rules of the design guidelines, with its percent
+     * sign; `unit` and `fractionDigits` do not apply to the value then (#2998).
+     */
+    public ?string $format = null;
 
     /**
      * The figure is withheld (for example a comparison with too few contributing hospitals, #1856): the card keeps its

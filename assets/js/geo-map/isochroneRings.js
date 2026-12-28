@@ -1,5 +1,6 @@
 import difference from '@turf/difference';
 import { escapeHtml } from './escapeHtml.js';
+import { formatCount, formatShare } from '../../lib/format-number.js';
 
 const HEAT_GREEN = [47, 158, 68];
 const HEAT_YELLOW = [250, 176, 5];
@@ -72,12 +73,10 @@ export function travelBandIdFromMinutes(minutes) {
 }
 
 export function isochroneTooltip(ring, casesLabel, shareLabel) {
-    const sharePercent = (ring.share * 100).toFixed(1);
-
     return [
         `<strong>${escapeHtml(ring.label)}</strong>`,
-        `${escapeHtml(casesLabel)}: ${ring.count}`,
-        `${escapeHtml(shareLabel)}: ${sharePercent}%`,
+        `${escapeHtml(casesLabel)}: ${formatCount(ring.count)}`,
+        `${escapeHtml(shareLabel)}: ${formatShare(ring.share * 100)}`,
     ].join('<br/>');
 }
 

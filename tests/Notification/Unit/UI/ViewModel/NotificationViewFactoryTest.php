@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Notification\Unit\UI\ViewModel;
 
+use App\Notification\Application\Definition\NotificationRegistry;
 use App\Notification\Application\Inbox\InboxEntry;
 use App\Notification\Application\Inbox\NotificationVisibilityResolver;
 use App\Notification\Domain\Enum\NotificationAccessScope;
@@ -12,13 +13,16 @@ use App\Notification\UI\ViewModel\NotificationViewFactory;
 use App\Tests\Notification\Doubles\NotificationRoutes;
 use App\Tests\Notification\Doubles\RecordingHospitalAccess;
 use App\Tests\Support\Notification\InboxEntries;
+use App\Tests\Support\Notification\Type\LocalizedTestNotification;
 use App\User\Domain\Entity\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
+use Symfony\Component\Translation\IdentityTranslator;
 
 /**
- * The viewer may see hospital 10 but not hospital 20 and holds no role.
+ * The viewer may see hospital 10 but not hospital 20 and holds no role. The request locale is German; only the type
+ * test.localized changes its parameters for display, the entries of other tests have an unregistered type.
  */
 final class NotificationViewFactoryTest extends TestCase
 {
@@ -32,6 +36,20 @@ final class NotificationViewFactoryTest extends TestCase
             ['notification', 'test.example.title', 'test.example.message', ['name' => 'Klinikum'], true, false],
             [$view->translationDomain, $view->titleKey, $view->messageKey, $view->parameters, $view->isRead, $view->isRedacted],
         );
+    }
+
+    public function testVisibleEntryGetsTheParametersOfItsTypeInTheRequestLocale(): void
+    {
+        $view = $this->buildOne(InboxEntries::entry(1, type: 'test.localized'));
+
+        self::assertSame(['name' => 'Klinikum', 'locale' => 'de'], $view->parameters);
+    }
+
+    public function testRedactedEntryKeepsNoParameters(): void
+    {
+        $view = $this->buildOne(InboxEntries::entry(4, NotificationAccessScope::Hospital, hospitalId: 20, type: 'test.localized'));
+
+        self::assertSame([], $view->parameters);
     }
 
     #[DataProvider('links')]
@@ -104,9 +122,14 @@ final class NotificationViewFactoryTest extends TestCase
 
     private function factory(): NotificationViewFactory
     {
+        $translator = new IdentityTranslator();
+        $translator->setLocale('de');
+
         return new NotificationViewFactory(
             new NotificationVisibilityResolver(new RecordingHospitalAccess([10]), new RoleHierarchy([])),
             NotificationRoutes::urlGenerator(),
+            new NotificationRegistry(['test.localized' => LocalizedTestNotification::class]),
+            $translator,
         );
     }
 }

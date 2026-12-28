@@ -7,17 +7,17 @@ namespace App\Import\Application\Cycle;
 use App\Import\Application\Contracts\ImportCycleReaderInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Upload cycles of all participating hospitals with a chosen rhythm or enough history (#770, #2101), for the daily
  * check, the admin list and the admin dashboard.
  */
-final class ImportCycleMonitor
+final class ImportCycleMonitor implements ResetInterface
 {
     /** @var array<int, ImportCycleAssessment>|null */
     private ?array $assessments = null;
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private readonly ImportCycleReaderInterface $reader,
         private readonly ImportCyclePolicy $policy,
@@ -27,8 +27,14 @@ final class ImportCycleMonitor
     ) {
     }
 
+    #[\Override]
+    public function reset(): void
+    {
+        $this->assessments = null;
+    }
+
     /**
-     * Loaded once per instance; the admin list asks for every row of a page.
+     * Loaded once per request or message; the admin list asks for every row of a page.
      *
      * @return array<int, ImportCycleAssessment> hospital id => assessment
      */
@@ -38,16 +44,46 @@ final class ImportCycleMonitor
             return $this->assessments;
         }
 
-        $now = $this->clock->now();
-        $this->assessments = [];
-        $history = $this->reader->completedAllocationImports($now->modify(\sprintf('-%d months', $this->historyMonths)));
+        $this->assessments = $this->assess($this->clock->now(), null);
+
+        return $this->assessments;
+    }
+
+    /**
+     * The assessments as they were at `$asOf`, from the imports uploaded before it (#2656). The chosen rhythm has no
+     * history, so today's rhythm is used for past days. Not cached.
+     *
+     * @return array<int, ImportCycleAssessment> hospital id => assessment
+     */
+    public function assessmentsAsOf(\DateTimeImmutable $asOf): array
+    {
+        return $this->assess($asOf, $asOf);
+    }
+
+    /**
+     * Participating hospitals with a completed or partial allocation import uploaded from `$from` up to `$toExclusive`.
+     *
+     * @return list<int>
+     */
+    public function hospitalsWithImportBetween(\DateTimeImmutable $from, \DateTimeImmutable $toExclusive): array
+    {
+        return array_keys($this->reader->completedAllocationImports($from, $toExclusive));
+    }
+
+    /**
+     * @return array<int, ImportCycleAssessment> hospital id => assessment
+     */
+    private function assess(\DateTimeImmutable $now, ?\DateTimeImmutable $until): array
+    {
+        $assessments = [];
+        $history = $this->reader->completedAllocationImports($now->modify(\sprintf('-%d months', $this->historyMonths)), $until);
 
         // A chosen rhythm replaces the derived cycle; the derived one stays as the observed hint (ADR 051).
-        $chosen = $this->reader->chosenRhythms();
+        $chosen = $this->reader->chosenRhythms($until);
         foreach ($chosen as $hospitalId => ['rhythm' => $rhythm, 'lastImport' => $lastImport]) {
             if ($lastImport instanceof \DateTimeImmutable) {
                 $observed = isset($history[$hospitalId]) ? $this->policy->observedCycleDays($history[$hospitalId]) : null;
-                $this->assessments[$hospitalId] = $this->policy->assessChosen($hospitalId, $rhythm, $lastImport, $now, $observed);
+                $assessments[$hospitalId] = $this->policy->assessChosen($hospitalId, $rhythm, $lastImport, $now, $observed);
             }
         }
 
@@ -58,13 +94,13 @@ final class ImportCycleMonitor
 
             $assessment = $this->policy->assess($hospitalId, $imports, $now);
             if ($assessment instanceof ImportCycleAssessment) {
-                $this->assessments[$hospitalId] = $assessment;
+                $assessments[$hospitalId] = $assessment;
             }
         }
 
-        ksort($this->assessments);
+        ksort($assessments);
 
-        return $this->assessments;
+        return $assessments;
     }
 
     /**

@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Import\Application\Service;
 
-/** @psalm-suppress ClassMustBeFinal */
 final readonly class FileChecksumCalculator
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private ImportFileStorage $fileStorage,
         private string $algorithm = 'sha256',

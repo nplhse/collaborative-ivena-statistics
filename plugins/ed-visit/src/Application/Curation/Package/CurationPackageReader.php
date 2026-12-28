@@ -24,7 +24,6 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  */
 final readonly class CurationPackageReader
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private DenormalizerInterface $denormalizer,
         private ValidatorInterface $validator,

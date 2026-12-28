@@ -28,6 +28,7 @@ The same rules as before and as the sitemap:
 - There is no "hide from navigation" flag; every visible page appears, except help articles: the full tree leaves
   them out and shows the help start page alone. A subtree below the help start page shows them
   ([help.md](help.md)).
+- The homepage ([homepage.md](homepage.md)) never appears. The application name in the header leads to it.
 - The full tree also leaves out the legal pages with the keys `imprint`, `privacy` and `terms` and their subpages
   (#1582). The footer links them; the sitemap page and `sitemap.xml` keep them.
 

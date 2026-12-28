@@ -32,7 +32,7 @@ final class DistributionLegendTemplateTest extends KernelTestCase
     {
         // 1234 cases, 12.25% rounds half up to 12.3, +2.45 pp to +2.5.
         yield 'English' => ['en', '1,234 (12.3%, +2.5 pp)'];
-        yield 'German' => ['de', '1.234 (12,3%, +2,5 %-Punkte)'];
+        yield 'German' => ['de', '1.234 (12,3 %, +2,5 %-Punkte)']; // the crawler turns the non-breaking space into a space
     }
 
     #[DataProvider('locales')]
@@ -47,6 +47,8 @@ final class DistributionLegendTemplateTest extends KernelTestCase
             'segments' => [new MonthlyReportSegment('Female', 1234, 12.25, 'bg-primary', 2.45)],
         ]);
 
+        // Only the visible text; DeltaBadgeTest covers the text for screen readers.
+        $html = (string) preg_replace('~<span class="visually-hidden">.*?</span>~s', '', $html);
         $text = trim((string) preg_replace('/\s+/u', ' ', new Crawler($html)->filter('.text-secondary')->text()));
         self::assertSame($expected, str_replace([' ,', '( ', ' )'], [',', '(', ')'], $text));
     }

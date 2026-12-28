@@ -7,6 +7,7 @@ namespace App\Import\Application\Service;
 use App\Import\Application\Exception\ImportException;
 use App\Import\Application\Exception\RowRejectException;
 use App\Import\Application\Mapping\ClosureHospitalProfile;
+use App\Import\Application\Structure\TornClosureRecord;
 use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Adapter\DoctrineClosureIntervalPersister;
 use App\Import\Infrastructure\Mapping\ClosureImportFactory;
@@ -40,6 +41,10 @@ final readonly class ClosureRowProcessor
     public function split(array $record): array
     {
         try {
+            if (TornClosureRecord::isPiece($record)) {
+                throw new ImportException(message: 'Piece of a remark that was torn into several records; export the file again and upload it without opening it in a spreadsheet program', codeStr: 'TORN_RECORD');
+            }
+
             return $this->mapper->split($record);
         } catch (ImportException $e) {
             throw new RowRejectException(messages: [$e->summarize()], context: $e->context());

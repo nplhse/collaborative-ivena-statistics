@@ -14,15 +14,12 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 /**
  * PostgreSQL full-text search over the plain text of help articles (#596). The help holds tens to a few hundred
  * articles, so the vectors are built per query; an index can follow when the help grows.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for HelpSearchQueryInterface.
  */
 #[AsAlias(HelpSearchQueryInterface::class)]
 final readonly class HelpSearchQuery implements HelpSearchQueryInterface
 {
     private const int MAX_TERMS = 8;
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private Connection $connection,
     ) {

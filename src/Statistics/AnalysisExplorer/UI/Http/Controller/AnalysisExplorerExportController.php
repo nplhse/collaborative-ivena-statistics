@@ -8,12 +8,13 @@ use App\Shared\Application\RateLimit\ClientRateLimit;
 use App\Shared\Infrastructure\Monitoring\Metrics\ExportMetrics;
 use App\Statistics\AnalysisExplorer\Application\AnalysisRunnerRegistry;
 use App\Statistics\AnalysisExplorer\Application\AnalysisViewConfigNormalizer;
-use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerCellSuppressor;
-use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerComparisonGate;
+use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerPrivacyGuard;
 use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerReferenceComparisonPolicy;
 use App\Statistics\AnalysisExplorer\Application\ExplorerAnalysisQueryFactory;
 use App\Statistics\AnalysisExplorer\Application\ExplorerConfigMapper;
 use App\Statistics\AnalysisExplorer\Application\ExplorerResultsTableExportBuilder;
+use App\Statistics\AnalysisExplorer\Application\ExplorerViewAvailability;
+use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
 use App\Statistics\AnalysisExplorer\Domain\Exception\InvalidExplorerConfigException;
 use App\Statistics\AnalysisExplorer\Domain\Exception\UnsupportedAnalysisException;
 use App\Statistics\GenericAnalysis\Application\Contract\AnalysisExportServiceInterface;
@@ -29,6 +30,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Translation\TranslatableMessage;
 
 final class AnalysisExplorerExportController extends AbstractController
 {
@@ -44,8 +46,8 @@ final class AnalysisExplorerExportController extends AbstractController
         private readonly ExplorerResultsTableExportBuilder $exportBuilder,
         private readonly AnalysisExportServiceInterface $exportService,
         private readonly LoggerInterface $logger,
-        private readonly ExplorerComparisonGate $comparisonGate,
-        private readonly ExplorerCellSuppressor $cellSuppressor,
+        private readonly ExplorerPrivacyGuard $privacyGuard,
+        private readonly ExplorerViewAvailability $availability,
         private readonly ?ExportMetrics $exportMetrics = null,
     ) {
     }
@@ -91,16 +93,18 @@ final class AnalysisExplorerExportController extends AbstractController
             // #1796: a tampered state answers like an unsupported analysis, without naming the value.
             return new Response('Unsupported analysis configuration.', Response::HTTP_UNPROCESSABLE_ENTITY);
         }
+        // The normalizer would replace what is not available, and the file would hold another analysis (#3271).
+        if (!$this->availability->isAvailable($config, $state, $user)) {
+            $this->addFlash('error', new TranslatableMessage('stats.analysis_explorer.export.unavailable', domain: 'statistics'));
+
+            return $this->redirectToRoute('app_stats_analysis_explorer');
+        }
         // The posted state comes from the client: the comparison is checked again for this viewer (#1346).
-        $normalizedConfig = $this->referenceComparisonPolicy->effective($this->configNormalizer->normalize($config), $user)->config;
+        $normalizedConfig = $this->referenceComparisonPolicy->effective($this->configNormalizer->normalize($config, $user), $user)->config;
 
         try {
             $query = $this->queryFactory->create($normalizedConfig, $user);
-            $result = $this->runnerRegistry->run($normalizedConfig, $query);
-            // The same comparison rule as the page (#1859): a withheld result exports its header and a notice.
-            $withheld = [] !== $result->rows && $this->comparisonGate->isWithheld($query, $user);
-            // The small-cell rule (#1859) on what is shown: hidden cells are null and carry their text.
-            $result = $withheld ? $result : $this->cellSuppressor->apply($query, $result, $user);
+            $result = $this->privacyGuard->run($query, $user, $this->runnerRegistry->prepare($normalizedConfig, $query));
         } catch (UnsupportedAnalysisException) {
             return new Response('Unsupported analysis configuration.', Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (\Throwable $exception) {
@@ -112,11 +116,12 @@ final class AnalysisExplorerExportController extends AbstractController
             return new Response('Analysis export failed.', Response::HTTP_INTERNAL_SERVER_ERROR);
         }
 
-        $document = $withheld
-            ? $this->exportBuilder->buildWithheld($normalizedConfig, $result)
-            : $this->exportBuilder->build($normalizedConfig, $result);
+        // A withheld result exports its header and a notice (#1859).
+        $document = $result instanceof AnalysisRunResult
+            ? $this->exportBuilder->build($normalizedConfig, $result)
+            : $this->exportBuilder->buildWithheld($normalizedConfig, $query);
 
-        $response = $this->exportService->exportTable($document, 'csv', $result->title);
+        $response = $this->exportService->exportTable($document, 'csv', $normalizedConfig->title);
 
         return $this->exportMetrics?->trackStream($response, ExportMetrics::EXPLORER_TABLE) ?? $response;
     }

@@ -19,11 +19,9 @@ use Doctrine\Persistence\ManagerRegistry;
 use Psr\Clock\ClockInterface;
 
 /**
- * @psalm-suppress ClassMustBeFinal
- *
  * @extends ServiceEntityRepository<IndicationRaw>
  */
-class IndicationRawRepository extends ServiceEntityRepository
+final class IndicationRawRepository extends ServiceEntityRepository
 {
     use PublicIdRepositoryTrait;
 

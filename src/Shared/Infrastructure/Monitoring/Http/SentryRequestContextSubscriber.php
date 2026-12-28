@@ -25,8 +25,6 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * user as well (#2439). Only the numeric user id is attached, never a name or email address. Error reports always
  * carry it; the performance transaction only with the performance consent (SentryTraceUserPolicy, applied in
  * SentryBeforeSendCallback).
- *
- * @psalm-suppress UnusedClass
  */
 final readonly class SentryRequestContextSubscriber
 {

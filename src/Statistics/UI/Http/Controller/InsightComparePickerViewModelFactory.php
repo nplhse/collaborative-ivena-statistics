@@ -43,18 +43,11 @@ final readonly class InsightComparePickerViewModelFactory
                 ...StatisticsQueryKeys::INSIGHT_COMPARE_SUBJECT_KEYS,
             ],
         );
-        $removeB = $subjectB instanceof InsightSubject
-            ? []
-            : [
-                StatisticsQueryKeys::SUBJECT_B_DIMENSION,
-                StatisticsQueryKeys::SUBJECT_B_ID,
-            ];
 
         return new InsightComparePickerViewModel(
             $subjectA,
             $subjectB,
             $searchUrl,
-            $this->compareUrlHelper->buildCompareUrl($request, $subjectA, $subjectB ?? $subjectA, [], $removeB),
             $this->selectionFormDataFactory->fromFilter($comparisonFilter),
             $this->compareUrlHelper->preservedQuery($request),
             $referenceLabelA,

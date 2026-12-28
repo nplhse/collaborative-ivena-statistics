@@ -18,7 +18,6 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\UX\TwigComponent\Test\InteractsWithTwigComponents;
 use Twig\Environment;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Tree in every test: Guide (key faq) > [Install > [Docker], Usage]; Members (signed-in only) > [Inside].
@@ -26,7 +25,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class PageNavigationComponentTest extends KernelTestCase
 {
-    use Factories;
     use InteractsWithTwigComponents;
 
     /** @var array<string, Page> */
@@ -50,7 +48,7 @@ final class PageNavigationComponentTest extends KernelTestCase
         $crawler = $this->render([]);
 
         self::assertSame(['Guide', 'Install', 'Docker', 'Usage'], $crawler->filter('a.page-nav-link')->each(static fn (Crawler $a): string => $a->text()));
-        self::assertSame('Pages', trim($crawler->filter('h3.card-title')->text()));
+        self::assertSame('Pages', trim($crawler->filter('h2.card-title')->text()));
 
         // Only Guide and Install have children, so only they get a toggle.
         $toggles = $crawler->filter('button.page-nav-toggle');
@@ -81,7 +79,7 @@ final class PageNavigationComponentTest extends KernelTestCase
     {
         $crawler = $this->render(['root' => PageKey::Faq]);
 
-        self::assertSame('Guide', trim($crawler->filter('h3.card-title')->text()));
+        self::assertSame('Guide', trim($crawler->filter('h2.card-title')->text()));
         self::assertSame(['Install', 'Docker', 'Usage'], $crawler->filter('a.page-nav-link')->each(static fn (Crawler $a): string => $a->text()));
     }
 
@@ -89,7 +87,7 @@ final class PageNavigationComponentTest extends KernelTestCase
     {
         $crawler = $this->render(['root' => $this->pages['Guide'], 'includeRoot' => true, 'title' => 'In this guide']);
 
-        self::assertSame('In this guide', trim($crawler->filter('h3.card-title')->text()));
+        self::assertSame('In this guide', trim($crawler->filter('h2.card-title')->text()));
         self::assertSame('Guide', $crawler->filter('a.page-nav-link')->first()->text());
         self::assertSame('true', $crawler->filter('button.page-nav-toggle')->first()->attr('aria-expanded'));
     }

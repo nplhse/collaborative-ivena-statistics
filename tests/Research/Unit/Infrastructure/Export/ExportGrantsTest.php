@@ -67,6 +67,12 @@ final class ExportGrantsTest extends TestCase
         self::assertSame([], array_values(array_filter($this->startingWith('GRANT SELECT ', $statements), static fn (string $statement): bool => str_contains($statement, '"user"'))));
     }
 
+    public function testReferringHospitalTermsStayOutOfTheExport(): void
+    {
+        self::assertNotContains('referring_term', ExportAllowlist::TABLES);
+        self::assertNotContains('allocation_referring_term', ExportAllowlist::TABLES);
+    }
+
     public function testIdentifiersAreQuoted(): void
     {
         $statements = ExportGrants::statements('odd"role', ExportAllowlist::TABLES, [], self::columns());
@@ -100,7 +106,7 @@ final class ExportGrantsTest extends TestCase
     public function testAMissingAllowlistedTableStopsEverything(array $owned, array $columns): void
     {
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('"hospital"');
+        $this->expectExceptionMessageIsOrContains('"hospital"');
 
         ExportGrants::statements('reader', $owned, [], $columns);
     }

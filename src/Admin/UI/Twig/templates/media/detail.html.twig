@@ -28,7 +28,21 @@
                                 <img src="{{ media_public_url }}" class="img-thumbnail" alt="{{ 'label.preview'|trans({}, 'messages') }}" data-testid="media-detail-preview">
                             </figure>
                         {% endif %}
-                        <div class="media-detail-usage__snippet" data-controller="copy-to-clipboard" data-copy-to-clipboard-idle-class-value="btn-secondary" data-copy-to-clipboard-success-class-value="btn-success">
+                        <div class="media-detail-usage__snippet" data-controller="copy-to-clipboard{{ media.type.value == 'image' ? ' media-snippet-caption' }}" data-copy-to-clipboard-idle-class-value="btn-secondary" data-copy-to-clipboard-success-class-value="btn-success">
+                            {% if media.type.value == 'image' %}
+                                <div class="mb-3">
+                                    <label class="form-label" for="media-snippet-caption">{{ 'label.image_caption'|trans({}, 'content') }}</label>
+                                    <input type="text"
+                                           id="media-snippet-caption"
+                                           class="form-control"
+                                           value="{{ media.title }}"
+                                           autocomplete="off"
+                                           aria-describedby="media-snippet-caption-help"
+                                           data-media-snippet-caption-target="caption"
+                                           data-action="media-snippet-caption#update">
+                                    <div id="media-snippet-caption-help" class="form-text">{{ 'help.media.snippet_caption'|trans({}, 'content') }}</div>
+                                </div>
+                            {% endif %}
                             <div class="media-detail-usage__toolbar">
                                 <label for="media-snippet">{{ 'label.html_snippet'|trans({}, 'messages') }}</label>
                                 <twig:ea:Button type="button"
@@ -49,6 +63,7 @@
                             <textarea id="media-snippet"
                                       class="media-detail-usage__code form-control font-monospace"
                                       data-copy-to-clipboard-target="source"
+                                      data-media-snippet-caption-target="snippet"
                                       rows="6"
                                       readonly>{{ media_snippet }}</textarea>
                         </div>

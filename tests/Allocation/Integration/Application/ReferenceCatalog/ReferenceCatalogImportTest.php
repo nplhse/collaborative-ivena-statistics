@@ -14,6 +14,7 @@ use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackageW
 use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogViolation;
 use App\Allocation\Application\ReferenceCatalog\ReferenceCatalogExporter;
 use App\Allocation\Application\ReferenceCatalog\ReferenceCatalogType;
+use App\Allocation\Domain\Entity\AssignmentAlias;
 use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\DepartmentAlias;
 use App\Allocation\Domain\Entity\DispatchArea;
@@ -21,6 +22,8 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\IndicationGroup;
 use App\Allocation\Domain\Entity\IndicationNormalized;
 use App\Allocation\Domain\Entity\IndicationRaw;
+use App\Allocation\Domain\Entity\InfectionAlias;
+use App\Allocation\Domain\Entity\OccasionAlias;
 use App\Allocation\Domain\Entity\State;
 use App\Allocation\Domain\Enum\IndicationRawReviewStatus;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
@@ -36,13 +39,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Uid\Uuid;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ReferenceCatalogImportTest extends KernelTestCase
 {
-    use Factories;
-
     public function testImportsACompletePackageWithItsIdsAndCuratedFields(): void
     {
         self::bootKernel();
@@ -83,8 +83,13 @@ final class ReferenceCatalogImportTest extends KernelTestCase
 
         $alias = $this->em()->getRepository(DepartmentAlias::class)->findOneBy(['name' => 'Allgem. Innere Medizin']);
         self::assertInstanceOf(DepartmentAlias::class, $alias);
-        self::assertSame(Data::DEPARTMENT, $alias->getDepartment()->getPublicIdString());
+        self::assertSame(Data::DEPARTMENT, $alias->getDepartment()?->getPublicIdString());
         self::assertSame('typo in source', $alias->getNote());
+
+        $assignmentAlias = $this->em()->getRepository(AssignmentAlias::class)->findOneBy(['name' => 'Selbsteinweiser']);
+        self::assertSame('Patient', $assignmentAlias?->getAssignment()?->getName());
+        self::assertSame('aus Klinik', $this->em()->getRepository(OccasionAlias::class)->findOneBy(['name' => 'aus Krankenhaus'])?->getOccasion()?->getName());
+        self::assertSame('MRSA', $this->em()->getRepository(InfectionAlias::class)->findOneBy(['name' => 'ITK A'])?->getInfection()?->getName());
     }
 
     public function testASecondImportCreatesNothing(): void

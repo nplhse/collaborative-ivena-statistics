@@ -111,6 +111,20 @@ enum AnalysisDimensionKey: string
     }
 
     /**
+     * @return array<string, ExplorerDimensionCategory> the category of every dimension in the catalog of the data source
+     */
+    public static function explorerCategories(AnalysisDataSourceKey $dataSourceKey): array
+    {
+        $catalog = AnalysisDataSourceKey::Allocations === $dataSourceKey ? self::allocationsCatalog() : self::hospitalsCatalog();
+        $categories = [];
+        foreach ($catalog as $dimension) {
+            $categories[$dimension->value] = $dimension->explorerCategory($dataSourceKey);
+        }
+
+        return $categories;
+    }
+
+    /**
      * @return list<self>
      */
     public static function allocationsCatalog(): array

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Statistics\Integration\Query;
 
 use App\Allocation\Application\Explore\Catalog\CatalogDimensionKey;
+use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
+use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Query\Catalog\CatalogCoverageQuery;
 use App\Shared\Infrastructure\Doctrine\TableWriteVersion;
 use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
@@ -12,14 +14,24 @@ use App\Shared\Infrastructure\Monitoring\Sentry\SentryMonitoringSettings;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Benchmarking\Application\Contract\BenchmarkAggregationProviderInterface;
+use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\ClosedDepartmentMetricsQuery;
+use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\ClosedDepartmentSliceQuery;
+use App\Statistics\DataQuality\Infrastructure\Query\DataQualityHospitalAllocationCountsQuery;
 use App\Statistics\Infrastructure\Query\Overview\GetOverviewDashboardMetricsQuery;
 use App\Statistics\Infrastructure\Query\Overview\OverviewQueryCriteria;
+use App\Statistics\Infrastructure\Query\Overview\OverviewSliceQuery;
+use App\Statistics\Infrastructure\Query\Overview\OverviewTopEntitiesBatchQuery;
+use App\Statistics\Infrastructure\Query\ProjectionDiagnosisQuery;
 use App\Statistics\Infrastructure\Query\ProjectionResultCache;
+use App\Statistics\Infrastructure\Query\SummarizedReport\TransportTimeProfileSliceQuery;
+use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
@@ -52,38 +64,68 @@ final class ProjectionResultCacheTest extends KernelTestCase
     }
 
     /**
-     * @return iterable<string, array{?string, ?string, string}>
+     * A second period after January and February 2025 (rows 2 and 3), and how often the result is computed for both.
+     *
+     * @return iterable<string, array{?string, ?string, int}>
      */
     public static function periods(): iterable
     {
-        yield 'January and February' => ['2025-01-01', '2025-03-01', '2025-01-10 08:00:00..2025-02-05 12:00:00'];
-        yield 'other bounds around the same rows' => ['2025-01-05', '2025-02-28 23:59:59', '2025-01-10 08:00:00..2025-02-05 12:00:00'];
-        yield 'January only' => ['2025-01-01', '2025-02-01', '2025-01-10 08:00:00..2025-01-10 08:00:00'];
-        yield 'open end' => ['2025-01-01', null, '2025-01-10 08:00:00..2025-03-20 18:00:00'];
-        yield 'no bounds' => [null, null, '2024-02-01 10:00:00..2025-03-20 18:00:00'];
-        yield 'no rows' => ['2025-04-01', null, 'empty'];
-        yield 'end is exclusive' => ['2025-03-20', '2025-03-20 18:00:00', 'empty'];
+        yield 'other bounds around the same rows' => ['2025-01-05', '2025-02-28 23:59:59', 1];
+        yield 'January only' => ['2025-01-01', '2025-02-01', 2];
+        yield 'February only' => ['2025-02-01', '2025-03-01', 2];
+        yield 'open end' => ['2025-01-01', null, 2];
+        yield 'open start' => [null, '2025-03-01', 2];
+        yield 'end is exclusive' => ['2025-01-01', '2025-02-05 12:00:00', 2];
+        yield 'no rows' => ['2025-04-01', null, 2];
     }
 
     #[DataProvider('periods')]
-    public function testKeysAPeriodByItsFirstAndLastRow(?string $from, ?string $toExclusive, string $expected): void
+    public function testPeriodsWithTheSameRowsShareAResult(?string $from, ?string $toExclusive, int $expected): void
     {
-        $key = $this->cache()->periodKey($this->date($from), $this->date($toExclusive));
+        $computed = 0;
+        $compute = static function (StatisticsPeriodBounds $period) use (&$computed): int {
+            return ++$computed;
+        };
 
-        self::assertSame($expected, $key);
+        $this->cache()->get('test', $compute, [new StatisticsPeriodBounds(new \DateTimeImmutable('2025-01-01'), new \DateTimeImmutable('2025-03-01'))]);
+        $this->cache()->get('test', $compute, [new StatisticsPeriodBounds($this->date($from), $this->date($toExclusive))]);
+
+        self::assertSame($expected, $computed);
+    }
+
+    public function testPassesTheArgumentsUnchangedToTheComputation(): void
+    {
+        $arguments = [new StatisticsPeriodBounds(new \DateTimeImmutable('2025-01-01'), new \DateTimeImmutable(self::NOW)), [7], null];
+
+        $received = $this->cache()->get('test', static fn (mixed ...$received): array => $received, $arguments);
+
+        self::assertEquals($arguments, $received);
+    }
+
+    public function testAnotherArgumentIsAResultOfItsOwn(): void
+    {
+        $compute = static fn (array $hospitalIds, ?int $dispatchAreaId): string => json_encode([$hospitalIds, $dispatchAreaId], \JSON_THROW_ON_ERROR);
+
+        $results = [
+            $this->cache()->get('test', $compute, [[7], null]),
+            $this->cache()->get('test', $compute, [[7], 3]),
+            $this->cache()->get('test', $compute, [[8], 3]),
+        ];
+
+        self::assertSame(['[[7],null]', '[[7],3]', '[[8],3]'], $results);
     }
 
     public function testComputesOnceUntilTheProjectionChanges(): void
     {
         $computed = 0;
-        $compute = static function () use (&$computed): int {
+        $compute = static function (string $argument) use (&$computed): int {
             return ++$computed;
         };
 
-        $this->cache()->get('test', ['a'], $compute);
-        $this->cache()->get('test', ['a'], $compute);
+        $this->cache()->get('test', $compute, ['a']);
+        $this->cache()->get('test', $compute, ['a']);
         $this->insertRow(5, '2025-03-21 09:00:00');
-        $this->cache()->get('test', ['a'], $compute);
+        $this->cache()->get('test', $compute, ['a']);
 
         self::assertSame(2, $computed);
     }
@@ -149,6 +191,104 @@ final class ProjectionResultCacheTest extends KernelTestCase
         self::assertSame([[3, 4], [3, 4], 0, [4, 5]], [$first, $secondLater, $aggregatesOfSecond, $afterWrite]);
     }
 
+    public function testARenamedIndicationShowsAtOnceInBothBenchmarks(): void
+    {
+        $provider = self::getContainer()->get(BenchmarkAggregationProviderInterface::class);
+        $indicationId = (int) IndicationNormalizedFactory::createOne(['name' => 'Old name'])->getId();
+        $this->insertRow(5, '2025-03-21 09:00:00', $indicationId);
+        $scope = new StatisticsScopeCriteria([7]);
+        $period = new StatisticsPeriodBounds(null);
+        $labels = static fn (): string => serialize([
+            $provider->aggregate($scope, $period, $scope, $period)->distributionRows,
+            $provider->aggregateForOverview($scope, $period, $scope, $period)->distributionRows,
+        ]);
+
+        $before = $labels();
+        $this->connection->executeStatement("UPDATE indication_normalized SET name = 'New name' WHERE id = ?", [$indicationId]);
+        $after = $labels();
+
+        // One label per benchmark.
+        self::assertSame([2, 0], [substr_count($before, 'Old name'), substr_count($before, 'New name')]);
+        self::assertSame([0, 2], [substr_count($after, 'Old name'), substr_count($after, 'New name')]);
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(ContainerInterface, StatisticsPeriodBounds): mixed}>
+     */
+    public static function cachedQueries(): iterable
+    {
+        $scope = new StatisticsScopeCriteria([7]);
+        $criteria = static fn (StatisticsPeriodBounds $period): OverviewQueryCriteria => OverviewQueryCriteria::fromPeriodBounds($period, [7]);
+
+        yield 'overview charts' => [static fn (ContainerInterface $c, StatisticsPeriodBounds $period): mixed => $c->get(OverviewSliceQuery::class)($criteria($period))];
+        yield 'overview top lists' => [static fn (ContainerInterface $c, StatisticsPeriodBounds $period): mixed => $c->get(OverviewTopEntitiesBatchQuery::class)($criteria($period), 5)];
+        yield 'closed department key figures' => [static fn (ContainerInterface $c, StatisticsPeriodBounds $period): mixed => $c->get(ClosedDepartmentMetricsQuery::class)->fetchKpis($period->from, $period->toExclusive, $scope)];
+        yield 'closed department metrics' => [static fn (ContainerInterface $c, StatisticsPeriodBounds $period): mixed => $c->get(ClosedDepartmentMetricsQuery::class)->fetch($period->from, $period->toExclusive, $scope)];
+        yield 'closed department charts' => [static fn (ContainerInterface $c, StatisticsPeriodBounds $period): mixed => $c->get(ClosedDepartmentSliceQuery::class)->fetchSummary($period->from, $period->toExclusive, $scope)];
+        yield 'closed department rankings' => [static fn (ContainerInterface $c, StatisticsPeriodBounds $period): mixed => $c->get(ClosedDepartmentSliceQuery::class)->fetchRankings($period->from, $period->toExclusive, $scope)];
+        yield 'top diagnoses' => [static fn (ContainerInterface $c, StatisticsPeriodBounds $period): mixed => $c->get(ProjectionDiagnosisQuery::class)->fetchTopDiagnosisAggregates($period->from, $period->toExclusive, [7], 5)];
+        yield 'cases per hospital of the data quality' => [static fn (ContainerInterface $c, StatisticsPeriodBounds $period): mixed => $c->get(DataQualityHospitalAllocationCountsQuery::class)->fetch(null, $period, $scope)];
+        yield 'transport time profile' => [static fn (ContainerInterface $c, StatisticsPeriodBounds $period): mixed => $c->get(TransportTimeProfileSliceQuery::class)->fetch($scope, $period)];
+    }
+
+    /**
+     * @param \Closure(ContainerInterface, StatisticsPeriodBounds): mixed $query
+     */
+    #[DataProvider('cachedQueries')]
+    public function testAQueryReadsTheProjectionAgainOnlyAfterAWrite(\Closure $query): void
+    {
+        $result = static fn (string $now): string => serialize($query(self::getContainer(), new StatisticsPeriodBounds(new \DateTimeImmutable('2025-01-01'), new \DateTimeImmutable($now))));
+
+        $first = $result(self::NOW);
+        [$secondLater, $aggregatesOfSecond] = $this->countingAggregates(static fn (): string => $result('2025-03-21 10:00:01'));
+        $this->insertRow(5, '2025-03-21 09:00:00');
+        $afterWrite = $result('2025-03-21 10:00:02');
+
+        self::assertSame([$first, 0], [$secondLater, $aggregatesOfSecond]);
+        self::assertNotSame($first, $afterWrite);
+    }
+
+    public function testChartsWithTheirHospitalsAreAResultOfTheirOwn(): void
+    {
+        $query = self::getContainer()->get(OverviewSliceQuery::class);
+        $criteria = new OverviewQueryCriteria(null, null, [7]);
+
+        $hospitals = [$query($criteria)->hospitalsByCell, $query($criteria, true)->hospitalsByCell['time_series.2025-01'] ?? null];
+
+        self::assertSame([[], [7]], $hospitals);
+    }
+
+    public function testARenamedSpecialityShowsAtOnceInTheTopListsAndRankings(): void
+    {
+        $speciality = SpecialityFactory::createOne(['name' => 'Old name', 'createdBy' => UserFactory::createOne()]);
+        $this->connection->executeStatement('UPDATE allocation_stats_projection SET speciality_id = ?', [(int) $speciality->getId()]);
+        $names = static fn (): array => [
+            self::getContainer()->get(OverviewTopEntitiesBatchQuery::class)(new OverviewQueryCriteria(null, null, [7]), 5)[OverviewTopEntitiesBatchQuery::DIMENSION_SPECIALITY][0]['label'],
+            self::getContainer()->get(ClosedDepartmentSliceQuery::class)->fetchRankings(null, null, new StatisticsScopeCriteria([7]))->specialities[0]['name'],
+        ];
+
+        $before = $names();
+        $this->connection->executeStatement("UPDATE speciality SET name = 'New name' WHERE id = ?", [(int) $speciality->getId()]);
+
+        self::assertSame([['Old name', 'Old name'], ['New name', 'New name']], [$before, $names()]);
+    }
+
+    public function testAResultOutlivesTheUsualTimeBetweenTwoImports(): void
+    {
+        $clock = new MockClock(self::NOW);
+        $cache = new ProjectionResultCache($this->connection, self::getContainer()->get(TableWriteVersion::class), new ArrayAdapter(clock: $clock));
+        $computed = 0;
+        $compute = static function (string $argument) use (&$computed): int {
+            return ++$computed;
+        };
+
+        $cache->get('test', $compute, ['a']);
+        $clock->modify('+60 days');
+        $cache->get('test', $compute, ['a']);
+
+        self::assertSame(1, $computed);
+    }
+
     public function testSelfBenchmarkOfTwoEmptyScopesReadsNothing(): void
     {
         $provider = self::getContainer()->get(BenchmarkAggregationProviderInterface::class);
@@ -194,8 +334,8 @@ final class ProjectionResultCacheTest extends KernelTestCase
             ),
         );
 
-        $cache->get('scope_cases.state', ['a'], static fn (): int => 1);
-        $cache->get('scope_cases.state', ['a'], static fn (): int => 1);
+        $cache->get('scope_cases.state', static fn (string $argument): int => 1, ['a']);
+        $cache->get('scope_cases.state', static fn (string $argument): int => 1, ['a']);
 
         self::assertSame([['query' => 'scope_cases', 'result' => 'miss'], ['query' => 'scope_cases', 'result' => 'hit']], $sent);
     }
@@ -246,13 +386,13 @@ final class ProjectionResultCacheTest extends KernelTestCase
                 speciality_id, department_id, assignment_id, indication_normalized_id,
                 created_at, arrival_at,
                 created_year, created_quarter, created_month, created_week, created_day, created_weekday, created_hour,
-                day_time_bucket_code, shift_bucket_code, transport_time_minutes, urgency_code, age
+                day_time_bucket_code, shift_bucket_code, transport_time_minutes, urgency_code, age, department_was_closed
             ) VALUES (
                 :id, 1, 7, 1, 3,
                 1, 1, 1, :indication,
                 :created_at, :created_at,
                 :year, :quarter, :month, :week, :day, :weekday, :hour,
-                1, 1, 30, 1, 40
+                1, 1, 30, 1, 40, TRUE
             )
             SQL, [
             'id' => $id,

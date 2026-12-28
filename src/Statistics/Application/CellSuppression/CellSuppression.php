@@ -142,7 +142,7 @@ final class CellSuppression
      * @param list<TKey>                                             $hiddenKeys
      * @param list<int>                                              $ownHospitalIds
      */
-    private static function needsComplement(array $cells, array $hiddenKeys, array $ownHospitalIds, bool $hospitalsOnly): bool
+    public static function needsComplement(array $cells, array $hiddenKeys, array $ownHospitalIds, bool $hospitalsOnly = false): bool
     {
         if ([] === $hiddenKeys) {
             return false;
@@ -168,7 +168,8 @@ final class CellSuppression
      */
     private static function cellReason(array $cell, array $ownHospitalIds, bool $hospitalsOnly): ?CellSuppressionReason
     {
-        return $hospitalsOnly
+        // Without known hospitals, reason() decides whether the cell is empty or too small.
+        return $hospitalsOnly && [] !== $cell['hospitalIds']
             ? self::hospitalReason($cell['hospitalIds'], $ownHospitalIds)
             : self::reason($cell['cases'], $cell['hospitalIds'], $ownHospitalIds);
     }

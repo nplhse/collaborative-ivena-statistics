@@ -1,0 +1,14 @@
+# PHPStan with the configuration of the application (ADR 057): the same level, rules, extensions and exceptions, only
+# for the plugin's own code. Needs the plugin inside the application at plugins/ed-visit, as in the plugin CI.
+includes:
+    - ../../phpstan.dist.neon
+
+parameters:
+    # In the cache folder of the application, so its tools do not scan a cache inside the plugin.
+    tmpDir: %currentWorkingDirectory%/../../var/cache/phpstan-ed-visit
+    # The exceptions of the application name its own files, which this run does not analyse.
+    reportUnmatchedIgnoredErrors: false
+    paths!:
+        - config/
+        - src/
+        - tests/

@@ -6,6 +6,7 @@ namespace App\Import\Application\Service;
 
 use App\Allocation\Application\Service\HospitalPermissionAccess;
 use App\Allocation\Domain\Enum\HospitalPermission;
+use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
@@ -26,7 +27,6 @@ final class ImportUploadTargets implements ResetInterface
     /** @var array<int, array<string, list<int>>> */
     private array $byUser = [];
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private readonly HospitalPermissionAccess $hospitalPermissionAccess,
         private readonly ImportTypeExtensionRegistry $typeExtensions,
@@ -70,6 +70,19 @@ final class ImportUploadTargets implements ResetInterface
         }
 
         return array_any($targets, static fn (array $hospitalIds): bool => \in_array($hospitalId, $hospitalIds, true));
+    }
+
+    /**
+     * Whether the user may import the stored file of this import for another hospital. Only who uploaded the file (or an
+     * administrator), because its content also holds rows of other hospitals (#3403).
+     */
+    public function canImportFileFor(User $user, Import $import, int $hospitalId): bool
+    {
+        if (!\in_array(UserRole::ADMIN, $user->getRoles(), true) && $import->getCreatedBy()?->getId() !== $user->getId()) {
+            return false;
+        }
+
+        return $this->canUpload($user, $import->getType(), $hospitalId);
     }
 
     #[\Override]

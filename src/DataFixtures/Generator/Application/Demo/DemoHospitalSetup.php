@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 namespace App\DataFixtures\Generator\Application\Demo;
 
-use App\Allocation\Domain\Entity\DispatchArea;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\HospitalAccessGrant;
 use App\Allocation\Domain\Entity\State;
 use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Allocation\Domain\HospitalPermissionMask;
+use App\Allocation\Infrastructure\Repository\DispatchAreaRepository;
+use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\User\Application\AdministrativeUser\AdministrativeUserService;
 use App\User\Application\AdministrativeUser\CreateUserInput;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
+use App\User\Infrastructure\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -39,6 +41,9 @@ final readonly class DemoHospitalSetup
     public function __construct(
         private AdministrativeUserService $users,
         private EntityManagerInterface $entityManager,
+        private UserRepository $userRepository,
+        private DispatchAreaRepository $dispatchAreas,
+        private HospitalRepository $hospitals,
     ) {
     }
 
@@ -61,11 +66,7 @@ final readonly class DemoHospitalSetup
      */
     public function nextUsername(): string
     {
-        /** @var list<string> $taken */
-        $taken = $this->entityManager->getConnection()->fetchFirstColumn(
-            'SELECT username FROM "user" WHERE username = :name OR username ~ :numbered',
-            ['name' => self::USERNAME, 'numbered' => '^'.self::USERNAME.'[0-9]+$'],
-        );
+        $taken = $this->userRepository->findUsernamesMatching(self::USERNAME);
         if ([] === $taken) {
             return self::USERNAME;
         }
@@ -79,7 +80,7 @@ final readonly class DemoHospitalSetup
      */
     public function createHospital(NewDemoHospital $new, User $owner, \DateTimeImmutable $participatingSince): Hospital
     {
-        $dispatchArea = $this->entityManager->find(DispatchArea::class, $new->dispatchAreaId)
+        $dispatchArea = $this->dispatchAreas->find($new->dispatchAreaId)
             ?? throw new \DomainException(\sprintf('Unknown dispatch area #%d.', $new->dispatchAreaId));
         $state = $dispatchArea->getState();
         if (!$state instanceof State) {
@@ -141,7 +142,7 @@ final readonly class DemoHospitalSetup
 
     public function nameTaken(string $name): bool
     {
-        return null !== $this->entityManager->getRepository(Hospital::class)->findOneBy(['name' => trim($name)]);
+        return null !== $this->hospitals->findOneBy(['name' => trim($name)]);
     }
 
     public static function fullAccess(): int

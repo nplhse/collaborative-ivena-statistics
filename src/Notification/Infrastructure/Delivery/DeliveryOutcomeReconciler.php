@@ -15,8 +15,6 @@ use Psr\Log\LoggerInterface;
  * could not record an outcome in time (process crash, database briefly gone while a mail went out or Messenger gave
  * up a job), it catches up here. Nothing is sent again: only the event is repeated, and producers handle it
  * idempotently.
- *
- * @psalm-suppress UnusedClass Tagged via NotificationReconcilerInterface.
  */
 final readonly class DeliveryOutcomeReconciler implements NotificationReconcilerInterface
 {

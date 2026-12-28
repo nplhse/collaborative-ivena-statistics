@@ -23,33 +23,15 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ListIndicationsDataTableTest extends WebTestCase
 {
     use InteractsWithAuthenticatedUser;
-    use Factories;
-
-    public function testEachTabUsesItsOwnCardBreakpoint(): void
-    {
-        $client = $this->createClientAsParticipant();
-        $this->allocationBasics();
-        IndicationRawFactory::createOne(['code' => 7, 'name' => 'Chest pain']);
-
-        $client->request(Request::METHOD_GET, '/explore/indication?type=raw');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="data-table-cards"].data-table-cards--lg');
-        self::assertSelectorTextContains('table.table tbody td.data-table-cell--primary', 'Chest pain');
-
-        $client->request(Request::METHOD_GET, '/explore/indication?type=normalized');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="data-table-cards"].data-table-cards--md');
-    }
 
     public function testRawOccurrenceColumnShowsPrimaryPlusSecondaryCount(): void
     {
-        $client = $this->createClientAsParticipant();
+        $client = $this->createClientAsAdministrator();
         $this->allocationBasics();
         $raw = IndicationRawFactory::createOne(['code' => 7, 'name' => 'Chest pain']);
         $other = IndicationRawFactory::createOne(['code' => 8, 'name' => 'Other']);
@@ -63,9 +45,30 @@ final class ListIndicationsDataTableTest extends WebTestCase
         self::assertSame([['Chest pain', '3'], ['Other', '1']], $this->cells($crawler));
     }
 
-    public function testNormalizedOptionalColumnsShowGroupsRawCountAndOccurrence(): void
+    /**
+     * The occurrences count the allocations of all hospitals (#3292). "Rare" (code 7, 1 allocation) comes before
+     * "Frequent" (code 8, 2 allocations) by code; sorted by occurrences, descending, it would come last.
+     */
+    public function testAParticipantCannotReadOrSortByTheOccurrences(): void
     {
         $client = $this->createClientAsParticipant();
+        $this->allocationBasics();
+        $rare = IndicationRawFactory::createOne(['code' => 7, 'name' => 'Rare']);
+        $frequent = IndicationRawFactory::createOne(['code' => 8, 'name' => 'Frequent']);
+        AllocationFactory::createOne(['indicationRaw' => $rare]);
+        AllocationFactory::createMany(2, ['indicationRaw' => $frequent]);
+
+        $crawler = $client->request(Request::METHOD_GET, '/explore/indication?type=raw&columns=name,occurrence&sortBy=occurrence&orderBy=desc');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Name'], $this->headers($crawler));
+        self::assertSame([['Rare'], ['Frequent']], $this->cells($crawler));
+        self::assertSelectorNotExists('input[name="visibleColumns[]"][value="occurrence"]');
+    }
+
+    public function testNormalizedOptionalColumnsShowGroupsRawCountAndOccurrence(): void
+    {
+        $client = $this->createClientAsAdministrator();
         $this->allocationBasics();
         $indication = IndicationNormalizedFactory::createOne(['code' => 10, 'name' => 'Stroke', 'note' => 'Check onset time']);
         IndicationRawFactory::createMany(2, ['target' => $indication]);
@@ -91,7 +94,7 @@ final class ListIndicationsDataTableTest extends WebTestCase
 
         $client->request(Request::METHOD_GET, '/explore/indication?type=raw');
         self::assertSelectorExists(sprintf('input[name="tableKey"][value="%s"]', IndicationRawListColumns::PREFERENCE_KEY));
-        self::assertSelectorExists('input[name="visibleColumns[]"][value="occurrence"]:not([checked])');
+        self::assertSelectorExists('input[name="visibleColumns[]"][value="reviewedAt"]:not([checked])');
     }
 
     public function testSavedRawColumnsDoNotChangeTheNormalizedTab(): void

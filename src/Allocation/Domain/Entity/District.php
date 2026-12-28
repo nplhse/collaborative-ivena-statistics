@@ -62,8 +62,6 @@ class District implements \Stringable
 
     /**
      * Nullable unlike its siblings: the one-time takeover runs during a deployment, without a signed-in user.
-     *
-     * @psalm-suppress PropertyNotSetInConstructor
      */
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(nullable: true)]

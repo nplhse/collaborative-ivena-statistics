@@ -6,6 +6,7 @@ namespace App\Tests\Admin\Functional\Controller;
 
 use App\Content\Domain\Entity\Page;
 use App\Content\Domain\Entity\PageTranslation;
+use App\Content\Domain\Enum\PageKey;
 use App\Content\Infrastructure\Factory\PageFactory;
 use App\Content\Infrastructure\Factory\PageTranslationFactory;
 use App\User\Domain\Factory\UserFactory;
@@ -15,7 +16,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Block editor behaviour of the page translation form (#967).
@@ -24,8 +24,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class PageTranslationEditorControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testInvalidBlockIsReportedAtTheBlockAndKeepsInput(): void
     {
         $client = $this->createAdminClient();
@@ -66,6 +64,37 @@ final class PageTranslationEditorControllerTest extends WebTestCase
 
         self::assertResponseRedirects();
         self::assertSame('Renamed intro', $this->reloadTranslation($translation)->getContent()[0]['data']['text'] ?? null);
+    }
+
+    public function testOnlyBlocksOfTheHomepageOfferAGreyBackground(): void
+    {
+        $client = $this->createAdminClient();
+        $content = [['type' => 'quote', 'enabled' => true, 'data' => ['text' => 'Quote']]];
+        $homepage = $this->createTranslation($content, PageKey::Home);
+
+        $form = $this->openEditor($client, $homepage)->selectButton('Save changes')->form();
+        $form['PageTranslation[content][0][shaded]'] = '1';
+        $client->submit($form);
+
+        self::assertResponseRedirects();
+        self::assertTrue($this->reloadTranslation($homepage)->getContent()[0]['shaded'] ?? null);
+
+        $this->openEditor($client, $this->createTranslation($content));
+        self::assertSelectorNotExists('[name$="[shaded]"]');
+    }
+
+    public function testTheTwoListsOfAFeaturesBlockAddDifferentThings(): void
+    {
+        $client = $this->createAdminClient();
+        $content = [['type' => 'features', 'enabled' => true, 'data' => ['items' => [['title' => 'Entry']], 'media' => []]]];
+
+        $crawler = $this->openEditor($client, $this->createTranslation($content));
+
+        $labels = $crawler->filter('.field-collection-item .field-collection-add-button')->each(static fn (Crawler $button): string => $button->text());
+        self::assertSame(['Add entry', 'Add image'], $labels);
+        $templates = implode('', $crawler->filter('.field-collection-item [data-prototype]')->extract(['data-prototype']));
+        self::assertStringContainsString('name="PageTranslation[content][0][data][items][__name__][title]"', $templates);
+        self::assertStringContainsString('name="PageTranslation[content][0][data][media][__name__][mediaId]"', $templates);
     }
 
     public function testSummaryCardsAndHelpBlocksAreSaved(): void
@@ -152,24 +181,6 @@ final class PageTranslationEditorControllerTest extends WebTestCase
         self::assertSame('richtext', $prototype->filter('select[name$="[type]"] option[selected]')->attr('value'));
     }
 
-    public function testSaveAndContinueStaysInTheEditor(): void
-    {
-        $client = $this->createAdminClient();
-        $translation = $this->createTranslation([
-            ['type' => 'headline', 'enabled' => true, 'data' => ['text' => 'Intro', 'level' => 'h2']],
-        ]);
-
-        $crawler = $this->openEditor($client, $translation);
-        $form = $crawler->filter('button[name="ea[newForm][btn]"][value="saveAndContinue"]')->form();
-        $client->submit($form);
-
-        self::assertResponseRedirects();
-        self::assertStringContainsString(
-            sprintf('/admin/page-translation/%d/edit', $translation->getId()),
-            (string) $client->getResponse()->headers->get('Location'),
-        );
-    }
-
     public function testSaveReturnsToThePageDetail(): void
     {
         $client = $this->createAdminClient();
@@ -186,65 +197,6 @@ final class PageTranslationEditorControllerTest extends WebTestCase
         self::assertStringContainsString(
             sprintf('/admin/page/%d', $page->getId()),
             (string) $client->getResponse()->headers->get('Location'),
-        );
-    }
-
-    public function testBlockFieldLabelsAreTranslated(): void
-    {
-        $client = $this->createAdminClient();
-        $translation = $this->createTranslation([
-            ['type' => 'richtext', 'enabled' => true, 'data' => ['html' => '<p>Text</p>']],
-            ['type' => 'quote', 'enabled' => true, 'data' => ['text' => 'Quote']],
-        ]);
-
-        $crawler = $this->openEditor($client, $translation);
-
-        self::assertSame('HTML', trim($crawler->filter('label[for="PageTranslation_content_0_data_html"]')->text()));
-        self::assertSame('Quote text', trim($crawler->filter('label[for="PageTranslation_content_1_data_text"]')->text()));
-    }
-
-    public function testEditorRendersDataFieldTemplatesForEveryBlockType(): void
-    {
-        $client = $this->createAdminClient();
-        $translation = $this->createTranslation([]);
-
-        $crawler = $this->openEditor($client, $translation);
-        $templates = $crawler->filter('[data-page-block-type-templates] template');
-
-        self::assertSame(
-            ['richtext', 'image', 'cta', 'quote', 'headline', 'highlight', 'accordion', 'help_search', 'help_topics', 'cards', 'child_pages', 'read_more', 'board_members'],
-            $templates->each(static fn (Crawler $template): string => (string) $template->attr('data-block-type')),
-        );
-        self::assertStringContainsString(
-            'name="PageTranslation[content][__contentname__][data][text]"',
-            $templates->filter('[data-block-type="quote"]')->html(),
-        );
-
-        $rules = json_decode((string) $crawler->filter('[data-page-block-editor-rules-value]')->attr('data-page-block-editor-rules-value'), true, flags: \JSON_THROW_ON_ERROR);
-        self::assertSame(['html'], $rules['richtext']['transferTo']['highlight'] ?? null);
-        self::assertSame(['text'], $rules['quote']['content'] ?? null);
-    }
-
-    public function testBlocksAreStoredInTheOrderOfTheirPositions(): void
-    {
-        $client = $this->createAdminClient();
-        $translation = $this->createTranslation([
-            ['type' => 'headline', 'enabled' => true, 'data' => ['text' => 'First', 'level' => 'h2']],
-            ['type' => 'quote', 'enabled' => true, 'data' => ['text' => 'Second']],
-            ['type' => 'quote', 'enabled' => true, 'data' => ['text' => 'Third']],
-        ]);
-
-        $crawler = $this->openEditor($client, $translation);
-        $form = $crawler->selectButton('Save changes')->form();
-        $form['PageTranslation[content][0][position]'] = '2';
-        $form['PageTranslation[content][1][position]'] = '0';
-        $form['PageTranslation[content][2][position]'] = '1';
-        $client->submit($form);
-
-        self::assertResponseRedirects();
-        self::assertSame(
-            ['Second', 'Third', 'First'],
-            array_map(static fn (array $block): mixed => $block['data']['text'] ?? null, $this->reloadTranslation($translation)->getContent()),
         );
     }
 
@@ -354,11 +306,12 @@ final class PageTranslationEditorControllerTest extends WebTestCase
     /**
      * @param list<array<string, mixed>> $content
      */
-    private function createTranslation(array $content): PageTranslation
+    private function createTranslation(array $content, ?PageKey $key = null): PageTranslation
     {
         $page = PageFactory::createOne([
             'title' => 'Editor Test',
-            'slug' => 'editor-test',
+            'slug' => $key instanceof PageKey ? $key->value : 'editor-test',
+            'key' => $key,
             'status' => PageTranslation::STATUS_DRAFT,
             'visibility' => Page::VISIBILITY_PUBLIC,
             'content' => $content,

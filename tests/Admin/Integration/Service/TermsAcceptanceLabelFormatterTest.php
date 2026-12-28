@@ -18,7 +18,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Admin labels of the terms acceptance (#1564) and the upload authority (#1565). The pages that show them are tested
@@ -27,8 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class TermsAcceptanceLabelFormatterTest extends KernelTestCase
 {
-    use Factories;
-
     private const string NOT_CURRENT = ' <span class="badge badge-warning">not the current version</span>';
 
     /**

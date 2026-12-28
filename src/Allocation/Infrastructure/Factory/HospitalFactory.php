@@ -68,7 +68,6 @@ final class HospitalFactory extends PersistentObjectFactory
         ];
     }
 
-    /** @psalm-suppress MoreSpecificReturnType */
     #[\Override]
     protected function initialize(): static
     {

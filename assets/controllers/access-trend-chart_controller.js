@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { lastMonths } from '../lib/access-trend-range.js';
+import { formatCount } from '../lib/format-number.js';
 import { applyChartNonce, loadApexCharts } from '../lib/load-apexcharts.js';
 
 const COLORS = {
@@ -122,7 +123,7 @@ export default class extends Controller {
             yaxis: {
                 min: 0,
                 forceNiceScale: true,
-                labels: { formatter: (value) => Math.round(value).toLocaleString() },
+                labels: { formatter: (value) => formatCount(value) },
             },
             legend: { show: true, position: 'top', horizontalAlign: 'left', fontSize: '12px' },
             grid: {
@@ -131,7 +132,7 @@ export default class extends Controller {
             tooltip: {
                 shared: true,
                 intersect: false,
-                y: { formatter: (value) => Math.round(value ?? 0).toLocaleString() },
+                y: { formatter: (value) => formatCount(value ?? 0) },
             },
         };
     }

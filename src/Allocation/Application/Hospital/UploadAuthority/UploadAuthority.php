@@ -19,7 +19,6 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class UploadAuthority
 {
-    /** @psalm-suppress PossiblyUnusedMethod Built by the container. */
     public function __construct(
         private TermsAcceptanceRepository $acceptances,
         private TermsAcceptanceFactory $acceptanceFactory,

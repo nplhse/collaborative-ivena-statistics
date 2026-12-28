@@ -17,9 +17,11 @@ final readonly class HospitalEntry implements CatalogEntry
 {
     public function __construct(
         #[Assert\Uuid]
+        #[\Override]
         public string $id,
         #[Assert\NotBlank]
         #[Assert\Length(max: 255)]
+        #[\Override]
         public string $name,
         /** Public id of the state. */
         #[Assert\Uuid]
@@ -43,8 +45,6 @@ final readonly class HospitalEntry implements CatalogEntry
     }
 
     /**
-     * @psalm-suppress PossiblyUnusedReturnValue Choice constraint callback
-     *
      * @return list<string>
      */
     public static function tiers(): array
@@ -53,8 +53,6 @@ final readonly class HospitalEntry implements CatalogEntry
     }
 
     /**
-     * @psalm-suppress PossiblyUnusedReturnValue Choice constraint callback
-     *
      * @return list<string>
      */
     public static function sizes(): array
@@ -63,8 +61,6 @@ final readonly class HospitalEntry implements CatalogEntry
     }
 
     /**
-     * @psalm-suppress PossiblyUnusedReturnValue Choice constraint callback
-     *
      * @return list<string>
      */
     public static function locations(): array

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Allocation\Application\ReferenceCatalog\Import;
 
+use App\Allocation\Application\Contracts\ReferenceCatalogEntitiesInterface;
 use App\Allocation\Application\ReferenceCatalog\Package\AliasedEntry;
 use App\Allocation\Application\ReferenceCatalog\Package\CatalogEntry;
 use App\Allocation\Application\ReferenceCatalog\Package\DispatchAreaEntry;
@@ -17,6 +18,7 @@ use App\Allocation\Application\ReferenceCatalog\Package\StateEntry;
 use App\Allocation\Application\ReferenceCatalog\ReferenceCatalogType;
 use App\Allocation\Domain\Entity\Address;
 use App\Allocation\Domain\Entity\Assignment;
+use App\Allocation\Domain\Entity\AssignmentAlias;
 use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\DepartmentAlias;
 use App\Allocation\Domain\Entity\DispatchArea;
@@ -26,7 +28,9 @@ use App\Allocation\Domain\Entity\IndicationGroup;
 use App\Allocation\Domain\Entity\IndicationNormalized;
 use App\Allocation\Domain\Entity\IndicationRaw;
 use App\Allocation\Domain\Entity\Infection;
+use App\Allocation\Domain\Entity\InfectionAlias;
 use App\Allocation\Domain\Entity\Occasion;
+use App\Allocation\Domain\Entity\OccasionAlias;
 use App\Allocation\Domain\Entity\SecondaryTransport;
 use App\Allocation\Domain\Entity\Speciality;
 use App\Allocation\Domain\Entity\SpecialityAlias;
@@ -55,6 +59,7 @@ final readonly class ReferenceCatalogImportApplier
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private ReferenceCatalogEntitiesInterface $catalog,
         #[Autowire(service: 'cache.allocation.reference_data')]
         private CacheItemPoolInterface $referenceDataCache,
         private ?OperationalMetrics $metrics = null,
@@ -103,7 +108,7 @@ final readonly class ReferenceCatalogImportApplier
             throw new \LogicException('An import plan with conflicts must not be applied.');
         }
 
-        $entities = new ImportEntityRegistry($this->entityManager);
+        $entities = new ImportEntityRegistry($this->catalog);
 
         foreach ($plan->rows as $row) {
             $entity = $this->create($row->type, $row->entry, $user, $entities);
@@ -118,7 +123,10 @@ final readonly class ReferenceCatalogImportApplier
             $this->entityManager->persist(match (true) {
                 $owner instanceof Department => new DepartmentAlias($owner, $alias->name, $alias->classification, $alias->source, $alias->note, $alias->validFrom, $alias->validTo),
                 $owner instanceof Speciality => new SpecialityAlias($owner, $alias->name, $alias->classification, $alias->source, $alias->note, $alias->validFrom, $alias->validTo),
-                default => throw new \LogicException(sprintf('Aliases belong to departments or specialities, not to %s.', $planned->ownerType->value)),
+                $owner instanceof Assignment => new AssignmentAlias($owner, $alias->name, $alias->classification, $alias->source, $alias->note, $alias->validFrom, $alias->validTo),
+                $owner instanceof Occasion => new OccasionAlias($owner, $alias->name, $alias->classification, $alias->source, $alias->note, $alias->validFrom, $alias->validTo),
+                $owner instanceof Infection => new InfectionAlias($owner, $alias->name, $alias->classification, $alias->source, $alias->note, $alias->validFrom, $alias->validTo),
+                default => throw new \LogicException(sprintf('Aliases belong to departments, specialities, assignments, occasions or infections, not to %s.', $planned->ownerType->value)),
             });
         }
 
@@ -137,10 +145,10 @@ final readonly class ReferenceCatalogImportApplier
                 ->setKind($entry->kind)
                 ->setDispatchArea(null === $entry->dispatchArea ? null : $entities->dispatchArea($entry->dispatchArea))
                 ->setCreatedBy($user),
-            $entry instanceof AliasedEntry => (ReferenceCatalogType::Department === $type ? new Department() : new Speciality())
+            $entry instanceof AliasedEntry => $this->aliasedEntity($type)
                 ->setName($entry->name)
                 ->setCreatedBy($user),
-            $entry instanceof NamedEntry => $this->namedEntity($type)->setName($entry->name)->setCreatedBy($user),
+            $entry instanceof NamedEntry => new SecondaryTransport()->setName($entry->name)->setCreatedBy($user),
             $entry instanceof NormalizedIndicationEntry => new IndicationNormalized()
                 ->setCode((int) $entry->code)
                 ->setName($entry->name)
@@ -153,14 +161,15 @@ final readonly class ReferenceCatalogImportApplier
         };
     }
 
-    private function namedEntity(ReferenceCatalogType $type): Assignment|Occasion|Infection|SecondaryTransport
+    private function aliasedEntity(ReferenceCatalogType $type): Department|Speciality|Assignment|Occasion|Infection
     {
         return match ($type) {
+            ReferenceCatalogType::Department => new Department(),
+            ReferenceCatalogType::Speciality => new Speciality(),
             ReferenceCatalogType::Assignment => new Assignment(),
             ReferenceCatalogType::Occasion => new Occasion(),
             ReferenceCatalogType::Infection => new Infection(),
-            ReferenceCatalogType::SecondaryTransport => new SecondaryTransport(),
-            default => throw new \LogicException(sprintf('%s is not a plain named type.', $type->value)),
+            default => throw new \LogicException(sprintf('%s has no aliases.', $type->value)),
         };
     }
 

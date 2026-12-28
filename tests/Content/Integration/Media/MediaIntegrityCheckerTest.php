@@ -24,7 +24,6 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Lock\LockFactory;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The media integrity check (ADR 039). "Now" is 2026-11-21 10:00; the grace period is 24 hours, so a file last
@@ -34,7 +33,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class MediaIntegrityCheckerTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private const string NOW = '2026-11-21 10:00:00';
     private const string UNKNOWN_UUID = '0193a8f2-7c1e-7000-8000-00000000abcd';

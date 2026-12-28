@@ -32,7 +32,7 @@ final class RegisterAndSignInStoryTest extends AcceptanceTestCase
 
         $browser
             ->followRedirects()
-            ->assertSeeIn('h2', 'Check your email')
+            ->assertSeeIn('h1', 'Check your email')
             ->visit($confirmation)
             ->assertSee('Your email address has been confirmed. You can sign in now.')
         ;

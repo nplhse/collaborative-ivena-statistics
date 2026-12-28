@@ -12,7 +12,7 @@ final class InsightPopulationFilterTest extends TestCase
     public function testRejectsUnknownProjectionColumn(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('hospital_id');
+        $this->expectExceptionMessageIsOrContains('hospital_id');
 
         InsightPopulationFilter::of('hospital_id', [1]);
     }

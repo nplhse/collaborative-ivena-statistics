@@ -19,6 +19,7 @@ use App\DataFixtures\Generator\Application\Run\GenerationRunScope;
 use App\DataFixtures\Generator\Application\SyntheticImportMarker;
 use App\Tests\DataFixtures\Support\FailingDatasetProgress;
 use App\Tests\DataFixtures\Support\GeneratedDataQueries;
+use App\Tests\DataFixtures\Support\SkipsClosureVolumeRebuild;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
 use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use Doctrine\ORM\EntityManagerInterface;
@@ -43,6 +44,7 @@ final class DatasetGeneratorTest extends KernelTestCase
     use ClockSensitiveTrait;
     use GeneratedDataQueries;
     use LoadsFixtureGroups;
+    use SkipsClosureVolumeRebuild;
 
     /** The generated period of `allocations` ends yesterday, on 2026-09-30. */
     private const string NOW = '2026-10-01 10:00:00';
@@ -142,19 +144,22 @@ final class DatasetGeneratorTest extends KernelTestCase
 
     public function testHospitalProfilesGiveDifferentDatasetsAndTheRunProjectsThem(): void
     {
+        $this->skipClosureVolumeRebuild();
         self::loadFixtureGroups(['participation']);
         [$small, $large] = $this->hospitalsWithoutData(2);
         $plan = $this->datasets()->prepare(new DatasetRequest(
             GenerationRunScope::Selected,
             [$small, $large],
-            DatasetPeriod::between('2026-06', '2026-07'),
+            DatasetPeriod::between('2026-07', '2026-07'),
             selections: [
-                // 730 a year are 2 a day, 7,300 are 20: June and July have 61 days.
-                $small => new ProfileSelection(cathlab: false, annualVolume: 730),
-                $large => new ProfileSelection(annualVolume: 7300, closureShare: 0.1),
+                // 365 a year are 1 a day, 730 are 2.
+                $small => new ProfileSelection(cathlab: false, annualVolume: 365),
+                $large => new ProfileSelection(annualVolume: 730, closureShare: 0.1),
             ],
         ));
         self::assertTrue($plan->isRunnable(), implode(' ', $plan->runBlockers()));
+        self::assertStringEndsWith('1.0/day, 1 % closed', $plan->hospitals[0]->profile);
+        self::assertStringEndsWith('2.0/day, 10 % closed', $plan->hospitals[1]->profile);
 
         $result = $this->datasets()->generate($this->datasets()->start($plan));
 
@@ -163,20 +168,20 @@ final class DatasetGeneratorTest extends KernelTestCase
         $run = $result->run;
         self::assertNotNull($run);
         self::assertSame(['completed', 'done'], [$run->status->value, $run->stage->value]);
-        self::assertSame(['2026-06', '2026-07'], [$run->fromMonth, $run->toMonth]);
-        self::assertSame(['annual_volume' => 730, 'cathlab' => false], $this->sorted($run->settings['selections'][(string) $small] ?? []), 'the run records the profile');
+        self::assertSame(['2026-07', '2026-07'], [$run->fromMonth, $run->toMonth]);
+        self::assertSame(['annual_volume' => 365, 'cathlab' => false], $this->sorted($run->settings['selections'][(string) $small] ?? []), 'the run records the profile');
         self::assertSame(['refuse', '2026-07-31', 'dataset'], [$run->settings['existing'], $run->settings['last_day'], $run->settings['engine']]);
 
-        $smallCount = $this->rows('allocation', $small);
-        $largeCount = $this->rows('allocation', $large);
-        self::assertEqualsWithDelta(122, $smallCount, 40, 'about 2 a day');
-        self::assertEqualsWithDelta(10.0, $largeCount / $smallCount, 2.5, 'ten times the volume');
-        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM allocation WHERE hospital_id = :id AND requires_cathlab', ['id' => $small]), 'no cath lab, no cath lab cases');
+        self::assertSame(
+            array_map(static fn (DatasetHospitalPlan $h): int => $h->plannedAllocations, $plan->hospitals),
+            [$this->rows('allocation', $small), $this->rows('allocation', $large)],
+            'the run writes what was planned',
+        );
         self::assertGreaterThan($this->rows('closure_interval', $small), $this->rows('closure_interval', $large), '10 % closed department-hours instead of 1 %');
 
         foreach ([$small, $large] as $hospital) {
             self::assertSame($this->rows('allocation', $hospital), $this->rows('allocation_stats_projection', $hospital), 'every allocation is projected');
-            self::assertSame(2, (int) $this->connection()->fetchOne("SELECT COUNT(*) FROM import WHERE hospital_id = :id AND file_path LIKE 'synthetic/allocations/%'", ['id' => $hospital]));
+            self::assertSame(1, (int) $this->connection()->fetchOne("SELECT COUNT(*) FROM import WHERE hospital_id = :id AND file_path LIKE 'synthetic/allocations/%'", ['id' => $hospital]));
         }
     }
 

@@ -47,8 +47,6 @@ final readonly class CaseFlowCacheWarmer
      *                             soon as the projection is at another version.
      *
      * @return int the number of views built, including those already in the cache
-     *
-     * @psalm-suppress PossiblyUnusedReturnValue Production callers ignore the result; tests assert it.
      */
     public function warm(?string $version = null): int
     {

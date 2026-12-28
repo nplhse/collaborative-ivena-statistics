@@ -109,7 +109,10 @@ staged:
 
 - **Migration state.** The executed migrations of the backup are compared with the migrations this application
   knows. A backup with fewer is restored and the operator is asked to migrate; a backup with migrations the code
-  does not know is refused, because this code cannot describe its schema.
+  does not know is refused, because this code cannot describe its schema. Amended by #2873: executed migrations of
+  a namespace the application does not configure belong to a plugin removed with its data kept (ADR 057). They do
+  not refuse the restore; the plan warns and names the namespace. A newer migration of an installed plugin is still
+  refused.
 - **Preflight and verify.** It refuses while the message queues hold work (except `failed`) and runs the
   complete verify first; any problem stops it before a change.
 - **Files are staged first.** Each archive is extracted next to its target (`.<dir>.restore-<time>`) and every file

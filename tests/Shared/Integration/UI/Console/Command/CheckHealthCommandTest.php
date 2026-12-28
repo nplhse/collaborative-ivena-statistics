@@ -8,9 +8,9 @@ use App\Shared\Application\Health\HealthCheckContributorInterface;
 use App\Shared\Application\Health\HealthCheckResult;
 use App\Shared\Application\Health\HealthCheckService;
 use App\Shared\Application\Health\HealthCheckStatus;
+use App\Shared\Infrastructure\Monitoring\Health\DatabaseHealthQuery;
 use App\Shared\UI\Console\Command\CheckHealthCommand;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
-use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Console\Application as KernelApplication;
@@ -63,7 +63,7 @@ final class CheckHealthCommandTest extends DatabaseKernelTestCase
             'user' => 'nobody',
             'dbname' => 'nothing',
         ]);
-        $tester = $this->tester(new HealthCheckService($unreachable, self::APP_VERSION, [$contributor]));
+        $tester = $this->tester(new HealthCheckService(new DatabaseHealthQuery($unreachable), self::APP_VERSION, [$contributor]));
 
         $exitCode = $tester->execute([]);
 
@@ -129,7 +129,7 @@ final class CheckHealthCommandTest extends DatabaseKernelTestCase
             return $contributor;
         }, $results);
 
-        return new HealthCheckService(self::getContainer()->get(Connection::class), self::APP_VERSION, [...$contributors, ...$extraContributors]);
+        return new HealthCheckService(self::getContainer()->get(DatabaseHealthQuery::class), self::APP_VERSION, [...$contributors, ...$extraContributors]);
     }
 
     private function tester(HealthCheckService $service): CommandTester

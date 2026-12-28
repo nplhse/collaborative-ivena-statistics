@@ -26,7 +26,6 @@ use App\Statistics\HospitalPopulation\Infrastructure\Query\GetHospitalPopulation
 final readonly class HospitalPopulationDashboardService
 {
     private const string UNKNOWN_KEY = 'unknown';
-    private const string UNKNOWN_LABEL = 'Unknown';
 
     public function __construct(
         private GetHospitalPopulationQuery $populationQuery,
@@ -38,6 +37,7 @@ final readonly class HospitalPopulationDashboardService
         private DescriptiveStatisticsCalculator $descriptiveStatisticsCalculator,
         private AllocationBasisSummaryCalculator $allocationBasisSummaryCalculator,
         private BedsBoxPlotBuilder $bedsBoxPlotBuilder,
+        private HospitalCategoryLabels $labels,
     ) {
     }
 
@@ -59,7 +59,6 @@ final readonly class HospitalPopulationDashboardService
         $snapshots = $this->loadSnapshots(withAllocationCounts: false);
         $totalHospitals = \count($snapshots);
         $participants = $this->countParticipants($snapshots);
-        $enumLabel = static fn (string $key): string => self::UNKNOWN_KEY === $key ? self::UNKNOWN_LABEL : $key;
         $tierKeys = array_values(HospitalTier::getValues());
 
         return new HospitalPopulationCoverageResult(
@@ -69,7 +68,7 @@ final readonly class HospitalPopulationDashboardService
                     ? $snapshot->careLevel->value
                     : self::UNKNOWN_KEY,
                 [...$tierKeys, self::UNKNOWN_KEY],
-                $enumLabel,
+                $this->labels->tier(...),
                 $totalHospitals,
                 $participants,
             )),
@@ -77,7 +76,7 @@ final readonly class HospitalPopulationDashboardService
                 $snapshots,
                 static fn (HospitalPopulationSnapshot $snapshot): string => $snapshot->size->value,
                 array_values(HospitalSize::getValues()),
-                $enumLabel,
+                $this->labels->size(...),
                 $totalHospitals,
                 $participants,
             ),
@@ -85,7 +84,7 @@ final readonly class HospitalPopulationDashboardService
                 $snapshots,
                 static fn (HospitalPopulationSnapshot $snapshot): string => $snapshot->urbanity->value,
                 array_values(HospitalLocation::getValues()),
-                $enumLabel,
+                $this->labels->location(...),
                 $totalHospitals,
                 $participants,
             ),
@@ -93,12 +92,12 @@ final readonly class HospitalPopulationDashboardService
                 $snapshots,
                 static fn (HospitalPopulationSnapshot $snapshot): string => $snapshot->stateName,
                 $this->orderedStateNames($snapshots),
-                $enumLabel,
+                static fn (string $stateName): string => $stateName,
                 $totalHospitals,
                 $participants,
             ),
-            sizeByTierCrossTable: $this->buildSizeByTierCrossTable($snapshots, $tierKeys, $enumLabel),
-            urbanityByTierCrossTable: $this->buildUrbanityByTierCrossTable($snapshots, $tierKeys, $enumLabel),
+            sizeByTierCrossTable: $this->buildSizeByTierCrossTable($snapshots, $tierKeys),
+            urbanityByTierCrossTable: $this->buildUrbanityByTierCrossTable($snapshots, $tierKeys),
         );
     }
 
@@ -205,12 +204,10 @@ final readonly class HospitalPopulationDashboardService
     /**
      * @param list<HospitalPopulationSnapshot> $snapshots
      * @param list<string>                     $tierKeys
-     * @param callable(string): string         $labelResolver
      */
     private function buildSizeByTierCrossTable(
         array $snapshots,
         array $tierKeys,
-        callable $labelResolver,
     ): CoverageCrossTable {
         return $this->distributionTableBuilder->buildCrossTable(
             $snapshots,
@@ -218,19 +215,18 @@ final readonly class HospitalPopulationDashboardService
             static fn (HospitalPopulationSnapshot $snapshot): string => $snapshot->size->value,
             $tierKeys,
             array_values(HospitalSize::getValues()),
-            $labelResolver,
+            $this->labels->tier(...),
+            $this->labels->size(...),
         );
     }
 
     /**
      * @param list<HospitalPopulationSnapshot> $snapshots
      * @param list<string>                     $tierKeys
-     * @param callable(string): string         $labelResolver
      */
     private function buildUrbanityByTierCrossTable(
         array $snapshots,
         array $tierKeys,
-        callable $labelResolver,
     ): CoverageCrossTable {
         return $this->distributionTableBuilder->buildCrossTable(
             $snapshots,
@@ -238,7 +234,8 @@ final readonly class HospitalPopulationDashboardService
             static fn (HospitalPopulationSnapshot $snapshot): string => $snapshot->urbanity->value,
             $tierKeys,
             array_values(HospitalLocation::getValues()),
-            $labelResolver,
+            $this->labels->tier(...),
+            $this->labels->location(...),
         );
     }
 
@@ -302,8 +299,8 @@ final readonly class HospitalPopulationDashboardService
                 latitude: $snapshot->latitude,
                 longitude: $snapshot->longitude,
                 beds: $snapshot->beds,
-                careLevel: $snapshot->careLevel?->value,
-                location: $snapshot->urbanity->value,
+                careLevel: $this->labels->tier($snapshot->careLevel instanceof HospitalTier ? $snapshot->careLevel->value : self::UNKNOWN_KEY),
+                location: $this->labels->location($snapshot->urbanity->value),
                 isParticipating: $snapshot->isParticipating,
             );
         }

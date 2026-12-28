@@ -20,7 +20,6 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  */
 final readonly class RecordFeedbackHandler
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private EventDispatcherInterface $eventDispatcher,

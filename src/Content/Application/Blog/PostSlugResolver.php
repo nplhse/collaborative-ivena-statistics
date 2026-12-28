@@ -9,7 +9,6 @@ use App\Content\Domain\Entity\Post;
 
 final readonly class PostSlugResolver
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private SlugGenerator $slugGenerator,
         private PostSlugExistsChecker $postSlugExistsChecker,

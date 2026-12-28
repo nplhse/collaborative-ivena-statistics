@@ -1,6 +1,6 @@
 # ADR 052: Account removal by pseudonymisation in place, and removal of a hospital's data
 
-**Status:** accepted
+**Status:** accepted (amended by #2464: plugins contribute their references to accounts, see the amendment at the end)
 
 ## Context
 
@@ -171,7 +171,9 @@ research records, audit actor, …). The check is explicit and lists what blocks
 `AdministrativeUserService::delete()`, which first runs the account removal participants of section 1, so a hard
 delete clears the same personal values outside the account row as the pseudonymisation, the audit `changes` about the
 account included. The deletion's audit entry names the account by its id only. What stays is listed in the personal
-data inventory.*
+data inventory.* *Amended 2026-12-15 (#2503): `app:user:delete` does not preview; it shows the account and asks for an
+interactive confirmation, and refuses to run with `--no-interaction`, like the other interactive `app:user:*`
+commands ([console-commands.md](../../06-reference/console-commands.md)).*
 
 ### 8. Audit log (D10, #1573)
 
@@ -222,6 +224,9 @@ it needs no action:
 - data stored by plugins (for example the ED visit plugin): every plugin must provide a remover for its data through
   the existing extension points (import data removers, the encounter remover of this section); a plugin without
   hospital data provides one that removes nothing. A test fails for an installed plugin without a remover.
+  *Amended 2026-12-22 (#2888): every plugin also declares its tables with hospital or personal data, and the application
+  stores the list. For a plugin removed with its data kept, the removal deletes the hospital's rows of those tables in
+  batches and empties their audit changes, without the plugin's code.*
 
 Audit entries stay, but entries whose entity was removed with the hospital lose their `changes`; action, entity,
 time, actor and outcome stay. The action sits in a danger zone on the hospital page, with a preview of the
@@ -355,3 +360,32 @@ body.
 4. **Full anonymisation (removing the id from every reference).** Rejected: amounts to alternative 2 and loses the
    traceability the audit log and the statistics need.
 5. **Grace period before removal.** Rejected by D6: removal is immediate.
+
+## Amendment (December 2026, #2464): references in plugin tables
+
+ADR 057 moves the ED visit plugin into its own package, so the application must not name the plugin's tables. Until
+now `PersonalDataCatalog::REFERENCES` listed every foreign key to `user`, the five in tables of the ED visit plugin
+included (`encounter_match`, `encounter_match_carry_over_item`, `encounter_match_carry_over_validation_item`,
+`encounter_validation_item`, `encounter_validation_sample`).
+
+- **Hook.** A plugin lists the foreign keys to `user` in its own tables through
+  `PersonalDataReferenceProviderInterface` (`App\Shared\Application\PersonalData`), as `table.column` => kind of
+  record. `PersonalDataReferences` combines them with the core references of the catalog. The overview (#1576) and
+  `PersonalDataCatalogTest` use the combined list, so a plugin reference without an entry fails the test as before,
+  and the overview reads no table of a plugin that is not installed.
+  *Amended 2026-12-22 (#2888): plugins declare these references as person columns of
+  `PluginBundleInterface::dataTables()`, which replaces `PersonalDataReferenceProviderInterface`; the check of missing
+  references moved to `app:plugin:status --strict` (#2893).*
+- **Existing kinds only.** A plugin uses a kind of record the catalog already has. A duplicate or an unknown kind
+  fails when the list is read. Kinds of their own, with their own texts, are not possible yet.
+- **What the removal does.** The hook only lists references; it does not change the account removal. A plugin whose
+  data the removal must delete or clear implements `AccountRemovalParticipantInterface`, as the contexts of the
+  application do. The five references of the ED visit plugin are decisions; they stay as the pseudonymous historical
+  reference (section 1), so the plugin needs no participant.
+- **Inventory.** The rows of the ED visit plugin stay in the [personal data
+  inventory](../../04-features/user/personal-data-inventory.md) until the plugin docs move into the plugin (#2464,
+  A8); from then on each plugin documents its own references.
+
+Alternatives considered: a hook that also adds kinds and categories (rejected for now: no plugin needs one, and the
+texts would have to come from the plugin's translation domain), and leaving the plugin tables in the catalog
+(rejected: the application would name tables of a package it does not ship).

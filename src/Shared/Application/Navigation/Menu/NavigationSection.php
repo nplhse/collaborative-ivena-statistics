@@ -6,8 +6,6 @@ namespace App\Shared\Application\Navigation\Menu;
 
 /**
  * A visible group of a built menu with its top-level nodes, in display order.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the navigation components.
  */
 final readonly class NavigationSection
 {

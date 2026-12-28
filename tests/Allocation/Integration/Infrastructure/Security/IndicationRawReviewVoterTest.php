@@ -13,13 +13,10 @@ use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class IndicationRawReviewVoterTest extends KernelTestCase
 {
-    use Factories;
-
     private IndicationRawReviewVoter $voter;
 
     protected function setUp(): void

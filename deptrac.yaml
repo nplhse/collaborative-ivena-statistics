@@ -114,6 +114,20 @@ deptrac:
                 -
                     type: classNameRegex
                     value: '#^App\\Statistics\\UI\\Http\\Controller\\(AnalysisContextScopeMode|AnalysisContextViewModelFactory|OverviewPeriodViewModelFactory|StatisticsFilterValueResolver)$#'
+        # Saved explorer views on public pages (#1801, ADR 060): what the page blocks of Content may use.
+        -
+            name: Statistics_PublicAnalysis
+            collectors:
+                -
+                    type: directory
+                    value: src/Statistics/AnalysisExplorer/Application/PublicAnalysis/.*
+        # Statistics contract (ADR 059): definitions plugins supply to statistics; depends on nothing of the application.
+        -
+            name: Statistics_Contract
+            collectors:
+                -
+                    type: directory
+                    value: src/Statistics/Contract/.*
         -
             name: User_Domain
             collectors:
@@ -420,7 +434,7 @@ deptrac:
                     must_not:
                         -
                             type: classNameRegex
-                            value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\EncounterAttribute|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
+                            value: '#^App\\Encounter\\(Domain\\Entity\\(Encounter|EncounterAccessGrant|EncounterImport)|Application\\Security\\(EncounterAttribute|EncounterGrantSubject)|Domain\\Enum\\(EncounterGrantAction|Gender)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
         -
             name: Encounter_Application
             collectors:
@@ -433,7 +447,7 @@ deptrac:
                     must_not:
                         -
                             type: classNameRegex
-                            value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\EncounterAttribute|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
+                            value: '#^App\\Encounter\\(Domain\\Entity\\(Encounter|EncounterAccessGrant|EncounterImport)|Application\\Security\\(EncounterAttribute|EncounterGrantSubject)|Domain\\Enum\\(EncounterGrantAction|Gender)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
         -
             name: Encounter_Infrastructure
             collectors:
@@ -446,7 +460,7 @@ deptrac:
                     must_not:
                         -
                             type: classNameRegex
-                            value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\EncounterAttribute|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
+                            value: '#^App\\Encounter\\(Domain\\Entity\\(Encounter|EncounterAccessGrant|EncounterImport)|Application\\Security\\(EncounterAttribute|EncounterGrantSubject)|Domain\\Enum\\(EncounterGrantAction|Gender)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
         -
             name: Encounter_UI
             collectors:
@@ -459,7 +473,38 @@ deptrac:
                     must_not:
                         -
                             type: classNameRegex
-                            value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\EncounterAttribute|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
+                            value: '#^App\\Encounter\\(Domain\\Entity\\(Encounter|EncounterAccessGrant|EncounterImport)|Application\\Security\\(EncounterAttribute|EncounterGrantSubject)|Domain\\Enum\\(EncounterGrantAction|Gender)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
+        # Plugin context (ADR 057): the contract for plugin bundles, and what the application does with plugins.
+        -
+            name: Plugin_Contract
+            collectors:
+                -
+                    type: directory
+                    value: src/Plugin/Contract/.*
+        -
+            name: Plugin_Domain
+            collectors:
+                -
+                    type: directory
+                    value: src/Plugin/Domain/.*
+        -
+            name: Plugin_Application
+            collectors:
+                -
+                    type: directory
+                    value: src/Plugin/Application/.*
+        -
+            name: Plugin_Infrastructure
+            collectors:
+                -
+                    type: directory
+                    value: src/Plugin/Infrastructure/.*
+        -
+            name: Plugin_UI
+            collectors:
+                -
+                    type: directory
+                    value: src/Plugin/UI/.*
         # Public contract for schema plugins (ADR 037): plugins may only use this layer of Encounter.
         -
             name: Encounter_Contract
@@ -467,13 +512,14 @@ deptrac:
                 -
                     type: directory
                     value: src/Encounter/Contract/.*
-        # The Encounter classes besides the contract that plugins may use (PluginBoundaryTest::ALLOWED, #1300).
+        # The Encounter classes besides the contract that plugins may use. The one source is
+        # App\Plugin\Contract\PluginApiSurface; DeptracPluginApiTest keeps this regex equal to it (#2882).
         -
             name: Encounter_PluginApi
             collectors:
                 -
                     type: classNameRegex
-                    value: '#^App\\Encounter\\(Domain\\Entity\\Encounter|Application\\Security\\EncounterAttribute|Domain\\Enum\\(AnchorSource|CaseStatus|EncounterGrantAction|EncounterInsertOutcome|Sex)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
+                    value: '#^App\\Encounter\\(Domain\\Entity\\(Encounter|EncounterAccessGrant|EncounterImport)|Application\\Security\\(EncounterAttribute|EncounterGrantSubject)|Domain\\Enum\\(EncounterGrantAction|Gender)|Application\\Contract\\(DepartmentCatalogInterface|EncounterAccessGrantRepositoryInterface)|Application\\Event\\EncountersImported)$#'
         -
             name: Encounter_Plugin
             collectors:
@@ -656,6 +702,7 @@ deptrac:
             - Statistics_Infrastructure
             - Statistics_UI
             - Statistics_PageApiUi
+            - Statistics_PublicAnalysis
             - Storage_Application
             - Storage_Domain
             - Storage_Infrastructure
@@ -728,6 +775,7 @@ deptrac:
             - Shared_Infrastructure
             - Shared_UI
             - Statistics_Infrastructure
+            - Statistics_PublicAnalysis
             - User_Application
             - User_Domain
             - User_Infrastructure
@@ -751,6 +799,8 @@ deptrac:
             - Shared_Domain
             - Shared_Infrastructure
             - Shared_UI
+            # The Explorer warns when a page uses a view (#1801, ADR 060).
+            - Statistics_PublicAnalysis
             - User_Application
             - User_Domain
             - User_Infrastructure
@@ -763,6 +813,7 @@ deptrac:
             - Shared_Domain
             - Shared_Infrastructure
             - Shared_UI
+            - Statistics_PublicAnalysis
             - User_Application
             - User_Domain
             - User_Infrastructure
@@ -795,8 +846,32 @@ deptrac:
             - Statistics_PageApiUi
         # Encounter (ADR 025, 027) may use Allocation, Import, Shared and User, its infrastructure also Notification
         # (admin notification of a key change, ADR 026); no context may use Encounter. Every Encounter layer may use
-        # Encounter_Contract, which itself depends on nothing of the application (ADR 037).
-        Encounter_Contract: []
+        # Encounter_Contract, which depends only on the plugin contract (ADR 037, ADR 057).
+        Encounter_Contract:
+            - Plugin_Contract
+        # The plugin contract depends on nothing of the application (ADR 057).
+        Plugin_Contract: []
+        Statistics_Contract: []
+        Plugin_Domain: []
+        Plugin_Application:
+            - Plugin_Contract
+            - Plugin_Domain
+        Plugin_Infrastructure:
+            - Plugin_Application
+            - Plugin_Contract
+            - Plugin_Domain
+            # Health check of a plugin removed with its data kept (#2873), the plugin obligation checks (#2893), and the
+            # data tables and hospital data removal of removed plugins (#2888).
+            - Shared_Application
+            # Hospital data removal of removed plugins empties audit changes with AuditPersonalValueEraser (#2888).
+            - Shared_Infrastructure
+        Plugin_UI:
+            - Plugin_Application
+            - Plugin_Contract
+            - Plugin_Domain
+            - Plugin_Infrastructure
+            # app:plugin:status collects the plugin obligation checks of the contexts (#2893).
+            - Shared_Application
         # Plugins (ADR 037, #1300): the contract, the Encounter plugin API, the entities and enums of other contexts and
         # their documented extension points (PluginBoundaryTest::ALLOWED is the exact list and fails CI).
         # Same dependencies as Encounter_Application, which the plugin API classes belong to by folder.
@@ -813,9 +888,14 @@ deptrac:
             - Shared_UI
             - User_Application
             - User_Domain
+        # What plugins may use; PluginApiSurface is the exact list, DeptracPluginApiTest keeps both equal (#2882).
         Encounter_Plugin:
+            - Statistics_Contract
             - Encounter_Contract
+            - Plugin_Contract
             - Encounter_PluginApi
+            - Statistics_Domain
+            - Statistics_Application
             - Statistics_PageApiApplication
             - Statistics_PageApiUi
             - Allocation_Domain
@@ -823,6 +903,7 @@ deptrac:
             - Import_Domain
             - Import_Application
             - User_Domain
+            - Shared_Domain
             - Shared_Application
             - Shared_Infrastructure
             - Shared_UI
@@ -852,6 +933,8 @@ deptrac:
             - User_Domain
         Encounter_Infrastructure:
             - Encounter_Contract
+            # The hospital data remover check also covers plugins without an encounter schema (#2894).
+            - Plugin_Contract
             - Encounter_PluginApi
             - Allocation_Application
             - Allocation_Domain
@@ -861,10 +944,14 @@ deptrac:
             - Import_Domain
             - Notification_Application
             - Notification_Domain
+            # Component provider of the page "Plugins" (ADR 057).
+            - Plugin_Application
             - Shared_Application
             - Shared_Domain
             - Shared_Infrastructure
             - Shared_UI
+            # Per-plugin grants for the statistics of plugin data (PluginAggregateAccessInterface, ADR 059).
+            - Statistics_Application
             - User_Application
             - User_Domain
         Encounter_UI:
@@ -1298,6 +1385,7 @@ deptrac:
             - User_Infrastructure
             - User_UI
         Statistics_Application:
+            - Statistics_Contract
             - Allocation_Application
             - Allocation_Domain
             - Allocation_Infrastructure
@@ -1332,6 +1420,9 @@ deptrac:
             - User_Infrastructure
             - User_UI
         Statistics_Infrastructure:
+            - Plugin_Application
+            - Plugin_Contract
+            - Statistics_Contract
             - Allocation_Application
             - Allocation_Domain
             - Allocation_Infrastructure
@@ -1351,6 +1442,11 @@ deptrac:
             - User_Domain
             - User_Infrastructure
             - User_UI
+        Statistics_PublicAnalysis:
+            - Statistics_Application
+            - Statistics_Domain
+            - Statistics_Infrastructure
+            - User_Domain
         # Same rules as the Statistics layer each part belongs to by folder.
         Statistics_PageApiApplication:
             - Allocation_Application
@@ -1393,6 +1489,7 @@ deptrac:
             - User_Infrastructure
             - User_UI
         Statistics_UI:
+            - Statistics_Contract
             - Allocation_Application
             - Allocation_Domain
             - Allocation_Infrastructure

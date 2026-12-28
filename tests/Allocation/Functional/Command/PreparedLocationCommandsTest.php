@@ -6,6 +6,7 @@ namespace App\Tests\Allocation\Functional\Command;
 
 use App\Allocation\Application\Contracts\HospitalLocationWriterInterface;
 use App\Allocation\Application\Contracts\HospitalLookupInterface;
+use App\Allocation\Application\Hospital\OpenRouteServiceCallPacer;
 use App\Allocation\Application\Hospital\PreparedLocation\PreparedLocationApplier;
 use App\Allocation\Application\Hospital\PreparedLocation\PreparedLocationPreparer;
 use App\Allocation\Domain\Entity\Hospital;
@@ -32,7 +33,6 @@ use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Prepare online (mocked OpenRouteService), then list and apply without network access.
@@ -41,8 +41,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class PreparedLocationCommandsTest extends KernelTestCase
 {
-    use Factories;
-
     private string $baseDir;
 
     #[\Override]
@@ -305,6 +303,7 @@ final class PreparedLocationCommandsTest extends KernelTestCase
             $this->isochroneStore(),
             $this->locationStore(),
             new MockClock('2026-10-28 12:00:00'),
+            new OpenRouteServiceCallPacer(new MockClock()),
         )));
     }
 

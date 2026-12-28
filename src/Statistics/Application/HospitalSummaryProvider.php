@@ -25,27 +25,6 @@ final readonly class HospitalSummaryProvider
     /** @var list<string> */
     private const array ANALYTICS_REMOVE_KEYS = ['report', 'limit', 'view', 'chart'];
 
-    /** @var array<string, string> AllocationGender::value => Tabler progress-bar class */
-    private const array GENDER_BAR_CLASSES = [
-        'M' => 'bg-primary',
-        'F' => 'bg-pink',
-        'X' => 'bg-purple',
-    ];
-
-    /** @var array<int, string> AllocationUrgency::value => Tabler progress-bar class */
-    private const array URGENCY_BAR_CLASSES = [
-        1 => 'bg-red',
-        2 => 'bg-yellow',
-        3 => 'bg-green',
-    ];
-
-    /** @var array<int, string> translation keys for U1–U3 style labels */
-    private const array URGENCY_SHORT_LABEL_KEYS = [
-        1 => 'stats.overview.hospital_summary.urgency_u1',
-        2 => 'stats.overview.hospital_summary.urgency_u2',
-        3 => 'stats.overview.hospital_summary.urgency_u3',
-    ];
-
     public function __construct(
         private HospitalSummaryQuery $hospitalSummaryQuery,
         private WidgetPayloadNormalizer $widgetPayloadNormalizer,
@@ -80,7 +59,7 @@ final readonly class HospitalSummaryProvider
         $genderSegments = [];
         foreach (AllocationGender::cases() as $case) {
             $genderSegments[] = $this->segment(
-                self::GENDER_BAR_CLASSES[$case->value] ?? 'bg-secondary',
+                'bg-'.$case->colorKey(),
                 $case->label(),
                 $data->genderCounts[$case->value] ?? 0,
                 $user,
@@ -96,8 +75,8 @@ final readonly class HospitalSummaryProvider
         $urgencySegments = [];
         foreach (AllocationUrgency::cases() as $case) {
             $urgencySegments[] = $this->segment(
-                self::URGENCY_BAR_CLASSES[$case->value] ?? 'bg-secondary',
-                self::URGENCY_SHORT_LABEL_KEYS[$case->value] ?? $case->label(),
+                'bg-urgency-'.$case->value,
+                $case->label(),
                 $data->urgencyCounts[$case->value] ?? 0,
                 $user,
                 $urgencyHidden['urgency.'.$case->value] ?? null,
@@ -164,7 +143,7 @@ final readonly class HospitalSummaryProvider
             'barClass' => $barClass,
             'labelTranslationKey' => $labelTranslationKey,
             'count' => $count,
-            'percent' => $total > 0 ? round(100 * $count / $total, 1) : 0.0,
+            'percent' => $total > 0 ? (float) (100 * $count / $total) : 0.0,
             'suppressionLabel' => null,
         ];
     }

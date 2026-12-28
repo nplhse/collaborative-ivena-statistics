@@ -9,8 +9,6 @@ use App\Encounter\Contract\Assignment\CandidateReason;
 /**
  * A candidate encounter of a conflict. The anchor is null when the encounter is gone meanwhile; the link to its
  * record page is null as well when no encounter schema offers one.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the conflict page template.
  */
 final readonly class AssignmentConflictCandidate
 {

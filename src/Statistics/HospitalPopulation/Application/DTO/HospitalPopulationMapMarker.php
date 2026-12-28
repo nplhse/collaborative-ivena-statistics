@@ -12,7 +12,7 @@ final readonly class HospitalPopulationMapMarker
         public float $latitude,
         public float $longitude,
         public int $beds,
-        public ?string $careLevel,
+        public string $careLevel,
         public string $location,
         public bool $isParticipating,
     ) {

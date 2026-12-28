@@ -24,14 +24,6 @@ final class MediaRepository extends ServiceEntityRepository
         return $this->find($id);
     }
 
-    /**
-     * @return list<Media>
-     */
-    public function findByType(MediaType $type): array
-    {
-        return $this->findBy(['type' => $type], ['createdAt' => 'DESC']);
-    }
-
     public function findOneByStorageKey(string $storageKey, ?MediaType $type = null): ?Media
     {
         $criteria = ['storageKey' => $storageKey];

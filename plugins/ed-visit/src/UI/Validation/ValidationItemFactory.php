@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\UI\Validation;
 
-use App\Encounter\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Application\Contract\MatchCandidateReaderInterface;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingEncounter;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingSettings;
 use Cois\Plugin\EdVisit\Application\Validation\ValidationLinkPlanner;
 use Cois\Plugin\EdVisit\Domain\Entity\MatchValidationItem;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\ValidationStratum;
 use Cois\Plugin\EdVisit\UI\Review\AllocationReviewFactory;
 
@@ -28,7 +28,6 @@ use Cois\Plugin\EdVisit\UI\Review\AllocationReviewFactory;
  */
 final readonly class ValidationItemFactory
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private AllocationReviewFactory $allocations,
         private MatchCandidateReaderInterface $input,
@@ -134,7 +133,7 @@ final readonly class ValidationItemFactory
                 'encounter_id' => $visit->id,
                 'anchor_at' => $visit->anchorAt,
                 'substitute' => AnchorSource::Assessment === $visit->anchorSource,
-                'sex' => $visit->sex->value,
+                'gender' => $visit->gender->value,
                 'age' => $visit->age,
                 'arrival_route' => $visit->arrivalRoute->value,
                 'arrival_mode' => $visit->arrivalMode?->value,

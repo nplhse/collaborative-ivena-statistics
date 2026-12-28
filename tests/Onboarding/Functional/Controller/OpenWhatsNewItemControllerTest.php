@@ -14,7 +14,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Opening an item of the "What's new for you" card (#2476): recorded once per user, release and item, then forwarded
@@ -24,7 +23,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class OpenWhatsNewItemControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     #[\Override]
     protected function setUp(): void

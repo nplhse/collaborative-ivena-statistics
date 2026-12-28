@@ -17,8 +17,6 @@ use Psr\Clock\ClockInterface;
  * Runs an export query once for the administrator before release (ADR 045): read-only transaction, time limit and row
  * limit on the export connection. Reports the result columns, a few rows, the hospitals involved and the groups
  * below the minimum of contributing hospitals; the reserved hospital column never leaves this class.
- *
- * @psalm-suppress UnusedClass Autowired through its interface.
  */
 final readonly class QueryDryRunner implements QueryDryRunnerInterface
 {
@@ -50,6 +48,10 @@ final readonly class QueryDryRunner implements QueryDryRunnerInterface
             }
 
             return ExportConnection::readOnly($connection, self::TIMEOUT_SECONDS, function (Connection $connection) use ($sql, $kind, $reserved, $started): DryRunResult {
+                /**
+                 * @psalm-suppress TaintedInput SQL an administrator wrote for a data request (ADR 045), run with the
+                 *                 export role (ADR 049), read-only and with a timeout.
+                 */
                 $result = $connection->executeQuery('SELECT * FROM ('.$sql.') AS dry_run LIMIT '.(self::MAX_ROWS + 1));
                 $rows = 0;
                 $columns = null;

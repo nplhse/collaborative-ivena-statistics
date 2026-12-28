@@ -9,9 +9,9 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 final readonly class AnalysisTotals
 {
     /**
-     * @param array<string, int|float|null>                $grand    keyed by explorer metric value
-     * @param array<string, array<string, int|float|null>> $byRow    rowKey => metric => value
-     * @param array<string, array<string, int|float|null>> $byColumn colKey => metric => value
+     * @param array<string, int|float|null>                   $grand    keyed by explorer metric value
+     * @param array<array-key, array<string, int|float|null>> $byRow    rowKey => metric => value
+     * @param array<array-key, array<string, int|float|null>> $byColumn colKey => metric => value
      */
     public function __construct(
         public array $grand,

@@ -37,6 +37,7 @@ final class GeographicSegmentTest extends TestCase
         self::assertNull(GeographicSegment::tryFromQueryValue('origin:'));
         self::assertNull(GeographicSegment::tryFromQueryValue('origin:0'));
         self::assertNull(GeographicSegment::tryFromQueryValue('origin:abc'));
+        self::assertNull(GeographicSegment::tryFromQueryValue('origin:99999999999'));
         self::assertNull(GeographicSegment::tryFromQueryValue('travel:30_45'));
         self::assertNull(GeographicSegment::tryFromQueryValue('hospital:1'));
     }

@@ -8,7 +8,6 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Who may open the administration besides administrators: nobody. A plain user is in
@@ -18,8 +17,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AdminAccessTest extends WebTestCase
 {
-    use Factories;
-
     public function testBoardMemberDoesNotGainAdminAccess(): void
     {
         $client = self::createClient();

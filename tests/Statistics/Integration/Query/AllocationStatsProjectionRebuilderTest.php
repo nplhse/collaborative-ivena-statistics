@@ -31,18 +31,15 @@ use App\Statistics\Application\Mapping\AllocationStatsShiftBucketProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsTransportTypeProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
 use App\Statistics\Infrastructure\Entity\AllocationStatsProjection;
-use App\Statistics\Infrastructure\Repository\AllocationStatsProjectionRepository;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class AllocationStatsProjectionRebuilderTest extends KernelTestCase
 {
-    use Factories;
-
     public function testRebuildForImportWritesExpectedProjectionRow(): void
     {
         self::bootKernel();
@@ -162,8 +159,7 @@ final class AllocationStatsProjectionRebuilderTest extends KernelTestCase
         self::assertSame($secondaryTransport->getId(), (int) $row['secondary_transport_id']);
         self::assertTrue($this->toBool($row['department_was_closed']));
 
-        $repo = self::getContainer()->get(AllocationStatsProjectionRepository::class);
-        $projection = $repo->find($allocationId);
+        $projection = self::getContainer()->get(EntityManagerInterface::class)->find(AllocationStatsProjection::class, $allocationId);
         self::assertInstanceOf(AllocationStatsProjection::class, $projection);
 
         self::assertSame($allocationId, $projection->getId());

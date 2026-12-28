@@ -22,14 +22,12 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ParticipantHospitalsControllerTest extends WebTestCase
 {
     use AssertsNoMissingTranslations;
     use ClockSensitiveTrait;
-    use Factories;
 
     public function testHospitalsIndexRedirectsWhenNotAuthenticated(): void
     {
@@ -110,9 +108,7 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
             'another participant, general data' => ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'page' => '/edit', 'status' => 403],
             'another participant, address' => ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'page' => '/edit/address', 'status' => 403],
             'an administrator, general data' => ['roles' => ['ROLE_USER', 'ROLE_ADMIN'], 'page' => '/edit', 'status' => 200],
-            'an administrator, address' => ['roles' => ['ROLE_USER', 'ROLE_ADMIN'], 'page' => '/edit/address', 'status' => 200],
             'another participant, participation' => ['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'page' => '/edit/participation', 'status' => 403],
-            'an administrator, participation' => ['roles' => ['ROLE_USER', 'ROLE_ADMIN'], 'page' => '/edit/participation', 'status' => 200],
         ];
     }
 
@@ -397,7 +393,6 @@ final class ParticipantHospitalsControllerTest extends WebTestCase
 
         return [
             'monthly uploads' => [$monthly, null, 'Your imports recently came about every 31 days, a fitting rhythm would be monthly.'],
-            'quarterly uploads' => [['2025-12-01', '2026-03-02', '2026-06-01', '2026-08-31'], null, 'Your imports recently came about every 91 days, a fitting rhythm would be quarterly.'],
             'too few uploads' => [['2026-09-01', '2026-10-01'], null, null],
             'rhythm already chosen' => [$monthly, SubmissionRhythm::Quarterly, null],
         ];

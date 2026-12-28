@@ -7,7 +7,7 @@ namespace Cois\Plugin\EdVisit\Application\Matching;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Thresholds and windows of the matcher (`app.encounter.matching`, ADR 030).
+ * Thresholds and windows of the matcher (`ed_visit.matching`, ADR 030).
  */
 final readonly class MatchingSettings
 {
@@ -16,19 +16,17 @@ final readonly class MatchingSettings
     public PassWindow $pass2;
 
     /**
-     * @psalm-suppress PossiblyUnusedMethod Autowired.
-     *
      * @param array{minutes_before: int, minutes_after: int, max_age_difference: int} $pass1
      * @param array{minutes_before: int, minutes_after: int, max_age_difference: int} $pass2
      */
     public function __construct(
-        #[Autowire(param: 'app.encounter.matching.auto_accept_threshold')]
+        #[Autowire(param: 'ed_visit.matching.auto_accept_threshold')]
         public float $autoAcceptThreshold = 0.90,
-        #[Autowire(param: 'app.encounter.matching.proposal_threshold')]
+        #[Autowire(param: 'ed_visit.matching.proposal_threshold')]
         public float $proposalThreshold = 0.50,
-        #[Autowire(param: 'app.encounter.matching.pass1')]
+        #[Autowire(param: 'ed_visit.matching.pass1')]
         array $pass1 = ['minutes_before' => 20, 'minutes_after' => 45, 'max_age_difference' => 2],
-        #[Autowire(param: 'app.encounter.matching.pass2')]
+        #[Autowire(param: 'ed_visit.matching.pass2')]
         array $pass2 = ['minutes_before' => 30, 'minutes_after' => 90, 'max_age_difference' => 5],
     ) {
         if ($proposalThreshold <= 0.0 || $proposalThreshold > $autoAcceptThreshold || $autoAcceptThreshold > 1.0) {

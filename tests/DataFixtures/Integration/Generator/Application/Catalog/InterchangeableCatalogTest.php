@@ -41,7 +41,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
     /** The generated period ends yesterday, on 2026-09-30. */
     private const string NOW = '2026-10-01 10:00:00';
 
-    /** Holds the packages and the mapping file the tests share; written once for the class. */
+    /** Holds the package and the mapping file the tests share; written once for the class. */
     private static string $directory = '';
 
     #[\Override]
@@ -54,15 +54,13 @@ final class InterchangeableCatalogTest extends KernelTestCase
         $writer = self::getContainer()->get(ReferenceCatalogPackageWriter::class);
         /** @var SyntheticReferenceCatalogBuilder $builder */
         $builder = self::getContainer()->get(SyntheticReferenceCatalogBuilder::class);
-        foreach ([false, true] as $reversed) {
-            $writer->write(self::package($reversed), new AlternativeCatalog($writer)->from($builder->build(), $reversed));
-        }
+        $writer->write(self::package(), new AlternativeCatalog($writer)->from($builder->build()));
         new Filesystem()->dumpFile(self::mapping(), AlternativeCatalog::mappingJson());
         self::ensureKernelShutdown();
 
-        // Most tests start from the reference data of the ordered alternative catalog.
+        // Most tests start from the reference data of the alternative catalog.
         self::mockTime(new \DateTimeImmutable(self::NOW));
-        self::setPackage(self::package(false));
+        self::setPackage(self::package());
         self::loadFixtureGroupsForTheClass(['reference']);
         self::setPackage('');
     }
@@ -91,7 +89,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
 
     public function testTheComposedCatalogKeepsTheSyntheticHospitalsAndTakesTheOtherCatalog(): void
     {
-        $this->bootWith(self::package(false));
+        $this->bootWith(self::package());
 
         $connection = $this->connection();
         /** @var SyntheticReferenceCatalogBuilder $builder */
@@ -110,7 +108,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
 
     public function testTheCheckListsEveryNameTheCatalogLacks(): void
     {
-        $this->bootWith(self::package(false));
+        $this->bootWith(self::package());
 
         $report = $this->compatibility()->check();
 
@@ -133,7 +131,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
 
     public function testTheOldNameOfARenamedDepartmentResolvesThroughItsAlias(): void
     {
-        $this->bootWith(self::package(false));
+        $this->bootWith(self::package());
 
         $pulmology = $this->catalog()->match(CatalogLookupType::Department, 'Pulmologie');
 
@@ -143,7 +141,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
 
     public function testWithTheMappingEveryNameResolves(): void
     {
-        $this->bootWith(self::package(false));
+        $this->bootWith(self::package());
         $this->catalog()->useMapping(AlternativeCatalog::mapping());
 
         $report = $this->compatibility()->check();
@@ -166,7 +164,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
 
     public function testAPinnedIndicationAndUnknownMappingEntries(): void
     {
-        $this->bootWith(self::package(false));
+        $this->bootWith(self::package());
         $this->catalog()->useMapping(new CatalogMapping(
             names: AlternativeCatalog::mapping()->names + ['infection' => ['Pest' => 'MRSA']],
             specialityOfDepartment: AlternativeCatalog::SPECIALITY_OF_DEPARTMENT + ['Herzchirurgie' => 'Chirurgie'],
@@ -186,7 +184,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
 
     public function testTheCheckCommandNamesTheProblemsAndTheirFix(): void
     {
-        $this->bootWith(self::package(false));
+        $this->bootWith(self::package());
 
         $without = $this->checkCommand([]);
 
@@ -198,7 +196,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
 
     public function testTheCheckCommandAcceptsAMappingFile(): void
     {
-        $this->bootWith(self::package(false));
+        $this->bootWith(self::package());
 
         $with = $this->checkCommand(['--mapping' => self::mapping()]);
 
@@ -227,7 +225,7 @@ final class InterchangeableCatalogTest extends KernelTestCase
 
     public function testTheFixtureStopsBeforeTheFirstRowWhenTheCatalogDoesNotFit(): void
     {
-        $this->bootWith(self::package(false));
+        $this->bootWith(self::package());
 
         try {
             self::loadFixtureGroups(['allocations']);
@@ -241,25 +239,12 @@ final class InterchangeableCatalogTest extends KernelTestCase
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM import'));
     }
 
-    public function testTheGeneratorWritesTheMappedCatalogWhateverTheDatabaseIds(): void
+    public function testTheGeneratorWritesOnlyTheMappedCatalog(): void
     {
-        $this->bootWith(self::package(false), self::mapping());
+        $this->bootWith(self::package(), self::mapping());
+
         self::loadFixtureGroups(['allocations']);
-        $first = $this->describe();
-        $this->assertWrittenWithTheAlternativeCatalog();
 
-        // The same catalog inserted in reverse order: other database ids, same data.
-        self::ensureKernelShutdown();
-        $this->bootWith(self::package(true), self::mapping());
-        self::loadFixtureGroups(['allocations']);
-        $second = $this->describe();
-
-        self::assertNotSame([], $first);
-        self::assertSame(md5(serialize($first)), md5(serialize($second)), 'same catalog content, same rows');
-    }
-
-    private function assertWrittenWithTheAlternativeCatalog(): void
-    {
         $connection = $this->connection();
         /** @var list<string> $departments */
         $departments = $connection->fetchFirstColumn('SELECT DISTINCT d.name FROM allocation a INNER JOIN department d ON d.id = a.department_id ORDER BY d.name');
@@ -292,44 +277,9 @@ final class InterchangeableCatalogTest extends KernelTestCase
         );
     }
 
-    /**
-     * Every generated row by content: names and public ids, never database ids.
-     *
-     * @return array<string, list<array<string, mixed>>>
-     */
-    private function describe(): array
+    private static function package(): string
     {
-        $connection = $this->connection();
-
-        return [
-            'allocations' => $connection->fetchAllAssociative(
-                'SELECT h.public_id AS hospital, a.created_at, a.arrival_at, a.gender, a.age, a.urgency, a.requires_resus,
-                        a.requires_cathlab, a.is_cpr, a.department_was_closed, d.name AS department, s.name AS speciality,
-                        n.name AS normalized, r.name AS raw, x.name AS assignment, o.name AS occasion
-                 FROM allocation a
-                 INNER JOIN hospital h ON h.id = a.hospital_id
-                 INNER JOIN department d ON d.id = a.department_id
-                 INNER JOIN speciality s ON s.id = a.speciality_id
-                 INNER JOIN indication_raw r ON r.id = a.indication_raw_id
-                 LEFT JOIN indication_normalized n ON n.id = a.indication_normalized_id
-                 LEFT JOIN assignment x ON x.id = a.assignment_id
-                 LEFT JOIN occasion o ON o.id = a.occasion_id
-                 ORDER BY h.public_id, a.created_at, a.arrival_at, a.age, a.gender, d.name, r.name, a.urgency',
-            ),
-            'closures' => $connection->fetchAllAssociative(
-                'SELECT h.public_id AS hospital, c.starts_at, c.ends_at, d.name AS department, s.name AS speciality
-                 FROM closure_interval c
-                 INNER JOIN hospital h ON h.id = c.hospital_id
-                 INNER JOIN department d ON d.id = c.department_id
-                 INNER JOIN speciality s ON s.id = c.speciality_id
-                 ORDER BY h.public_id, c.starts_at, d.name',
-            ),
-        ];
-    }
-
-    private static function package(bool $reversed): string
-    {
-        return \sprintf('%s/catalog-%s.json', self::$directory, $reversed ? 'reversed' : 'ordered');
+        return self::$directory.'/catalog.json';
     }
 
     private static function mapping(): string

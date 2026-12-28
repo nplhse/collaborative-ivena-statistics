@@ -18,6 +18,6 @@ enum MtsCatalogKind: string implements TranslatableInterface
     #[\Override]
     public function trans(TranslatorInterface $translator, ?string $locale = null): string
     {
-        return $translator->trans('encounter.mts_catalog.kind.'.$this->value, [], 'encounter', $locale);
+        return $translator->trans('encounter.mts_catalog.kind.'.$this->value, [], 'EdVisit', $locale);
     }
 }

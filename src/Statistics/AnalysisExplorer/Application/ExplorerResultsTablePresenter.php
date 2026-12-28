@@ -8,22 +8,25 @@ use App\Statistics\AnalysisExplorer\Application\DTO\AnalysisMatrix;
 use App\Statistics\AnalysisExplorer\Application\DTO\ExplorerResultsTableMetricColumn;
 use App\Statistics\AnalysisExplorer\Application\DTO\ExplorerResultsTableRow;
 use App\Statistics\AnalysisExplorer\Application\DTO\ExplorerResultsTableViewModel;
+use App\Statistics\AnalysisExplorer\Application\DTO\ExplorerValueState;
 use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisRunResult;
 use App\Statistics\AnalysisExplorer\Domain\DTO\BoxPlotStats;
-use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\BoxPlotTableColumn;
 use App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevel;
 use App\Statistics\GenericAnalysis\Application\MetricValueFormatter;
+use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class ExplorerResultsTablePresenter
 {
     public function __construct(
+        private ExplorerDimensionLabel $dimensionLabels,
         private TranslatorInterface $translator,
         private ExplorerMetricKeyMapper $metricKeyMapper,
         private MetricRegistry $metricRegistry,
@@ -31,6 +34,7 @@ final readonly class ExplorerResultsTablePresenter
         private ExplorerTablePercentHelper $percentHelper,
         private ExplorerMetricSummabilityPolicy $summabilityPolicy,
         private ExplorerMetricProfileRegistry $profileRegistry,
+        private DimensionRegistry $dimensionRegistry,
     ) {
     }
 
@@ -61,7 +65,7 @@ final readonly class ExplorerResultsTablePresenter
         $hasCombinationColumn = $seriesAxis instanceof AnalysisAxisRef || $comparesReferences;
         $seriesColumnLabel = $comparesReferences
             ? $this->translator->trans('stats.analysis_explorer.reference_comparison.group', [], 'statistics')
-            : ($seriesAxis instanceof AnalysisAxisRef ? $this->axisLabel($seriesAxis) : '');
+            : ($seriesAxis instanceof AnalysisAxisRef ? $this->dimensionLabels->axisLabel($seriesAxis, $result->seasonalYears) : '');
         $metricColumns = $this->metricColumns($visibleMetricKeys);
         if ($hasCombinationColumn) {
             array_unshift($metricColumns, new ExplorerResultsTableMetricColumn(
@@ -79,15 +83,17 @@ final readonly class ExplorerResultsTablePresenter
                         continue;
                     }
 
-                    $formattedMetricPercentValues[$metricKey->value] = $this->percentHelper->formatPercent(
+                    $formattedMetricPercentValues[$metricKey->value] = $this->formatShare(
                         $showsSeriesShare
                             ? $this->seriesShare($row, $metricKey, $result)
                             : $this->resolveFlatPercentShare($row, $metricKey, $result),
+                        $row->valueFor($metricKey),
+                        null !== $result->grandTotalSuppressedLabel($metricKey),
                     );
                 }
             }
 
-            $formattedMetricValues = $this->formatRowValues($visibleMetricKeys, $row->metricValues);
+            $formattedMetricValues = $this->formatRowValues($visibleMetricKeys, $row);
             $metricValues = $this->rawRowValues($visibleMetricKeys, $row->metricValues);
             // Hidden cells (#1859) show their text and no share.
             foreach ($visibleMetricKeys as $metricKey) {
@@ -99,7 +105,7 @@ final readonly class ExplorerResultsTablePresenter
             }
             if ($hasCombinationColumn) {
                 $formattedMetricValues = ['series' => $row->seriesLabel ?? '—'] + $formattedMetricValues;
-                $metricValues = ['series' => $row->seriesLabel ?? ''] + $metricValues;
+                $metricValues = ['series' => $this->seriesSortValue($row, $result)] + $metricValues;
             }
 
             $rows[] = new ExplorerResultsTableRow(
@@ -107,6 +113,8 @@ final readonly class ExplorerResultsTablePresenter
                 formattedMetricValues: $formattedMetricValues,
                 metricValues: $metricValues,
                 formattedMetricPercentValues: $formattedMetricPercentValues,
+                incomplete: TimeSeriesDataLevel::Partial === $result->dataLevel($row->bucket),
+                sortValue: $this->sortValue($row->bucket, $result),
             );
         }
 
@@ -128,17 +136,18 @@ final readonly class ExplorerResultsTablePresenter
         }
 
         return new ExplorerResultsTableViewModel(
-            primaryDimensionLabel: $this->axisLabel($viewConfig->rowAxis),
+            primaryDimensionLabel: $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears),
             metricColumns: $metricColumns,
             rows: $rows,
             formattedTotals: $formattedTotals,
             tableLayout: TableLayout::Flat,
-            rowAxisLabel: $this->axisLabel($viewConfig->rowAxis),
+            rowAxisLabel: $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears),
             columnAxisLabel: $seriesColumnLabel,
             showPercentOfTotal: $showPercentOfTotal,
             formattedTotalsPercentValues: $formattedTotalsPercentValues,
             footerRowLabel: $this->footerRowLabel($visibleMetricKeys),
             hasSuppressedCells: $result->hasSuppressedCells(),
+            seasonal: null !== $result->seasonalYears,
         );
     }
 
@@ -170,38 +179,40 @@ final readonly class ExplorerResultsTablePresenter
             }
             if ($hasSeries) {
                 $formattedMetricValues = ['series' => $row->seriesLabel ?? '—'] + $formattedMetricValues;
-                $metricValues = ['series' => $row->seriesLabel ?? ''] + $metricValues;
+                $metricValues = ['series' => $this->seriesSortValue($row, $result)] + $metricValues;
             }
 
             $rows[] = new ExplorerResultsTableRow(
                 bucketLabel: $row->bucketLabel,
                 formattedMetricValues: $formattedMetricValues,
                 metricValues: $metricValues,
+                sortValue: $this->sortValue($row->bucket, $result),
             );
         }
 
         return new ExplorerResultsTableViewModel(
-            primaryDimensionLabel: $this->axisLabel($viewConfig->rowAxis),
+            primaryDimensionLabel: $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears),
             metricColumns: $metricColumns,
             rows: $rows,
             formattedTotals: [],
             tableLayout: TableLayout::Flat,
-            rowAxisLabel: $this->axisLabel($viewConfig->rowAxis),
+            rowAxisLabel: $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears),
             columnAxisLabel: $hasSeries ? $this->distributionSeriesAxisLabel($viewConfig, $result) : '',
             showPercentOfTotal: false,
             formattedTotalsPercentValues: [],
             hasSuppressedCells: $result->hasSuppressedCells(),
+            seasonal: null !== $result->seasonalYears,
         );
     }
 
     private function distributionSeriesAxisLabel(AnalysisViewConfig $viewConfig, AnalysisRunResult $result): string
     {
         if ($viewConfig->columnAxis instanceof AnalysisAxisRef) {
-            return $this->axisLabel($viewConfig->columnAxis);
+            return $this->dimensionLabels->axisLabel($viewConfig->columnAxis, $result->seasonalYears);
         }
 
         if ($result->columnAxis instanceof AnalysisAxisRef) {
-            return $this->axisLabel($result->columnAxis);
+            return $this->dimensionLabels->axisLabel($result->columnAxis, $result->seasonalYears);
         }
 
         return $this->translator->trans('stats.analysis_explorer.edit.hospital_population', [], 'statistics');
@@ -210,7 +221,7 @@ final readonly class ExplorerResultsTablePresenter
     /**
      * @param list<BoxPlotTableColumn> $tableColumns
      *
-     * @return array<string, string>
+     * @return array<string, string|ExplorerValueState>
      */
     private function formatBoxPlotRowValues(array $tableColumns, ?BoxPlotStats $boxPlot, AnalysisMetricKey $visualMetricKey): array
     {
@@ -222,20 +233,20 @@ final readonly class ExplorerResultsTablePresenter
         return $formatted;
     }
 
-    private function formatBoxPlotColumnValue(BoxPlotTableColumn $column, ?BoxPlotStats $boxPlot, AnalysisMetricKey $visualMetricKey): string
+    private function formatBoxPlotColumnValue(BoxPlotTableColumn $column, ?BoxPlotStats $boxPlot, AnalysisMetricKey $visualMetricKey): string|ExplorerValueState
     {
-        if (!$boxPlot instanceof BoxPlotStats) {
-            return '—';
-        }
-
         $value = match ($column) {
-            BoxPlotTableColumn::Count => $boxPlot->count,
-            BoxPlotTableColumn::Min => $boxPlot->minimum,
-            BoxPlotTableColumn::P25 => $boxPlot->p25,
-            BoxPlotTableColumn::Median => $boxPlot->median,
-            BoxPlotTableColumn::P75 => $boxPlot->p75,
-            BoxPlotTableColumn::Max => $boxPlot->maximum,
+            BoxPlotTableColumn::Count => $boxPlot?->count,
+            BoxPlotTableColumn::Min => $boxPlot?->minimum,
+            BoxPlotTableColumn::P25 => $boxPlot?->p25,
+            BoxPlotTableColumn::Median => $boxPlot?->median,
+            BoxPlotTableColumn::P75 => $boxPlot?->p75,
+            BoxPlotTableColumn::Max => $boxPlot?->maximum,
         };
+
+        if (null === $value) {
+            return ExplorerValueState::Missing;
+        }
 
         if (BoxPlotTableColumn::Count === $column) {
             return (string) $value;
@@ -254,8 +265,9 @@ final readonly class ExplorerResultsTablePresenter
         $showPercentOfTotal = $viewConfig->showsPercentOfTotal() && $summable;
         $matrix = AnalysisMatrix::fromRunResult($result);
         $metricColumns = $this->metricColumns([$visualMetricKey]);
-        $columnLabels = array_values($matrix->columnLabels);
+        $columnLabels = $matrix->heatmapColumnLabels();
         $grandTotal = $summable ? $result->totalFor($visualMetricKey) : null;
+        $grandTotalHidden = null !== $result->grandTotalSuppressedLabel($visualMetricKey);
         $rows = [];
         $columnTotals = [];
 
@@ -270,15 +282,16 @@ final readonly class ExplorerResultsTablePresenter
                 $label = $matrix->columnLabels[$colKey];
                 $seriesValues[$label] = $value;
                 $formattedSeriesValues[$label] = $result->suppressedLabel($rowKey, $colKey, $visualMetricKey)
-                    ?? $this->formatMetricValue($visualMetricKey, $value);
+                    ?? $this->formatMetricValue($visualMetricKey, $value, $matrix->stateFor($rowKey, $colKey, $visualMetricKey));
                 if ($summable) {
-                    $rowTotal += $value;
-                    $columnTotals[$label] = ($columnTotals[$label] ?? 0.0) + $value;
+                    $rowTotal += $value ?? 0.0;
+                    $columnTotals[$label] = ($columnTotals[$label] ?? 0.0) + ($value ?? 0.0);
                 }
             }
             // With hidden cells (#1859) the totals come from before the suppression: the shown cells do not add up.
             $rowTotal = $this->totalOrSum($result->totals->byRow[$rowKey][$visualMetricKey->value] ?? null, $rowTotal);
             $rowTotalLabel = $result->suppressedLabel($rowKey, AnalysisRunResult::TOTAL, $visualMetricKey);
+            $missing = TimeSeriesDataLevel::Missing === $result->dataLevel($rowKey);
 
             if ($showPercentOfTotal) {
                 foreach ($matrix->orderedColumnKeys as $colKey) {
@@ -286,23 +299,25 @@ final readonly class ExplorerResultsTablePresenter
                     $value = $seriesValues[$label];
                     $formattedSeriesPercentValues[$label] = null !== $result->suppressedLabel($rowKey, $colKey, $visualMetricKey) || null !== $rowTotalLabel
                         ? ''
-                        : $this->percentHelper->formatPercent($this->percentHelper->percentOfRow($value, $rowTotal));
+                        : $this->formatShare($this->percentHelper->percentOfRow($value, $rowTotal), $value);
                 }
             }
 
             $rows[] = new ExplorerResultsTableRow(
                 bucketLabel: $matrix->rowLabels[$rowKey],
                 formattedMetricValues: [
-                    $visualMetricKey->value => $this->formatMetricValue($visualMetricKey, $summable ? $rowTotal : null),
+                    $visualMetricKey->value => $this->formatMetricValue($visualMetricKey, $summable && !$missing ? $rowTotal : null),
                 ],
                 seriesValues: $seriesValues,
                 formattedSeriesValues: $formattedSeriesValues,
-                formattedRowTotal: $rowTotalLabel ?? $this->formatMetricValue($visualMetricKey, $summable ? $rowTotal : null),
+                formattedRowTotal: $rowTotalLabel ?? $this->formatMetricValue($visualMetricKey, $summable && !$missing ? $rowTotal : null),
                 rowTotal: $summable && null === $rowTotalLabel ? $rowTotal : 0.0,
                 formattedSeriesPercentValues: $formattedSeriesPercentValues,
-                formattedRowTotalPercent: $showPercentOfTotal && null === $rowTotalLabel
-                    ? $this->percentHelper->formatPercent($this->percentHelper->percentOfTotal($rowTotal, (float) $grandTotal))
+                formattedRowTotalPercent: $showPercentOfTotal && null === $rowTotalLabel && !$missing
+                    ? $this->formatShare($this->percentHelper->percentOfTotal($rowTotal, (float) $grandTotal), $rowTotal, $grandTotalHidden)
                     : '',
+                incomplete: TimeSeriesDataLevel::Partial === $result->dataLevel($rowKey),
+                sortValue: $this->sortValue($rowKey, $result),
             );
         }
 
@@ -319,14 +334,16 @@ final readonly class ExplorerResultsTablePresenter
                 $columnTotal,
             );
             if ($showPercentOfTotal && null === $columnTotalLabel) {
-                $formattedSeriesFooterPercentValues[$seriesLabel] = $this->percentHelper->formatPercent(
+                $formattedSeriesFooterPercentValues[$seriesLabel] = $this->formatShare(
                     $this->percentHelper->percentOfTotal($columnTotal, (float) $grandTotal),
+                    $columnTotal,
+                    $grandTotalHidden,
                 );
             }
         }
 
         return new ExplorerResultsTableViewModel(
-            primaryDimensionLabel: $this->axisLabel($viewConfig->rowAxis),
+            primaryDimensionLabel: $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears),
             metricColumns: $metricColumns,
             rows: $rows,
             formattedTotals: $this->formatTotals($result, [$visualMetricKey]),
@@ -335,9 +352,9 @@ final readonly class ExplorerResultsTablePresenter
             formattedSeriesTotals: $formattedSeriesTotals,
             formattedGrandTotal: $result->grandTotalSuppressedLabel($visualMetricKey) ?? $this->formatMetricValue($visualMetricKey, $grandTotal),
             tableLayout: TableLayout::Matrix,
-            rowAxisLabel: $this->axisLabel($viewConfig->rowAxis),
+            rowAxisLabel: $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears),
             columnAxisLabel: $viewConfig->columnAxis instanceof AnalysisAxisRef
-                ? $this->axisLabel($viewConfig->columnAxis)
+                ? $this->dimensionLabels->axisLabel($viewConfig->columnAxis, $result->seasonalYears)
                 : '',
             showPercentOfTotal: $showPercentOfTotal,
             formattedSeriesFooterPercentValues: $formattedSeriesFooterPercentValues,
@@ -345,6 +362,7 @@ final readonly class ExplorerResultsTablePresenter
                 ? $this->percentHelper->formatPercent(100.0)
                 : '',
             hasSuppressedCells: $result->hasSuppressedCells(),
+            seasonal: null !== $result->seasonalYears,
         );
     }
 
@@ -352,7 +370,7 @@ final readonly class ExplorerResultsTablePresenter
     {
         $showPercentOfTotal = $viewConfig->showsPercentOfTotal();
         $matrix = AnalysisMatrix::fromRunResult($result);
-        $columnLabels = array_values($matrix->columnLabels);
+        $columnLabels = $matrix->heatmapColumnLabels();
         $metricKeys = $this->visibleMetricKeys($result->metricKeys, $showPercentOfTotal);
         $rows = [];
 
@@ -364,7 +382,7 @@ final readonly class ExplorerResultsTablePresenter
                 $rowTotal = 0.0;
 
                 foreach ($matrix->orderedColumnKeys as $colKey) {
-                    $rowTotal += $matrix->valueFor($rowKey, $colKey, $metricKey);
+                    $rowTotal += $matrix->valueFor($rowKey, $colKey, $metricKey) ?? 0.0;
                 }
                 $rowTotal = $this->totalOrSum($result->totals->byRow[$rowKey][$metricKey->value] ?? null, $rowTotal);
 
@@ -373,10 +391,13 @@ final readonly class ExplorerResultsTablePresenter
                     $value = $matrix->valueFor($rowKey, $colKey, $metricKey);
                     $seriesValues[$label] = $value;
                     $suppressed = $result->suppressedLabel($rowKey, $colKey, $metricKey);
-                    $formattedSeriesValues[$label] = $suppressed ?? $this->formatMetricValue($metricKey, $value);
+                    $formattedSeriesValues[$label] = $suppressed
+                        ?? $this->formatMetricValue($metricKey, $value, $matrix->stateFor($rowKey, $colKey, $metricKey));
                     if (null === $suppressed && $showPercentOfTotal && $this->summabilityPolicy->supportsPercentShare($metricKey)) {
-                        $formattedSeriesPercentValues[$label] = $this->percentHelper->formatPercent(
+                        $formattedSeriesPercentValues[$label] = $this->formatShare(
                             $this->percentHelper->percentOfRow($value, $rowTotal),
+                            $value,
+                            null !== $result->suppressedLabel($rowKey, AnalysisRunResult::TOTAL, $metricKey),
                         );
                     }
                 }
@@ -388,25 +409,28 @@ final readonly class ExplorerResultsTablePresenter
                     formattedSeriesValues: $formattedSeriesValues,
                     metricSubRowLabel: $this->metricLabel($metricKey),
                     formattedSeriesPercentValues: $formattedSeriesPercentValues,
+                    incomplete: TimeSeriesDataLevel::Partial === $result->dataLevel($rowKey),
+                    sortValue: $this->sortValue($rowKey, $result),
                 );
             }
         }
 
         return new ExplorerResultsTableViewModel(
-            primaryDimensionLabel: $this->axisLabel($viewConfig->rowAxis),
+            primaryDimensionLabel: $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears),
             metricColumns: [],
             rows: $rows,
             formattedTotals: $this->formatTotals($result, $metricKeys),
             hasSeries: true,
             seriesLabels: $columnLabels,
             tableLayout: TableLayout::MatrixMetricsAsRows,
-            rowAxisLabel: $this->axisLabel($viewConfig->rowAxis),
+            rowAxisLabel: $this->dimensionLabels->axisLabel($viewConfig->rowAxis, $result->seasonalYears),
             columnAxisLabel: $viewConfig->columnAxis instanceof AnalysisAxisRef
-                ? $this->axisLabel($viewConfig->columnAxis)
+                ? $this->dimensionLabels->axisLabel($viewConfig->columnAxis, $result->seasonalYears)
                 : '',
             hasMetricSubRows: true,
             showPercentOfTotal: $showPercentOfTotal,
             hasSuppressedCells: $result->hasSuppressedCells(),
+            seasonal: null !== $result->seasonalYears,
         );
     }
 
@@ -447,18 +471,18 @@ final readonly class ExplorerResultsTablePresenter
     }
 
     /**
-     * @param list<AnalysisMetricKey>       $metricKeys
-     * @param array<string, int|float|null> $values
+     * @param list<AnalysisMetricKey> $metricKeys
      *
-     * @return array<string, string>
+     * @return array<string, string|ExplorerValueState>
      */
-    private function formatRowValues(array $metricKeys, array $values): array
+    private function formatRowValues(array $metricKeys, AnalysisResultRow $row): array
     {
         $formatted = [];
         foreach ($metricKeys as $metricKey) {
             $formatted[$metricKey->value] = $this->formatMetricValue(
                 $metricKey,
-                $values[$metricKey->value] ?? null,
+                $row->valueFor($metricKey),
+                $row->hasMetric($metricKey) ? ExplorerValueState::Missing : ExplorerValueState::NotApplicable,
             );
         }
 
@@ -510,7 +534,7 @@ final readonly class ExplorerResultsTablePresenter
     /**
      * @param list<AnalysisMetricKey> $visibleMetricKeys
      *
-     * @return array<string, string>
+     * @return array<string, string|ExplorerValueState>
      */
     private function formatTotals(AnalysisRunResult $result, array $visibleMetricKeys): array
     {
@@ -533,8 +557,18 @@ final readonly class ExplorerResultsTablePresenter
         return null === $total ? $sum : (float) $total;
     }
 
-    private function formatMetricValue(AnalysisMetricKey $metricKey, int|float|null $value): string
-    {
+    /**
+     * A total without a value is missing: it is not computed for rates and means.
+     */
+    private function formatMetricValue(
+        AnalysisMetricKey $metricKey,
+        int|float|null $value,
+        ExplorerValueState $stateWithoutValue = ExplorerValueState::Missing,
+    ): string|ExplorerValueState {
+        if (null === $value) {
+            return $stateWithoutValue;
+        }
+
         $registryKey = $this->metricKeyMapper->toRegistryKey($metricKey);
 
         return $this->metricValueFormatter->format(
@@ -543,25 +577,17 @@ final readonly class ExplorerResultsTablePresenter
         );
     }
 
-    private function axisLabel(AnalysisAxisRef $axis): string
+    /**
+     * Without a share the denominator is 0, so the share is not applicable. It is left out when the value itself does
+     * not exist, or when the denominator is hidden: "not applicable" would say that it is 0.
+     */
+    private function formatShare(?float $share, int|float|null $value, bool $denominatorHidden = false): string|ExplorerValueState
     {
-        if ($axis->dimensionKey->isTemporalPrimary()) {
-            return $this->temporalDimensionLabel($axis->resolvedGrain());
+        if (null !== $share) {
+            return $this->percentHelper->formatPercent($share);
         }
 
-        return $this->translator->trans('stats.analysis_explorer.dimension.'.$axis->dimensionKey->value, [], 'statistics');
-    }
-
-    private function temporalDimensionLabel(AnalysisDimensionGrain $grain): string
-    {
-        return match ($grain) {
-            AnalysisDimensionGrain::Year => $this->translator->trans('stats.analysis_explorer.dimension.year', [], 'statistics'),
-            AnalysisDimensionGrain::Quarter => $this->translator->trans('stats.analysis_explorer.dimension.quarter', [], 'statistics'),
-            AnalysisDimensionGrain::Week => $this->translator->trans('stats.analysis_explorer.dimension.week', [], 'statistics'),
-            AnalysisDimensionGrain::Day => $this->translator->trans('stats.analysis_explorer.dimension.day', [], 'statistics'),
-            AnalysisDimensionGrain::Total => $this->translator->trans('stats.analysis_explorer.grain.total', [], 'statistics'),
-            default => $this->translator->trans('stats.analysis_explorer.dimension.month', [], 'statistics'),
-        };
+        return null === $value || $denominatorHidden ? '' : ExplorerValueState::NotApplicable;
     }
 
     private function metricLabel(AnalysisMetricKey $metricKey): string
@@ -642,5 +668,24 @@ final readonly class ExplorerResultsTablePresenter
             AnalysisMetricKey::MaxAllocations => $this->translator->trans('stats.analysis_explorer.table.footer_maximum', [], 'statistics'),
             default => $this->translator->trans('stats.analysis_explorer.table.footer_total', [], 'statistics'),
         };
+    }
+
+    private function sortValue(string $bucket, AnalysisRunResult $result): ?string
+    {
+        return $result->rowAxis->isTemporalPrimary() ? $bucket : $this->bucketPosition($result->rowAxis, $bucket);
+    }
+
+    private function seriesSortValue(AnalysisResultRow $row, AnalysisRunResult $result): string
+    {
+        $position = $result->columnAxis instanceof AnalysisAxisRef ? $this->bucketPosition($result->columnAxis, (string) $row->seriesKey) : null;
+
+        return $position ?? $row->seriesLabel ?? '';
+    }
+
+    private function bucketPosition(AnalysisAxisRef $axis, string $bucket): ?string
+    {
+        $position = array_search($bucket, $this->dimensionRegistry->get($axis->toRegistryKey())->bucketOrder, true);
+
+        return false === $position ? null : (string) $position;
     }
 }

@@ -24,13 +24,10 @@ use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowOriginDistributionQuery
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class CaseFlowOriginDistributionQueryTest extends KernelTestCase
 {
-    use Factories;
-
     public function testInsightPopulationFilterLimitsOriginCounts(): void
     {
         self::bootKernel();
@@ -85,6 +82,7 @@ final class CaseFlowOriginDistributionQueryTest extends KernelTestCase
         $all = $query->fetch(null, null, $scope);
         self::assertCount(1, $all);
         self::assertSame(7, $all[0]->caseCount);
+        self::assertSame([[$hospital->getId()], [$hospital->getId()]], [$all[0]->hospitalIds, $all[0]->emergencyHospitalIds]);
 
         $filtered = $query->fetch(
             null,

@@ -10,4 +10,5 @@ enum ExplorerDistributionValueSource: string
     case AllocationsPerHospital = 'allocations_per_hospital';
     case AllocationTransportTime = 'allocation_transport_time';
     case HospitalMedianTransportTime = 'hospital_median_transport_time';
+    case PluginMeasure = 'plugin_measure';
 }

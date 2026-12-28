@@ -72,6 +72,8 @@ final readonly class HealthCheckItemMapper
                 'research_export' => $this->statusItem($key, $value, $report->statusOf($key), 'fas fa-file-export', null),
                 // Maintenance mode (#1680, ADR 046): `on` is degraded, so a mode left on after a deploy stands out.
                 'maintenance' => $this->statusItem($key, $value, $report->statusOf($key), 'fas fa-screwdriver-wrench', null),
+                // A plugin removed with its data kept (ADR 057, #2873): the page "Plugins" lists its data.
+                'plugins' => $this->statusItem($key, $value, $report->statusOf($key), 'fas fa-puzzle-piece', $links->plugins),
                 'scheduled_jobs' => $this->statusItem($key, $value, $report->statusOf($key), 'fas fa-stopwatch', $links->scheduledJobs),
                 default => new HealthCheckItemDto(
                     key: $key,

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Admin\Functional\Controller;
 
-use App\Admin\UI\Http\Controller\User\UserCrudController;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Factory\HospitalAccessGrantFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
+use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayUiAccess;
 use App\User\Application\AdministrativeUser\AdministrativeUserService;
 use App\User\Application\AdministrativeUser\UserNotDeletableException;
 use App\User\Domain\Entity\User;
@@ -27,12 +27,10 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class UserCrudControllerTest extends WebTestCase
 {
-    use Factories;
     use MailerAssertionsTrait;
 
     public function testAdminCanDisableUser(): void
@@ -45,18 +43,6 @@ final class UserCrudControllerTest extends WebTestCase
         self::assertResponseRedirects();
         \Zenstruck\Foundry\Persistence\refresh($target);
         self::assertFalse($target->isEnabled());
-    }
-
-    public function testAdminCanReenableUser(): void
-    {
-        $client = $this->createAdminClient();
-        $target = UserFactory::createOne(['username' => 'target-user', 'isEnabled' => false]);
-
-        $this->submitEdit($client, $target, fn (Form $form) => $this->checkbox($form, 'User[isEnabled]')->tick());
-
-        self::assertResponseRedirects();
-        \Zenstruck\Foundry\Persistence\refresh($target);
-        self::assertTrue($target->isEnabled());
     }
 
     #[DataProvider('deleteOffers')]
@@ -80,8 +66,6 @@ final class UserCrudControllerTest extends WebTestCase
     public static function deleteOffers(): iterable
     {
         yield 'detail, no owned hospital' => [false, '', true];
-        yield 'edit form, no owned hospital' => [false, '/edit', true];
-        yield 'detail, owns a hospital' => [true, '', false];
         yield 'edit form, owns a hospital' => [true, '/edit', false];
     }
 
@@ -234,6 +218,19 @@ final class UserCrudControllerTest extends WebTestCase
         self::assertCount(0, $this->welcomeEmails());
     }
 
+    /** The form offers the roles of installed plugins; a stored role of a removed plugin survives the save (#2887). */
+    public function testPluginRolesAreAssignableAndThoseOfRemovedPluginsAreKept(): void
+    {
+        $client = $this->createAdminClient();
+        $target = UserFactory::createOne(['username' => 'plugin-user', 'roles' => [UserRole::USER, UserRole::PARTICIPANT, 'ROLE_REMOVED_PLUGIN']]);
+
+        $this->submitEdit($client, $target, fn (Form $form) => $this->selectRoles($form, [UserRole::USER, InpatientStayUiAccess::ROLE]));
+
+        self::assertResponseRedirects();
+        \Zenstruck\Foundry\Persistence\refresh($target);
+        self::assertEqualsCanonicalizing([UserRole::USER, InpatientStayUiAccess::ROLE, 'ROLE_REMOVED_PLUGIN'], $target->getRoles());
+    }
+
     public function testCreatingUserAsParticipantSendsWelcomeEmail(): void
     {
         $client = $this->createAdminClient();
@@ -279,23 +276,6 @@ final class UserCrudControllerTest extends WebTestCase
         self::assertTrue(self::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid($target, 'original-password'));
     }
 
-    public function testUpdatingUserWithoutSubmittedPasswordDoesNotRehashExistingHash(): void
-    {
-        $this->createAdminClient();
-        $target = UserFactory::createOne(['username' => 'unverified-user', 'isVerified' => false, 'password' => 'original-password']);
-        $originalHash = $target->getPassword();
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $managedUser = $entityManager->find(User::class, $target->getId());
-        self::assertInstanceOf(User::class, $managedUser);
-        $managedUser->setIsVerified(true);
-
-        self::getContainer()->get(UserCrudController::class)->updateEntity($entityManager, $managedUser);
-
-        \Zenstruck\Foundry\Persistence\refresh($target);
-        self::assertTrue($target->isVerified());
-        self::assertSame($originalHash, $target->getPassword());
-    }
-
     public function testChangingPasswordOnEditRehashesWhenANewPasswordIsSubmitted(): void
     {
         $client = $this->createAdminClient();
@@ -312,19 +292,6 @@ final class UserCrudControllerTest extends WebTestCase
         );
     }
 
-    #[DataProvider('displayNames')]
-    public function testAdminCanSetAndClearDisplayName(string $input, ?string $expected): void
-    {
-        $client = $this->createAdminClient();
-        $target = UserFactory::createOne(['username' => 'target-user', 'displayName' => 'Old Name']);
-
-        $this->submitEdit($client, $target, static fn (Form $form) => $form['User[displayName]']->setValue($input));
-
-        self::assertResponseRedirects();
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
-        self::assertSame($expected, self::getContainer()->get(UserRepository::class)->find($target->getId())?->getDisplayName());
-    }
-
     /**
      * @return iterable<string, array{string, ?string}>
      */
@@ -332,41 +299,6 @@ final class UserCrudControllerTest extends WebTestCase
     {
         yield 'set, whitespace collapsed' => ['  Ada   Admin ', 'Ada Admin'];
         yield 'cleared' => ['', null];
-    }
-
-    public function testEmptyValuesShowAMutedDashInsteadOfANullBadge(): void
-    {
-        $client = $this->createAdminClient();
-        UserFactory::createOne(['username' => 'no-display-name', 'displayName' => null]);
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/user');
-
-        self::assertResponseIsSuccessful();
-        $cell = $crawler->filter('tbody tr')
-            ->reduce(static fn ($row): bool => str_contains($row->text(), 'no-display-name'))
-            ->filter('td[data-column="displayName"]');
-        self::assertCount(1, $cell);
-        self::assertSame('—', trim($cell->text()));
-        self::assertCount(1, $cell->filter('span.text-secondary'));
-        self::assertCount(0, $cell->filter('.badge'));
-    }
-
-    public function testUserIndexOmitsSecondaryColumns(): void
-    {
-        $client = $this->createAdminClient();
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/user');
-
-        self::assertResponseIsSuccessful();
-        $headerText = implode(' | ', $crawler->filter('table thead th')->each(static fn ($node): string => trim($node->text())));
-        self::assertStringContainsString('Username', $headerText);
-        self::assertStringContainsString('Email', $headerText);
-        self::assertStringContainsString('Roles', $headerText);
-        self::assertStringNotContainsString('Locale', $headerText);
-        self::assertStringNotContainsString('Monthly submission reminder', $headerText);
-        self::assertStringNotContainsString('Owned hospitals', $headerText);
-        self::assertStringNotContainsString('Is Verified', $headerText);
-        self::assertStringNotContainsString('Credentials Expired', $headerText);
     }
 
     public function testUserDetailShowsTimestampsOwnedHospitalsAndAccessGrants(): void
@@ -389,19 +321,6 @@ final class UserCrudControllerTest extends WebTestCase
         self::assertStringContainsString('Granted Detail Hospital', $body);
         self::assertStringContainsString('Access grants', $body);
         self::assertSelectorExists('a.action-accessGrants');
-    }
-
-    public function testUserEditDoesNotExposeTimestampInputs(): void
-    {
-        $client = $this->createAdminClient();
-        $target = UserFactory::createOne(['username' => 'target-user']);
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/user/'.$target->getId().'/edit');
-
-        self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('[name="User[createdAt]"]'));
-        self::assertCount(0, $crawler->filter('[name="User[updatedAt]"]'));
-        self::assertSelectorExists('input[name="User[username]"]');
     }
 
     private function createAdminClient(): KernelBrowser

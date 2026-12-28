@@ -147,6 +147,16 @@ final class BackupRestorerTest extends TestCase
         self::assertSame(RestoreStep::Preflight, $failure->step);
     }
 
+    public function testAcceptsMigrationsOfARemovedPluginAndNamesThePlugin(): void
+    {
+        $backup = BackupDirectoryBuilder::write($this->fixture->directory('plugin-backups'), executedMigrations: [self::MIGRATION_1, self::MIGRATION_2, 'Cois\\Plugin\\Gone\\Migrations\\Version20261201000000']);
+
+        $plan = $this->restorer()->plan($backup);
+
+        self::assertSame([], $plan->migrations->unknown);
+        self::assertSame(['The backup holds 1 migration(s) of plugins that are not installed (Cois\\Plugin\\Gone\\Migrations). Their tables are restored as they are; reinstall the plugin or purge its data.'], $plan->warnings);
+    }
+
     public function testAcceptsAnOlderBackupAndAsksForTheMigrations(): void
     {
         $restorer = $this->restorer(available: [self::MIGRATION_1, self::MIGRATION_2, self::MIGRATION_3]);
@@ -524,6 +534,12 @@ final class BackupRestorerTest extends TestCase
                 public function available(): array
                 {
                     return $this->available;
+                }
+
+                #[\Override]
+                public function namespaces(): array
+                {
+                    return ['DoctrineMigrations'];
                 }
             },
             new BackupSources($app.'/imports', $app.'/media', $app.'/geo', $app.'/reference'),

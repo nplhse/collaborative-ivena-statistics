@@ -10,8 +10,6 @@ use Doctrine\DBAL\Connection;
 /**
  * The imports an export is based on (ADR 045): finished imports, that is completed or partly completed ones, at the
  * time of the run. Read with the application connection; the import table is not part of the export allowlist.
- *
- * @psalm-suppress UnusedClass Autowired through its interface.
  */
 final readonly class ExportDataStateQuery implements ExportDataStateInterface
 {

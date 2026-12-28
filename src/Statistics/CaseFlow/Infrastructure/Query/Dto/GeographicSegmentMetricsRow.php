@@ -10,6 +10,8 @@ final readonly class GeographicSegmentMetricsRow
         public int $populationCases,
         public int $segmentCases,
         public ?float $medianTransportMinutes,
+        /** Segment cases with a valid transport time: the values of the median (#2869). */
+        public int $segmentTransportValid = 0,
     ) {
     }
 }

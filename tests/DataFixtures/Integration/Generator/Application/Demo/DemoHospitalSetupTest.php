@@ -9,7 +9,6 @@ use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The demo wizard names its participants demo, demo2, demo3 and so on (#791).
@@ -17,8 +16,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DemoHospitalSetupTest extends KernelTestCase
 {
-    use Factories;
-
     /**
      * @param list<string> $usernames
      */

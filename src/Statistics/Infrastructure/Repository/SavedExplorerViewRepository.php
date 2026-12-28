@@ -40,21 +40,6 @@ final class SavedExplorerViewRepository extends ServiceEntityRepository
         return $view instanceof SavedExplorerView ? $view : null;
     }
 
-    public function findByCreator(int $id, User $user): ?SavedExplorerView
-    {
-        $view = $this->createQueryBuilder('v')
-            ->andWhere('v.id = :id')
-            ->andWhere('v.isSystem = :isSystem')
-            ->andWhere('IDENTITY(v.createdBy) = :userId')
-            ->setParameter('id', $id)
-            ->setParameter('isSystem', false)
-            ->setParameter('userId', $user->getId(), Types::INTEGER)
-            ->getQuery()
-            ->getOneOrNullResult();
-
-        return $view instanceof SavedExplorerView ? $view : null;
-    }
-
     /**
      * @return list<SavedExplorerView>
      */
@@ -83,6 +68,27 @@ final class SavedExplorerViewRepository extends ServiceEntityRepository
         $items = $this->createQueryBuilder('v')
             ->andWhere('v.isSystem = :isSystem')
             ->setParameter('isSystem', true)
+            ->orderBy('v.title', \SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+
+        return $items;
+    }
+
+    /**
+     * Public views of all users, also of deleted accounts.
+     *
+     * @return list<SavedExplorerView>
+     */
+    public function findPublicSavedByUsers(): array
+    {
+        /** @var list<SavedExplorerView> $items */
+        $items = $this->createQueryBuilder('v')
+            ->leftJoin('v.createdBy', 'creator')->addSelect('creator')
+            ->andWhere('v.isSystem = :isSystem')
+            ->andWhere('v.visibility = :visibility')
+            ->setParameter('isSystem', false)
+            ->setParameter('visibility', AnalysisViewVisibility::Public)
             ->orderBy('v.title', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();

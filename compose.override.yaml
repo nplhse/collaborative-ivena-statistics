@@ -8,7 +8,7 @@ services:
 
 ###> symfony/mailer ###
   mailer:
-    image: axllent/mailpit
+    image: axllent/mailpit:v1.35.1
     ports:
       - "1025:1025"
       - "8025:8025"

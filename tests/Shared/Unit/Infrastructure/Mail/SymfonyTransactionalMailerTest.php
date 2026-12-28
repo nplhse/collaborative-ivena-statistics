@@ -89,6 +89,22 @@ final class SymfonyTransactionalMailerTest extends TestCase
         );
     }
 
+    public function testTheEmailChangeNoticePassesTheNewAddressToTheTemplate(): void
+    {
+        $mailer = $this->mailer();
+
+        $mailer->sendEmailChangeNoticeEmail('old@example.test', 'alice', 'new@example.test', 'https://example.test/reset', 'de');
+
+        $email = $this->onlySentEmail();
+        self::assertSame(['old@example.test'], $this->addresses($email->getTo()));
+        self::assertSame('email.email_change_notice.title [de]', $email->getSubject());
+        self::assertSame('@User/email/email_change_notice.html.twig', $email->getHtmlTemplate());
+        self::assertSame(
+            ['username' => 'alice', 'newEmail' => 'new@example.test', 'passwordResetUrl' => 'https://example.test/reset'],
+            $email->getContext(),
+        );
+    }
+
     public function testAConfiguredReplyToIsSet(): void
     {
         $mailer = $this->mailer(replyTo: 'support@example.test');

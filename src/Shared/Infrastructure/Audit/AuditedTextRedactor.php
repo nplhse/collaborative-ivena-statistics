@@ -23,7 +23,6 @@ use Symfony\Component\Uid\Uuid;
  */
 final readonly class AuditedTextRedactor
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private AuditContext $auditContext,
@@ -40,7 +39,7 @@ final readonly class AuditedTextRedactor
     {
         $entityClass = $this->entityManager->getClassMetadata($entity::class)->getName();
         $identifier = $this->entityManager->getClassMetadata($entityClass)->getIdentifierValues($entity);
-        $entityId = (string) (array_values($identifier)[0] ?? throw new \LogicException('Only a stored entity can be redacted.'));
+        $entityId = (string) (array_first($identifier) ?? throw new \LogicException('Only a stored entity can be redacted.'));
 
         $this->entityManager->wrapInTransaction(function () use ($entityClass, $entityId, $field, $change, $reason, $actor): void {
             $this->auditContext->pushSuppressedEntityAudit([$entityClass]);

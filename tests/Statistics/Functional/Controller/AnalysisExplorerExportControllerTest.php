@@ -27,20 +27,19 @@ use App\Tests\Support\RateLimit\DeniesRateLimiter;
 use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\Tests\Support\Statistics\RefreshesStatisticsFunctionalDataTrait;
 use App\User\Domain\Factory\UserFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class AnalysisExplorerExportControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
     use DeniesRateLimiter;
-    use Factories;
     use InteractsWithAuthenticatedUser;
     use RefreshesStatisticsFunctionalDataTrait;
 
@@ -99,7 +98,7 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         $title = static fn (string $locale): string => self::getContainer()->get('translator')->trans('stats.comparison_withheld.title', [], 'statistics', $locale);
-        self::assertSame(2, substr_count($html, $title('en')) + substr_count($html, $title('de')), 'Chart card and table.');
+        self::assertSame(1, substr_count($html, $title('en')) + substr_count($html, $title('de')), 'Only in the chart card (#3303).');
 
         $filter = new StatisticsFilter(
             scope: StatisticsFilterScope::Public,
@@ -193,7 +192,7 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
             'rows' => ['dimension' => 'gender', 'grain' => 'total'],
         ]));
 
-        self::assertStringContainsString('Month,Allocations', $this->stripBom($monthCsv));
+        self::assertStringContainsString('"Month (timeline)",Allocations', $this->stripBom($monthCsv));
         self::assertStringContainsString('Gender,Allocations', $this->stripBom($genderCsv));
         self::assertStringContainsString('Male,4', $this->stripBom($genderCsv));
         self::assertStringContainsString('Female,1', $this->stripBom($genderCsv));
@@ -220,6 +219,55 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
         ]));
 
         self::assertSame(1, $this->csvFooterTotal($csv));
+    }
+
+    /**
+     * No viewer may use a plugin dimension in the public scope, so the export leaves the filter out like the page does
+     * and counts all 5 cases. None of them has an encounter: with the filter applied the total would be 0.
+     */
+    /**
+     * @param array<string, mixed> $query
+     */
+    #[DataProvider('unavailableSelections')]
+    public function testExportOfAnUnavailableSelectionGoesBackWithANotice(array $query): void
+    {
+        $client = $this->createAdminExplorerClient();
+        $client->request(
+            Request::METHOD_POST,
+            '/statistics/analysis/explorer/export/table.csv',
+            [
+                '_token' => $this->csrfToken($client, 'explorer_export_csv'),
+                'appliedConfigState' => json_encode($this->analysisState($query), \JSON_THROW_ON_ERROR),
+            ],
+        );
+
+        self::assertResponseRedirects('/statistics/analysis/explorer');
+        $client->followRedirects();
+        $client->followRedirect();
+        self::assertSelectorTextContains('.alert-danger', 'a dimension or metric is no longer available');
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function unavailableSelections(): iterable
+    {
+        yield 'axis of a removed plugin' => [['rows' => ['dimension' => 'removed_plugin.linkage', 'grain' => 'total']]];
+        yield 'measure of a removed plugin' => [['metrics' => ['measure_distribution'], 'visualMetric' => 'measure_distribution', 'measure' => 'removed_plugin.duration']];
+    }
+
+    public function testExportLeavesOutAPluginFilterTheScopeDoesNotOffer(): void
+    {
+        $client = $this->createAdminExplorerClient();
+        $this->seedDiverseProjection();
+
+        $csv = $this->exportCsv($client, $this->analysisState([
+            'filters' => [
+                ['dimensionKey' => 'inpatient_stay.linkage', 'operator' => 'equals', 'value' => 'linked'],
+            ],
+        ]));
+
+        self::assertSame(5, $this->csvFooterTotal($csv));
     }
 
     /**
@@ -291,10 +339,10 @@ final class AnalysisExplorerExportControllerTest extends WebTestCase
         $lines = preg_split('/\R/', trim($this->stripBom($csv)));
         self::assertIsArray($lines);
         self::assertNotEmpty($lines);
-        $last = str_getcsv($lines[array_key_last($lines)] ?? '', ',', '"', '\\');
+        $last = str_getcsv(array_last($lines) ?? '', ',', '"', '\\');
         self::assertSame('Total', $last[0] ?? '');
 
-        return (int) $last[array_key_last($last)];
+        return (int) array_last($last);
     }
 
     private function stripBom(string $csv): string

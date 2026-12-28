@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Shared\Functional\Controller;
 
+use App\Shared\Infrastructure\Maintenance\MaintenanceMode;
 use App\Storage\Domain\Entity\StorageMeasurement;
 use App\Storage\Domain\Enum\CapacityLevel;
 use App\Tests\Support\Storage\StorageMeasurementBuilder;
@@ -49,6 +50,28 @@ final class HealthCheckControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(503);
         self::assertSame(['status' => 'unhealthy', 'checks' => ['database' => 'ok', 'storage' => 'critical']], $payload);
         self::assertStringNotContainsString('GB', (string) $client->getResponse()->getContent());
+    }
+
+    /**
+     * A planned maintenance is an outage for the uptime monitor, told apart by its status (#2588, ADR 056).
+     */
+    public function testDuringAMaintenanceTheEndpointAnswers503WithTheStatusMaintenance(): void
+    {
+        $client = self::createClient();
+        self::mockTime(self::NOW);
+        $this->store(StorageMeasurementBuilder::measuredAt(new \DateTimeImmutable('2026-11-27 09:00:00')));
+        $maintenance = self::getContainer()->get(MaintenanceMode::class);
+        $maintenance->enable();
+
+        try {
+            $payload = $this->requestHealth($client);
+        } finally {
+            $maintenance->disable();
+        }
+
+        self::assertResponseStatusCodeSame(503);
+        self::assertResponseHeaderSame('Retry-After', '300');
+        self::assertSame(['status' => 'maintenance', 'checks' => ['database' => 'ok', 'storage' => 'ok']], $payload);
     }
 
     /**

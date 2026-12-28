@@ -104,6 +104,11 @@ final class BackupRoundTripTest extends TestCase
                 {
                     return [BackupRoundTripTest::MIGRATION];
                 }
+
+                public function namespaces(): array
+                {
+                    return ['DoctrineMigrations'];
+                }
             },
             $sources,
             $lockFactory,

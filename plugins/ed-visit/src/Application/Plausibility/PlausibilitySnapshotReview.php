@@ -14,8 +14,6 @@ use Cois\Plugin\EdVisit\Domain\Entity\PlausibilitySnapshot;
  *
  * Without an active snapshot every bonus is 0 today: `before` is null for the area cells and `pairChanges` stays empty
  * (the area cells already show what activation gives).
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the snapshot review template.
  */
 final readonly class PlausibilitySnapshotReview
 {
@@ -31,13 +29,11 @@ final readonly class PlausibilitySnapshotReview
     ) {
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Called by the template. */
     public function comparedWithActive(): bool
     {
         return null !== $this->activeSnapshotId && $this->activeSnapshotId !== $this->snapshot->getId();
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Called by the template. */
     public function changedAreaCells(): int
     {
         $changed = 0;

@@ -123,7 +123,7 @@ final class MediaStorageTest extends TestCase
     public function testAbsolutePathRefusesAKeyOutsideTheLayout(): void
     {
         $this->expectException(MediaStorageException::class);
-        $this->expectExceptionMessage('"../../etc/passwd" is not a media storage key.');
+        $this->expectExceptionMessageIsOrContains('"../../etc/passwd" is not a media storage key.');
 
         $this->storage('2026-11-21')->absolutePath('../../etc/passwd');
     }
@@ -131,7 +131,7 @@ final class MediaStorageTest extends TestCase
     public function testVariantDirectoryRefusesAKeyOutsideTheLayout(): void
     {
         $this->expectException(MediaStorageException::class);
-        $this->expectExceptionMessage('"originals/../../x.png" is not a media storage key.');
+        $this->expectExceptionMessageIsOrContains('"originals/../../x.png" is not a media storage key.');
 
         $this->storage('2026-11-21')->variantDirectory('originals/../../x.png');
     }
@@ -146,7 +146,7 @@ final class MediaStorageTest extends TestCase
     public function testAMissingSourceIsRefused(): void
     {
         $this->expectException(MediaStorageException::class);
-        $this->expectExceptionMessage('Could not read the file missing.png.');
+        $this->expectExceptionMessageIsOrContains('Could not read the file missing.png.');
 
         $this->storage('2026-11-21')->store($this->root.'/missing.png', 'png');
     }
@@ -173,7 +173,7 @@ final class MediaStorageTest extends TestCase
         new Filesystem()->dumpFile($this->root.'/originals/2026/11', 'a file where the month directory belongs');
 
         $this->expectException(MediaStorageException::class);
-        $this->expectExceptionMessage('Could not move the stored file');
+        $this->expectExceptionMessageIsOrContains('Could not move the stored file');
 
         $this->storage('2026-11-21 10:00')->store($this->source, 'png');
     }
@@ -192,7 +192,7 @@ final class MediaStorageTest extends TestCase
         new Filesystem()->dumpFile($this->root.'/.tmp', 'a file where the temporary directory belongs');
 
         $this->expectException(MediaStorageException::class);
-        $this->expectExceptionMessage('Could not prepare the media storage for writing.');
+        $this->expectExceptionMessageIsOrContains('Could not prepare the media storage for writing.');
 
         $this->storage('2026-11-21 10:00')->store($this->source, 'png');
     }

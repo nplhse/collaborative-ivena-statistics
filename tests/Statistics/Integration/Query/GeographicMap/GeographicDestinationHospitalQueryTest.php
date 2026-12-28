@@ -21,13 +21,10 @@ use App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospi
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class GeographicDestinationHospitalQueryTest extends KernelTestCase
 {
-    use Factories;
-
     public function testImpossibleScopeReturnsEmptyList(): void
     {
         self::bootKernel();

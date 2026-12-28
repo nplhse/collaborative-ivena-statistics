@@ -15,6 +15,7 @@ use App\Shared\Infrastructure\Scheduler\MonitoringScheduleContribution;
 use App\Statistics\ClosureAnalytics\Infrastructure\Monitoring\ClosureRebuildTelemetry;
 use App\Statistics\Infrastructure\Monitoring\AllocationProjectionRunTelemetry;
 use App\Statistics\Infrastructure\Scheduler\MaterializedViewScheduleContribution;
+use App\Statistics\Infrastructure\Scheduler\StatisticsCacheScheduleContribution;
 use App\Storage\Infrastructure\Scheduler\StorageScheduleContribution;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
@@ -37,6 +38,12 @@ final class JobRunCatalog
     /** Job of the reaction cleanup (Content, ContentScheduleContribution::JOB_REACTION_CLEANUP, #467). */
     public const string JOB_REACTION_CLEANUP = 'reaction_cleanup';
 
+    /** Job of the cleanup of referring terms (Allocation, AllocationScheduleContribution::REFERRING_TERM_CLEANUP_JOB, #3279). */
+    public const string JOB_REFERRING_TERM_CLEANUP = 'referring_term_cleanup';
+
+    /** Job of the statistics on public pages (Content, ContentScheduleContribution::JOB_PAGE_STATISTICS, #1801). */
+    public const string JOB_PAGE_STATISTICS = 'page_statistics_refresh';
+
     /** @var list<string> */
     public const array JOBS = [
         ImportRunTelemetry::JOB_ALLOCATIONS,
@@ -46,6 +53,7 @@ final class JobRunCatalog
         AllocationProjectionRunTelemetry::JOB_FULL,
         ClosureRebuildTelemetry::JOB,
         MaterializedViewScheduleContribution::JOB,
+        StatisticsCacheScheduleContribution::JOB,
         ImportScheduleContribution::CYCLE_CHECK_JOB,
         KpiScheduleContribution::JOB,
         ReminderScheduleContribution::JOB,
@@ -55,6 +63,8 @@ final class JobRunCatalog
         StorageScheduleContribution::JOB,
         self::JOB_MEDIA_INTEGRITY,
         self::JOB_REACTION_CLEANUP,
+        self::JOB_REFERRING_TERM_CLEANUP,
+        self::JOB_PAGE_STATISTICS,
         MonitoringScheduleContribution::JOB_QUEUE_SAMPLE,
         MonitoringScheduleContribution::JOB_RETENTION,
     ];
@@ -201,6 +211,15 @@ final class JobRunCatalog
         self::JOB_REACTION_CLEANUP => [
             'reactions_deleted' => self::FORMAT_COUNT,
         ],
+        self::JOB_REFERRING_TERM_CLEANUP => [
+            'terms_deleted' => self::FORMAT_COUNT,
+        ],
+        self::JOB_PAGE_STATISTICS => [
+            'views' => self::FORMAT_COUNT,
+            'results_shown' => self::FORMAT_COUNT,
+            'results_hidden' => self::FORMAT_COUNT,
+            'failures' => self::FORMAT_COUNT,
+        ],
         MaterializedViewScheduleContribution::JOB => [
             'views_drifted' => self::FORMAT_COUNT,
         ],
@@ -236,7 +255,7 @@ final class JobRunCatalog
         'raw_events', 'aggregate_rows', 'raw_rows_deleted', 'deleted_notifications', 'deleted_deduplication_keys',
         'corrected_recipients', 'published', 'deliveries_resumed', 'level', 'failures',
         'files', 'hashed', 'missing', 'damaged', 'orphans_deleted', 'orphans_kept', 'leftovers_deleted', 'unexpected',
-        'reactions_deleted', 'views_drifted', 'hospitals_checked', 'hospitals_overdue',
+        'reactions_deleted', 'terms_deleted', 'views', 'results_shown', 'results_hidden', 'views_drifted', 'hospitals_checked', 'hospitals_overdue',
         'pending', 'waiting', 'failed', 'oldest_pending_age_seconds', 'folded_daily_rows', 'deleted_hourly_rows',
         'deleted_failures', 'deleted_queue_samples', 'deleted_job_runs',
     ];

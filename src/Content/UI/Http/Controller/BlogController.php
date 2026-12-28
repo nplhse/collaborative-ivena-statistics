@@ -13,6 +13,7 @@ use App\Content\Infrastructure\Repository\PostCommentRepository;
 use App\Content\Infrastructure\Repository\PostRepository;
 use App\Content\Infrastructure\Repository\PostTagRepository;
 use App\Content\UI\Http\DTO\BlogListQueryParametersDTO;
+use App\Shared\Domain\DatabaseId;
 use App\User\Domain\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
@@ -166,8 +167,8 @@ final class BlogController extends AbstractController
         }
         $comment->setAuthor($author);
 
-        $parentId = $request->request->getInt('parent_id', 0);
-        if ($parentId > 0) {
+        $parentId = DatabaseId::fromInput($request->request->get('parent_id'));
+        if (null !== $parentId) {
             $parent = $this->postCommentRepository->find($parentId);
             if ($parent instanceof PostComment && $parent->getPost()?->getId() === $post->getId()) {
                 $comment->setParent($parent);

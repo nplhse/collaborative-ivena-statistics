@@ -25,8 +25,6 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
  * legal pages (terms, imprint, privacy). Page loads are redirected; other requests get a 403. Runs after the firewall
  * (priority 8) and before the two-factor obligation (priority 0), so the terms come first. Administrators who
  * impersonate a user do not accept for them.
- *
- * @psalm-suppress UnusedClass
  */
 #[AsEventListener(event: KernelEvents::REQUEST, priority: 1)]
 final readonly class RequireTermsAcceptanceListener
@@ -49,7 +47,6 @@ final readonly class RequireTermsAcceptanceListener
     /** CMS pages that stay readable: the terms themselves and the legal notice. */
     private const array LEGAL_PAGE_KEYS = ['terms', 'imprint', 'privacy'];
 
-    /** @psalm-suppress PossiblyUnusedMethod Built by the container. */
     public function __construct(
         private TokenStorageInterface $tokenStorage,
         private TermsAcceptanceStatus $status,

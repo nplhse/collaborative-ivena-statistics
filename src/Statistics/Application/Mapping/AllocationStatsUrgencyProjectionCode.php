@@ -30,14 +30,14 @@ enum AllocationStatsUrgencyProjectionCode: int
     }
 
     /**
-     * Translation key aligned with overview/analysis charts (U1–U3).
+     * Translation key of the short form, SK1 to SK3 (SC1 to SC3 in English).
      */
     public function labelTranslationKey(): string
     {
         return match ($this) {
-            self::Emergency => 'stats.overview.hospital_summary.urgency_u1',
-            self::Inpatient => 'stats.overview.hospital_summary.urgency_u2',
-            self::Outpatient => 'stats.overview.hospital_summary.urgency_u3',
+            self::Emergency => 'label.urgency.code.emergency',
+            self::Inpatient => 'label.urgency.code.inpatient',
+            self::Outpatient => 'label.urgency.code.outpatient',
         };
     }
 }

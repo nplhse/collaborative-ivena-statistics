@@ -22,7 +22,7 @@ Pass already translated header strings and `list<RankingTableRow>`.
 
 `RankingTableRow` fields:
 
-- `rank`, `label`, `count`, `share` — already formatted strings
+- `rank`, `label`, `count`, `share` — already formatted strings. For a hidden cell, `count` and `share` are the text of `CellSuppressionLabel`, which the table shows as a symbol (`Statistics:HiddenValue`)
 - `labelHref`, `labelContext` — optional link and secondary line
 - `rankShift` — optional `RankingTableRankShift`, rendered with `_rank_shift_badge.html.twig` in the rank cell
 - `countDelta`, `shareDelta` — optional numbers, rendered with `Statistics:DeltaIndicator` in that cell

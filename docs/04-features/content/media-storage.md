@@ -40,6 +40,11 @@ An image snippet pasted into a rich-text field (page rich text, highlight, cards
 is: the admin editor carries it as a block it does not edit, and saving puts the original snippet back (#2078, details
 in [frontend.md](../../03-development/frontend.md)).
 
+An image snippet can carry a caption (#2551). The detail page of an image has the field *Image caption*, prefilled with
+the title of the media item. Its text goes into the snippet as `<figcaption>` when the snippet is copied. It is stored
+only in the content, not with the media item. The editor does not edit it: to change a caption, delete the image in the
+editor and paste a new snippet.
+
 Stateless also applies when the browser sends a session cookie, as it does for every signed-in user. `/media/` has
 its own firewall `media` (`stateless: true`, `security: false`) before `main`, so no authenticator reads the token;
 the remember-me authenticator would otherwise read it from the session whenever its cookie is sent (#1595). A request

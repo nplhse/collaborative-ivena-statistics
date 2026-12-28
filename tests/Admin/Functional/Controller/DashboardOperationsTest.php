@@ -22,7 +22,6 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Wiring of the operations panel on the admin dashboard. The health items are mapped in HealthCheckItemMapperTest,
@@ -33,7 +32,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class DashboardOperationsTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private const string NOW = '2026-11-13 12:30:00 UTC';
 
@@ -58,7 +56,7 @@ final class DashboardOperationsTest extends WebTestCase
         self::assertStringNotContainsString('Storage usage', $text);
 
         $healthPosition = strpos($text, 'Healthy');
-        $kpiPosition = strpos($text, 'Key metrics (last 30 days)');
+        $kpiPosition = strpos($text, 'Key metrics');
         self::assertNotFalse($healthPosition);
         self::assertNotFalse($kpiPosition);
         self::assertLessThan($kpiPosition, $healthPosition);
@@ -69,7 +67,7 @@ final class DashboardOperationsTest extends WebTestCase
         );
         self::assertCount(1, $crawler->filter('[data-kpi-card="active_users"] a[href*="/admin/operations/usage-analytics/overview"]'));
         self::assertSame('of 0 participating hospitals', $crawler->filter('[data-kpi-card="active_hospitals"] [data-kpi-detail]')->text());
-        self::assertCount(0, $crawler->filter('[data-kpi-card="active_hospitals"] [data-kpi-change]'), "today's status, no comparison (#2111)");
+        self::assertSame('±0 vs. previous 30 days', $crawler->filter('[data-kpi-card="active_hospitals"] [data-kpi-change]')->text(), 'compared with the previous period (#2656)');
         self::assertSame('–', $crawler->filter('[data-kpi-card="rejection_rate"] [data-kpi-value]')->text(), 'no rows, no rate');
         self::assertSame('No previous value to compare', $crawler->filter('[data-kpi-card="records_imported"] [data-kpi-change]')->text());
         self::assertSame('No previous value to compare', $crawler->filter('[data-kpi-card="active_users"] [data-kpi-change]')->text(), 'no stored MAU 30 days ago');
@@ -88,16 +86,16 @@ final class DashboardOperationsTest extends WebTestCase
         self::assertLessThan($notificationsPosition, $operationsPosition, 'recent events come last');
     }
 
-    public function testThePeriodSwitchOffersThreePeriodsAndStartsWith30Days(): void
+    public function testThePeriodSwitchOffersFourPeriodsAndStartsWith30Days(): void
     {
         $client = $this->adminClient();
 
         $crawler = $client->request(Request::METHOD_GET, '/admin');
 
-        self::assertSame(['30', '90', '365'], $crawler->filter('[data-kpi-period-switch] a')->each(
+        self::assertSame(['30', '90', '365', 'all'], $crawler->filter('[data-kpi-period-switch] .btn-group a')->each(
             static fn (Crawler $link): string => (string) $link->attr('data-kpi-period'),
         ));
-        self::assertSame('30', $crawler->filter('[data-kpi-period-switch] a[aria-current]')->attr('data-kpi-period'));
+        self::assertSame('30', $crawler->filter('[data-kpi-period-switch] .btn-group a[aria-current]')->attr('data-kpi-period'));
     }
 
     public function testAChosenPeriodSetsTheKpisAndKeepsActiveUsersAt30Days(): void
@@ -107,14 +105,21 @@ final class DashboardOperationsTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/admin?period=90');
 
         self::assertResponseIsSuccessful();
-        self::assertSame('90', $crawler->filter('[data-kpi-period-switch] a[aria-current]')->attr('data-kpi-period'));
-        $text = $crawler->text();
-        self::assertStringContainsString('Key metrics (last 90 days)', $text);
-        self::assertStringContainsString('Imports per day (last 90 days)', $text);
-        self::assertSame('of 0 participating hospitals · status today', $crawler->filter('[data-kpi-card="active_hospitals"] [data-kpi-detail]')->text());
-        self::assertCount(0, $crawler->filter('[data-kpi-card="active_hospitals"] [data-kpi-change]'));
+        self::assertSame('90', $crawler->filter('[data-kpi-period-switch] .btn-group a[aria-current]')->attr('data-kpi-period'));
+        self::assertSame('±0 vs. previous 90 days', $crawler->filter('[data-kpi-card="active_hospitals"] [data-kpi-change]')->text());
         self::assertStringContainsString('always 30 days', $crawler->filter('[data-kpi-card="active_users"] [data-kpi-detail]')->text());
         self::assertSame('No previous value to compare', $crawler->filter('[data-kpi-card="active_users"] [data-kpi-change]')->text());
+    }
+
+    public function testAllDataHasNoComparisonExceptForActiveUsers(): void
+    {
+        $client = $this->adminClient();
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin?period=all');
+
+        self::assertSame('all', $crawler->filter('[data-kpi-period-switch] .btn-group a[aria-current]')->attr('data-kpi-period'));
+        self::assertCount(1, $crawler->filter('[data-kpi-change]'), 'only the active users card, which always counts 30 days');
+        self::assertStringContainsString('period=365', (string) $crawler->filter('[data-testid="kpi-chart-link"]')->attr('href'));
     }
 
     public function testAnUnknownPeriodFallsBackTo30Days(): void
@@ -123,7 +128,7 @@ final class DashboardOperationsTest extends WebTestCase
 
         $crawler = $client->request(Request::METHOD_GET, '/admin?period=7');
 
-        self::assertSame('30', $crawler->filter('[data-kpi-period-switch] a[aria-current]')->attr('data-kpi-period'));
+        self::assertSame('30', $crawler->filter('[data-kpi-period-switch] .btn-group a[aria-current]')->attr('data-kpi-period'));
     }
 
     public function testTheMessengerCardShowsTheStatusTheQueuesTheOldestMessageAndTheFailureQueue(): void
@@ -184,9 +189,9 @@ final class DashboardOperationsTest extends WebTestCase
         self::assertStringContainsString('of 10.00 GB', $text);
         self::assertStringContainsString('Configured budget', $text);
         self::assertStringContainsString('7.00 GB free', $text);
-        self::assertStringContainsString('30 % used', $text);
+        self::assertStringContainsString('30% used', $text);
         self::assertStringNotContainsString('Normal', $text, 'the level is not repeated on the card');
-        self::assertStringContainsString('30 % used · Measured', (string) preg_replace('/\s+/', ' ', $card->filter('.ea-storage-card__status')->text()));
+        self::assertStringContainsString('30% used · Measured', (string) preg_replace('/\s+/', ' ', $card->filter('.ea-storage-card__status')->text()));
         self::assertStringNotContainsString('quota', strtolower($text));
         self::assertCount(2, $card->filter('.ea-storage-bar__segment'));
     }
@@ -200,7 +205,7 @@ final class DashboardOperationsTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(
-            ['database', 'messenger', 'media', 'research_export', 'maintenance', 'scheduled_jobs', 'storage', 'two_factor'],
+            ['database', 'messenger', 'media', 'plugins', 'research_export', 'maintenance', 'scheduled_jobs', 'storage', 'two_factor'],
             $crawler->filter('[data-health-check]')->each(static fn (Crawler $item): string => (string) $item->attr('data-health-check')),
             'all Messenger checks are ok, so they show as one item',
         );

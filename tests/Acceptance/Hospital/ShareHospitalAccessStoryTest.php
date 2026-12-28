@@ -48,7 +48,8 @@ final class ShareHospitalAccessStoryTest extends AcceptanceTestCase
             ->assertOn($accessPage)
             ->assertSee('Access grant created.')
             ->assertSeeIn('.access-grants-matrix__user-td', 'bob')
-            ->visit('/logout')
+            ->visit('/')
+            ->click('[data-testid="user-menu-logout"]')
         ;
 
         $this->loginWithConsent($browser, 'bob')
@@ -56,14 +57,16 @@ final class ShareHospitalAccessStoryTest extends AcceptanceTestCase
             ->assertSeeIn('[data-testid="my-hospitals-card"]', 'Klinikum Nord')
             ->visit($accessPage)
             ->assertStatus(403)
-            ->visit('/logout')
+            ->visit('/')
+            ->click('[data-testid="user-menu-logout"]')
         ;
 
         $this->loginWithConsent($browser, 'alice')
             ->visit($accessPage)
             ->click('Delete')
             ->assertSee('Access grant removed.')
-            ->visit('/logout')
+            ->visit('/')
+            ->click('[data-testid="user-menu-logout"]')
         ;
 
         $this->loginWithConsent($browser, 'bob')

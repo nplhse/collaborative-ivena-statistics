@@ -29,6 +29,10 @@ final readonly class BenchmarkSideCounts
         public ?float $medianAge,
         public ?float $medianTransportMinutes,
         public ?float $meanTransportMinutes,
+        /** Cases with an age: the values of the median age (#2869). */
+        public int $ageValid = 0,
+        /** Cases with a valid transport time: the values of the median and mean transport time (#2869). */
+        public int $transportValid = 0,
     ) {
     }
 
@@ -87,6 +91,8 @@ final readonly class BenchmarkSideCounts
             'male' => $this->male,
             'female' => $this->female,
             'gender_other' => $this->genderOther,
+            'age_valid' => $this->ageValid,
+            'transport_valid' => $this->transportValid,
         ];
     }
 }

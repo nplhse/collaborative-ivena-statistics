@@ -45,7 +45,6 @@ final class MtsCatalog implements ResetInterface
     /** @var array<string, list<string>>|null diagram code => indicator codes */
     private ?array $assignments = null;
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private readonly MtsCatalogReaderInterface $reader,
     ) {

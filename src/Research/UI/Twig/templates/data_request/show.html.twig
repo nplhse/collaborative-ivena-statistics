@@ -99,7 +99,7 @@
 
                 <div class="tab-pane fade" id="tab-details" role="tabpanel" aria-labelledby="tab-details-link">
                     <div class="card mb-3" data-testid="data-request-scope">
-                        <div class="card-header"><h3 class="card-title">{{ 'data_request.group.scope'|trans({}, 'research') }}</h3></div>
+                        <div class="card-header"><h2 class="card-title">{{ 'data_request.group.scope'|trans({}, 'research') }}</h2></div>
                         <div class="card-body">
                             <div class="row g-3">
                                 <div class="col-md-6">
@@ -131,7 +131,7 @@
                     <div class="card mb-3" data-testid="data-request-internal">
                         <div class="card-header">
                             <div>
-                                <h3 class="card-title">{{ 'data_request.group.internal'|trans({}, 'research') }}</h3>
+                                <h2 class="card-title">{{ 'data_request.group.internal'|trans({}, 'research') }}</h2>
                                 {% if not canViewInternal %}
                                     <div class="card-subtitle">{{ 'data_request.hidden.intro'|trans({}, 'research') }}</div>
                                 {% endif %}

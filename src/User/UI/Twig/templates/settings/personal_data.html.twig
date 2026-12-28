@@ -3,7 +3,7 @@
 {% block title %}{{ 'personal_data.title'|trans({}, 'user') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="'personal_data.title'|trans({}, 'user')">
+    <twig:PageHeader :title="'personal_data.title'|trans({}, 'user')" :description="'personal_data.intro'|trans({}, 'user')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs
                 :items="[
@@ -12,13 +12,10 @@
                 ]"
             />
         </twig:block>
-        <twig:block name="context">
-            <div class="text-secondary mt-1">{{ 'personal_data.intro'|trans({}, 'user') }}</div>
-        </twig:block>
     </twig:PageHeader>
 {% endblock %}
 
-{% macro value(key, value) %}
+{% macro value(key, value, roleLabels) %}
     {%- if key == 'locale' and value is null -%}
         {{ 'personal_data.locale.automatic'|trans({}, 'user') }}
     {%- elseif value is null -%}
@@ -28,7 +25,7 @@
     {%- elseif value.timestamp is defined -%}
         {{ value|date('d.m.Y H:i') }}
     {%- elseif key == 'roles' -%}
-        {{ value|map(role => ('personal_data.role.' ~ role)|trans({}, 'user'))|join(', ') }}
+        {{ value|map(role => roleLabels[role] is defined ? roleLabels[role]|trans : role)|join(', ') }}
     {%- elseif key == 'locale' -%}
         {{ ('personal_data.locale.' ~ value)|trans({}, 'user') }}
     {%- elseif key == 'terms' -%}
@@ -55,7 +52,7 @@
                             {{ include('@User/settings/_sidebar.html.twig', {active: 'personal_data'}) }}
                             <div class="col-12 col-md-9 d-flex flex-column">
                                 <div class="card-header">
-                                    <h3 class="card-title">{{ 'personal_data.title'|trans({}, 'user') }}</h3>
+                                    <h2 class="card-title">{{ 'personal_data.title'|trans({}, 'user') }}</h2>
                                     <div class="card-actions d-flex flex-wrap gap-2">
                                         <a class="btn" href="{{ path('app_settings_personal_data_download') }}" data-testid="personal-data-download">
                                             <twig:ux:icon name="tabler:download" class="icon" aria-hidden="true" />
@@ -70,7 +67,7 @@
                                 {% for category in categories %}
                                     <div class="card-body" data-testid="personal-data-{{ category.key }}">
                                         <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
-                                            <h3 class="card-title mb-1">{{ ('personal_data.category.' ~ category.key ~ '.title')|trans({}, 'user') }}</h3>
+                                            <h2 class="card-title mb-1">{{ ('personal_data.category.' ~ category.key ~ '.title')|trans({}, 'user') }}</h2>
                                             {% set badge = {replaced: 'yellow', removed: 'red', kept: 'azure'}[category.treatment.value] %}
                                             <span class="badge bg-{{ badge }}-lt" data-testid="personal-data-treatment">{{ ('personal_data.treatment.' ~ category.treatment.value)|trans({}, 'user') }}</span>
                                         </div>
@@ -79,7 +76,7 @@
                                             <dl class="row mb-2">
                                                 {% for key, value in category.values %}
                                                     <dt class="col-sm-4 fw-normal text-secondary">{{ ('personal_data.value.' ~ key)|trans({}, 'user') }}</dt>
-                                                    <dd class="col-sm-8 mb-1" data-testid="personal-data-value-{{ key }}">{{ _self.value(key, value) }}</dd>
+                                                    <dd class="col-sm-8 mb-1" data-testid="personal-data-value-{{ key }}">{{ _self.value(key, value, roleLabels) }}</dd>
                                                 {% endfor %}
                                             </dl>
                                         {% endif %}
@@ -89,8 +86,13 @@
                                             {% else %}
                                                 {{ 'personal_data.records_intro'|trans({}, 'user') }}
                                                 <ul class="mb-0">
-                                                    {% for type, count in category.records %}
+                                                    {% for type, count in category.applicationRecords %}
                                                         <li data-testid="personal-data-records-{{ type }}">{{ ('personal_data.type.' ~ type)|trans({count: count}, 'user') }}</li>
+                                                    {% endfor %}
+                                                    {% for plugin, records in category.pluginRecords %}
+                                                        {% for type, count in records %}
+                                                            <li data-testid="personal-data-records-{{ type }}-{{ plugin }}">{{ ('personal_data.type.' ~ type)|trans({count: count}, 'user') }}: {{ pluginNames[plugin] }}</li>
+                                                        {% endfor %}
                                                     {% endfor %}
                                                 </ul>
                                             {% endif %}

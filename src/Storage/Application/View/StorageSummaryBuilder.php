@@ -19,7 +19,6 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class StorageSummaryBuilder
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private StorageSettings $settings,
         private ClockInterface $clock,

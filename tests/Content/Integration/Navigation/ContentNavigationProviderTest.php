@@ -14,13 +14,10 @@ use App\Shared\Application\Navigation\Menu\NavItem;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ContentNavigationProviderTest extends KernelTestCase
 {
-    use Factories;
-
     public function testThePrimaryMenuHasTheBlogAndOnlyAvailableHeaderPages(): void
     {
         self::bootKernel();

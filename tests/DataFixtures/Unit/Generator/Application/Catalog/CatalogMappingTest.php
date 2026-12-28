@@ -43,7 +43,7 @@ final class CatalogMappingTest extends TestCase
     public function testListsEveryProblemOfAFile(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage(
+        $this->expectExceptionMessageIsOrContains(
             'Catalog mapping "test.json" is invalid: unknown key "extra"; expected format "ivena-generator-catalog-mapping" version 1; '
             .'names.hospital: unknown type, expected one of department, speciality, assignment, occasion, infection, secondary_transport; '
             .'names.department.Kardiologie: expected a non-empty string; indications.21: expected a three-digit PZC code; '
@@ -55,13 +55,13 @@ final class CatalogMappingTest extends TestCase
 
     public function testRefusesAMissingFile(): void
     {
-        $this->expectExceptionMessage('does not exist');
+        $this->expectExceptionMessageIsOrContains('does not exist');
         CatalogMapping::fromFile('/nonexistent/mapping.json');
     }
 
     public function testRefusesBrokenJson(): void
     {
-        $this->expectExceptionMessage('is not valid JSON');
+        $this->expectExceptionMessageIsOrContains('is not valid JSON');
         CatalogMapping::fromJson('{', 'broken.json');
     }
 

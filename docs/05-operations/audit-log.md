@@ -57,7 +57,7 @@ same rules (v0.3-beta).
 | [`ImportSourceDownloadAuditLogger`](../../src/Import/Application/Service/ImportSourceDownloadAuditLogger.php) | `download` | successful download of an import source file |
 | [`SwitchUserSubscriber`](../../src/User/Infrastructure/Security/SwitchUserSubscriber.php) | `impersonate`, `impersonate_exit` | an admin starts or ends impersonation |
 | [`AccountRemover`](../../src/User/Infrastructure/AccountRemoval/AccountRemover.php) | `update` of the `User`, intent `user.account_removed` | an account is removed (ADR 052); also for a failed attempt, written after the rollback; a self-removal stores no IP address or user agent |
-| [`HospitalDataRemover`](../../src/Allocation/Application/HospitalDataRemoval/HospitalDataRemover.php), [`RemoveHospitalDataMessageHandler`](../../src/Allocation/Infrastructure/HospitalDataRemoval/RemoveHospitalDataMessageHandler.php) | `update` of the `Hospital`, intents `hospital.data_removal_requested` (the field changes of the request) and `hospital.data_removed` (empty `changes`) | the removal of a hospital's data is requested and finished or failed (#1539, [hospital-data-removal.md](hospital-data-removal.md)) |
+| [`HospitalDataRemover`](../../src/Allocation/Application/HospitalDataRemoval/HospitalDataRemover.php), [`HospitalDataRemovalOutcome`](../../src/Allocation/Infrastructure/HospitalDataRemoval/HospitalDataRemovalOutcome.php) | `update` of the `Hospital`, intents `hospital.data_removal_requested` (the field changes of the request) and `hospital.data_removed` (empty `changes`) | the removal of a hospital's data is requested and finished, or failed once Messenger gives up on the job (#1539, #2693, [hospital-data-removal.md](hospital-data-removal.md)) |
 | [`AuditedTextRedactor`](../../src/Shared/Infrastructure/Audit/AuditedTextRedactor.php) | `update` of a `PostComment` or `DataRequestComment`, intent `comment.redacted`, empty `changes` | an administrator redacts a comment (ADR 052, section 6); the entry holds neither the removed nor the new text |
 | [`MonthlyReminderFailureAuditLogger`](../../src/Engagement/Infrastructure/Audit/MonthlyReminderFailureAuditLogger.php) | `update` of the `MonthlyReminderDispatch`, intent `hospital.reminder_failed` | a monthly reminder delivery failed for good and failed its dispatch (#1173); no actor, the failure is system activity |
 
@@ -103,7 +103,7 @@ keeps a random UUIDv4 in the attribute `_audit_session_ref` of the server-side s
 session id, it is never sent to the browser, and knowing it gives no access.
 
 - A login starts a new reference, unless the same user authenticates again in the same session
-  (password confirmation). The reference is set when the authentication token is created
+  (re-authentication on the login page, #2455). The reference is set when the authentication token is created
   (`AuthenticationTokenCreatedEvent`), so entries written while the login is handled, such as linking
   the cookie consent, already carry it.
 - Logout ends the session and with it the reference. Impersonation keeps the admin's reference.
@@ -216,8 +216,8 @@ Each request and intent counts once. Every event links to its request (`/admin/a
 - Entries are not deleted automatically. IP address and user agent (`metadata.clientIp`, `metadata.userAgent`) are
   removed from every entry older than 90 days by the daily job `audit_connection_data_retention` (04:35, #1573,
   decision D10); action, entity, time, actor, outcome and field changes stay. When an account is removed (ADR 052), its entries stay, but the personal
-  values leave them: IP address and user agent of the entries it caused, `username`, `email`, `displayName` and
-  `locale` in the `changes` of the entries about it, its username in impersonation metadata, the consent values of its
+  values leave them: IP address and user agent of the entries it caused, `username`, `email`, `pendingEmail`,
+  `displayName` and `locale` in the `changes` of the entries about it, its username in impersonation metadata, the consent values of its
   cookie consents and the copied address in reminder dispatches. The removal suppresses the field-level audit of its
   own writes, so the old values are not stored again ([AuditPersonalValueEraser](../../src/Shared/Infrastructure/Audit/AuditPersonalValueEraser.php)).
 - When an administrator redacts a blog or research comment (ADR 052, section 6), the text field (`content` or `body`)

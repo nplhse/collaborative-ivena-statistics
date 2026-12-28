@@ -20,7 +20,6 @@ final readonly class StorageMeasurementRecorder
     /** Long enough for a full walk of all releases; released as soon as the run ends. */
     private const float LOCK_TTL_SECONDS = 3600.0;
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private StorageAnalyzer $analyzer,
         private StorageMeasurementRepositoryInterface $repository,

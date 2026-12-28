@@ -290,6 +290,7 @@ final class StorageDiskUsageBuilderTest extends TestCase
         $usage = $this->builder()->build($latest, [$latest], [$table]);
 
         self::assertSame(25.0, $usage->tableSharePercent($table), '500 of 2000 bytes');
+        self::assertSame(0.05, $usage->tableSharePercent(new DatabaseTableSize('public', 'small', 1)), 'not rounded to 0, so the page shows "< 0.1%" (#3173)');
     }
 
     public function testKeepsTheDatabaseSizeAndTheLargestTables(): void

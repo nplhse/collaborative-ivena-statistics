@@ -9,11 +9,7 @@
         "timestamp": "dd.mm.yyyy HH:MM:SS"
     },
     "detect": {
-        "requiredColumns": [
-            "Fallnummer",
-            "Aufnahme Station",
-            "Entlassdiagnose"
-        ]
+        "requiredColumns": ["Fallnummer", "Aufnahme Station", "Entlassdiagnose"]
     },
     "keys": {
         "caseNumber": "Fallnummer",
@@ -44,9 +40,6 @@
         }
     },
     "dropped": {
-        "identifying": [
-            "Patientenname",
-            "Geburtsdatum"
-        ]
+        "identifying": ["Patientenname", "Geburtsdatum"]
     }
 }

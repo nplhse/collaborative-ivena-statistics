@@ -1,0 +1,20 @@
+{#
+  The IVENA short names of the hospital (#2646), read only. Shown only to users with access to the hospital; users
+  with import permission get a link to the settings page where names are assigned and released. Needs hospital,
+  short names.
+#}
+<twig:Card data-testid="hospital-short-names">
+    <div class="card-title">{{ 'hospital_short_names.title'|trans({}, 'allocation') }}</div>
+    {% if shortNames is empty %}
+        <p class="text-secondary mb-2">{{ 'hospital_short_names.assigned.empty'|trans({}, 'allocation') }}</p>
+    {% else %}
+        <ul class="list-unstyled mb-2">
+            {% for shortName in shortNames %}
+                <li class="mb-1"><span class="badge bg-secondary-lt">{{ shortName.name }}</span></li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% if is_granted(constant('App\\Allocation\\Infrastructure\\Security\\Voter\\HospitalVoter::MANAGE_SHORT_NAMES'), hospital) %}
+        <a href="{{ path('app_hospitals_edit_short_names', {id: hospital.id}) }}" data-testid="hospital-short-names-manage">{{ 'hospital_short_names.manage'|trans({}, 'allocation') }}</a>
+    {% endif %}
+</twig:Card>

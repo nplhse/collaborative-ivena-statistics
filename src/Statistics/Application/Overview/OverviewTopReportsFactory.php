@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application\Overview;
 
-use App\Shared\Application\Locale\LocaleNumberFormat;
+use App\Shared\Application\Locale\ShareFormatter;
 use App\Statistics\Application\CellSuppression\CellSuppression;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\CellSuppression\CellSuppressionReason;
@@ -32,6 +32,7 @@ final readonly class OverviewTopReportsFactory
         private TranslatorInterface $translator,
         private CellSuppressionViewer $cellSuppressionViewer,
         private CellSuppressionLabel $cellSuppressionLabel,
+        private ShareFormatter $shareFormatter,
     ) {
     }
 
@@ -84,8 +85,8 @@ final readonly class OverviewTopReportsFactory
                 }
 
                 $count = $row['count'];
-                $share = $denominator > 0 ? round(100 * $count / $denominator, 1) : 0.0;
-                $rows[] = new OverviewTopTableRow($rank, $label, $count, LocaleNumberFormat::percent($share, 1, $request->getLocale()));
+                $share = $denominator > 0 ? (float) (100 * $count / $denominator) : 0.0;
+                $rows[] = new OverviewTopTableRow($rank, $label, $count, $this->shareFormatter->format($share, $request->getLocale(), short: true));
                 ++$rank;
             }
 

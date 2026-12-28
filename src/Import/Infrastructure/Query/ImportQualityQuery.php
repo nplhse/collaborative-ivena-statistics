@@ -217,13 +217,9 @@ final readonly class ImportQualityQuery
 SELECT
     i.id,
     i.name,
-    i.status,
     i.row_count,
     COALESCE(i.rows_passed, 0) AS rows_passed,
     COALESCE(i.rows_rejected, 0) AS rows_rejected,
-    i.created_at,
-    i.export_starts_at,
-    i.export_ends_at,
     h.id AS hospital_id,
     h.name AS hospital_name,
     (i.export_starts_at < :untilExclusive AND i.export_ends_at >= :from) AS in_period,
@@ -251,20 +247,16 @@ SQL;
 
         $rows = [];
         foreach ($this->connection->fetchAllAssociative($sql.' ORDER BY i.created_at DESC, i.id DESC', $parameters, $types) as $row) {
-            /* @var array{id: int|string, name: string, status: string, row_count: int|string, rows_passed: int|string, rows_rejected: int|string, created_at: string, export_starts_at: ?string, export_ends_at: ?string, hospital_id: int|string, hospital_name: string, in_period: bool|string, in_comparison: bool|string} $row */
+            /* @var array{id: int|string, name: string, row_count: int|string, rows_passed: int|string, rows_rejected: int|string, hospital_id: int|string, hospital_name: string, in_period: bool|string, in_comparison: bool|string} $row */
             $rows[] = [
                 'import' => new ImportQualityImport(
                     (int) $row['id'],
                     $row['name'],
                     (int) $row['hospital_id'],
                     $row['hospital_name'],
-                    $row['status'],
                     (int) $row['row_count'],
                     (int) $row['rows_passed'],
                     (int) $row['rows_rejected'],
-                    new \DateTimeImmutable($row['created_at']),
-                    null === $row['export_starts_at'] ? null : new \DateTimeImmutable($row['export_starts_at']),
-                    null === $row['export_ends_at'] ? null : new \DateTimeImmutable($row['export_ends_at']),
                 ),
                 'in_period' => $this->isTrue($row['in_period']),
                 'in_comparison' => $this->isTrue($row['in_comparison']),

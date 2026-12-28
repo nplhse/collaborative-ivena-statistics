@@ -9,6 +9,8 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Domain\ValueObject\ImportDataCoverage;
 use App\Import\Domain\ValueObject\ImportDataCoverageGap;
+use App\Shared\Application\DataCoverage\CoverageGap;
+use App\Shared\Application\DataCoverage\CoverageState;
 
 /**
  * Builds the data coverage card from the stored summary. No database access.
@@ -50,11 +52,7 @@ final readonly class ImportCoverageViewFactory
             daysWithData: $coverage->daysWithData(),
             daysWithoutData: $coverage->daysWithoutData(),
             gaps: array_map(
-                static fn (ImportDataCoverageGap $gap): ImportCoverageGapView => new ImportCoverageGapView(
-                    $gap->firstDay->format(self::DAY),
-                    $gap->lastDay->format(self::DAY),
-                    $gap->days(),
-                ),
+                static fn (ImportDataCoverageGap $gap): CoverageGap => new CoverageGap($gap->firstDay, $gap->lastDay, $gap->days()),
                 $coverage->gaps(),
             ),
             weeks: $coverage->periodDays() <= self::MAX_HEATMAP_DAYS ? $this->weeks($coverage, $detectsGaps) : [],
@@ -99,9 +97,9 @@ final readonly class ImportCoverageViewFactory
             }
             $count = $coverage->countOn($day);
             $days[] = match (true) {
-                !$inRange => new ImportCoverageCell($day->format(self::DAY), ImportCoverageCell::OUTSIDE),
-                $count > 0 => new ImportCoverageCell($day->format(self::DAY), ImportCoverageCell::DATA, $count, $this->level($count, $max)),
-                default => new ImportCoverageCell($day->format(self::DAY), $detectsGaps ? ImportCoverageCell::GAP : ImportCoverageCell::NONE),
+                !$inRange => new ImportCoverageCell($day->format(self::DAY), null),
+                $count > 0 => new ImportCoverageCell($day->format(self::DAY), CoverageState::Covered, $count, $this->level($count, $max)),
+                default => new ImportCoverageCell($day->format(self::DAY), $detectsGaps ? CoverageState::Gap : CoverageState::NoRecords),
             };
             if (7 === \count($days)) {
                 $columns[] = ['days' => $days, 'month' => $month];

@@ -91,7 +91,7 @@
       </trans-unit>
       <trans-unit id="menuUsersHospitalAccessDe" resname="menu.users.hospital_access">
         <source>menu.users.hospital_access</source>
-        <target>Zugriffsberechtigungen</target>
+        <target>Berechtigungen</target>
       </trans-unit>
       <trans-unit id="menuUsersOnboardingDe" resname="menu.users.onboarding">
         <source>menu.users.onboarding</source>
@@ -112,6 +112,10 @@
       <trans-unit id="menuSectionDataDe" resname="menu.section.data">
         <source>menu.section.data</source>
         <target>Daten</target>
+      </trans-unit>
+      <trans-unit id="menuSectionEncounterDataDe" resname="menu.section.encounter_data">
+        <source>menu.section.encounter_data</source>
+        <target>Behandlungsdaten</target>
       </trans-unit>
       <trans-unit id="menuDataDe" resname="menu.data">
         <source>menu.data</source>
@@ -204,6 +208,10 @@
       <trans-unit id="menuBlogDe" resname="menu.blog">
         <source>menu.blog</source>
         <target>Blog</target>
+      </trans-unit>
+      <trans-unit id="menuPagesDe" resname="menu.pages">
+        <source>menu.pages</source>
+        <target>Seiten &amp; Hilfe</target>
       </trans-unit>
       <trans-unit id="menuSectionSystemDe" resname="menu.section.system">
         <source>menu.section.system</source>
@@ -327,7 +335,7 @@
       </trans-unit>
       <trans-unit id="kpi001" resname="kpi.section.title">
         <source>kpi.section.title</source>
-        <target>Kennzahlen (letzte {days, number} Tage)</target>
+        <target>Kennzahlen</target>
       </trans-unit>
       <trans-unit id="kpi002" resname="kpi.card.active_hospitals">
         <source>kpi.card.active_hospitals</source>
@@ -345,10 +353,6 @@
         <source>kpi.card.active_hospitals.detail</source>
         <target>von {participating, number} teilnehmenden Krankenhäusern</target>
       </trans-unit>
-      <trans-unit id="kpiRow03Tde" resname="kpi.card.active_hospitals.detail_today">
-        <source>kpi.card.active_hospitals.detail_today</source>
-        <target>von {participating, number} teilnehmenden Krankenhäusern · Stand heute</target>
-      </trans-unit>
       <trans-unit id="kpiRow04de" resname="kpi.card.records_imported">
         <source>kpi.card.records_imported</source>
         <target>Importierte Datensätze</target>
@@ -363,7 +367,7 @@
       </trans-unit>
       <trans-unit id="kpiRow07de" resname="kpi.change.previous_period">
         <source>kpi.change.previous_period</source>
-        <target>ggü. den {days, number} Tagen davor</target>
+        <target>ggü. den {days} Tagen davor</target>
       </trans-unit>
       <trans-unit id="kpiRow08de" resname="kpi.change.unavailable">
         <source>kpi.change.unavailable</source>
@@ -379,7 +383,7 @@
       </trans-unit>
       <trans-unit id="kpiTrend01de" resname="kpi.usage_trend.title">
         <source>kpi.usage_trend.title</source>
-        <target>Nutzung (letzte 90 Tage)</target>
+        <target>Nutzung</target>
       </trans-unit>
       <trans-unit id="kpiTrend02de" resname="kpi.usage_trend.details">
         <source>kpi.usage_trend.details</source>
@@ -401,13 +405,25 @@
         <source>kpi.usage_trend.right_axis</source>
         <target>rechte Achse</target>
       </trans-unit>
+      <trans-unit id="kpiTrendB1de" resname="kpi.usage_trend.dau_average">
+        <source>kpi.usage_trend.dau_average</source>
+        <target>Ø Nutzer am Tag</target>
+      </trans-unit>
+      <trans-unit id="kpiTrendB2de" resname="kpi.usage_trend.week_users">
+        <source>kpi.usage_trend.week_users</source>
+        <target>Nutzer der Woche</target>
+      </trans-unit>
+      <trans-unit id="kpiTrendB3de" resname="kpi.usage_trend.month_users">
+        <source>kpi.usage_trend.month_users</source>
+        <target>Nutzer im Monat</target>
+      </trans-unit>
       <trans-unit id="kpiPeriod01de" resname="kpi.period.label">
         <source>kpi.period.label</source>
         <target>Zeitraum</target>
       </trans-unit>
       <trans-unit id="kpiPeriod02de" resname="kpi.period.days">
         <source>kpi.period.days</source>
-        <target>{days, number} Tage</target>
+        <target>{days, select, all {Alle} other {{days} Tage}}</target>
       </trans-unit>
       <trans-unit id="kpiPeriod03de" resname="kpi.card.active_users.always_30">
         <source>kpi.card.active_users.always_30</source>
@@ -423,7 +439,7 @@
       </trans-unit>
       <trans-unit id="kpi006" resname="kpi.chart.title">
         <source>kpi.chart.title</source>
-        <target>Importe pro Tag (letzte {days, number} Tage)</target>
+        <target>Importe pro Tag</target>
       </trans-unit>
       <trans-unit id="kpi007" resname="kpi.chart.records">
         <source>kpi.chart.records</source>
@@ -580,6 +596,10 @@
       <trans-unit id="opsHlthMaintenanceDe" resname="ops.health.check.maintenance">
         <source>ops.health.check.maintenance</source>
         <target>Wartungsmodus</target>
+      </trans-unit>
+      <trans-unit id="opsHlthPluginsDe" resname="ops.health.check.plugins">
+        <source>ops.health.check.plugins</source>
+        <target>Plugins</target>
       </trans-unit>
       <trans-unit id="opsHlthResearchExportDe" resname="ops.health.check.research_export">
         <source>ops.health.check.research_export</source>
@@ -868,6 +888,10 @@
       <trans-unit id="opsMsg15de" resname="ops.messenger.kpi.duration_max">
         <source>ops.messenger.kpi.duration_max</source>
         <target>Längste</target>
+      </trans-unit>
+      <trans-unit id="opsMsg48de" resname="ops.messenger.kpi.memory_peak_max">
+        <source>ops.messenger.kpi.memory_peak_max</source>
+        <target>Speicher (Spitze)</target>
       </trans-unit>
       <trans-unit id="opsMsg16de" resname="ops.messenger.kpi.pending">
         <source>ops.messenger.kpi.pending</source>
@@ -1277,6 +1301,10 @@
         <source>admin.job_run.field.import_run</source>
         <target>Import-Lauf</target>
       </trans-unit>
+      <trans-unit id="admJobRunFieldCorrelationIdDe" resname="admin.job_run.field.correlation_id">
+        <source>admin.job_run.field.correlation_id</source>
+        <target>Korrelations-ID</target>
+      </trans-unit>
       <trans-unit id="admJobRunFieldStartedAtDe" resname="admin.job_run.field.started_at">
         <source>admin.job_run.field.started_at</source>
         <target>Gestartet</target>
@@ -1397,9 +1425,17 @@
         <source>admin.job_run.job.statistics_mv_consistency</source>
         <target>Konsistenz der Statistik-Sichten</target>
       </trans-unit>
+      <trans-unit id="admJobRunJobStatisticsCacheRefreshDe" resname="admin.job_run.job.statistics_cache_refresh">
+        <source>admin.job_run.job.statistics_cache_refresh</source>
+        <target>Erneuerung des Statistik-Caches</target>
+      </trans-unit>
       <trans-unit id="admJobRunJobImportCycleCheckDe" resname="admin.job_run.job.import_cycle_check">
         <source>admin.job_run.job.import_cycle_check</source>
         <target>Prüfung des Upload-Zyklus</target>
+      </trans-unit>
+      <trans-unit id="admJobRunJobReferringTermCleanupDe" resname="admin.job_run.job.referring_term_cleanup">
+        <source>admin.job_run.job.referring_term_cleanup</source>
+        <target>Bereinigung ungenutzter Begriffe zuweisender Kliniken</target>
       </trans-unit>
       <trans-unit id="admJobRunJobMessengerQueueSampleDe" resname="admin.job_run.job.messenger_queue_sample">
         <source>admin.job_run.job.messenger_queue_sample</source>
@@ -1704,6 +1740,10 @@
       <trans-unit id="admJobRunMetricReactionsDeletedDe" resname="admin.job_run.metric.reactions_deleted">
         <source>admin.job_run.metric.reactions_deleted</source>
         <target>Reaktionen gelöscht</target>
+      </trans-unit>
+      <trans-unit id="admJobRunMetricTermsDeletedDe" resname="admin.job_run.metric.terms_deleted">
+        <source>admin.job_run.metric.terms_deleted</source>
+        <target>Begriffe gelöscht</target>
       </trans-unit>
       <trans-unit id="admJobRunMetricViewsDriftedDe" resname="admin.job_run.metric.views_drifted">
         <source>admin.job_run.metric.views_drifted</source>
@@ -2713,30 +2753,6 @@
         <source>admin.import_batch_run_item.entity.plural</source>
         <target>Stapelpositionen</target>
       </trans-unit>
-      <trans-unit id="adm74D5BCFEDe" resname="menu.data.mts_catalog">
-        <source>menu.data.mts_catalog</source>
-        <target>MTS-Katalog</target>
-      </trans-unit>
-      <trans-unit id="adm129C8908De" resname="menu.data.mts_catalog.diagrams">
-        <source>menu.data.mts_catalog.diagrams</source>
-        <target>Diagramme</target>
-      </trans-unit>
-      <trans-unit id="adm45229836De" resname="menu.data.mts_catalog.indicators">
-        <source>menu.data.mts_catalog.indicators</source>
-        <target>Indikatoren</target>
-      </trans-unit>
-      <trans-unit id="admAAA647DEDe" resname="menu.data.mts_catalog.aliases">
-        <source>menu.data.mts_catalog.aliases</source>
-        <target>Aliasse</target>
-      </trans-unit>
-      <trans-unit id="adm6FB6BD90De" resname="menu.data.mts_catalog.assignments">
-        <source>menu.data.mts_catalog.assignments</source>
-        <target>Zuordnungen</target>
-      </trans-unit>
-      <trans-unit id="adm1517EB45De" resname="menu.data.mts_catalog.plausibility">
-        <source>menu.data.mts_catalog.plausibility</source>
-        <target>Plausibilitätstabelle</target>
-      </trans-unit>
       <trans-unit id="admCrudFieldUserDe" resname="admin.field.user">
         <source>admin.field.user</source>
         <target>Benutzer</target>
@@ -3144,34 +3160,6 @@
       <trans-unit id="navInsp75de" resname="navigation.inspector.unclaimed.count">
         <source>navigation.inspector.unclaimed.count</source>
         <target>{count, plural, one {# Route} other {# Routen}}</target>
-      </trans-unit>
-      <trans-unit id="c130404b00fdb" resname="admin.user.role.admin">
-        <source>admin.user.role.admin</source>
-        <target>Administrator:in</target>
-      </trans-unit>
-      <trans-unit id="c1304db8881aa" resname="admin.user.role.participant">
-        <source>admin.user.role.participant</source>
-        <target>Teilnehmer</target>
-      </trans-unit>
-      <trans-unit id="c130451937949" resname="admin.user.role.board_member">
-        <source>admin.user.role.board_member</source>
-        <target>Board Member</target>
-      </trans-unit>
-      <trans-unit id="c130490b7f6b2" resname="admin.user.role.user">
-        <source>admin.user.role.user</source>
-        <target>Benutzer</target>
-      </trans-unit>
-      <trans-unit id="c1304849a930d" resname="admin.user.role.review_indications">
-        <source>admin.user.role.review_indications</source>
-        <target>Prüft Indikationen</target>
-      </trans-unit>
-      <trans-unit id="c13042f22e961" resname="admin.user.role.encounter_beta">
-        <source>admin.user.role.encounter_beta</source>
-        <target>Behandlungsdaten (Beta)</target>
-      </trans-unit>
-      <trans-unit id="c13049575fe5a" resname="admin.user.role.encounter_catalog_reviewer">
-        <source>admin.user.role.encounter_catalog_reviewer</source>
-        <target>Prüft MTS-Katalog</target>
       </trans-unit>
       <trans-unit id="c130480e8bfe3" resname="admin.monthly_reminder_dispatch.trigger.scheduler">
         <source>admin.monthly_reminder_dispatch.trigger.scheduler</source>
@@ -3611,7 +3599,7 @@
       </trans-unit>
       <trans-unit id="sisF38FD59D" resname="sign_in_security.card.attempts">
         <source>sign_in_security.card.attempts</source>
-        <target>Fehlversuche in {days} Tagen</target>
+        <target>Fehlversuche</target>
       </trans-unit>
       <trans-unit id="sis4A55825D" resname="sign_in_security.card.bars_label">
         <source>sign_in_security.card.bars_label</source>
@@ -3673,6 +3661,14 @@
         <source>sign_in_security.column.locks</source>
         <target>Sperren</target>
       </trans-unit>
+      <trans-unit id="signInSecuritySmallScreenIdentifiers" resname="sign_in_security.small_screen.identifiers">
+        <source>sign_in_security.small_screen.identifiers</source>
+        <target>Namen</target>
+      </trans-unit>
+      <trans-unit id="signInSecuritySmallScreenUsername" resname="sign_in_security.small_screen.username">
+        <source>sign_in_security.small_screen.username</source>
+        <target>Name</target>
+      </trans-unit>
       <trans-unit id="sis98B839A6" resname="sign_in_security.locked.title">
         <source>sign_in_security.locked.title</source>
         <target>Gesperrte Konten</target>
@@ -3708,6 +3704,86 @@
       <trans-unit id="sisC3A6C2C6" resname="sign_in_security.daily.flagged">
         <source>sign_in_security.daily.flagged</source>
         <target>Auffällig</target>
+      </trans-unit>
+      <trans-unit id="sisFD286604" resname="sign_in_security.daily.as_table">
+        <source>sign_in_security.daily.as_table</source>
+        <target>Tageswerte als Tabelle</target>
+      </trans-unit>
+      <trans-unit id="sisDE8CCA7E" resname="sign_in_security.incident.title">
+        <source>sign_in_security.incident.title</source>
+        <target>Vorfälle der letzten {days} Tage</target>
+      </trans-unit>
+      <trans-unit id="sis4AB48907" resname="sign_in_security.incident.help">
+        <source>sign_in_security.incident.help</source>
+        <target>Ein Vorfall fasst Fehlversuche zusammen, zwischen denen höchstens {minutes} Minuten liegen. Aufgeführt sind Vorfälle ab {attempts} Versuchen oder mit einer Konto-Sperre.</target>
+      </trans-unit>
+      <trans-unit id="sis608DC14C" resname="sign_in_security.incident.small">
+        <source>sign_in_security.incident.small</source>
+        <target>{count, plural, =0 {Kein kleinerer Vorfall.} one {# kleinerer Vorfall ist nicht aufgeführt.} other {# kleinere Vorfälle sind nicht aufgeführt.}}</target>
+      </trans-unit>
+      <trans-unit id="sis9CF87247" resname="sign_in_security.incident.none">
+        <source>sign_in_security.incident.none</source>
+        <target>Kein Vorfall in diesem Zeitraum.</target>
+      </trans-unit>
+      <trans-unit id="sis20791DAB" resname="sign_in_security.incident.started">
+        <source>sign_in_security.incident.started</source>
+        <target>Beginn</target>
+      </trans-unit>
+      <trans-unit id="sisEF6B4CBF" resname="sign_in_security.incident.ended">
+        <source>sign_in_security.incident.ended</source>
+        <target>Ende</target>
+      </trans-unit>
+      <trans-unit id="sis7630E559" resname="sign_in_security.incident.show">
+        <source>sign_in_security.incident.show</source>
+        <target>Anzeigen</target>
+      </trans-unit>
+      <trans-unit id="sis8B32E319" resname="sign_in_security.incident.detail_title">
+        <source>sign_in_security.incident.detail_title</source>
+        <target>Vorfall vom {date}</target>
+      </trans-unit>
+      <trans-unit id="sis9D508B6F" resname="sign_in_security.incident.back">
+        <source>sign_in_security.incident.back</source>
+        <target>Zurück zur Anmeldesicherheit</target>
+      </trans-unit>
+      <trans-unit id="sis6AA505F0" resname="sign_in_security.incident.accounts">
+        <source>sign_in_security.incident.accounts</source>
+        <target>Betroffene Konten</target>
+      </trans-unit>
+      <trans-unit id="sisBBDEFE47" resname="sign_in_security.incident.accounts_help">
+        <source>sign_in_security.incident.accounts_help</source>
+        <target>Bestehende Konten, deren Benutzername oder E-Mail-Adresse versucht wurde. Ein Konto kann auch aufgeführt sein, weil sich die Person selbst während des Vorfalls vertippt hat.</target>
+      </trans-unit>
+      <trans-unit id="sis8D4B17B9" resname="sign_in_security.incident.unknown">
+        <source>sign_in_security.incident.unknown</source>
+        <target>{count, plural, =0 {Jeder versuchte Benutzername gehört zu einem Konto.} one {# versuchter Benutzername gehört zu keinem Konto.} other {# versuchte Benutzernamen gehören zu keinem Konto.}}</target>
+      </trans-unit>
+      <trans-unit id="sis21D6F998" resname="sign_in_security.incident.no_accounts">
+        <source>sign_in_security.incident.no_accounts</source>
+        <target>Es wurde kein bestehendes Konto versucht.</target>
+      </trans-unit>
+      <trans-unit id="sis66BBCF7E" resname="sign_in_security.incident.attempts">
+        <source>sign_in_security.incident.attempts</source>
+        <target>Versuche</target>
+      </trans-unit>
+      <trans-unit id="sis235F3FAC" resname="sign_in_security.incident.lock">
+        <source>sign_in_security.incident.lock</source>
+        <target>Sperre</target>
+      </trans-unit>
+      <trans-unit id="sisA3679CA7" resname="sign_in_security.incident.locked">
+        <source>sign_in_security.incident.locked</source>
+        <target>Gesperrt</target>
+      </trans-unit>
+      <trans-unit id="sis43DA77E9" resname="sign_in_security.incident.threshold">
+        <source>sign_in_security.incident.threshold</source>
+        <target>Schwelle erreicht</target>
+      </trans-unit>
+      <trans-unit id="sisDF383273" resname="sign_in_security.incident.ips">
+        <source>sign_in_security.incident.ips</source>
+        <target>Verteilung auf IPs</target>
+      </trans-unit>
+      <trans-unit id="sis38105EAA" resname="sign_in_security.incident.ips_help">
+        <source>sign_in_security.incident.ips_help</source>
+        <target>IP-Adressen werden nicht gespeichert. Die Nummern folgen der Reihenfolge, in der die IPs in diesem Vorfall auftraten. Angezeigt werden {shown} von {total}, die meisten Versuche zuerst.</target>
       </trans-unit>
       <trans-unit id="sis52FEF4DF" resname="sign_in_security.flash.unlocked">
         <source>sign_in_security.flash.unlocked</source>
@@ -3853,17 +3929,9 @@
         <source>import_quality.section.reasons</source>
         <target>Häufigste Ablehnungsgründe</target>
       </trans-unit>
-      <trans-unit id="impQualDe17" resname="import_quality.section.latest">
-        <source>import_quality.section.latest</source>
-        <target>Letzte Importe (bis zu {count, number})</target>
-      </trans-unit>
       <trans-unit id="impQualDe18" resname="import_quality.empty.reasons">
         <source>import_quality.empty.reasons</source>
         <target>Keine abgelehnten Zeilen in diesem Zeitraum.</target>
-      </trans-unit>
-      <trans-unit id="impQualDe19" resname="import_quality.empty.imports">
-        <source>import_quality.empty.imports</source>
-        <target>Keine Importe in diesem Zeitraum.</target>
       </trans-unit>
       <trans-unit id="impQualDe20" resname="import_quality.table.field">
         <source>import_quality.table.field</source>
@@ -3888,38 +3956,6 @@
       <trans-unit id="impQualDe25" resname="import_quality.table.actions">
         <source>import_quality.table.actions</source>
         <target>Aktionen</target>
-      </trans-unit>
-      <trans-unit id="impQualDe26" resname="import_quality.table.import">
-        <source>import_quality.table.import</source>
-        <target>Import</target>
-      </trans-unit>
-      <trans-unit id="impQualDe27" resname="import_quality.table.hospital">
-        <source>import_quality.table.hospital</source>
-        <target>Krankenhaus</target>
-      </trans-unit>
-      <trans-unit id="impQualDe28" resname="import_quality.table.status">
-        <source>import_quality.table.status</source>
-        <target>Status</target>
-      </trans-unit>
-      <trans-unit id="impQualDe29" resname="import_quality.table.export_period">
-        <source>import_quality.table.export_period</source>
-        <target>Exportzeitraum</target>
-      </trans-unit>
-      <trans-unit id="impQualDe30" resname="import_quality.table.rows_read">
-        <source>import_quality.table.rows_read</source>
-        <target>Gelesene Zeilen</target>
-      </trans-unit>
-      <trans-unit id="impQualDe31" resname="import_quality.table.rows_passed">
-        <source>import_quality.table.rows_passed</source>
-        <target>Importiert</target>
-      </trans-unit>
-      <trans-unit id="impQualDe32" resname="import_quality.table.rows_rejected">
-        <source>import_quality.table.rows_rejected</source>
-        <target>Abgelehnt</target>
-      </trans-unit>
-      <trans-unit id="impQualDe33" resname="import_quality.table.rejection_rate">
-        <source>import_quality.table.rejection_rate</source>
-        <target>Ablehnungsquote</target>
       </trans-unit>
       <trans-unit id="impQualDe34" resname="import_quality.value.present">
         <source>import_quality.value.present</source>
@@ -4125,6 +4161,30 @@
         <source>admin.blog_comment.redacted_at</source>
         <target>Geschwärzt</target>
       </trans-unit>
+      <trans-unit id="adminListFilter2547_01De" resname="admin.feedback.filter.answered">
+        <source>admin.feedback.filter.answered</source>
+        <target>Beantwortet</target>
+      </trans-unit>
+      <trans-unit id="adminListFilter2547_02De" resname="admin.feedback.filter.answered.no">
+        <source>admin.feedback.filter.answered.no</source>
+        <target>Nicht beantwortet</target>
+      </trans-unit>
+      <trans-unit id="adminListFilter2547_03De" resname="admin.feedback.filter.answered.yes">
+        <source>admin.feedback.filter.answered.yes</source>
+        <target>Beantwortet</target>
+      </trans-unit>
+      <trans-unit id="adminListFilter2547_04De" resname="admin.blog_comment.filter.redacted">
+        <source>admin.blog_comment.filter.redacted</source>
+        <target>Geschwärzt</target>
+      </trans-unit>
+      <trans-unit id="adminListFilter2547_05De" resname="admin.blog_comment.filter.redacted.no">
+        <source>admin.blog_comment.filter.redacted.no</source>
+        <target>Nicht geschwärzt</target>
+      </trans-unit>
+      <trans-unit id="adminListFilter2547_06De" resname="admin.blog_comment.filter.redacted.yes">
+        <source>admin.blog_comment.filter.redacted.yes</source>
+        <target>Geschwärzt</target>
+      </trans-unit>
       <trans-unit id="adminRedaction04De" resname="flash.admin.blog_comment.redacted">
         <source>flash.admin.blog_comment.redacted</source>
         <target>Der Kommentar wurde geschwärzt.</target>
@@ -4180,6 +4240,18 @@
       <trans-unit id="onbOverview19De" resname="onboarding_overview.table.last_activity">
         <source>onboarding_overview.table.last_activity</source>
         <target>Letzte Aktivität</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewCard1De" resname="onboarding_overview.card.last_activity">
+        <source>onboarding_overview.card.last_activity</source>
+        <target>Aktivität</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewCard2De" resname="onboarding_overview.card.done">
+        <source>onboarding_overview.card.done</source>
+        <target>Erledigt</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewCard3De" resname="onboarding_overview.card.marked">
+        <source>onboarding_overview.card.marked</source>
+        <target>Markiert</target>
       </trans-unit>
       <trans-unit id="onbOverview20De" resname="onboarding_overview.table.all_done">
         <source>onboarding_overview.table.all_done</source>
@@ -4347,7 +4419,11 @@
       </trans-unit>
       <trans-unit id="onbOverviewV222De" resname="onboarding_overview.detail.state.auto_done">
         <source>onboarding_overview.detail.state.auto_done</source>
-        <target>Erledigt durch Zugang zum Krankenhaus</target>
+        <target>Automatisch erledigt</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewV222bDe" resname="onboarding_overview.detail.state.not_applicable">
+        <source>onboarding_overview.detail.state.not_applicable</source>
+        <target>Entfällt (kein eigenes Krankenhaus)</target>
       </trans-unit>
       <trans-unit id="onbOverviewV223De" resname="onboarding_overview.detail.state.open">
         <source>onboarding_overview.detail.state.open</source>
@@ -4404,6 +4480,390 @@
       <trans-unit id="onbOverviewItemPersonalDataDe" resname="onboarding_overview.whats_new.item.personal_data">
         <source>onboarding_overview.whats_new.item.personal_data</source>
         <target>Transparenz über Ihre Daten</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewItemAllocationListDe" resname="onboarding_overview.whats_new.item.allocation_list">
+        <source>onboarding_overview.whats_new.item.allocation_list</source>
+        <target>Zuweisungen aus der Liste öffnen</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewItemOverviewClosuresDe" resname="onboarding_overview.whats_new.item.overview_closures">
+        <source>onboarding_overview.whats_new.item.overview_closures</source>
+        <target>Notzuweisungen und Schließungen</target>
+      </trans-unit>
+      <trans-unit id="onbOverviewItemExplorerMonthsDe" resname="onboarding_overview.whats_new.item.explorer_months">
+        <source>onboarding_overview.whats_new.item.explorer_months</source>
+        <target>Echte Monate im Analyse-Explorer</target>
+      </trans-unit>
+      <trans-unit id="admHospitalShortName01De" resname="menu.data.hospital_short_names">
+        <source>menu.data.hospital_short_names</source>
+        <target>IVENA-Aliase</target>
+      </trans-unit>
+      <trans-unit id="admHospitalShortName02De" resname="admin.hospital_short_name.entity.singular">
+        <source>admin.hospital_short_name.entity.singular</source>
+        <target>IVENA-Alias</target>
+      </trans-unit>
+      <trans-unit id="admHospitalShortName03De" resname="admin.hospital_short_name.entity.plural">
+        <source>admin.hospital_short_name.entity.plural</source>
+        <target>IVENA-Aliase</target>
+      </trans-unit>
+      <trans-unit id="admHospitalShortName04De" resname="admin.hospital_short_name.field.name">
+        <source>admin.hospital_short_name.field.name</source>
+        <target>Alias</target>
+      </trans-unit>
+      <trans-unit id="admHospitalShortName05De" resname="admin.hospital_short_name.field.found_in">
+        <source>admin.hospital_short_name.field.found_in</source>
+        <target>Gefunden in Dateien von</target>
+      </trans-unit>
+      <trans-unit id="admHospitalShortName06De" resname="admin.hospital_short_name.unassigned">
+        <source>admin.hospital_short_name.unassigned</source>
+        <target>Nicht zugeordnet</target>
+      </trans-unit>
+      <trans-unit id="admHospitalShortName07De" resname="admin.hospital_short_name.filter.assignment">
+        <source>admin.hospital_short_name.filter.assignment</source>
+        <target>Zuordnung</target>
+      </trans-unit>
+      <trans-unit id="admHospitalShortName08De" resname="admin.hospital_short_name.filter.unassigned">
+        <source>admin.hospital_short_name.filter.unassigned</source>
+        <target>Nicht zugeordnet</target>
+      </trans-unit>
+      <trans-unit id="admHospitalShortName09De" resname="admin.hospital_short_name.filter.assigned">
+        <source>admin.hospital_short_name.filter.assigned</source>
+        <target>Zugeordnet</target>
+      </trans-unit>
+      <trans-unit id="diag56D4447B" resname="diagnostics.menu">
+        <source>diagnostics.menu</source>
+        <target>Systemdiagnose</target>
+      </trans-unit>
+      <trans-unit id="diag9783F3E8" resname="diagnostics.page.title">
+        <source>diagnostics.page.title</source>
+        <target>Systemdiagnose</target>
+      </trans-unit>
+      <trans-unit id="diagA48904CC" resname="diagnostics.copy">
+        <source>diagnostics.copy</source>
+        <target>Als Text kopieren</target>
+      </trans-unit>
+      <trans-unit id="diagED688540" resname="diagnostics.section.versions">
+        <source>diagnostics.section.versions</source>
+        <target>Versionen</target>
+      </trans-unit>
+      <trans-unit id="diagB496A55D" resname="diagnostics.section.extensions">
+        <source>diagnostics.section.extensions</source>
+        <target>PHP-Erweiterungen</target>
+      </trans-unit>
+      <trans-unit id="diagC5550329" resname="diagnostics.section.php">
+        <source>diagnostics.section.php</source>
+        <target>PHP-Konfiguration</target>
+      </trans-unit>
+      <trans-unit id="diagBE18378E" resname="diagnostics.section.database">
+        <source>diagnostics.section.database</source>
+        <target>Datenbank</target>
+      </trans-unit>
+      <trans-unit id="diag144C8128" resname="diagnostics.section.directories">
+        <source>diagnostics.section.directories</source>
+        <target>Schreibbare Verzeichnisse</target>
+      </trans-unit>
+      <trans-unit id="diag5E32607E" resname="diagnostics.section.integrations">
+        <source>diagnostics.section.integrations</source>
+        <target>Integrationen</target>
+      </trans-unit>
+      <trans-unit id="diagSecurity2728_01" resname="diagnostics.section.security">
+        <source>diagnostics.section.security</source>
+        <target>Sicherheit</target>
+      </trans-unit>
+      <trans-unit id="diagSecurity2728_02" resname="diagnostics.label.security.two_factor">
+        <source>diagnostics.label.security.two_factor</source>
+        <target>Zwei-Faktor-Anmeldung</target>
+      </trans-unit>
+      <trans-unit id="diagSecurity2728_03" resname="diagnostics.label.security.two_factor_required_for_admins">
+        <source>diagnostics.label.security.two_factor_required_for_admins</source>
+        <target>Pflicht für Administrator:innen</target>
+      </trans-unit>
+      <trans-unit id="diagSecurity2728_04" resname="diagnostics.label.security.account_lock">
+        <source>diagnostics.label.security.account_lock</source>
+        <target>Anmeldesperre nach falschen Passwörtern</target>
+      </trans-unit>
+      <trans-unit id="diagSecurity2728_05" resname="diagnostics.value.available">
+        <source>diagnostics.value.available</source>
+        <target>verfügbar</target>
+      </trans-unit>
+      <trans-unit id="diagSecurity2728_06" resname="diagnostics.value.two_factor_unavailable.missing_key">
+        <source>diagnostics.value.two_factor_unavailable.missing_key</source>
+        <target>nicht verfügbar: Schlüssel fehlt oder ist ungültig</target>
+      </trans-unit>
+      <trans-unit id="diagSecurity2728_07" resname="diagnostics.value.two_factor_unavailable.missing_sodium">
+        <source>diagnostics.value.two_factor_unavailable.missing_sodium</source>
+        <target>nicht verfügbar: PHP-Erweiterung sodium fehlt</target>
+      </trans-unit>
+      <trans-unit id="diagSecurity2728_08" resname="diagnostics.value.two_factor_unavailable.demo_mode">
+        <source>diagnostics.value.two_factor_unavailable.demo_mode</source>
+        <target>in der Demo-Umgebung nicht verfügbar</target>
+      </trans-unit>
+      <trans-unit id="diagSecurity2728_09" resname="diagnostics.value.on_without_effect">
+        <source>diagnostics.value.on_without_effect</source>
+        <target>an, ohne Wirkung</target>
+      </trans-unit>
+      <trans-unit id="diagBFF6271B" resname="diagnostics.section.health">
+        <source>diagnostics.section.health</source>
+        <target>Health-Checks</target>
+      </trans-unit>
+      <trans-unit id="diag3904DB24" resname="diagnostics.status.ok">
+        <source>diagnostics.status.ok</source>
+        <target>OK</target>
+      </trans-unit>
+      <trans-unit id="diag401EE3E2" resname="diagnostics.status.info">
+        <source>diagnostics.status.info</source>
+        <target>Info</target>
+      </trans-unit>
+      <trans-unit id="diagA91792DB" resname="diagnostics.status.warning">
+        <source>diagnostics.status.warning</source>
+        <target>Warnung</target>
+      </trans-unit>
+      <trans-unit id="diag6CBFD244" resname="diagnostics.status.error">
+        <source>diagnostics.status.error</source>
+        <target>Fehler</target>
+      </trans-unit>
+      <trans-unit id="diag30AED9D7" resname="diagnostics.label.version.app">
+        <source>diagnostics.label.version.app</source>
+        <target>Anwendung</target>
+      </trans-unit>
+      <trans-unit id="diag9E9E762B" resname="diagnostics.label.version.commit">
+        <source>diagnostics.label.version.commit</source>
+        <target>Deployter Commit</target>
+      </trans-unit>
+      <trans-unit id="diag1669CCC1" resname="diagnostics.label.version.php">
+        <source>diagnostics.label.version.php</source>
+        <target>PHP</target>
+      </trans-unit>
+      <trans-unit id="diagD6CB2045" resname="diagnostics.label.version.php_minimum">
+        <source>diagnostics.label.version.php_minimum</source>
+        <target>PHP laut composer.json</target>
+      </trans-unit>
+      <trans-unit id="diag6EBF9497" resname="diagnostics.label.version.symfony">
+        <source>diagnostics.label.version.symfony</source>
+        <target>Symfony</target>
+      </trans-unit>
+      <trans-unit id="diagFC7D439E" resname="diagnostics.label.version.postgresql">
+        <source>diagnostics.label.version.postgresql</source>
+        <target>PostgreSQL</target>
+      </trans-unit>
+      <trans-unit id="diag1D8899B9" resname="diagnostics.label.php.imports_max_size">
+        <source>diagnostics.label.php.imports_max_size</source>
+        <target>Upload-Limit für Importe</target>
+      </trans-unit>
+      <trans-unit id="diagEA396A3D" resname="diagnostics.label.database.connection">
+        <source>diagnostics.label.database.connection</source>
+        <target>Verbindung</target>
+      </trans-unit>
+      <trans-unit id="diag66ADE3FD" resname="diagnostics.label.database.time_zone">
+        <source>diagnostics.label.database.time_zone</source>
+        <target>Zeitzone des Servers</target>
+      </trans-unit>
+      <trans-unit id="diag5AC3B4BD" resname="diagnostics.label.database.encoding">
+        <source>diagnostics.label.database.encoding</source>
+        <target>Encoding des Servers</target>
+      </trans-unit>
+      <trans-unit id="diagF4D5A1FD" resname="diagnostics.label.database.clock_skew">
+        <source>diagnostics.label.database.clock_skew</source>
+        <target>Zeitunterschied PHP zu Datenbank</target>
+      </trans-unit>
+      <trans-unit id="diag47772F45" resname="diagnostics.label.database.pending_migrations">
+        <source>diagnostics.label.database.pending_migrations</source>
+        <target>Offene Migrationen</target>
+      </trans-unit>
+      <trans-unit id="diag47298157" resname="diagnostics.label.database.schema">
+        <source>diagnostics.label.database.schema</source>
+        <target>Schema passt zum Mapping</target>
+      </trans-unit>
+      <trans-unit id="diag49DA6136" resname="diagnostics.label.directory.cache">
+        <source>diagnostics.label.directory.cache</source>
+        <target>Cache</target>
+      </trans-unit>
+      <trans-unit id="diagF50ACABE" resname="diagnostics.label.directory.logs">
+        <source>diagnostics.label.directory.logs</source>
+        <target>Logs</target>
+      </trans-unit>
+      <trans-unit id="diag14E6B765" resname="diagnostics.label.directory.imports">
+        <source>diagnostics.label.directory.imports</source>
+        <target>Importdateien</target>
+      </trans-unit>
+      <trans-unit id="diag8F372043" resname="diagnostics.label.directory.media">
+        <source>diagnostics.label.directory.media</source>
+        <target>Mediathek</target>
+      </trans-unit>
+      <trans-unit id="diag70463170" resname="diagnostics.label.directory.exports">
+        <source>diagnostics.label.directory.exports</source>
+        <target>Datenauszüge</target>
+      </trans-unit>
+      <trans-unit id="diagF885582A" resname="diagnostics.label.directory.backups">
+        <source>diagnostics.label.directory.backups</source>
+        <target>Backups</target>
+      </trans-unit>
+      <trans-unit id="diagDC8B41E1" resname="diagnostics.label.directory.maintenance">
+        <source>diagnostics.label.directory.maintenance</source>
+        <target>Schalter für den Wartungsmodus</target>
+      </trans-unit>
+      <trans-unit id="diagE606B95D" resname="diagnostics.label.integration.mailer">
+        <source>diagnostics.label.integration.mailer</source>
+        <target>Mailversand</target>
+      </trans-unit>
+      <trans-unit id="diagA43CE1AF" resname="diagnostics.label.integration.sentry">
+        <source>diagnostics.label.integration.sentry</source>
+        <target>Sentry</target>
+      </trans-unit>
+      <trans-unit id="diag2E7BE232" resname="diagnostics.label.integration.openrouteservice">
+        <source>diagnostics.label.integration.openrouteservice</source>
+        <target>Geocoding und Isochronen (openrouteservice)</target>
+      </trans-unit>
+      <trans-unit id="diag260FB4AE" resname="diagnostics.extension.optional">
+        <source>diagnostics.extension.optional</source>
+        <target>{name} (optional)</target>
+      </trans-unit>
+      <trans-unit id="diagF4103968" resname="diagnostics.value.not_available">
+        <source>diagnostics.value.not_available</source>
+        <target>nicht verfügbar</target>
+      </trans-unit>
+      <trans-unit id="diagAE3C9CAB" resname="diagnostics.value.unreachable">
+        <source>diagnostics.value.unreachable</source>
+        <target>nicht erreichbar</target>
+      </trans-unit>
+      <trans-unit id="diagA073EA15" resname="diagnostics.value.loaded">
+        <source>diagnostics.value.loaded</source>
+        <target>geladen</target>
+      </trans-unit>
+      <trans-unit id="diag0781CBF6" resname="diagnostics.value.missing">
+        <source>diagnostics.value.missing</source>
+        <target>fehlt</target>
+      </trans-unit>
+      <trans-unit id="diag94006F7E" resname="diagnostics.value.enabled">
+        <source>diagnostics.value.enabled</source>
+        <target>aktiv</target>
+      </trans-unit>
+      <trans-unit id="diagCCB888BD" resname="diagnostics.value.disabled">
+        <source>diagnostics.value.disabled</source>
+        <target>nicht aktiv</target>
+      </trans-unit>
+      <trans-unit id="diagD067EA8D" resname="diagnostics.value.not_set">
+        <source>diagnostics.value.not_set</source>
+        <target>nicht gesetzt</target>
+      </trans-unit>
+      <trans-unit id="diagF7D78131" resname="diagnostics.value.on">
+        <source>diagnostics.value.on</source>
+        <target>an</target>
+      </trans-unit>
+      <trans-unit id="diag17AA3ABE" resname="diagnostics.value.off">
+        <source>diagnostics.value.off</source>
+        <target>aus</target>
+      </trans-unit>
+      <trans-unit id="diag1B0AC4D5" resname="diagnostics.value.ok">
+        <source>diagnostics.value.ok</source>
+        <target>ok</target>
+      </trans-unit>
+      <trans-unit id="diagBB8065BE" resname="diagnostics.value.seconds">
+        <source>diagnostics.value.seconds</source>
+        <target>{seconds, number} s</target>
+      </trans-unit>
+      <trans-unit id="diag0CB39423" resname="diagnostics.value.not_created">
+        <source>diagnostics.value.not_created</source>
+        <target>noch nicht angelegt</target>
+      </trans-unit>
+      <trans-unit id="diag064D8070" resname="diagnostics.value.writable">
+        <source>diagnostics.value.writable</source>
+        <target>beschreibbar</target>
+      </trans-unit>
+      <trans-unit id="diag8CE30024" resname="diagnostics.value.not_writable">
+        <source>diagnostics.value.not_writable</source>
+        <target>nicht beschreibbar</target>
+      </trans-unit>
+      <trans-unit id="diag7AD57970" resname="diagnostics.value.configured">
+        <source>diagnostics.value.configured</source>
+        <target>eingerichtet</target>
+      </trans-unit>
+      <trans-unit id="diag33A86846" resname="diagnostics.value.not_configured">
+        <source>diagnostics.value.not_configured</source>
+        <target>nicht eingerichtet</target>
+      </trans-unit>
+      <trans-unit id="diag0FA7867A" resname="diagnostics.value.in_sync">
+        <source>diagnostics.value.in_sync</source>
+        <target>ja</target>
+      </trans-unit>
+      <trans-unit id="diagE66B00AC" resname="diagnostics.value.schema_changes">
+        <source>diagnostics.value.schema_changes</source>
+        <target>{count, plural, one {# Abweichung} other {# Abweichungen}}</target>
+      </trans-unit>
+      <trans-unit id="diagE9FD6A7C" resname="diagnostics.value.checking">
+        <source>diagnostics.value.checking</source>
+        <target>wird geprüft …</target>
+      </trans-unit>
+      <trans-unit id="diag241F3BB2" resname="diagnostics.value.check_failed">
+        <source>diagnostics.value.check_failed</source>
+        <target>konnte nicht geprüft werden</target>
+      </trans-unit>
+      <trans-unit id="stat1801de01" resname="admin.job_run.job.page_statistics_refresh">
+        <source>admin.job_run.job.page_statistics_refresh</source>
+        <target>Statistiken auf öffentlichen Seiten</target>
+      </trans-unit>
+      <trans-unit id="stat1801de02" resname="admin.job_run.metric.views">
+        <source>admin.job_run.metric.views</source>
+        <target>Gespeicherte Ansichten</target>
+      </trans-unit>
+      <trans-unit id="stat1801de03" resname="admin.job_run.metric.results_shown">
+        <source>admin.job_run.metric.results_shown</source>
+        <target>Angezeigte Ergebnisse</target>
+      </trans-unit>
+      <trans-unit id="stat1801de04" resname="admin.job_run.metric.results_hidden">
+        <source>admin.job_run.metric.results_hidden</source>
+        <target>Nicht angezeigte Ergebnisse</target>
+      </trans-unit>
+      <trans-unit id="refAlias00de" resname="admin.department_alias.entity.singular">
+        <source>admin.department_alias.entity.singular</source>
+        <target>Abteilungs-Alias</target>
+      </trans-unit>
+      <trans-unit id="refAlias01de" resname="admin.department_alias.entity.plural">
+        <source>admin.department_alias.entity.plural</source>
+        <target>Abteilungs-Aliase</target>
+      </trans-unit>
+      <trans-unit id="refAlias02de" resname="admin.speciality_alias.entity.singular">
+        <source>admin.speciality_alias.entity.singular</source>
+        <target>Fachrichtungs-Alias</target>
+      </trans-unit>
+      <trans-unit id="refAlias03de" resname="admin.speciality_alias.entity.plural">
+        <source>admin.speciality_alias.entity.plural</source>
+        <target>Fachrichtungs-Aliase</target>
+      </trans-unit>
+      <trans-unit id="refAlias04de" resname="admin.assignment_alias.entity.singular">
+        <source>admin.assignment_alias.entity.singular</source>
+        <target>Zuweisungstyp-Alias</target>
+      </trans-unit>
+      <trans-unit id="refAlias05de" resname="admin.assignment_alias.entity.plural">
+        <source>admin.assignment_alias.entity.plural</source>
+        <target>Zuweisungstyp-Aliase</target>
+      </trans-unit>
+      <trans-unit id="refAlias06de" resname="admin.reference_name_alias.field.name">
+        <source>admin.reference_name_alias.field.name</source>
+        <target>Bezeichnung im IVENA-Export</target>
+      </trans-unit>
+      <trans-unit id="refAlias07de" resname="admin.reference_name_alias.action.manage">
+        <source>admin.reference_name_alias.action.manage</source>
+        <target>Aliase verwalten</target>
+      </trans-unit>
+      <trans-unit id="refAlias08de" resname="import_quality.action.alias">
+        <source>import_quality.action.alias</source>
+        <target>Als Alias zuordnen</target>
+      </trans-unit>
+      <trans-unit id="refAlias20de" resname="admin.occasion_alias.entity.singular">
+        <source>admin.occasion_alias.entity.singular</source>
+        <target>Anlass-Alias</target>
+      </trans-unit>
+      <trans-unit id="refAlias21de" resname="admin.occasion_alias.entity.plural">
+        <source>admin.occasion_alias.entity.plural</source>
+        <target>Anlass-Aliase</target>
+      </trans-unit>
+      <trans-unit id="refAlias22de" resname="admin.infection_alias.entity.singular">
+        <source>admin.infection_alias.entity.singular</source>
+        <target>Infektions-Alias</target>
+      </trans-unit>
+      <trans-unit id="refAlias23de" resname="admin.infection_alias.entity.plural">
+        <source>admin.infection_alias.entity.plural</source>
+        <target>Infektions-Aliase</target>
       </trans-unit>
     </body>
   </file>

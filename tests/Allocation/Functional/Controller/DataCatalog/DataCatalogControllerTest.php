@@ -12,13 +12,11 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class DataCatalogControllerTest extends WebTestCase
 {
     use InteractsWithAuthenticatedUser;
-    use Factories;
 
     public function testOverviewListsTheCoreObjects(): void
     {
@@ -28,9 +26,12 @@ final class DataCatalogControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-testid="data-catalog-object"][data-object-key="allocation"]');
         self::assertSelectorTextContains('[data-object-key="allocation"]', 'Allocation');
-        self::assertSelectorTextContains('[data-object-key="allocation"]', '33 variables');
+        self::assertSelectorTextContains('[data-object-key="allocation"]', '36 variables');
     }
 
+    /**
+     * Which references link at all is checked for every object in DataCatalogMetadataTest.
+     */
     public function testReferenceToADocumentedObjectLinksToItsEntry(): void
     {
         $client = $this->createClientAsParticipant();
@@ -45,39 +46,13 @@ final class DataCatalogControllerTest extends WebTestCase
         self::assertSelectorExists('#allocation-secondary-transport a[href="/help/data-catalog/secondary_transport"]');
     }
 
-    /**
-     * @param list<string> $rawReferences the only references without a catalog entry to link to
-     */
-    #[DataProvider('referenceProvider')]
-    public function testEveryReferenceLinksToAnEntryExceptRawIndications(string $object, array $rawReferences): void
-    {
-        $client = $this->createClientAsParticipant();
-
-        $crawler = $client->request(Request::METHOD_GET, '/help/data-catalog/'.$object);
-
-        self::assertResponseIsSuccessful();
-        self::assertSame($rawReferences, $crawler->filterXPath('//tr[@data-variable-key][.//span[normalize-space(.)="Reference to"]]')->extract(['data-variable-key']));
-    }
-
-    /**
-     * @return array<string, array{object: string, rawReferences: list<string>}>
-     */
-    public static function referenceProvider(): array
-    {
-        return [
-            'allocation' => ['object' => 'allocation', 'rawReferences' => ['allocation.indication_raw', 'allocation.secondary_indication_raw']],
-            'MCI case' => ['object' => 'mci_case', 'rawReferences' => ['mci_case.indication_raw']],
-            'hospital' => ['object' => 'hospital', 'rawReferences' => []],
-        ];
-    }
-
     public function testDispatchAreaDetailShowsItsVariablesAndLinksItsParent(): void
     {
         $client = $this->createClientAsParticipant();
         $client->request(Request::METHOD_GET, '/help/data-catalog/dispatch_area');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h2.page-title', 'Dispatch area');
+        self::assertSelectorTextContains('h1.page-title', 'Dispatch area');
         self::assertSelectorTextContains('#dispatch-area-name [data-testid="data-catalog-storage"]', 'dispatch_area.name');
         self::assertSelectorExists('#dispatch-area-state a[href="/help/data-catalog/state"]');
         self::assertSelectorTextNotContains('body', 'data_catalog.');
@@ -185,7 +160,7 @@ final class DataCatalogControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/help/data-catalog/allocation');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h2.page-title', 'Zuweisung');
+        self::assertSelectorTextContains('h1.page-title', 'Zuweisung');
         self::assertSelectorTextContains('#allocation-urgency', 'Dringlichkeit');
         self::assertSelectorTextContains('#allocation-age [data-testid="data-catalog-range"]', 'Jahre');
     }
@@ -198,6 +173,9 @@ final class DataCatalogControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    /**
+     * The overview and one detail page; all detail pages run the same action and resolver.
+     */
     #[DataProvider('pageProvider')]
     public function testACatalogPageQueriesNoCaseData(string $url): void
     {
@@ -214,12 +192,6 @@ final class DataCatalogControllerTest extends WebTestCase
         return [
             'overview' => ['url' => '/help/data-catalog'],
             'allocation' => ['url' => '/help/data-catalog/allocation'],
-            'MCI case' => ['url' => '/help/data-catalog/mci_case'],
-            'hospital' => ['url' => '/help/data-catalog/hospital'],
-            'dispatch area' => ['url' => '/help/data-catalog/dispatch_area'],
-            'state' => ['url' => '/help/data-catalog/state'],
-            'normalized indication' => ['url' => '/help/data-catalog/indication_normalized'],
-            'indication group' => ['url' => '/help/data-catalog/indication_group'],
         ];
     }
 

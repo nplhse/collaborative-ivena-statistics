@@ -37,7 +37,7 @@ final class NotifyUserResolverTest extends DatabaseKernelTestCase
         $resolver = $this->resolver();
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage(sprintf('No user found with ID %d.', $missing));
+        $this->expectExceptionMessageIsOrContains(sprintf('No user found with ID %d.', $missing));
 
         $resolver->resolve((string) $missing);
     }
@@ -48,7 +48,7 @@ final class NotifyUserResolverTest extends DatabaseKernelTestCase
         $resolver = $this->resolver();
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage($expectedMessage);
+        $this->expectExceptionMessageIsOrContains($expectedMessage);
 
         $resolver->resolve($value);
     }

@@ -3,7 +3,7 @@
 {% block title %}{{ 'title.settings.account'|trans({}, 'user') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="'title.settings.account'|trans({}, 'user')">
+    <twig:PageHeader :title="'title.settings.account'|trans({}, 'user')" :description="'text.settings.account_intro'|trans({}, 'messages')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs
                 :items="[
@@ -11,9 +11,6 @@
                     { label: t('label.settings.my_account', {}, 'user') },
                 ]"
             />
-        </twig:block>
-        <twig:block name="context">
-            <div class="text-secondary mt-1">{{ 'text.settings.account_intro'|trans({}, 'messages') }}</div>
         </twig:block>
     </twig:PageHeader>
 {% endblock %}
@@ -28,11 +25,11 @@
                             {{ include('@User/settings/_sidebar.html.twig', {active: 'account'}) }}
                             <div class="col-12 col-md-9 d-flex flex-column">
                                 <div class="card-header">
-                                    <h3 class="card-title">{{ 'label.settings.my_account'|trans({}, 'user') }}</h3>
+                                    <h2 class="card-title">{{ 'label.settings.my_account'|trans({}, 'user') }}</h2>
                                 </div>
                                 {# One card body per section; Tabler draws a line between them (#1508). #}
                                 <div class="card-body" data-testid="settings-section-profile">
-                                    <h3 class="card-title">{{ 'label.settings.profile_details'|trans({}, 'user') }}</h3>
+                                    <h2 class="card-title">{{ 'label.settings.profile_details'|trans({}, 'user') }}</h2>
                                     {{ form_start(profileForm, {attr: {id: 'settings-profile-form', 'data-testid': 'settings-profile-form'}}) }}
                                         <div class="row g-3 align-items-start">
                                             <div class="col-auto pt-4">
@@ -49,7 +46,7 @@
                                 </div>
 
                                 <div class="card-body" data-testid="settings-section-email">
-                                    <h3 class="card-title">{{ 'label.email'|trans({}, 'user') }}</h3>
+                                    <h2 class="card-title">{{ 'label.email'|trans({}, 'user') }}</h2>
                                     <div class="row g-3 align-items-end mb-2">
                                         <div class="col-md-8">
                                             <label class="form-label" for="settings-email">{{ 'label.email_address'|trans({}, 'user') }}</label>
@@ -59,6 +56,9 @@
                                             <a class="btn" href="{{ path('app_settings_email') }}">{{ 'label.settings.change_email'|trans({}, 'user') }}</a>
                                         </div>
                                     </div>
+                                    {% if app.user.pendingEmail %}
+                                        <p class="form-hint mb-2" data-testid="settings-account-email-pending">{{ 'message.settings.email_change_pending'|trans({email: app.user.pendingEmail}, 'user') }}</p>
+                                    {% endif %}
                                     <p class="form-hint mb-2" data-test="email-login-notice">{{ 'message.login.email_switch_notice'|trans({}, 'user') }}</p>
                                     <small class="form-text d-flex align-items-center gap-2">
                                         <span>{{ 'label.settings.verification_status'|trans({}, 'user') }}</span>
@@ -75,12 +75,12 @@
                                 </div>
 
                                 <div class="card-body" data-testid="settings-section-language">
-                                    <h3 class="card-title">{{ 'label.settings.language'|trans({}, 'user') }}</h3>
+                                    <h2 class="card-title" id="settings-language-title">{{ 'label.settings.language'|trans({}, 'user') }}</h2>
                                     <p class="card-subtitle">{{ 'help.settings.language'|trans({}, 'user') }}</p>
                                     {{ form_start(localeForm, {attr: {id: 'settings-locale-form'}}) }}
                                         <div class="row g-3 align-items-end">
                                             <div class="col-md-8">
-                                                {{ form_row(localeForm.locale) }}
+                                                {{ form_row(localeForm.locale, {attr: {'aria-labelledby': 'settings-language-title'}}) }}
                                             </div>
                                             <div class="col-md-4 d-grid">
                                                 <button class="btn btn-primary" type="submit">{{ 'label.btn.save'|trans({}, 'messages') }}</button>
@@ -90,7 +90,7 @@
                                 </div>
 
                                 <div class="card-body flex-grow-1" data-testid="settings-section-delete-account">
-                                    <h3 class="card-title text-danger">{{ 'account_deletion.title'|trans({}, 'user') }}</h3>
+                                    <h2 class="card-title text-danger">{{ 'account_deletion.title'|trans({}, 'user') }}</h2>
                                     <p class="card-subtitle">{{ 'account_deletion.section.text'|trans({}, 'user') }}</p>
                                     <a class="btn btn-outline-danger" href="{{ path('app_settings_account_delete') }}">{{ 'account_deletion.section.action'|trans({}, 'user') }}</a>
                                 </div>

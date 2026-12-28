@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Shared\Functional\Security;
 
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use App\Tests\Support\Foundry\DatabaseWebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 
-final class ImportMapPolyfillTest extends WebTestCase
+final class ImportMapPolyfillTest extends DatabaseWebTestCase
 {
-    public function testHomepageDoesNotLoadEsModuleShimsFromJspmCdn(): void
+    public function testPagesDoNotLoadEsModuleShimsFromJspmCdn(): void
     {
         $client = self::createClient();
-        $client->request(Request::METHOD_GET, '/');
+        $client->request(Request::METHOD_GET, '/login');
 
         self::assertResponseIsSuccessful();
 

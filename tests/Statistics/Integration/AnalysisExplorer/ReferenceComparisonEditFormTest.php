@@ -26,7 +26,6 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Switching the reference comparison (#1346) on in the edit form: the column axis is removed and the field disabled,
@@ -36,8 +35,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ReferenceComparisonEditFormTest extends KernelTestCase
 {
-    use Factories;
-
     /** @var list<int> */
     private array $hospitals = [];
 

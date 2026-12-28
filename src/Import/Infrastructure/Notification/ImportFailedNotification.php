@@ -13,8 +13,6 @@ use App\Notification\Domain\Enum\NotificationPriority;
 
 /**
  * An import run failed for good (ADR 016, step 3b).
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: 'import.failed',

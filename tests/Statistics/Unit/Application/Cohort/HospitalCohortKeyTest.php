@@ -19,7 +19,7 @@ final class HospitalCohortKeyTest extends TestCase
             \count(HospitalLocation::cases()) * \count(HospitalTier::cases()),
             $keys,
         );
-        self::assertSame('urban_basic', $keys[0]->value());
+        self::assertSame('rural_basic', $keys[0]->value());
         self::assertSame('mixed_extended', new HospitalCohortKey(HospitalLocation::MIXED, HospitalTier::EXTENDED)->value());
     }
 

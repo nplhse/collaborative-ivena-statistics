@@ -10,8 +10,6 @@ use Symfony\Component\Messenger\Attribute\AsMessage;
 
 /**
  * Processes one run of an encounter import (#1048). Always belongs to an import run.
- *
- * @psalm-suppress PossiblyUnusedProperty initiatedByUserId is kept for notifications like the other import messages
  */
 #[AsMessage('async_priority_high')]
 final readonly class ImportEncountersMessage implements ImportRunMessageInterface

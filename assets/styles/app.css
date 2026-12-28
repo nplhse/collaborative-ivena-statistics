@@ -34,6 +34,28 @@
     background: color-mix(in srgb, var(--tblr-bg-surface) 75%, transparent);
 }
 
+/* Clickable rows (DataTable rowLink): the title link covers the row. Other controls stay above it, and so do
+   elements with a title, because their tooltip needs the pointer. */
+.data-table-row--link {
+    position: relative;
+}
+
+.data-table-row--link .data-table-title-link::after {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    content: "";
+}
+
+.data-table-row--link :is(a:not(.data-table-title-link), button, input, [title]) {
+    position: relative;
+    z-index: 2;
+}
+
+.data-table-row--link:hover > td {
+    --tblr-table-bg-state: var(--tblr-table-hover-bg);
+}
+
 /* --data-table-row-highlight: DataTable cards only colour the card title with it. */
 .allocation-row-department-closed {
     --data-table-row-highlight: var(--tblr-red-lt);
@@ -107,6 +129,15 @@
     vertical-align: -0.15em;
 }
 
+/* Level of an ordered property, for example the care level (#3002). The text next to it names the value. */
+.level-indicator rect {
+    fill: var(--tblr-border-color);
+}
+
+.level-indicator .is-filled {
+    fill: var(--tblr-primary);
+}
+
 /*
  * Light badges (#1287): Tabler's bg-{colour}-lt writes the full colour as text on a 10 % tint, which
  * reaches only about 2:1 to 4.3:1. The text is mixed towards black (light) or white (dark mode), the
@@ -162,6 +193,14 @@
         .bg-cyan-lt
     ) {
     color: color-mix(in oklab, var(--app-badge-lt-color) 65%, var(--app-badge-lt-mix)) !important;
+}
+
+/*
+ * Badges without a colour (#3011): Tabler's grey reaches only 4.39:1 on the badge background; same mix as
+ * above. `:root` is needed because Tabler's stylesheet loads after this file.
+ */
+:root .badge {
+    --tblr-badge-color: color-mix(in oklab, var(--tblr-secondary) 65%, var(--app-badge-lt-mix));
 }
 
 /*
@@ -248,6 +287,7 @@
 
 .closure-event-preview__title {
     margin: 0;
+    color: var(--tblr-heading-color);
     font-size: 0.9375rem;
     font-weight: 600;
     line-height: 1.3;
@@ -421,6 +461,7 @@
 
 .data-table-popover__title {
     margin: 0;
+    color: var(--tblr-heading-color);
     font-size: 0.8125rem;
     font-weight: 600;
     line-height: 1.3;
@@ -481,8 +522,26 @@
    Rules here are safe in table layout (they only take effect on grid/flex boxes or on elements that
    exist only in cards). Everything that changes the table look sits in the container queries below,
    one per DataTableMobileBreakpoint (sm/md/lg). Keep the three blocks identical apart from the width. */
-.data-table-cards {
+.data-table-cards,
+.data-table--row-actions {
     container: data-table-cards / inline-size;
+}
+
+/* Row actions (DataTable rowActions): the primary action shows its label only when the table has room for it. */
+.data-table-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+@container data-table-cards (max-width: 991.98px) {
+    .data-table-row-actions__label {
+        display: none;
+    }
+
+    .btn.data-table-row-actions__primary .icon {
+        margin: 0;
+    }
 }
 
 .data-table-cards .data-table-cell__label {
@@ -673,7 +732,8 @@
         text-align: start !important;
     }
 
-    /* Truncated badges (facets) wrap in cards instead; centred and clipped they lose both ends. */
+    /* Badges, also truncated ones (facets), wrap in cards; on one line, a long text is cut off (#3180). */
+    .data-table-cards--sm .data-table-cell__value .badge,
     .data-table-cards--sm .data-table-cell__value .text-truncate {
         text-align: start;
         white-space: normal !important;
@@ -857,7 +917,8 @@
         text-align: start !important;
     }
 
-    /* Truncated badges (facets) wrap in cards instead; centred and clipped they lose both ends. */
+    /* Badges, also truncated ones (facets), wrap in cards; on one line, a long text is cut off (#3180). */
+    .data-table-cards--md .data-table-cell__value .badge,
     .data-table-cards--md .data-table-cell__value .text-truncate {
         text-align: start;
         white-space: normal !important;
@@ -1041,7 +1102,8 @@
         text-align: start !important;
     }
 
-    /* Truncated badges (facets) wrap in cards instead; centred and clipped they lose both ends. */
+    /* Badges, also truncated ones (facets), wrap in cards; on one line, a long text is cut off (#3180). */
+    .data-table-cards--lg .data-table-cell__value .badge,
     .data-table-cards--lg .data-table-cell__value .text-truncate {
         text-align: start;
         white-space: normal !important;
@@ -1126,19 +1188,91 @@
     overscroll-behavior-inline: contain;
 }
 
-.closure-timeline-scroll--years {
-    max-height: min(65vh, 42rem);
-    overflow-y: auto;
+/* The month table: one row of months, or one row per year. */
+.closure-timeline-months {
+    width: 100%;
+    min-width: 60rem;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
 }
 
-.closure-timeline-grid {
-    display: grid;
-    grid-template-columns: minmax(12rem, 16rem) repeat(var(--closure-columns), minmax(7rem, 1fr));
-    min-width: max-content;
+.closure-timeline-months th,
+.closure-timeline-months td {
+    height: 1px;
+    padding: 0;
+    border-right: 1px solid var(--tblr-border-color);
     border-bottom: 1px solid var(--tblr-border-color);
+    text-align: center;
 }
 
-.closure-timeline-grid__label,
+.closure-timeline-months thead > tr > * {
+    padding: 0.4rem 0.25rem;
+    font-size: 0.75rem;
+    background: var(--tblr-bg-surface-secondary);
+}
+
+.closure-timeline-months .closure-timeline-months__new-year {
+    border-left: 3px solid var(--tblr-secondary-color);
+}
+
+.closure-timeline-months__year {
+    position: sticky;
+    left: 0.75rem;
+}
+
+.closure-timeline-months--years {
+    min-width: 68rem;
+}
+
+.closure-timeline-months--years tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    width: 11rem;
+    text-align: left;
+}
+
+.closure-timeline-months--years tbody th {
+    padding: 0.4rem 0.75rem;
+    background: var(--tblr-bg-surface);
+}
+
+.closure-timeline-months small {
+    display: block;
+    color: var(--tblr-secondary-color);
+    font-size: 0.7rem;
+    font-weight: 400;
+}
+
+.closure-timeline-month {
+    display: flex;
+    height: 100%;
+    min-height: 3.5rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    /* The plain primary colour has less contrast than 4.5:1 on the cell, in both colour modes. */
+    color: color-mix(in srgb, var(--tblr-primary) 60%, var(--tblr-body-color));
+    text-decoration: none;
+}
+
+.closure-timeline-month--closed {
+    background: var(--tblr-primary-lt);
+}
+
+.closure-timeline-month--running {
+    outline: 2px dashed var(--tblr-primary);
+    outline-offset: -4px;
+}
+
+.closure-timeline-month:hover,
+.closure-timeline-month:focus-visible {
+    outline: 2px solid var(--tblr-primary);
+    outline-offset: -2px;
+}
+
 .closure-timeline-label {
     position: sticky;
     left: 0;
@@ -1152,7 +1286,6 @@
     border-right: 1px solid var(--tblr-border-color);
 }
 
-.closure-timeline-grid__label small,
 .closure-timeline-label small {
     margin-top: 0.125rem;
     color: var(--tblr-secondary-color);
@@ -1160,55 +1293,10 @@
     line-height: 1.25;
 }
 
-.closure-timeline-cell {
-    display: flex;
-    min-height: 4.5rem;
-    padding: 0.45rem;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    color: var(--tblr-body-color);
-    background: color-mix(in srgb, var(--tblr-bg-surface-secondary) 75%, transparent);
-    border-right: 1px solid var(--tblr-border-color);
-    text-align: center;
-    text-decoration: none;
-}
-
-.closure-timeline-cell > span {
-    color: var(--tblr-body-color);
-    font-weight: 700;
-}
-
-.closure-timeline-cell--closed {
-    color: var(--tblr-primary);
-    background: var(--tblr-primary-lt);
-}
-
-.closure-timeline-cell--multiple {
-    background-color: var(--tblr-primary-lt);
-    background-image: repeating-linear-gradient(
-        135deg,
-        transparent 0,
-        transparent 7px,
-        color-mix(in srgb, var(--tblr-primary) 20%, transparent) 7px,
-        color-mix(in srgb, var(--tblr-primary) 20%, transparent) 12px
-    );
-}
-
-.closure-timeline-cell:hover,
-.closure-timeline-cell:focus-visible {
-    position: relative;
-    z-index: 2;
-    outline: 2px solid var(--tblr-primary);
-    outline-offset: -2px;
-}
-
 .closure-timeline-ruler,
 .closure-timeline-lane,
 .closure-event-ruler,
-.closure-timeline-department,
-.closure-timeline-week-ruler,
-.closure-timeline-week-lane {
+.closure-timeline-row {
     display: grid;
     grid-template-columns: minmax(12rem, 16rem) minmax(48rem, 1fr);
     min-width: 64rem;
@@ -1264,38 +1352,14 @@
     font-weight: 700;
 }
 
-.closure-timeline-department {
-    color: var(--tblr-body-color);
-    background: color-mix(in srgb, var(--tblr-bg-surface-secondary) 75%, var(--tblr-bg-surface));
-    border-bottom: 1px solid var(--tblr-border-color);
-}
-
-.closure-timeline-department__label {
+.closure-timeline-day span {
     position: sticky;
-    left: 0;
-    z-index: 3;
-    display: flex;
-    padding: 0.45rem 0.75rem;
-    flex-direction: column;
-    background: var(--tblr-bg-surface-secondary);
-    border-left: 3px solid var(--tblr-primary);
-    border-right: 1px solid var(--tblr-border-color);
-}
-
-.closure-timeline-department__label small {
-    color: var(--tblr-secondary-color);
-    font-size: 0.7rem;
-    line-height: 1.25;
+    left: 0.75rem;
 }
 
 .closure-timeline-lane {
     min-height: 3.25rem;
     border-bottom: 1px solid var(--tblr-border-color);
-}
-
-.closure-timeline-scroll[data-testid='closure-timeline-segments'] .closure-timeline-lane .closure-timeline-label,
-[data-testid='closure-timeline-period-departments'] .closure-timeline-week-lane .closure-timeline-label {
-    padding-left: 1.5rem;
 }
 
 .closure-timeline-track {
@@ -1310,62 +1374,94 @@
     );
 }
 
-.closure-timeline-week-ruler {
-    position: sticky;
-    top: 0;
-    z-index: 4;
-    min-height: 2.75rem;
-    color: var(--tblr-body-color);
-    background: var(--tblr-bg-surface-secondary);
+/* A line of the timeline: a department with its urgency, and the bars or the time axis. */
+.closure-timeline-row {
     border-bottom: 1px solid var(--tblr-border-color);
 }
 
-.closure-timeline-week-axis,
-.closure-timeline-week-track {
+.closure-timeline-row .closure-timeline-label {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-block: 0.35rem;
+}
+
+.closure-timeline-row .closure-timeline-label > span {
+    flex-shrink: 0;
+    color: var(--tblr-secondary-color);
+}
+
+@media (max-width: 575.98px) {
+    .closure-timeline-row {
+        grid-template-columns: 9.5rem minmax(48rem, 1fr);
+        min-width: 57.5rem;
+    }
+
+    .closure-timeline-row .closure-timeline-label {
+        min-width: 0;
+        padding-inline: 0.5rem;
+    }
+
+    .closure-timeline-row .closure-timeline-label > strong {
+        min-width: 0;
+        hyphens: auto;
+        overflow-wrap: break-word;
+    }
+
+    .closure-timeline-months th[scope='colgroup'] {
+        text-align: left;
+    }
+}
+
+.closure-timeline-row--axis {
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: var(--tblr-bg-surface-secondary);
+}
+
+.closure-timeline-row--axis .closure-timeline-label {
+    min-height: 1.9rem;
+    background: var(--tblr-bg-surface-secondary);
+}
+
+.closure-timeline-axis,
+.closure-timeline-bars {
     position: relative;
 }
 
-.closure-timeline-week-day {
+.closure-timeline-axis__cell {
     position: absolute;
     inset-block: 0;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    padding-inline: 0.25rem;
-    border-right: 1px solid var(--tblr-border-color);
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: var(--tblr-body-color);
-    text-decoration: none;
+    border-left: 1px solid var(--tblr-border-color);
     white-space: nowrap;
 }
 
-.closure-timeline-week-day:hover,
-.closure-timeline-week-day:focus-visible {
+.closure-timeline-axis__cell:first-child {
+    border-left: 0;
+}
+
+a.closure-timeline-axis__cell:hover,
+a.closure-timeline-axis__cell:focus-visible {
     z-index: 1;
-    color: var(--tblr-primary);
     background: var(--tblr-primary-lt);
     outline: 2px solid var(--tblr-primary);
     outline-offset: -2px;
 }
 
-.closure-timeline-week-lane {
-    min-height: 3.5rem;
-    border-bottom: 1px solid var(--tblr-border-color);
-}
-
-.closure-timeline-week-track {
-    margin-block: 0.55rem;
-    background: color-mix(in srgb, var(--tblr-bg-surface-secondary) 75%, transparent);
-}
-
-.closure-timeline-week-gridline {
+.closure-timeline-gridline {
     position: absolute;
     inset-block: 0;
-    width: 1px;
-    background: var(--tblr-border-color);
+    border-left: 1px solid var(--tblr-border-color-translucent);
     pointer-events: none;
+}
+
+.closure-timeline-gridline:first-child {
+    display: none;
 }
 
 .closure-timeline-segment {
@@ -1380,8 +1476,7 @@
     box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
 }
 
-.closure-timeline-segment--grouped,
-.closure-timeline-segment--parallel {
+.closure-timeline-segment--grouped {
     background-image: repeating-linear-gradient(135deg, transparent 0, transparent 6px, rgb(255 255 255 / 22%) 6px, rgb(255 255 255 / 22%) 10px);
 }
 
@@ -1557,14 +1652,23 @@
     background: var(--tblr-primary-lt);
 }
 
-.closure-timeline-swatch--multiple {
+.closure-timeline-swatch--running {
+    border: 2px dashed var(--tblr-primary);
+    background: transparent;
+}
+
+.closure-timeline-swatch--department {
     border-color: var(--tblr-primary);
-    background: repeating-linear-gradient(135deg, var(--tblr-primary-lt) 0, var(--tblr-primary-lt) 5px, color-mix(in srgb, var(--tblr-primary) 25%, transparent) 5px, color-mix(in srgb, var(--tblr-primary) 25%, transparent) 9px);
+    background: var(--tblr-primary);
 }
 
 .closure-timeline-swatch--group {
     border-color: var(--tblr-blue);
     background: var(--tblr-blue);
+}
+
+.closure-timeline-swatch--striped {
+    background-image: repeating-linear-gradient(135deg, transparent 0, transparent 4px, rgb(255 255 255 / 35%) 4px, rgb(255 255 255 / 35%) 7px);
 }
 
 .closure-timeline-swatch--cluster {
@@ -1754,6 +1858,16 @@
     background: var(--tblr-bg-surface-secondary, #f8f9fa);
 }
 
+/* Leaflet's attribution is always light with a fixed blue, which mixes with the dark theme (#3011). */
+.leaflet-container .leaflet-control-attribution.leaflet-control {
+    color: var(--tblr-body-color);
+    background: color-mix(in srgb, var(--tblr-bg-surface) 85%, transparent);
+}
+
+.leaflet-container .leaflet-control-attribution.leaflet-control a {
+    color: var(--tblr-link-color);
+}
+
 .case-flow-map-container .leaflet-pane {
     z-index: 1;
 }
@@ -1846,16 +1960,13 @@
     text-align: center;
     color: var(--catalog-cell-fg);
     text-decoration: none;
+    /* At most 60 %, so that the normal text colour stays readable on every level in both themes (#3011). */
     background: color-mix(
         in srgb,
-        var(--tblr-primary, #206bc4) calc(var(--catalog-heat) * 85%),
+        var(--tblr-primary, #206bc4) calc(var(--catalog-heat) * 60%),
         var(--tblr-bg-surface-secondary, #f1f5f9)
     );
     border: 1px solid var(--tblr-border-color, rgba(0, 0, 0, 0.08));
-}
-
-.catalog-year-heatmap-cell.is-hot {
-    --catalog-cell-fg: #fff;
 }
 
 a.catalog-year-heatmap-cell:any-link,
@@ -1896,12 +2007,161 @@ a.catalog-year-heatmap-cell:focus-visible {
 .catalog-year-heatmap-count {
     margin-top: 0.15rem;
     font-size: 0.8125rem;
-    opacity: 0.9;
+}
+
+/* Data coverage of a period (#3247): the same state looks the same on every page. Each state has a mark besides its
+   colour. The marks are the only sign on paper, so the colours are printed as well (#3168). */
+.coverage-cell {
+    position: relative;
+    display: inline-block;
+    width: var(--coverage-cell, 0.75rem);
+    height: var(--coverage-cell, 0.75rem);
+    border-radius: 3px;
+    vertical-align: middle;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+}
+
+.coverage-cell.is-covered,
+.coverage-cell.is-partial { background-color: color-mix(in srgb, var(--tblr-primary, #206bc4) 35%, var(--tblr-bg-surface-secondary, #f1f5f9)); }
+.coverage-cell.is-level-2 { background-color: color-mix(in srgb, var(--tblr-primary, #206bc4) 55%, var(--tblr-bg-surface-secondary, #f1f5f9)); }
+.coverage-cell.is-level-3 { background-color: color-mix(in srgb, var(--tblr-primary, #206bc4) 78%, var(--tblr-bg-surface-secondary, #f1f5f9)); }
+.coverage-cell.is-level-4 { background-color: var(--tblr-primary, #206bc4); }
+
+.coverage-cell.is-partial {
+    background-image: repeating-linear-gradient(135deg, transparent 0 3px, var(--tblr-bg-surface, #fff) 3px 5px);
+}
+
+.coverage-cell.is-no-records,
+.coverage-cell.is-not-delivered,
+.coverage-cell.is-in-progress {
+    background: var(--tblr-bg-surface, #fff);
+    box-shadow: inset 0 0 0 1px var(--tblr-border-color, #e6e7e9);
+}
+
+.coverage-cell.is-in-progress {
+    outline: 1px dashed var(--tblr-primary, #206bc4);
+    outline-offset: -1px;
+}
+
+.coverage-cell.is-gap {
+    background: color-mix(in srgb, var(--tblr-yellow, #f59f00) 20%, transparent);
+    box-shadow: inset 0 0 0 1px var(--tblr-yellow, #f59f00);
+}
+
+.coverage-cell.is-gap::after,
+.coverage-cell.is-no-records::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+}
+
+.coverage-cell.is-gap::after {
+    width: 50%;
+    height: 2px;
+    background: color-mix(in srgb, var(--tblr-yellow, #f59f00) 60%, var(--tblr-body-color, #182433));
+}
+
+.coverage-cell.is-no-records::after {
+    width: max(3px, 22%);
+    height: max(3px, 22%);
+    border-radius: 50%;
+    background: var(--tblr-secondary, #6c7a91);
+}
+
+/* The twelve month columns share the width; cells stay square (aspect-ratio) up to a maximum size. */
+.coverage-grid {
+    display: grid;
+    gap: 4px;
+    max-width: 30rem;
+}
+
+.coverage-grid-row {
+    display: grid;
+    grid-template-columns: 2.5rem repeat(12, minmax(0, 1fr));
+    gap: 4px;
+    align-items: center;
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--tblr-secondary, #6c7a91);
+}
+
+.coverage-grid-month {
+    text-align: center;
+}
+
+.coverage-grid .coverage-cell,
+.coverage-grid-empty {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+}
+
+.coverage-legend {
+    --coverage-cell: 0.875rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+}
+
+.coverage-legend-scale,
+.coverage-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.coverage-legend-scale {
+    gap: 3px;
+}
+
+.coverage-legend .coverage-cell {
+    flex: none;
+}
+
+.coverage-gaps-table {
+    table-layout: fixed;
+}
+
+.coverage-gaps-table__date {
+    width: 6.5rem;
+}
+
+.coverage-gaps-details[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.coverage-gaps-details > summary {
+    order: 2;
+    cursor: pointer;
+    list-style: none;
+}
+
+.coverage-gaps-details > summary::marker,
+.coverage-gaps-details > summary::-webkit-details-marker {
+    display: none;
+    content: none;
+}
+
+.coverage-gaps-details__rows {
+    order: 1;
+}
+
+.coverage-gaps-details__hide,
+.coverage-gaps-details[open] .coverage-gaps-details__show {
+    display: none;
+}
+
+.coverage-gaps-details[open] .coverage-gaps-details__hide {
+    display: inline;
 }
 
 /* Import detail: daily data coverage, GitHub-style (weeks as columns, Monday to Sunday) */
 .import-coverage-calendar {
-    --import-coverage-cell: 0.625rem;
+    --coverage-cell: 0.625rem;
     --import-coverage-gap: 3px;
     display: flex;
     gap: var(--import-coverage-gap);
@@ -1912,19 +2172,19 @@ a.catalog-year-heatmap-cell:focus-visible {
 }
 
 .import-coverage-calendar.is-medium {
-    --import-coverage-cell: 1rem;
+    --coverage-cell: 1rem;
     --import-coverage-gap: 4px;
 }
 
 .import-coverage-calendar.is-short {
-    --import-coverage-cell: 1.25rem;
+    --coverage-cell: 1.25rem;
     --import-coverage-gap: 4px;
 }
 
 .import-coverage-weekdays,
 .import-coverage-week {
     display: grid;
-    grid-template-rows: 1rem repeat(7, var(--import-coverage-cell));
+    grid-template-rows: 1rem repeat(7, var(--coverage-cell));
     gap: var(--import-coverage-gap);
 }
 
@@ -1943,52 +2203,12 @@ a.catalog-year-heatmap-cell:focus-visible {
 }
 
 .import-coverage-week {
-    grid-template-columns: var(--import-coverage-cell);
+    grid-template-columns: var(--coverage-cell);
 }
 
 .import-coverage-month {
     overflow: visible;
     white-space: nowrap;
-}
-
-.import-coverage-cell {
-    display: inline-block;
-    width: var(--import-coverage-cell, 0.75rem);
-    height: var(--import-coverage-cell, 0.75rem);
-    border-radius: 3px;
-    vertical-align: middle;
-}
-
-.import-coverage-cell.is-data { background: color-mix(in srgb, var(--tblr-primary, #206bc4) 35%, var(--tblr-bg-surface-secondary, #f1f5f9)); }
-.import-coverage-cell.is-level-2 { background: color-mix(in srgb, var(--tblr-primary, #206bc4) 55%, var(--tblr-bg-surface-secondary, #f1f5f9)); }
-.import-coverage-cell.is-level-3 { background: color-mix(in srgb, var(--tblr-primary, #206bc4) 78%, var(--tblr-bg-surface-secondary, #f1f5f9)); }
-.import-coverage-cell.is-level-4 { background: var(--tblr-primary, #206bc4); }
-
-.import-coverage-cell.is-none {
-    background: var(--tblr-bg-surface-secondary, #f1f5f9);
-    box-shadow: inset 0 0 0 1px var(--tblr-border-color, #e6e7e9);
-}
-
-.import-coverage-cell.is-gap {
-    background: color-mix(in srgb, var(--tblr-yellow, #f59f00) 20%, transparent);
-    box-shadow: inset 0 0 0 1px var(--tblr-yellow, #f59f00);
-}
-
-.import-coverage-legend {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1.25rem;
-}
-
-.import-coverage-legend .import-coverage-cell {
-    --import-coverage-cell: 0.75rem;
-}
-
-.import-coverage-legend-scale {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
 }
 
 /* Hospital selection of My Hospitals: a list that scrolls when a user holds many hospitals. */
@@ -2037,6 +2257,16 @@ a.catalog-year-heatmap-cell:focus-visible {
     max-width: 32rem;
 }
 
+/* A stored file that is fixed for the import (#2647): no hover, no pointer. */
+.import-dropzone.import-dropzone-fixed {
+    min-height: 0;
+    cursor: default;
+}
+
+.import-dropzone.import-dropzone-fixed:hover {
+    border-color: var(--tblr-border-color);
+}
+
 .import-dropzone.is-dragover {
     border-color: var(--tblr-primary);
     background-color: var(--tblr-primary-lt);
@@ -2075,117 +2305,11 @@ a.catalog-year-heatmap-cell:focus-visible {
     height: calc(1em * var(--tblr-body-line-height, 1.4285714286));
 }
 
-/* My Hospitals (#971): data coverage per hospital, one row per year, cells as in the import coverage calendar.
-   The twelve month columns share the card width; cells stay square (aspect-ratio) up to a maximum size. */
+/* My Hospitals (#971): one month grid per hospital */
 .my-hospitals-coverage {
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
-}
-
-.my-hospitals-coverage-grid {
-    display: grid;
-    gap: 4px;
-    max-width: 30rem;
-}
-
-.my-hospitals-coverage-row {
-    display: grid;
-    grid-template-columns: 2.5rem repeat(12, minmax(0, 1fr));
-    gap: 4px;
-    align-items: center;
-    font-size: 0.75rem;
-    line-height: 1;
-    color: var(--tblr-secondary, #6c7a91);
-}
-
-.my-hospitals-coverage-month {
-    text-align: center;
-}
-
-.my-hospitals-coverage .import-coverage-cell,
-.my-hospitals-coverage-empty {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1;
-}
-
-.my-hospitals-coverage-legend {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem 1rem;
-}
-
-.my-hospitals-coverage-legend-item {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.my-hospitals-coverage-legend .import-coverage-cell {
-    --import-coverage-cell: 0.875rem;
-    flex: none;
-}
-
-.my-hospitals-coverage-legend-scale {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    gap: 3px;
-}
-
-/* No allocations in a finished month (mostly after the last import): white, unlike a gap between imports */
-.import-coverage-cell.is-no-data {
-    background: var(--tblr-bg-surface, #fff);
-    box-shadow: inset 0 0 0 1px var(--tblr-border-color, #e6e7e9);
-}
-
-/* Partly covered: hatched, so it never reads as a complete month */
-.import-coverage-cell.is-partial {
-    background-image: repeating-linear-gradient(135deg, transparent 0 3px, var(--tblr-bg-surface, #fff) 3px 5px);
-}
-
-.import-coverage-cell.is-in-progress {
-    outline: 1px dashed var(--tblr-primary, #206bc4);
-    outline-offset: -1px;
-}
-
-.import-coverage-gaps-table {
-    table-layout: fixed;
-}
-
-.import-coverage-gaps-table__date {
-    width: 8rem;
-}
-
-.import-coverage-gaps-details[open] {
-    display: flex;
-    flex-direction: column;
-}
-
-.import-coverage-gaps-details > summary {
-    order: 2;
-    cursor: pointer;
-    list-style: none;
-}
-
-.import-coverage-gaps-details > summary::marker,
-.import-coverage-gaps-details > summary::-webkit-details-marker {
-    display: none;
-    content: none;
-}
-
-.import-coverage-gaps-details__rows {
-    order: 1;
-}
-
-.import-coverage-gaps-details__hide,
-.import-coverage-gaps-details[open] .import-coverage-gaps-details__show {
-    display: none;
-}
-
-.import-coverage-gaps-details[open] .import-coverage-gaps-details__hide {
-    display: inline;
 }
 
 .data-quality-drawer {
@@ -2258,8 +2382,8 @@ a.catalog-year-heatmap-cell:focus-visible {
 #analysisExplorerShelf .input-group > [data-testid="stats-analysis-explorer-row-grain-field"]:not(.d-none),
 #analysisExplorerShelf .input-group > [data-testid="stats-analysis-explorer-column-grain-field"]:not(.d-none) {
     display: flex;
-    flex: 0 0 42%;
-    max-width: 42%;
+    flex: 0 0 55%;
+    max-width: 55%;
 }
 
 #analysisExplorerShelf .input-group > [data-testid="stats-analysis-explorer-row-grain-field"] .form-select,
@@ -2488,6 +2612,55 @@ a.catalog-year-heatmap-cell:focus-visible {
     width: 1%;
     max-width: 12rem;
     min-width: 4.5rem;
+}
+
+/* On small screens a sixth of the width is too narrow for whole words, so the content sets the width (#2989). */
+@media (max-width: 767.98px) {
+    .stats-aex-table-scroll .stats-aex-table {
+        table-layout: auto;
+    }
+
+    .stats-aex-table-scroll .stats-aex-table:not(:has(thead th:nth-child(4))) > :not(caption) > tr > :first-child {
+        width: auto;
+        max-width: none;
+    }
+}
+
+/* A long header wraps inside the first column instead of running into the next one (#2989). */
+.stats-aex-table-scroll .stats-aex-table thead th:first-child .table-sort {
+    white-space: normal;
+    text-align: start;
+}
+
+/* As wide as its text, up to the width of the column. */
+.stats-aex-table-scroll .stats-aex-table:has(thead th:nth-child(4)) thead th:first-child .table-sort {
+    width: max-content;
+    max-width: 11.5rem;
+}
+
+/* On phones the row labels stay in place while the table scrolls (#3181). A4 is as narrow, so print is left out. */
+@media screen and (max-width: 767.98px) {
+    .stats-aex-table-scroll .stats-aex-table > :not(caption) > tr > :first-child:not([colspan]) {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        word-break: normal;
+        overflow-wrap: break-word;
+        /* The row colour is translucent, so the cell needs an opaque ground. */
+        background:
+            linear-gradient(0deg, var(--tblr-table-bg-type, transparent), var(--tblr-table-bg-type, transparent)),
+            var(--tblr-bg-surface, #fff);
+        box-shadow: 1px 0 0 var(--tblr-border-color, #e6e7e9);
+    }
+
+    .stats-aex-table-scroll .stats-aex-table:has(thead th:nth-child(4)) > :not(caption) > tr > :first-child:not([colspan]) {
+        max-width: 8.5rem;
+    }
+
+    .stats-aex-table-scroll .stats-aex-table:has(thead th:nth-child(4)) thead th:first-child .table-sort {
+        width: min-content;
+        overflow-wrap: normal;
+    }
 }
 
 .stats-aex-table-scroll .table-sort.sorted-asc::after {
@@ -2968,6 +3141,27 @@ body.geo-map-expand-open {
     color: var(--tblr-secondary);
 }
 
+/* On phones the columns keep a readable width and the table scrolls (#3181). A4 is as narrow, so print is left out. */
+@media screen and (max-width: 767.98px) {
+    .stats-ttp-table {
+        width: max-content;
+        min-width: 100%;
+    }
+
+    .stats-ttp-table .stats-ttp-metric-col {
+        width: 8rem;
+    }
+
+    .stats-ttp-table .stats-ttp-bucket-col {
+        width: 7.5rem;
+    }
+
+    .stats-ttp-section-title {
+        position: sticky;
+        left: 1.25rem;
+    }
+}
+
 .stats-ttp-ranked-td {
     font-size: 0.8125rem;
     line-height: 1.25;
@@ -3015,33 +3209,6 @@ body.geo-map-expand-open {
 .stats-rank-shift-badge .icon {
     width: 0.85rem;
     height: 0.85rem;
-}
-
-.btn.stats-top-lists-compare-continue {
-    --stats-compare-continue-size: calc(
-        var(--tblr-btn-line-height, 1.4285714) * 1em
-        + var(--tblr-btn-padding-y, 0.25rem) * 2
-        + var(--tblr-border-width, 1px) * 2
-    );
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--stats-compare-continue-size);
-    min-width: var(--stats-compare-continue-size);
-    height: var(--stats-compare-continue-size);
-    padding: 0;
-    line-height: 1;
-    flex-shrink: 0;
-}
-
-.btn.stats-top-lists-compare-continue .icon {
-    display: block;
-    margin: 0;
-    width: 1rem;
-    height: 1rem;
-    font-size: 1rem;
-    vertical-align: middle;
-    flex-shrink: 0;
 }
 
 .stats-top-lists-value-pair {
@@ -3106,44 +3273,42 @@ body.geo-map-expand-open {
     -webkit-print-color-adjust: exact;
 }
 
-.stats-ttp-heat-low-1 {
-    background-color: rgba(214, 57, 57, 0.08);
-    border-left: 2px solid rgba(214, 57, 57, 0.38);
+/* Deviation without a rating (#3298): blue is higher, orange is lower. The Tabler orange is too close to red. */
+.stats-ttp-table .stats-ttp-heat-low-1 {
+    background-color: rgba(232, 119, 34, 0.09);
+    border-left: 2px solid rgba(232, 119, 34, 0.40);
 }
 
-.stats-ttp-heat-low-2 {
-    background-color: rgba(214, 57, 57, 0.16);
-    border-left: 3px solid rgba(214, 57, 57, 0.55);
+.stats-ttp-table .stats-ttp-heat-low-2 {
+    background-color: rgba(232, 119, 34, 0.17);
+    border-left: 3px solid rgba(232, 119, 34, 0.60);
 }
 
-.stats-ttp-heat-low-3 {
-    background-color: rgba(214, 57, 57, 0.28);
-    border-left: 4px solid rgba(214, 57, 57, 0.78);
+.stats-ttp-table .stats-ttp-heat-low-3 {
+    background-color: rgba(232, 119, 34, 0.29);
+    border-left: 4px solid rgba(232, 119, 34, 0.85);
 }
 
-.stats-ttp-heat-high-1 {
-    background-color: rgba(47, 179, 68, 0.10);
-    border-left: 2px solid rgba(47, 179, 68, 0.40);
+.stats-ttp-table .stats-ttp-heat-high-1 {
+    background-color: rgba(32, 107, 196, 0.09);
+    border-left: 2px solid rgba(32, 107, 196, 0.40);
 }
 
-.stats-ttp-heat-high-2 {
-    background-color: rgba(47, 179, 68, 0.18);
-    border-left: 3px solid rgba(47, 179, 68, 0.58);
+.stats-ttp-table .stats-ttp-heat-high-2 {
+    background-color: rgba(32, 107, 196, 0.17);
+    border-left: 3px solid rgba(32, 107, 196, 0.60);
 }
 
-.stats-ttp-heat-high-3 {
-    background-color: rgba(47, 179, 68, 0.30);
-    border-left: 4px solid rgba(47, 179, 68, 0.82);
+.stats-ttp-table .stats-ttp-heat-high-3 {
+    background-color: rgba(32, 107, 196, 0.29);
+    border-left: 4px solid rgba(32, 107, 196, 0.85);
 }
 
 .stats-ttp-rank-shift-up,
-.stats-rank-shift-up {
-    border-left: 3px solid rgba(47, 179, 68, 0.85);
-}
-
+.stats-rank-shift-up,
 .stats-ttp-rank-shift-down,
 .stats-rank-shift-down {
-    border-left: 3px solid rgba(214, 57, 57, 0.85);
+    border-left: 3px solid rgba(var(--tblr-secondary-rgb), 0.6);
 }
 
 .stats-ttp-rank-shift-new,
@@ -3597,4 +3762,9 @@ header.navbar .navbar-nav.flex-row .dropdown-menu {
     .comparison-table > tfoot > tr > :first-child {
         grid-column: 1 / 3;
     }
+}
+
+/* Long German words in narrow table columns break with a hyphen, not at any letter. */
+.hyphenate {
+    hyphens: auto;
 }

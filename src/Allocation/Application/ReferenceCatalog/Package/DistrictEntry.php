@@ -14,11 +14,13 @@ final readonly class DistrictEntry implements CatalogEntry
 {
     public function __construct(
         #[Assert\Uuid]
+        #[\Override]
         public string $id,
         #[Assert\Regex(pattern: '/^\d{5}$/D', message: 'A district key (AGS) has five digits.')]
         public string $ags,
         #[Assert\NotBlank]
         #[Assert\Length(max: 255)]
+        #[\Override]
         public string $name,
         #[Assert\Length(max: 64)]
         public ?string $kind,

@@ -86,7 +86,8 @@ final readonly class BenchmarkHeatmapBuilder
                 // #1788: a side without cases has no share; its cells and the difference stay empty.
                 $primaryShare = $result->primary->total > 0 ? $this->share($primaryCount, $result->primary->total) : null;
                 $comparisonShare = $result->comparison->total > 0 ? $this->share($comparisonCount, $result->comparison->total) : null;
-                $delta = null !== $primaryShare && null !== $comparisonShare ? round($primaryShare - $comparisonShare, 1) : null;
+                // #2998: the shares stay unrounded for the formatter; the difference and the colour scale use the shares as shown.
+                $delta = null !== $primaryShare && null !== $comparisonShare ? round(round($primaryShare, 1) - round($comparisonShare, 1), 1) : null;
 
                 $deltaRow[] = $delta;
                 $primaryRow[] = $primaryShare;
@@ -135,7 +136,7 @@ final readonly class BenchmarkHeatmapBuilder
             return 0.0;
         }
 
-        return round(((float) $numerator / (float) $total) * 100.0, 1);
+        return ((float) $numerator / (float) $total) * 100.0;
     }
 
     private function weekdayKey(int $weekday): string

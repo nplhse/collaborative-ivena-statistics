@@ -149,14 +149,11 @@ The page (`owned_list.html.twig` with `_my_hospitals_summary.html.twig` and `_my
   list) and *Upload new import* (`IMPORT`). The registry is asked once per page with all listed hospitals. **Administrative actions** (edit,
   manage access) sit in the card's menu and follow `HospitalVoter`. The hospital name opens its Explore page.
 - **Data coverage** (`_my_hospitals_coverage.html.twig`, `STATISTICS`): in the right third next to the cards (from
-  `lg` up, below them on smaller screens), a heatmap in the style of the import coverage calendar, one block per
-  hospital with data, stacked, one row per year (January to December), one cell per month
-  from the first month with data to the current month (`HospitalDataStatus::$history`). Cells use the import
-  calendar's classes: four shades of the primary colour by volume relative to the hospital's busiest month
-  (`covered`), hatched (`partial`), amber for a gap between imports (`missing`), white "no data" for months
-  without allocations inside an import (`no_allocations`) or after the last import (`outside`), white with a dashed
-  frame for the current month (`in_progress`); future months stay empty. A gap between two imports stands out more
-  than months that simply have not been delivered yet. Each cell has a title and a screen-reader text with month,
+  `lg` up, below them on smaller screens), a `CoverageMonthGrid` per hospital with data, from the first month with data
+  to the current month (`HospitalDataStatus::$history`). It uses the
+  [shared display of the data coverage](../../03-development/design-guidelines.md#data-coverage-of-a-period);
+  `MonthCoverageState::displayState()` maps the states of this page to it. The shades are relative to the hospital's
+  busiest month. Each cell has a title and a screen-reader text with month,
   state and numbers. Peaks and quiet months are only shaded, never marked as problems. The heatmap replaces a
   separate volume chart: the volume trend is the shading, details are one click away in the statistics.
 - **Empty states**: no hospital (the existing empty state), a hospital without allocations (upload as primary

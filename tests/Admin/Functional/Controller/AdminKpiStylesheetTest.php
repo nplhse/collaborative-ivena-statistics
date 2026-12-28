@@ -9,7 +9,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * admin-kpi.css comes from the `admin-kpi` asset-mapper entry that DashboardController::configureAssets()
@@ -18,8 +17,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AdminKpiStylesheetTest extends WebTestCase
 {
-    use Factories;
-
     /**
      * @return iterable<string, array{string}>
      */

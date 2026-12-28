@@ -10,8 +10,6 @@ use App\Storage\Domain\Enum\CapacitySource;
 /**
  * The filesystem size, compared with the filesystem-wide usage, because everything on the disk competes
  * for the same space. Only meaningful on a dedicated server or VPS.
- *
- * @psalm-suppress UnusedClass Tagged via CapacityProviderInterface.
  */
 final readonly class FilesystemCapacityProvider implements CapacityProviderInterface
 {

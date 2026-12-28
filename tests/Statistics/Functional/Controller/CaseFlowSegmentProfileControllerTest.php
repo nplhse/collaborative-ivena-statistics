@@ -25,14 +25,12 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 #[Group('materialized-view')]
 final class CaseFlowSegmentProfileControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
     use RefreshesStatisticsMaterializedViewsTrait;
 
     public function testHospitalTravelBandUrgencyFrameStaysInsideHospitalScope(): void
@@ -101,13 +99,14 @@ final class CaseFlowSegmentProfileControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-case-flow-segment-dimension-table"] colgroup');
         $this->assertSelectorExists('[data-testid="stats-case-flow-segment-reference-col"]');
         $this->assertSelectorExists('[data-testid="stats-case-flow-segment-delta-col"]');
-        $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', 'Emergency Care');
-        $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', 'Inpatient Care');
-        $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', 'Outpatient Care');
+        $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', 'SC1 (Emergency care)');
+        $this->assertSelectorTextSame('[data-testid="stats-case-flow-segment-group-urgency"] [title="SC1 (Emergency care)"] [aria-hidden]', 'SC1');
+        $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', 'SC2 (Inpatient care)');
+        $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', 'SC3 (Outpatient care)');
         $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', '+29.4 pp');
         $this->assertSelectorTextContains('[data-testid="stats-case-flow-segment-group-urgency"]', '-29.4 pp');
         // Share differences are descriptive, so they carry no assessment colour (#1230).
-        $this->assertSelectorExists('[data-testid="stats-case-flow-segment-group-urgency"] span.text-secondary[aria-label]');
+        $this->assertSelectorExists('[data-testid="stats-case-flow-segment-group-urgency"] span.text-secondary > .visually-hidden');
         $this->assertSelectorNotExists('[data-testid="stats-case-flow-segment-group-urgency"] .text-green');
         $this->assertSelectorNotExists('[data-testid="stats-case-flow-segment-group-urgency"] .text-red');
         // 100,0 % segment share vs. 70,6 % population share: a difference in percentage points, not a relative change.
@@ -245,7 +244,7 @@ final class CaseFlowSegmentProfileControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-analysis-context-scope-group"] option[value="public"]');
         $this->assertSelectorTextContains(
             '[data-testid="stats-analysis-context-scope-group"] option[value="public"]',
-            'All assignments',
+            'All allocations',
         );
         $this->assertSelectorExists('[data-testid="stats-analysis-context-form"] input[data-analysis-context-geo]');
     }

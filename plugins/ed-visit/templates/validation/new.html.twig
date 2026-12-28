@@ -1,17 +1,17 @@
 {% extends '@Shared/_layout_vertical.html.twig' %}
 
-{% set d = 'encounter' %}
+{% set d = 'EdVisit' %}
 
 {% block title %}{{ 'encounter.validation.new_title'|trans({}, d) }} - {{ hospital.name }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="'encounter.validation.new_title'|trans({}, 'encounter')" :pretitle="hospital.name">
+    <twig:PageHeader :title="'encounter.validation.new_title'|trans({}, 'EdVisit')" :pretitle="hospital.name">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
-                { label: t('encounter.validation.title', {}, 'encounter'), path: path('app_tools_encounter_review', {mode: 'validation'}) },
+                { label: t('encounter.validation.title', {}, 'EdVisit'), path: path('app_tools_encounter_review', {mode: 'validation'}) },
                 { label: hospital.name, path: path('app_tools_encounter_validation', {id: hospital.id}) },
-                { label: t('encounter.validation.new_title', {}, 'encounter') }
+                { label: t('encounter.validation.new_title', {}, 'EdVisit') }
             ]" />
         </twig:block>
     </twig:PageHeader>
@@ -42,7 +42,7 @@
         <div class="col-lg-4">
             <div class="card" data-test="encounter-validation-intro">
                 <div class="card-header">
-                    <h3 class="card-title">{{ 'encounter.validation.new_about'|trans({}, d) }}</h3>
+                    <h2 class="card-title">{{ 'encounter.validation.new_about'|trans({}, d) }}</h2>
                 </div>
                 <div class="card-body text-secondary">{{ 'encounter.validation.intro'|trans({}, d) }}</div>
             </div>

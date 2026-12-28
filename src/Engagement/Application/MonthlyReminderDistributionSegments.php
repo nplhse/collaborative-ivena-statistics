@@ -9,6 +9,10 @@ use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Engagement\Application\Dto\MonthlyReminderSegment;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+/**
+ * E-mails do not support custom properties, so the colours are literal values here.
+ * Reference: docs/03-development/domain-colours.md.
+ */
 final readonly class MonthlyReminderDistributionSegments
 {
     public function __construct(
@@ -24,9 +28,9 @@ final readonly class MonthlyReminderDistributionSegments
     public function genderSegments(array $genderCounts, int $total, string $locale): array
     {
         $colors = [
-            AllocationGender::MALE->value => '#206bc4',
-            AllocationGender::FEMALE->value => '#d63384',
-            AllocationGender::OTHER->value => '#7950f2',
+            AllocationGender::MALE->value => '#066fd1',
+            AllocationGender::FEMALE->value => '#d4587f',
+            AllocationGender::OTHER->value => '#9e80d1',
         ];
 
         $segments = [];
@@ -34,8 +38,8 @@ final readonly class MonthlyReminderDistributionSegments
             $count = $genderCounts[$case->value] ?? 0;
             $segments[] = new MonthlyReminderSegment(
                 $this->translator->trans($case->label(), [], 'messages', $locale),
-                $total > 0 ? round(100 * $count / $total, 1) : 0.0,
-                $colors[$case->value] ?? '#667382',
+                $total > 0 ? 100 * $count / $total : 0.0,
+                $colors[$case->value],
             );
         }
 
@@ -60,8 +64,8 @@ final readonly class MonthlyReminderDistributionSegments
             $count = $urgencyCounts[$case->value] ?? 0;
             $segments[] = new MonthlyReminderSegment(
                 $this->translator->trans($case->label(), [], 'messages', $locale),
-                $total > 0 ? round(100 * $count / $total, 1) : 0.0,
-                $colors[$case->value] ?? '#667382',
+                $total > 0 ? 100 * $count / $total : 0.0,
+                $colors[$case->value],
             );
         }
 

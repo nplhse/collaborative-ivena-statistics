@@ -12,11 +12,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use SymfonyCasts\Bundle\ResetPassword\Model\ResetPasswordToken;
 
-/** @psalm-suppress UnusedClass */
 #[AsAlias(TransactionalMailer::class)]
 final readonly class SymfonyTransactionalMailer implements TransactionalMailer
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private MailerInterface $mailer,
         private MailConfig $mailConfig,
@@ -108,6 +106,27 @@ final readonly class SymfonyTransactionalMailer implements TransactionalMailer
                 'username' => $username,
                 'passwordResetUrl' => $passwordResetUrl,
                 'loginUrl' => $loginUrl,
+            ]);
+
+        $this->mailer->send($email);
+    }
+
+    #[\Override]
+    public function sendEmailChangeNoticeEmail(
+        string $recipientEmail,
+        string $username,
+        string $newEmail,
+        string $passwordResetUrl,
+        string $locale,
+    ): void {
+        $email = $this->createTemplatedEmail($locale)
+            ->to($recipientEmail)
+            ->subject($this->translator->trans('email.email_change_notice.title', [], 'user', $locale))
+            ->htmlTemplate('@User/email/email_change_notice.html.twig')
+            ->context([
+                'username' => $username,
+                'newEmail' => $newEmail,
+                'passwordResetUrl' => $passwordResetUrl,
             ]);
 
         $this->mailer->send($email);

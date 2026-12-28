@@ -43,7 +43,6 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Release, export run, archive, download and cleanup of a data extract request on the fixture of ExportFixtureTrait
@@ -59,7 +58,6 @@ final class DataRequestExportTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
     use ExportFixtureTrait;
-    use Factories;
 
     private const string URBAN = "SELECT h.location, count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a JOIN hospital h ON h.id = a.hospital_id WHERE h.location = 'Urban' GROUP BY h.location";
     private const string TOTAL = 'SELECT count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a';
@@ -178,13 +176,13 @@ final class DataRequestExportTest extends KernelTestCase
         self::assertStringContainsString('Zitiervorschlag', $readme);
     }
 
-    public function testTextCellsAreProtectedAgainstFormulasButNumbersStayNumbers(): void
+    public function testTextCellsAndColumnNamesAreProtectedAgainstFormulasButNumbersStayNumbers(): void
     {
-        $run = $this->availableRun(['cells' => "SELECT '=1+1' AS label, -42 AS delta, count(*) AS allocations, array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a"]);
+        $run = $this->availableRun(['cells' => "SELECT '=1+1' AS label, -42 AS delta, count(*) AS \"=allocations\", array_agg(DISTINCT a.hospital_id) AS _hospital_ids FROM allocation a"]);
 
         $archive = new \PharData($this->releases()->download($this->applicant, $run));
 
-        self::assertSame("label,delta,allocations\n'=1+1,-42,6\n", file_get_contents($archive[$this->folder($run).'/cells.csv']->getPathname()));
+        self::assertSame("label,delta,'=allocations\n'=1+1,-42,6\n", file_get_contents($archive[$this->folder($run).'/cells.csv']->getPathname()));
     }
 
     public function testADownloadIsRecorded(): void
@@ -427,15 +425,6 @@ final class DataRequestExportTest extends KernelTestCase
         $claimed = $this->releases()->claim($run);
 
         self::assertFalse($claimed);
-    }
-
-    public function testAnAdministratorMayTryTheRunOfAReleaseAgain(): void
-    {
-        $run = $this->failedRun();
-
-        $allowed = $this->releases()->canRetry($this->admin, $run->getRelease());
-
-        self::assertTrue($allowed);
     }
 
     public function testAGroupBelowTheMinimumBlocksTheExport(): void

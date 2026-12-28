@@ -7,6 +7,7 @@ namespace App\Tests\Allocation\Integration\Application\Explore;
 use App\Allocation\Application\DTO\DataCatalog\CatalogCode;
 use App\Allocation\Application\DTO\DataCatalog\CatalogObject;
 use App\Allocation\Application\DTO\DataCatalog\CatalogVariable;
+use App\Allocation\Application\Explore\DataCatalog\DataCatalog;
 use App\Allocation\Application\Explore\DataCatalog\DataCatalogMetadataResolver;
 use App\Allocation\Application\Explore\DataCatalog\DataCatalogRegistry;
 use App\Allocation\Application\Explore\DataCatalog\DataCatalogType;
@@ -15,6 +16,8 @@ use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Allocation\Domain\Enum\HospitalSize;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Security\Core\Authorization\AccessDecision;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Translation\TranslatorBagInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -37,6 +40,36 @@ final class DataCatalogMetadataTest extends KernelTestCase
         self::assertSame([], $withoutVariables);
     }
 
+    /**
+     * The raw indications are the only references without a catalog entry to link to; every other reference of every
+     * object links to its entry. The page renders these links, DataCatalogControllerTest checks one of them.
+     */
+    public function testEveryReferenceLinksToAnEntryExceptRawIndications(): void
+    {
+        $everyoneGranted = new readonly class implements AuthorizationCheckerInterface {
+            #[\Override]
+            public function isGranted(mixed $attribute, mixed $subject = null, ?AccessDecision $accessDecision = null): bool
+            {
+                return true;
+            }
+        };
+        $catalog = new DataCatalog(self::getContainer()->get(DataCatalogRegistry::class), self::getContainer()->get(DataCatalogMetadataResolver::class), $everyoneGranted);
+
+        $unlinked = [];
+        foreach ($catalog->visibleObjects() as $object) {
+            foreach ($object->groups as $group) {
+                foreach ($group->variables as $variable) {
+                    if (null !== $variable->referenceClass && null === $variable->referenceObjectKey) {
+                        $unlinked[] = $variable->key;
+                    }
+                }
+            }
+        }
+        sort($unlinked);
+
+        self::assertSame(['allocation.indication_raw', 'allocation.secondary_indication_raw', 'mci_case.indication_raw'], $unlinked);
+    }
+
     #[DataProvider('variableCountProvider')]
     public function testAnObjectDocumentsItsNumberOfVariables(string $key, int $expected): void
     {
@@ -49,7 +82,7 @@ final class DataCatalogMetadataTest extends KernelTestCase
     public static function variableCountProvider(): array
     {
         return [
-            'allocation' => ['key' => 'allocation', 'expected' => 33],
+            'allocation' => ['key' => 'allocation', 'expected' => 36],
             'MCI case' => ['key' => 'mci_case', 'expected' => 26],
             'hospital' => ['key' => 'hospital', 'expected' => 16],
             'dispatch area' => ['key' => 'dispatch_area', 'expected' => 5],
@@ -62,6 +95,8 @@ final class DataCatalogMetadataTest extends KernelTestCase
             'infection' => ['key' => 'infection', 'expected' => 4],
             'occasion' => ['key' => 'occasion', 'expected' => 4],
             'secondary transport' => ['key' => 'secondary_transport', 'expected' => 4],
+            'vehicle' => ['key' => 'vehicle', 'expected' => 10],
+            'vehicle of an allocation' => ['key' => 'allocation_vehicle', 'expected' => 5],
         ];
     }
 
@@ -86,6 +121,8 @@ final class DataCatalogMetadataTest extends KernelTestCase
             'allocation.urgency' => ['allocation', 'urgency', DataCatalogType::CODE, false],
             'allocation.created_at' => ['allocation', 'created_at', DataCatalogType::DATETIME, false],
             'allocation.assessment_airway' => ['assessment', 'airway', DataCatalogType::CODE, true],
+            'allocation.free_text_pathogens' => ['allocation', 'free_text_pathogens', DataCatalogType::CODE_SET, true],
+            'vehicle.status' => ['vehicle', 'status', DataCatalogType::CODE, false],
             'mci_case.id' => ['mci_case', 'id', DataCatalogType::INTEGER, false],
             'mci_case.mci_id' => ['mci_case', 'mci_id', DataCatalogType::TEXT, false],
             'hospital.size' => ['hospital', 'size', DataCatalogType::CODE, false],
@@ -105,7 +142,7 @@ final class DataCatalogMetadataTest extends KernelTestCase
             'indication_normalized.code' => ['indication_normalized', 'code', DataCatalogType::INTEGER, false],
             'indication_group.category' => ['indication_group', 'category', DataCatalogType::TEXT, true],
             'encounter.id' => ['encounter', 'id', DataCatalogType::INTEGER, false],
-            'encounter.sex' => ['encounter', 'sex', DataCatalogType::CODE, false],
+            'encounter.gender' => ['encounter', 'gender', DataCatalogType::CODE, false],
             'encounter.created_at' => ['encounter', 'created_at', DataCatalogType::DATETIME, false],
         ];
 
@@ -193,10 +230,10 @@ final class DataCatalogMetadataTest extends KernelTestCase
                 'codes' => array_map(static fn (HospitalSize $case): string => $case->value, HospitalSize::cases()),
                 'firstLabel' => ['hospital.size.Small', 'allocation'],
             ],
-            'encounter sex' => [
-                'path' => 'encounter.sex',
+            'encounter gender' => [
+                'path' => 'encounter.gender',
                 'codes' => ['M', 'F', 'X'],
-                'firstLabel' => ['encounter.review.value.sex_M', 'encounter'],
+                'firstLabel' => ['encounter.review.value.gender_M', 'encounter'],
             ],
         ];
     }
@@ -206,7 +243,7 @@ final class DataCatalogMetadataTest extends KernelTestCase
     {
         $object = $this->object($key);
 
-        self::assertSame('record', $object->groups[array_key_last($object->groups)]->key);
+        self::assertSame('record', array_last($object->groups)->key);
         self::assertNull($object->variable($key.'.updated_at'));
     }
 
@@ -234,7 +271,7 @@ final class DataCatalogMetadataTest extends KernelTestCase
             'hospital.latitude' => 'double precision',
             'hospital.postal_code' => 'varchar(255)', // default length of the schema tool
             'indication_group.category' => 'varchar(120)',
-            'encounter.sex' => 'varchar(1)',
+            'encounter.gender' => 'varchar(1)',
         ];
 
         $actual = array_map(fn (string $path): ?string => $this->variableAt($path)->storageType, array_combine(array_keys($expected), array_keys($expected)));

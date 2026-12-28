@@ -11,9 +11,9 @@ use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Allocation\Infrastructure\Repository\MciCaseRepository;
 use App\Allocation\UI\Http\DTO\MciCaseQueryParametersDTO;
 use App\Import\Infrastructure\Repository\ImportRepository;
+use App\Shared\UI\Http\Query\MapFilterQuery;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\UX\Pagination\PaginatorInterface;
 
@@ -30,7 +30,7 @@ final class ListMciCasesController extends AbstractController
     }
 
     public function __invoke(
-        #[MapQueryString] MciCaseQueryParametersDTO $query,
+        #[MapFilterQuery] MciCaseQueryParametersDTO $query,
     ): Response {
         $importName = null;
         if (null !== $query->importId) {
@@ -40,7 +40,7 @@ final class ListMciCasesController extends AbstractController
         $paginator = $this->paginator
             ->query($this->mciCaseRepository->listQuery($query))
             ->perPage($query->limit > 0 ? $query->limit : 1)
-            ->paginate();
+            ->paginate($query->page);
 
         return $this->render('@Allocation/mci_cases/list.html.twig', [
             'paginator' => $paginator,

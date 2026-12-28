@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\AnalysisExplorer\UI\Form\Data;
 
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\UI\Form\Data\StatisticsScopePeriodFormData;
 
 final class ExplorerEditFormData
@@ -12,7 +13,7 @@ final class ExplorerEditFormData
         public StatisticsScopePeriodFormData $scopePeriod = new StatisticsScopePeriodFormData(),
         public string $dataSource = 'allocations',
         public string $rowDimension = 'time',
-        public ?string $rowGrain = 'month',
+        public ?string $rowGrain = 'calendar_month',
         public ?string $columnDimension = null,
         public ?string $columnGrain = null,
         public string $metric = 'allocation_count',
@@ -38,6 +39,8 @@ final class ExplorerEditFormData
         public ?int $filterIndicationId = null,
         public ?int $filterSecondaryIndicationId = null,
         public ?int $filterIndicationGroupId = null,
+        /** @var array<string, string|null> bucket by plugin dimension key (ADR 059) */
+        public array $pluginFilters = [],
     ) {
     }
 
@@ -54,8 +57,8 @@ final class ExplorerEditFormData
 
         $ids = [];
         foreach ($value as $item) {
-            $id = filter_var($item, \FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-            if (\is_int($id) && !\in_array($id, $ids, true)) {
+            $id = StatisticsQueryValue::parsePositiveInt($item);
+            if (null !== $id && !\in_array($id, $ids, true)) {
                 $ids[] = $id;
             }
         }

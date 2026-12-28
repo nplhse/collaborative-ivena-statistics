@@ -49,6 +49,18 @@
         <source>onboarding.steps.verify_own_clinic.action</source>
         <target>Open my hospitals</target>
       </trans-unit>
+      <trans-unit id="OnbStpEn17" resname="onboarding.steps.choose_submission_rhythm.title">
+        <source>onboarding.steps.choose_submission_rhythm.title</source>
+        <target>Choose your submission rhythm</target>
+      </trans-unit>
+      <trans-unit id="OnbStpEn18" resname="onboarding.steps.choose_submission_rhythm.description">
+        <source>onboarding.steps.choose_submission_rhythm.description</source>
+        <target>Choose how often your hospital submits data: monthly, quarterly or yearly. This is optional.</target>
+      </trans-unit>
+      <trans-unit id="OnbStpEn19" resname="onboarding.steps.choose_submission_rhythm.action">
+        <source>onboarding.steps.choose_submission_rhythm.action</source>
+        <target>Choose rhythm</target>
+      </trans-unit>
       <trans-unit id="OnbStpEn08" resname="onboarding.steps.start_first_import.title">
         <source>onboarding.steps.start_first_import.title</source>
         <target>Start your first data import</target>
@@ -232,6 +244,42 @@
       <trans-unit id="WhatsNewEnV0406" resname="whats_new.items.personal_data.action">
         <source>whats_new.items.personal_data.action</source>
         <target>Open privacy settings</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewEnV0501" resname="whats_new.items.allocation_list.title">
+        <source>whats_new.items.allocation_list.title</source>
+        <target>Open allocations directly</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewEnV0502" resname="whats_new.items.allocation_list.description">
+        <source>whats_new.items.allocation_list.description</source>
+        <target>Click a row in the list to open the allocation. The eye icon is gone.</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewEnV0503" resname="whats_new.items.allocation_list.action">
+        <source>whats_new.items.allocation_list.action</source>
+        <target>Open allocations</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewEnV0504" resname="whats_new.items.overview_closures.title">
+        <source>whats_new.items.overview_closures.title</source>
+        <target>Forced allocations and closures in the overview</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewEnV0505" resname="whats_new.items.overview_closures.description">
+        <source>whats_new.items.overview_closures.description</source>
+        <target>See how forced allocations and closures of your hospital develop. Closures appear when data is available.</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewEnV0506" resname="whats_new.items.overview_closures.action">
+        <source>whats_new.items.overview_closures.action</source>
+        <target>Open overview</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewEnV0507" resname="whats_new.items.explorer_months.title">
+        <source>whats_new.items.explorer_months.title</source>
+        <target>Trends by calendar month</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewEnV0508" resname="whats_new.items.explorer_months.description">
+        <source>whats_new.items.explorer_months.description</source>
+        <target>The Analysis Explorer now shows each month with its year. The former sum over all years is called "seasonal".</target>
+      </trans-unit>
+      <trans-unit id="WhatsNewEnV0509" resname="whats_new.items.explorer_months.action">
+        <source>whats_new.items.explorer_months.action</source>
+        <target>Open Analysis Explorer</target>
       </trans-unit>
     </body>
   </file>

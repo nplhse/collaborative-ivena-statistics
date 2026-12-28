@@ -12,13 +12,13 @@ use Cois\Plugin\EdVisit\Domain\Entity\MtsDiagramIndicator;
 use Cois\Plugin\EdVisit\Domain\Entity\MtsIndicator;
 use Cois\Plugin\EdVisit\Domain\Entity\PlausibilityAreaDiagram;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCatalogKind;
+use Cois\Plugin\EdVisit\Domain\Enum\MtsCatalogSource;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCatalogStatus;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Lookups over the MTS catalog entities (diagram, indicator, alias, assignment; ADR 032).
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of MtsCatalogRepositoryInterface.
  */
 final readonly class MtsCatalogRepository implements MtsCatalogRepositoryInterface
 {
@@ -78,11 +78,30 @@ final readonly class MtsCatalogRepository implements MtsCatalogRepositoryInterfa
             ->from($this->entityClass($kind), 'e')
             ->andWhere('e.status <> :merged')
             ->setParameter('merged', MtsCatalogStatus::Merged)
-            ->orderBy('e.code', 'ASC')
+            ->orderBy('e.code', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
         return $entries;
+    }
+
+    #[\Override]
+    public function insertProvisional(MtsCatalogKind $kind, string $code, \DateTimeImmutable $firstSeenAt, \DateTimeImmutable $createdAt): ?string
+    {
+        /** @var int|string|false $id */
+        $id = $this->entityManager->getConnection()->fetchOne(
+            \sprintf('INSERT INTO %s (code, german_name, source, status, first_seen_at, created_at) VALUES (:code, :code, :source, :status, :first_seen_at, :created_at) ON CONFLICT (code) DO NOTHING RETURNING id', MtsCatalogKind::Diagram === $kind ? 'encounter_mts_diagram' : 'encounter_mts_indicator'),
+            [
+                'code' => $code,
+                'source' => MtsCatalogSource::FirstSeen->value,
+                'status' => MtsCatalogStatus::Provisional->value,
+                'first_seen_at' => $firstSeenAt,
+                'created_at' => $createdAt,
+            ],
+            ['first_seen_at' => Types::DATETIME_IMMUTABLE, 'created_at' => Types::DATETIME_IMMUTABLE],
+        );
+
+        return false === $id ? null : (string) $id;
     }
 
     /**

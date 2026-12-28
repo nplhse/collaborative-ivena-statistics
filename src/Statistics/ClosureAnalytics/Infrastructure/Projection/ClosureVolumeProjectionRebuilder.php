@@ -182,7 +182,6 @@ final class ClosureVolumeProjectionRebuilder
                 if ([] !== $refresh) {
                     // The delete finds the hospital's rows through the population index, so the table is indexed first.
                     $this->profile->time('index', fn () => $this->indexBuildTable(), 2);
-                    /** @psalm-suppress InvalidArgument Doctrine DBAL array parameter types */
                     $this->connection->executeStatement(
                         'DELETE FROM closure_volume_hour_build WHERE hospital_id IN (:ids)',
                         ['ids' => $refresh],
@@ -249,7 +248,6 @@ final class ClosureVolumeProjectionRebuilder
         $this->connection->transactional(function () use ($hospitalIds): void {
             $whole = array_values(array_diff($hospitalIds, array_keys($this->eventScope)));
             if ([] !== $whole) {
-                /** @psalm-suppress InvalidArgument Doctrine DBAL array parameter types */
                 $this->connection->executeStatement(
                     'DELETE FROM '.ClosureVolumeHourStorage::TABLE.' WHERE hospital_id IN (:ids)',
                     ['ids' => $whole],
@@ -261,7 +259,6 @@ final class ClosureVolumeProjectionRebuilder
                     continue;
                 }
                 // Rebuilt events are replaced; events the analysis removed lose their rows.
-                /** @psalm-suppress InvalidArgument Doctrine DBAL array parameter types */
                 $this->connection->executeStatement(
                     <<<'SQL'
 DELETE FROM closure_volume_population_hour h
@@ -291,7 +288,6 @@ SQL,
         if ([] === $scope) {
             return $pending;
         }
-        /** @psalm-suppress InvalidArgument Doctrine DBAL array parameter types */
         $bounds = $this->connection->fetchAssociative(
             'SELECT MIN(starts_at) AS min_start, MAX(starts_at) AS max_start FROM closure_event WHERE hospital_id = :hospital'
             .(null === $scope ? '' : ' AND id IN (:events)'),

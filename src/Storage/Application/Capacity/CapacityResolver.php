@@ -20,8 +20,6 @@ final readonly class CapacityResolver
 
     /**
      * @param iterable<CapacityProviderInterface> $providers
-     *
-     * @psalm-suppress PossiblyUnusedMethod Wired by the container.
      */
     public function __construct(
         private StorageSettings $settings,

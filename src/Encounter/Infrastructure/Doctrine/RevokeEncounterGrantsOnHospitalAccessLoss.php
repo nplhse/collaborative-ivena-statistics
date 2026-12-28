@@ -26,8 +26,6 @@ use Doctrine\ORM\UnitOfWork;
  *
  * Deleting a hospital or a user removes encounter grants through ON DELETE CASCADE. Allocation does
  * not know this listener; it only observes Allocation entities.
- *
- * @psalm-suppress UnusedClass
  */
 #[AsDoctrineListener(event: Events::onFlush, priority: 10, connection: 'default')]
 final class RevokeEncounterGrantsOnHospitalAccessLoss

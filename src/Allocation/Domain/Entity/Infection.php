@@ -9,6 +9,8 @@ use App\Shared\Domain\Traits\Blamable;
 use App\Shared\Domain\Traits\HasRequiredPublicId;
 use App\Shared\Infrastructure\Audit\Attribute as Audit;
 use App\User\Domain\Entity\User;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Clock\Clock;
 
@@ -34,7 +36,6 @@ class Infection implements \Stringable
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $updatedAt = null;
 
-    /** @psalm-suppress PropertyNotSetInConstructor */
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(nullable: false)]
     protected ?User $createdBy = null;
@@ -43,9 +44,14 @@ class Infection implements \Stringable
     #[ORM\JoinColumn(nullable: true)]
     protected ?User $updatedBy = null;
 
+    /** @var Collection<int, InfectionAlias> */
+    #[ORM\OneToMany(targetEntity: InfectionAlias::class, mappedBy: 'infection')]
+    private Collection $aliases;
+
     public function __construct()
     {
         $this->createdAt = Clock::get()->now();
+        $this->aliases = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -63,6 +69,18 @@ class Infection implements \Stringable
         $this->name = $name;
 
         return $this;
+    }
+
+    public function addAlias(InfectionAlias $alias): void
+    {
+        if (!$this->aliases->contains($alias)) {
+            $this->aliases->add($alias);
+        }
+    }
+
+    public function getAliasDetail(): string
+    {
+        return ReferenceNameAlias::describe($this->aliases);
     }
 
     public function getCreatedAt(): \DateTimeImmutable

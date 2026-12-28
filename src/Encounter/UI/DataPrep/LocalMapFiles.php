@@ -15,7 +15,6 @@ final readonly class LocalMapFiles
     public const string EXAMPLE = 'example';
     public const array VARIANTS = [self::TEMPLATE, self::EXAMPLE];
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private DataPrepContributions $contributions,
     ) {

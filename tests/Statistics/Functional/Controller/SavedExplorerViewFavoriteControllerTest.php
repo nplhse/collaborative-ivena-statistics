@@ -11,12 +11,10 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class SavedExplorerViewFavoriteControllerTest extends WebTestCase
 {
-    use Factories;
     use InteractsWithAuthenticatedUser;
     use SeedsExplorerSystemViewsTrait;
 

@@ -10,8 +10,6 @@ use App\Storage\Domain\Enum\CapacitySource;
 
 /**
  * The configured budget, compared with the measured application usage.
- *
- * @psalm-suppress UnusedClass Tagged via CapacityProviderInterface.
  */
 final readonly class BudgetCapacityProvider implements CapacityProviderInterface
 {

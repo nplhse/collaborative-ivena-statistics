@@ -6,10 +6,7 @@ namespace App\Statistics\AnalysisExplorer\Application;
 
 use App\Statistics\AnalysisExplorer\Domain\AnalysisQuery;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisResultRow;
-use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
-use App\Statistics\Application\TimeSeries\TimeSeriesAxisFiller;
-use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisDimension;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisResult;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisResultRow as GenericAnalysisResultRow;
@@ -77,9 +74,39 @@ final readonly class ExplorerAllocationResultMapper
             $rows = $this->addEmptyReferenceSeries($rows, $query, $series);
         }
 
-        $rows = $this->fillTemporalGaps($rows, $query, $primary);
+        $rows = $this->inBucketOrder($rows, $primary, $series);
+        $rows = $this->withYearInDayLabels($this->fillTemporalGaps($rows, $query, $primary, $series), $primary);
 
         return ReferenceComparison::DIMENSION_KEY === $series?->key ? $this->withoutShareForEmptySeries($rows) : $rows;
+    }
+
+    /**
+     * A dimension with a fixed display order (hospital size, a plugin dimension) keeps it instead of the order of the keys.
+     *
+     * @param list<AnalysisResultRow> $rows
+     *
+     * @return list<AnalysisResultRow>
+     */
+    private function inBucketOrder(array $rows, AnalysisDimension $primary, ?AnalysisDimension $series): array
+    {
+        $primaryOrder = $primary->bucketPositions();
+        $seriesOrder = $series?->bucketPositions() ?? [];
+        if ([] === $primaryOrder && [] === $seriesOrder) {
+            return $rows;
+        }
+
+        // Without a fixed order an axis keeps the order in which the query returned its buckets.
+        $primaryOrder = [] !== $primaryOrder
+            ? $primaryOrder
+            : array_flip(array_values(array_unique(array_map(static fn (AnalysisResultRow $row): string => $row->bucket, $rows))));
+        $seriesOrder = [] !== $seriesOrder
+            ? $seriesOrder
+            : array_flip(array_values(array_unique(array_map(static fn (AnalysisResultRow $row): string => (string) $row->seriesKey, $rows))));
+
+        usort($rows, static fn (AnalysisResultRow $a, AnalysisResultRow $b): int => [$primaryOrder[$a->bucket] ?? 0, $seriesOrder[(string) $a->seriesKey] ?? 0]
+            <=> [$primaryOrder[$b->bucket] ?? 0, $seriesOrder[(string) $b->seriesKey] ?? 0]);
+
+        return $rows;
     }
 
     /**
@@ -146,11 +173,9 @@ final readonly class ExplorerAllocationResultMapper
 
         $emptyMetrics = [];
         foreach ($query->metricKeys as $metricKey) {
-            $emptyMetrics[$metricKey->value] = match ($metricKey) {
-                AnalysisMetricKey::AllocationCount => 0,
-                AnalysisMetricKey::PercentOfSeries => 0.0,
-                default => null,
-            };
+            if ($metricKey->isAdditive()) {
+                $emptyMetrics[$metricKey->value] = $metricKey->isShareDisplay() ? 0.0 : 0;
+            }
         }
 
         foreach ($buckets as $bucket => $bucketLabel) {
@@ -200,12 +225,15 @@ final readonly class ExplorerAllocationResultMapper
                 return $row;
             }
 
+            $metricValues = $row->metricValues;
+            unset($metricValues[$shareKey]);
+
             return new AnalysisResultRow(
                 bucket: $row->bucket,
                 bucketLabel: $row->bucketLabel,
                 seriesKey: $row->seriesKey,
                 seriesLabel: $row->seriesLabel,
-                metricValues: [$shareKey => null] + $row->metricValues,
+                metricValues: $metricValues,
             );
         }, $rows);
     }
@@ -215,9 +243,9 @@ final readonly class ExplorerAllocationResultMapper
      *
      * @return list<AnalysisResultRow>
      */
-    private function fillTemporalGaps(array $rows, AnalysisQuery $query, AnalysisDimension $primary): array
+    private function fillTemporalGaps(array $rows, AnalysisQuery $query, AnalysisDimension $primary, ?AnalysisDimension $series): array
     {
-        if ([] === $rows || !$query->rowAxis->dimensionKey->isTemporalPrimary()) {
+        if ([] === $rows || !$query->rowAxis->isTemporalPrimary()) {
             return $rows;
         }
 
@@ -241,9 +269,17 @@ final readonly class ExplorerAllocationResultMapper
         }
 
         $seriesKeys = [] === $seriesMeta ? [''] : array_map(strval(...), array_keys($seriesMeta));
+        // The reference comparison (#1346) has its own order of groups.
+        if ($series instanceof AnalysisDimension && ReferenceComparison::DIMENSION_KEY !== $series->key) {
+            $seriesKeys = $series->sortBucketKeys($seriesKeys);
+        }
+
+        // Without cases, counts are 0 and rates are not defined (#2996).
         $zeroMetrics = [];
         foreach ($query->metricKeys as $metricKey) {
-            $zeroMetrics[$metricKey->value] = 0;
+            if ($metricKey->isAdditive()) {
+                $zeroMetrics[$metricKey->value] = 0;
+            }
         }
 
         $filled = [];
@@ -268,7 +304,29 @@ final readonly class ExplorerAllocationResultMapper
     }
 
     /**
+     * Days of more than one year show their year (#2997), otherwise two days have the same label.
+     *
      * @param list<AnalysisResultRow> $rows
+     *
+     * @return list<AnalysisResultRow>
+     */
+    private function withYearInDayLabels(array $rows, AnalysisDimension $primary): array
+    {
+        if ('day' !== $primary->key || [] === $rows || substr($rows[0]->bucket, 0, 4) === substr($rows[\count($rows) - 1]->bucket, 0, 4)) {
+            return $rows;
+        }
+
+        return array_map(fn (AnalysisResultRow $row): AnalysisResultRow => new AnalysisResultRow(
+            $row->bucket,
+            $this->labelResolver->dayLabelWithYear($row->bucket),
+            $row->seriesKey,
+            $row->seriesLabel,
+            $row->metricValues,
+        ), $rows);
+    }
+
+    /**
+     * @param non-empty-list<AnalysisResultRow> $rows
      *
      * @return list<string>
      */
@@ -276,22 +334,14 @@ final readonly class ExplorerAllocationResultMapper
     {
         $now = $this->clock->now();
         $grain = $query->rowAxis->resolvedGrain();
+        $buckets = array_map(static fn (AnalysisResultRow $row): string => $row->bucket, $rows);
 
-        return match ($grain) {
-            AnalysisDimensionGrain::Day => array_column(
-                TimeSeriesAxisFiller::fill(
-                    TimeSeriesGrain::Day,
-                    $query->periodBounds,
-                    array_fill_keys(array_values(array_unique(array_map(
-                        static fn (AnalysisResultRow $row): string => $row->bucket,
-                        $rows,
-                    ))), 1),
-                    $now,
-                ),
-                'key',
-            ),
-            AnalysisDimensionGrain::Month => TimeSeriesAxisFiller::calendarMonthKeys($query->periodBounds, $now),
-            default => [],
-        };
+        if ($grain->isChronological()) {
+            return ExplorerChronologicalAxis::keys($grain, $query->periodBounds, $buckets, $now);
+        }
+
+        return $grain->isSeasonal()
+            ? ExplorerChronologicalAxis::seasonalKeys($grain, $query->periodBounds, $buckets, $now)
+            : [];
     }
 }

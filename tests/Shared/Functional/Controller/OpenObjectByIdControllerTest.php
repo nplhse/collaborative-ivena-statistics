@@ -12,7 +12,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Opening an Explore object by its numeric ID (#1354): redirect for admins, not found for everyone else.
@@ -22,7 +21,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class OpenObjectByIdControllerTest extends WebTestCase
 {
-    use Factories;
     use InteractsWithAuthenticatedUser;
 
     public function testAdminIsRedirectedFromTheIdToTheCanonicalUrlAndSeesTheId(): void

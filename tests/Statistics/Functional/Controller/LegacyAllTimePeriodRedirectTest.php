@@ -8,7 +8,6 @@ use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * #1035: old `period=all_time` links (whole history until v0.3) are redirected to `period=all`.
@@ -17,7 +16,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class LegacyAllTimePeriodRedirectTest extends WebTestCase
 {
-    use Factories;
     use InteractsWithAuthenticatedUser;
 
     public function testOldPeriodAllTimeLinkRedirectsToAll(): void

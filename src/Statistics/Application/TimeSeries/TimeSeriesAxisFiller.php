@@ -50,29 +50,6 @@ final class TimeSeriesAxisFiller
     }
 
     /**
-     * Calendar month numbers (1–12) present in a closed period, clipped to {@see $now}.
-     *
-     * @return list<string>
-     */
-    public static function calendarMonthKeys(
-        StatisticsPeriodBounds $bounds,
-        \DateTimeImmutable $now,
-    ): array {
-        if (!$bounds->from instanceof \DateTimeImmutable || !$bounds->toExclusive instanceof \DateTimeImmutable) {
-            return [];
-        }
-
-        $endExclusive = self::clipEndExclusive(TimeSeriesGrain::Month, $bounds->toExclusive, $now);
-        $keys = [];
-        foreach (self::enumerateKeys(TimeSeriesGrain::Month, $bounds->from, $endExclusive) as $isoKey) {
-            $month = (int) substr($isoKey, 5, 2);
-            $keys[] = (string) $month;
-        }
-
-        return $keys;
-    }
-
-    /**
      * @param array{year: int, month: int, day?: int, ...} $row
      */
     public static function isoKeyFromRow(array $row, TimeSeriesGrain $grain): string

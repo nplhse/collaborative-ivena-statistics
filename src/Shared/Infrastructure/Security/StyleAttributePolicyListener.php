@@ -14,8 +14,6 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * Nelmio 3.9 does not know the directive `style-src-attr`, so it is appended here, after Nelmio's listener (priority 0)
  * has set the headers. Without it, the nonces that EasyAdmin adds to `style-src` switch off `'unsafe-inline'` there,
  * and every style attribute on `/admin` is reported (#580). Styles in `<style>` elements stay under `style-src`.
- *
- * @psalm-suppress UnusedClass Registered via #[AsEventListener].
  */
 #[AsEventListener(event: KernelEvents::RESPONSE, priority: -16)]
 final readonly class StyleAttributePolicyListener

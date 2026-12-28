@@ -10,8 +10,6 @@ use App\Statistics\UI\Http\Controller\StatisticsPageViewModel;
 final readonly class BenchmarkSelectionViewModel
 {
     public function __construct(
-        public StatisticsPageViewModel $primaryPageViewModel,
-        public OverviewPeriodViewModel $primaryPeriodViewModel,
         public StatisticsPageViewModel $comparisonPageViewModel,
         public OverviewPeriodViewModel $comparisonPeriodViewModel,
     ) {

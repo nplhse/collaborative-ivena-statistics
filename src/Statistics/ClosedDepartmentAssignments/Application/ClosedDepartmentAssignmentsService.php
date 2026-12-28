@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Statistics\ClosedDepartmentAssignments\Application;
 
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevels;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentAssignmentsCriteria;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentAssignmentsResult;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentHeatmapData;
+use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentKpiSet;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentNamedCardView;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentNamedRow;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentTimeSeries;
@@ -20,6 +22,7 @@ final readonly class ClosedDepartmentAssignmentsService
         private ClosedDepartmentMetricsQuery $metricsQuery,
         private ClosedDepartmentSliceQuery $sliceQuery,
         private ClosedDepartmentAssignmentsAssembler $assembler,
+        private TimeSeriesDataLevels $dataLevels,
     ) {
     }
 
@@ -31,6 +34,8 @@ final readonly class ClosedDepartmentAssignmentsService
         $from = $criteria->period->from;
         $toExclusive = $criteria->period->toExclusive;
         $metrics = $this->metricsQuery->fetchKpis($from, $toExclusive, $criteria->scope, $criteria->drawerFilter);
+        // The data levels need the viewer's own hospitals, which the context of an inactive rule no longer carries.
+        $viewer = $cells;
         $cells = $this->withHospitals($criteria, $cells, false);
         $hasClosedCases = $metrics->closedCount > 0;
         if (!$hasClosedCases) {
@@ -47,10 +52,28 @@ final readonly class ClosedDepartmentAssignmentsService
 
         return ClosedDepartmentAssignmentsResult::forSummary(
             $this->assembler->kpis($metrics, $cells),
-            $this->assembler->timeSeries($slice, $criteria->timeSeriesGrain, $criteria->period, cells: $cells),
+            $this->assembler->timeSeries(
+                $slice,
+                $criteria->timeSeriesGrain,
+                $criteria->period,
+                cells: $cells,
+                levels: $this->dataLevels->forScope($criteria->scope, $criteria->timeSeriesGrain, $viewer),
+            ),
             $this->assembler->weekdayDayTimeHeatmap($slice, $cells),
             $this->assembler->exploreUrl($criteria),
             true,
+        );
+    }
+
+    /**
+     * The key figures of {@see self::buildSummary()} without its charts.
+     */
+    public function buildKpis(ClosedDepartmentAssignmentsCriteria $criteria, ?CellSuppressionContext $cells = null): ClosedDepartmentKpiSet
+    {
+        return $this->assembler->kpis(
+            $this->metricsQuery->fetchKpis($criteria->period->from, $criteria->period->toExclusive, $criteria->scope, $criteria->drawerFilter),
+            // Details: the hospitals of the metrics only, not those of the charts.
+            $this->withHospitals($criteria, $cells, true),
         );
     }
 
@@ -136,7 +159,7 @@ final readonly class ClosedDepartmentAssignmentsService
             $this->assembler->urgency($metrics, $criteria, $cells),
             $this->assembler->resources($metrics, $criteria, $cells),
             $this->assembler->clinicalFeatures($metrics, $criteria, $cells),
-            $this->assembler->transport($metrics, $slice),
+            $this->assembler->transport($metrics, $slice, $cells),
             [],
             $this->assembler->exploreUrl($criteria),
             $metrics->closedCount > 0,

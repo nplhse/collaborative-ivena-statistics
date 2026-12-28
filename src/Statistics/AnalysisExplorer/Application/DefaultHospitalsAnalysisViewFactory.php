@@ -23,7 +23,7 @@ final readonly class DefaultHospitalsAnalysisViewFactory
 
     public function createDefault(StatisticsFilter $statisticsFilter): AnalysisViewConfig
     {
-        $rowAxis = AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalMasterCohort);
+        $rowAxis = AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalMasterCohort->value);
 
         return new AnalysisViewConfig(
             dataSourceKey: AnalysisDataSourceKey::Hospitals,
@@ -35,7 +35,7 @@ final readonly class DefaultHospitalsAnalysisViewFactory
             presentation: new PresentationConfig(
                 chartType: ChartPresentationType::Bar,
             ),
-            title: $this->titleFactory->titleForAxes($rowAxis, null, AnalysisDataSourceKey::Hospitals),
+            title: $this->titleFactory->titleForAxes($rowAxis, null, AnalysisDataSourceKey::Hospitals, AnalysisMetricKey::HospitalCount),
             hospitalPopulationMode: ExplorerHospitalPopulationMode::Participating,
         );
     }

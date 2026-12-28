@@ -29,13 +29,13 @@ final class EncounterDataCatalogContributorTest extends KernelTestCase
         self::assertSame(8, $this->object()->variableCount());
     }
 
-    public function testSexIsACodeListLabelledInTheEncounterDomain(): void
+    public function testGenderIsACodeListLabelledInTheEncounterDomain(): void
     {
-        $sex = $this->variable($this->object(), 'encounter.sex');
+        $gender = $this->variable($this->object(), 'encounter.gender');
 
-        self::assertSame(['encounter', 'sex', DataCatalogType::CODE], [$sex->table, $sex->column, $sex->type]);
-        self::assertSame(['M', 'F', 'X'], array_map(static fn (CatalogCode $code): string => $code->code, $sex->codes));
-        self::assertSame(['encounter.review.value.sex_F', 'encounter'], [$sex->codes[1]->labelKey, $sex->codes[1]->domain]);
+        self::assertSame(['encounter', 'gender', DataCatalogType::CODE], [$gender->table, $gender->column, $gender->type]);
+        self::assertSame(['M', 'F', 'X'], array_map(static fn (CatalogCode $code): string => $code->code, $gender->codes));
+        self::assertSame(['encounter.review.value.gender_F', 'encounter'], [$gender->codes[1]->labelKey, $gender->codes[1]->domain]);
     }
 
     public function testAgeHasARangeInYears(): void

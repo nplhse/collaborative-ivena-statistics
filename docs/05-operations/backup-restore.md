@@ -11,7 +11,7 @@ Operational guide for PostgreSQL, import files, and media files.
 | Media files | `var/media/` ([media storage](../04-features/content/media-storage.md)) | `<deploy_path>/shared/var/media/`; before v0.3 `shared/public/uploads/media/`, not read or backed up since v0.4-beta |
 | Hospital isochrones | `var/geo/hospital-isochrones/` | `<deploy_path>/shared/var/geo/hospital-isochrones/` |
 | Reference catalog packages | `var/reference/` | `<deploy_path>/shared/var/reference/` — private; keep copies in the private data repository, not in these backups only ([ADR 020](../02-architecture/decisions/020-portable-reference-catalog.md)) |
-| Encounter curation packages | `var/encounter/` | copied in by hand for an import; not a backup of the catalog or the plausibility table, which are in the database dump ([curation package](../04-features/encounter/curation-package.md)) |
+| Curation packages of the ED visit plugin | `var/encounter/` | copied in by hand for an import; not a backup of the catalog or the plausibility table, which are in the database dump ([curation package](../../plugins/ed-visit/docs/curation-package.md)) |
 | Secrets | `.env.local` | `<deploy_path>/shared/.env.local` — **back up separately**, never inside DB dumps |
 
 Backups are written to `var/backups/` locally (override with `BACKUP_DIR`).
@@ -123,7 +123,12 @@ How it behaves:
   the failure left behind, for example "The database and the files were not changed."
 - **Older backups** (fewer migrations than the application) are restored; the command then asks you to run
   `php bin/console doctrine:migrations:migrate`. **Newer backups** (migrations this application does not know)
-  are refused: restore them with the version that made them.
+  are refused: restore them with the version that made them. This also applies to a newer migration of an
+  installed plugin.
+- **Removed plugins.** Executed migrations of a namespace this application does not configure belong to a plugin that
+  was removed with its data kept ([plugins](plugins.md#removing-a-plugin), #2873). They do not refuse the restore:
+  the plugin's tables are restored as they are, and the plan names the plugin's namespace in a warning. Afterwards,
+  reinstall the plugin or purge its data. Until then the health check `plugins` is `degraded`.
 - **Deployer links** are followed: the shared directory is replaced, the link in the release stays.
 - A component whose directory was **missing when the backup was made** is left unchanged (warning in the plan).
 - Messages that were waiting in the queues when the backup was made are restored with the database and are
@@ -369,6 +374,37 @@ time, `launchd` runs the job when it wakes. The repository does not install this
 
 The SSH key for the server must work without a prompt (an agent or a key without a passphrase that is limited to
 this host). Check `pull.log` from time to time, or after a failed run, which `launchd` does not report.
+
+## Upgrading the PostgreSQL major version
+
+Which major version production runs, and when it changes, is decided in
+[ADR 053](../02-architecture/decisions/053-platform-support-policy.md); a move is planned in its own issue. A new major
+version cannot open the data directory of the old one, so the data has to move. This project moves it with its own
+backup and restore commands, which are tested (also on the next major version, in the weekly `next-versions.yml`
+workflow). [`pg_upgrade`](https://www.postgresql.org/docs/current/pgupgrade.html) is the alternative where both
+versions are installed side by side; it is not described here.
+
+**Production on Uberspace.** The hosting offers no choice of the major version and moves the data itself. Before the
+announced date, create a backup and copy it off the server ([pull-backups.sh](#production-uberspace)). Afterwards:
+
+1. `php bin/console app:check:environment --check-profile=prod` and `/health` report no problem.
+2. The client tools match the server: `pg_dump --version` shows the new major version or a newer one, otherwise the
+   next backup fails ([Tools](#backup-command)).
+3. Create a backup and verify it (`app:backup:create`, then `app:backup:verify`).
+4. Log in and open the statistics dashboard.
+
+**Own server or Docker.** The same steps as the [restore runbook](#restore-runbook), with the new version in between:
+
+1. Stop the worker, then create and verify a backup with the old version.
+2. Start the new major version with an empty data directory and an empty database of the same name and owner. With
+   Docker: `POSTGRES_VERSION=<new major>` and a new volume; keep the old volume until the new version runs.
+3. Restore the backup, then follow steps 4 to 6 of the [restore runbook](#restore-runbook) (migrations if needed,
+   cache, grants of the export role, worker, smoke test).
+
+**Local development.** An existing Docker volume does not start with a newer major version. To try one without
+touching the development database, start a second Compose project with its own volume and port, for example
+`COMPOSE_PROJECT_NAME=<name> POSTGRES_VERSION=<new major>` and a Compose file that publishes another port, and point
+`DATABASE_URL` at it. `docker compose down -v` with the same project name removes it again.
 
 ## Restore runbook
 

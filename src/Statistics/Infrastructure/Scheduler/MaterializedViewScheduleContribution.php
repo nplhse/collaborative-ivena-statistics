@@ -11,8 +11,6 @@ use Symfony\Component\Scheduler\RecurringMessage;
 
 /**
  * Daily check that the overview materialized views match the projection (#578, ADR 019).
- *
- * @psalm-suppress UnusedClass Tagged via ScheduleContributionInterface and RecordedJobsInterface.
  */
 final readonly class MaterializedViewScheduleContribution implements ScheduleContributionInterface, RecordedJobsInterface
 {

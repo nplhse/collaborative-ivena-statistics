@@ -18,7 +18,7 @@ final readonly class MessengerMonitoringRepository
     private const string COUNT_COLUMNS = <<<'SQL'
 SUM(attempts) AS attempts, SUM(handled) AS handled, SUM(handled_after_retry) AS handled_after_retry,
 SUM(retried) AS retried, SUM(failed) AS failed, SUM(duration_ms_sum) AS duration_ms_sum,
-MAX(duration_ms_max) AS duration_ms_max, MAX(last_activity_at) AS last_activity_at
+MAX(duration_ms_max) AS duration_ms_max, MAX(memory_peak_bytes_max) AS memory_peak_bytes_max, MAX(last_activity_at) AS last_activity_at
 SQL;
 
     public function __construct(
@@ -200,6 +200,7 @@ SQL,
             (int) $row['failed'],
             (int) $row['duration_ms_sum'],
             (int) $row['duration_ms_max'],
+            (int) $row['memory_peak_bytes_max'],
             null === $lastActivity ? null : new \DateTimeImmutable((string) $lastActivity),
         );
     }

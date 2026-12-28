@@ -90,7 +90,7 @@ final class CurationExporterTest extends KernelTestCase
         self::assertNotContains('allergische_reaktion', $codes);
         self::assertEquals([new AliasData('diagram', 'allergische_reaktion', 'Allergische Reaktion', 'allergie')], $export->package->aliases);
         self::assertSame(['entries' => 1, 'aliases' => 1, 'assignments' => 1, 'rules' => 1], $export->omitted);
-        $anaphylaxis = array_values(array_filter($export->package->problemAreas, static fn (ProblemAreaData $data): bool => 'anaphylaxie' === $data->code))[0];
+        $anaphylaxis = array_first(array_filter($export->package->problemAreas, static fn (ProblemAreaData $data): bool => 'anaphylaxie' === $data->code));
         self::assertEquals([new AreaRuleData('allergie', 3)], $anaphylaxis->diagrams);
     }
 }

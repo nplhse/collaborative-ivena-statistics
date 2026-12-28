@@ -30,9 +30,8 @@ final class InsightsSearchController extends AbstractController
         Request $request,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
     ): JsonResponse {
-        $query = trim($request->query->getString('q'));
-        $dimensionSlug = $request->query->get('dimension');
-        $onlyDimension = \is_string($dimensionSlug) ? InsightDimensionKey::tryFrom($dimensionSlug) : null;
+        $query = StatisticsQueryValue::text($request->query, 'q');
+        $onlyDimension = InsightDimensionKey::tryFrom(StatisticsQueryValue::text($request->query, 'dimension'));
         $maxResults = StatisticsQueryValue::int($request->query, 'limit');
 
         $hits = $this->searchService->search($query, $request, $onlyDimension, $maxResults);

@@ -20,7 +20,6 @@ use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkSideCounts;
 use App\Statistics\Infrastructure\Query\GroupingSetMask;
 use App\Statistics\Infrastructure\Query\Privacy\DualSideHospitals;
 use App\Statistics\Infrastructure\Query\ProjectionDrawerFilterSql;
-use App\Statistics\Infrastructure\Query\ProjectionFeatureQuery;
 use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
 
@@ -31,7 +30,6 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
 {
     public function __construct(
         private Connection $connection,
-        private ProjectionFeatureQuery $projectionFeatureQuery,
         private ProjectionResultCache $cache,
     ) {
     }
@@ -39,7 +37,7 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
     /**
      * Cached until the projection changes, like {@see aggregateForOverview()} (#2316): the comparison side often covers
      * every projection row. Both periods are keyed by their first and last projection row
-     * ({@see ProjectionResultCache::periodKey()}).
+     * ({@see ProjectionResultCache}).
      */
     #[\Override]
     public function aggregate(
@@ -56,15 +54,9 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
 
         return $this->cache->get(
             'benchmark_aggregation',
-            [
-                $primaryScope,
-                $this->cache->periodKey($primaryPeriod->from, $primaryPeriod->toExclusive),
-                $comparisonScope,
-                $this->cache->periodKey($comparisonPeriod->from, $comparisonPeriod->toExclusive),
-                $drawerFilter,
-                $withHospitals,
-            ],
-            fn (): BenchmarkAggregationResult => $this->compute($primaryScope, $primaryPeriod, $comparisonScope, $comparisonPeriod, $drawerFilter, $withHospitals),
+            $this->compute(...),
+            [$primaryScope, $primaryPeriod, $comparisonScope, $comparisonPeriod, $drawerFilter, $withHospitals],
+            ['indication_normalized'],
         );
     }
 
@@ -124,7 +116,7 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
 
     /**
      * Cached until the projection changes (#1196). Both periods end at "now" to the second, so each is keyed by its
-     * first and last projection row ({@see ProjectionResultCache::periodKey()}).
+     * first and last projection row ({@see ProjectionResultCache}).
      */
     #[\Override]
     public function aggregateForOverview(
@@ -141,15 +133,9 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
 
         return $this->cache->get(
             'benchmark_overview_aggregation',
-            [
-                $primaryScope,
-                $this->cache->periodKey($primaryPeriod->from, $primaryPeriod->toExclusive),
-                $comparisonScope,
-                $this->cache->periodKey($comparisonPeriod->from, $comparisonPeriod->toExclusive),
-                $drawerFilter,
-                $withHospitals,
-            ],
-            fn (): BenchmarkAggregationResult => $this->computeForOverview($primaryScope, $primaryPeriod, $comparisonScope, $comparisonPeriod, $drawerFilter, $withHospitals),
+            $this->computeForOverview(...),
+            [$primaryScope, $primaryPeriod, $comparisonScope, $comparisonPeriod, $drawerFilter, $withHospitals],
+            ['indication_normalized'],
         );
     }
 
@@ -209,7 +195,7 @@ final readonly class BenchmarkAggregationProvider implements BenchmarkAggregatio
 
         $conditions = array_intersect_key(
             $this->coreMetricConditions(),
-            array_flip(['total', 'with_physician', 'resus', 'night_daytime', 'weekend', 'age_80_plus']),
+            array_flip(['total', 'with_physician', 'resus', 'night_daytime', 'weekend', 'age_80_plus', 'age_valid', 'transport_valid']),
         );
         [$primaryCore, $comparisonCore] = $this->fetchCoreHospitals($conditions, $primaryPred, $comparisonPred, $params, $types);
         [$primaryRows, $comparisonRows] = $this->fetchIndicationHospitals($primaryPred, $comparisonPred, $params, $types);
@@ -327,6 +313,10 @@ SQL;
             sprintf('COUNT(*) FILTER (WHERE created_weekday IN (6, 7) AND %s)::int AS comparison_weekend', $comparisonPred),
             sprintf('COUNT(*) FILTER (WHERE age >= 80 AND %s)::int AS primary_age_80_plus', $primaryPred),
             sprintf('COUNT(*) FILTER (WHERE age >= 80 AND %s)::int AS comparison_age_80_plus', $comparisonPred),
+            sprintf('COUNT(*) FILTER (WHERE age IS NOT NULL AND %s)::int AS primary_age_valid', $primaryPred),
+            sprintf('COUNT(*) FILTER (WHERE age IS NOT NULL AND %s)::int AS comparison_age_valid', $comparisonPred),
+            sprintf('COUNT(*) FILTER (WHERE %s AND %s)::int AS primary_transport_valid', StatisticsTransportTimeSql::validCondition(), $primaryPred),
+            sprintf('COUNT(*) FILTER (WHERE %s AND %s)::int AS comparison_transport_valid', StatisticsTransportTimeSql::validCondition(), $comparisonPred),
         ]);
 
         $sql = <<<SQL
@@ -584,8 +574,6 @@ SQL;
      */
     private function coreMetricConditions(): array
     {
-        $hasExtended = $this->projectionFeatureQuery->hasExtendedClinicalFeatureColumns();
-
         return [
             'total' => 'true',
             'with_physician' => 'is_with_physician = true',
@@ -593,9 +581,9 @@ SQL;
             'cathlab' => 'requires_cathlab = true',
             'cpr' => 'is_cpr = true',
             'ventilated' => 'is_ventilated = true',
-            'shock' => $hasExtended ? 'is_shock = true' : 'false',
-            'pregnant' => $hasExtended ? 'is_pregnant = true' : 'false',
-            'work_accident' => $hasExtended ? 'is_work_accident = true' : 'false',
+            'shock' => 'is_shock = true',
+            'pregnant' => 'is_pregnant = true',
+            'work_accident' => 'is_work_accident = true',
             'infectious' => 'infection_id IS NOT NULL',
             'urgency_emergency' => sprintf('urgency_code = %d', AllocationStatsUrgencyProjectionCode::Emergency->value),
             'urgency_inpatient' => sprintf('urgency_code = %d', AllocationStatsUrgencyProjectionCode::Inpatient->value),
@@ -606,6 +594,9 @@ SQL;
             'male' => sprintf('gender_code = %d', AllocationStatsGenderProjectionCode::Male->value),
             'female' => sprintf('gender_code = %d', AllocationStatsGenderProjectionCode::Female->value),
             'gender_other' => sprintf('gender_code = %d', AllocationStatsGenderProjectionCode::Other->value),
+            // The values the median age and the mean transport time rest on (#2869).
+            'age_valid' => 'age IS NOT NULL',
+            'transport_valid' => StatisticsTransportTimeSql::validCondition(),
         ];
     }
 
@@ -666,6 +657,8 @@ SQL;
             $this->toFloatOrNull($row[sprintf('%s_median_age', $side)] ?? null),
             $this->toFloatOrNull($row[sprintf('%s_median_transport', $side)] ?? null),
             $this->toFloatOrNull($row[sprintf('%s_mean_transport', $side)] ?? null),
+            (int) ($row[sprintf('%s_age_valid', $side)] ?? 0),
+            (int) ($row[sprintf('%s_transport_valid', $side)] ?? 0),
         );
     }
 

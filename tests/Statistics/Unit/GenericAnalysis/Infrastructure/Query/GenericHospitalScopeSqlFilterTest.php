@@ -6,6 +6,7 @@ namespace App\Tests\Statistics\Unit\GenericAnalysis\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericHospitalScopeSqlFilter;
+use Doctrine\DBAL\ArrayParameterType;
 use PHPUnit\Framework\TestCase;
 
 final class GenericHospitalScopeSqlFilterTest extends TestCase
@@ -51,5 +52,23 @@ final class GenericHospitalScopeSqlFilterTest extends TestCase
             $conditions,
         );
         self::assertSame(17, $params['scope_dispatch_area_id']);
+    }
+
+    public function testLocationScopeKeepsOnlyHospitalsOfTheseLocations(): void
+    {
+        [$conditions, $params] = $this->filter->applyHospitalScope(new StatisticsScopeCriteria(null, locationCodes: [1, 3]));
+
+        self::assertSame(['1 = 1', 'h.location IN (:scope_location_values)'], $conditions);
+        self::assertSame(['scope_location_values' => ['Urban', 'Rural']], $params);
+        self::assertSame(['scope_location_values' => ArrayParameterType::STRING], $this->filter->parameterTypes($params));
+    }
+
+    public function testTierScopeKeepsOnlyHospitalsOfTheseTiers(): void
+    {
+        [$conditions, $params] = $this->filter->applyHospitalScope(new StatisticsScopeCriteria(null, tierCodes: [1, 3]));
+
+        self::assertSame(['1 = 1', 'h.tier IN (:scope_tier_values)'], $conditions);
+        self::assertSame(['scope_tier_values' => ['Basic', 'Full']], $params);
+        self::assertSame(['scope_tier_values' => ArrayParameterType::STRING], $this->filter->parameterTypes($params));
     }
 }

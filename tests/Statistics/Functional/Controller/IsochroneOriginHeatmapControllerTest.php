@@ -29,13 +29,11 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class IsochroneOriginHeatmapControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
     use InteractsWithAuthenticatedUser;
 
     public function testOverviewOmitsFrameOutsideHospitalScope(): void
@@ -87,18 +85,27 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
 
     public function testWidgetAppliesDepartmentWasClosedQuery(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
-        $fixture = $this->seedHospitalFixture($client, writeIsochrones: false);
+        $fixture = $this->seedHospitalFixture($client, writeIsochrones: true);
 
-        foreach (['1', 'true', '0', 'false'] as $value) {
-            $client->request(Request::METHOD_GET, '/statistics/widgets/isochrone-origin-map', [
+        try {
+            $crawler = $client->request(Request::METHOD_GET, '/statistics/widgets/isochrone-origin-map', [
                 'scope' => 'hospital',
                 'hospital' => (string) $fixture['hospitalId'],
                 'period' => 'last_12_months',
-                'departmentWasClosed' => $value,
+                'departmentWasClosed' => '1',
             ]);
-            $this->assertResponseIsSuccessful();
+        } finally {
+            $this->removeIsochroneFile($fixture['isochronePath']);
         }
+
+        $this->assertResponseIsSuccessful();
+        /** @var array{isochrone: array{bands: list<array{minutes: int, count: int}>, unknownCount: int, beyondMaxCount: int}} $payload */
+        $payload = json_decode((string) $crawler->filter('[data-testid="stats-isochrone-origin-map"]')->attr('data-geo-map-payload-value'), true, flags: \JSON_THROW_ON_ERROR);
+        // Of the four allocations only the one with 6 minutes went to a closed department.
+        self::assertSame([10 => 1], array_filter(array_column($payload['isochrone']['bands'], 'count', 'minutes')));
+        self::assertSame([0, 0], [$payload['isochrone']['unknownCount'], $payload['isochrone']['beyondMaxCount']]);
     }
 
     public function testWidgetIgnoresAnUnknownDimension(): void
@@ -157,7 +164,7 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
 
             $this->assertResponseIsSuccessful();
             $this->assertSelectorExists('[data-testid="stats-isochrone-origin-map"]');
-            $this->assertSelectorExists('[data-testid="stats-isochrone-origin-map"] .card-header h3.card-title');
+            $this->assertSelectorExists('[data-testid="stats-isochrone-origin-map"] .card-header h2.card-title');
             $this->assertSelectorExists('[data-testid="stats-isochrone-origin-map"] .card-header > .geo-map-compact-layer-toggles');
             $this->assertSelectorExists('[data-testid="stats-geo-map-layer-origin"]');
             $this->assertSelectorExists('[data-testid="stats-geo-map-layer-isochrones"]');
@@ -174,7 +181,7 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
             self::assertContains('originChoropleth', $payload['compactLayers']);
             // Two allocations from one origin: below the threshold, so the map leaves the origin out (#1767).
             self::assertSame([], $payload['mapFeatures']);
-            self::assertSame('no or fewer than 10 allocations', $crawler->filter('[data-testid="stats-isochrone-origin-map"]')->attr('data-geo-map-few-cases-label-value'));
+            self::assertSame('no allocations or value not shown', $crawler->filter('[data-testid="stats-isochrone-origin-map"]')->attr('data-geo-map-few-cases-label-value'));
             $bandCount = 0;
             foreach ($payload['bands'] as $band) {
                 $bandCount += (int) $band['count'];
@@ -206,55 +213,32 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
         self::assertStringContainsString('/statistics/widgets/isochrone-origin-map', $src);
         self::assertStringContainsString('dimension=indications', $src);
         self::assertStringContainsString('id='.$fixture['indicationId'], $src);
-        self::assertStringNotContainsString('indicationId=', $src);
     }
 
-    public function testWidgetAppliesIndicationFilterWhenIsochronesExist(): void
+    public function testWidgetCountsNothingForAnUnknownSubject(): void
     {
+        self::mockTime('2026-05-15 10:00:00');
         $client = self::createClient();
         $fixture = $this->seedHospitalFixture($client, writeIsochrones: true);
 
         try {
-            $client->request(Request::METHOD_GET, '/statistics/widgets/isochrone-origin-map', [
+            $crawler = $client->request(Request::METHOD_GET, '/statistics/widgets/isochrone-origin-map', [
                 'scope' => 'hospital',
                 'hospital' => (string) $fixture['hospitalId'],
                 'period' => 'last_12_months',
-                'indicationId' => (string) $fixture['indicationId'],
+                'dimension' => 'indications',
+                'id' => '999999',
             ]);
-
-            $this->assertResponseIsSuccessful();
-            $this->assertSelectorExists('[data-testid="stats-isochrone-origin-map"]');
         } finally {
             $this->removeIsochroneFile($fixture['isochronePath']);
         }
-    }
 
-    public function testWidgetWithUnknownIndicationStillSucceeds(): void
-    {
-        $client = self::createClient();
-        $fixture = $this->seedHospitalFixture($client, writeIsochrones: true);
-
-        try {
-            $client->request(Request::METHOD_GET, '/statistics/widgets/isochrone-origin-map', [
-                'scope' => 'hospital',
-                'hospital' => (string) $fixture['hospitalId'],
-                'period' => 'last_12_months',
-                'indicationId' => '999999',
-            ]);
-
-            $this->assertResponseIsSuccessful();
-
-            $client->request(Request::METHOD_GET, '/statistics/widgets/isochrone-origin-map', [
-                'scope' => 'hospital',
-                'hospital' => (string) $fixture['hospitalId'],
-                'period' => 'last_12_months',
-                'groupId' => '999999',
-            ]);
-
-            $this->assertResponseIsSuccessful();
-        } finally {
-            $this->removeIsochroneFile($fixture['isochronePath']);
-        }
+        $this->assertResponseIsSuccessful();
+        /** @var array{isochrone: array{bands: list<array{minutes: int, count: int}>, unknownCount: int, beyondMaxCount: int}} $payload */
+        $payload = json_decode((string) $crawler->filter('[data-testid="stats-isochrone-origin-map"]')->attr('data-geo-map-payload-value'), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertNotSame([], $payload['isochrone']['bands']);
+        self::assertSame(0, array_sum(array_column($payload['isochrone']['bands'], 'count')));
+        self::assertSame([0, 0], [$payload['isochrone']['unknownCount'], $payload['isochrone']['beyondMaxCount']]);
     }
 
     public function testGroupDashboardFrameKeepsGroupFilter(): void
@@ -289,7 +273,6 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
         self::assertStringContainsString('/statistics/widgets/isochrone-origin-map', $src);
         self::assertStringContainsString('dimension=indication-groups', $src);
         self::assertStringContainsString('id='.$group->getId(), $src);
-        self::assertStringNotContainsString('groupId=', $src);
 
         $client->request(Request::METHOD_GET, '/statistics/widgets/isochrone-origin-map', [
             'scope' => 'hospital',
@@ -342,6 +325,7 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
             'urgency' => AllocationUrgency::EMERGENCY,
             'age' => 40,
             'indicationNormalized' => $indication,
+            'departmentWasClosed' => false,
             'createdAt' => $created,
             'arrivalAt' => $created->modify('+8 minutes'),
         ]);
@@ -355,6 +339,7 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
             'urgency' => AllocationUrgency::EMERGENCY,
             'age' => 41,
             'indicationNormalized' => $indication,
+            'departmentWasClosed' => false,
             'createdAt' => $created,
             'arrivalAt' => $created,
         ]);
@@ -368,6 +353,7 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
             'urgency' => AllocationUrgency::EMERGENCY,
             'age' => 42,
             'indicationNormalized' => $indication,
+            'departmentWasClosed' => false,
             'createdAt' => $created,
             'arrivalAt' => $created->modify('+55 minutes'),
         ]);
@@ -381,6 +367,7 @@ final class IsochroneOriginHeatmapControllerTest extends WebTestCase
             'urgency' => AllocationUrgency::EMERGENCY,
             'age' => 43,
             'indicationNormalized' => $indication,
+            'departmentWasClosed' => true,
             'createdAt' => $created,
             'arrivalAt' => $created->modify('+6 minutes'),
         ]);

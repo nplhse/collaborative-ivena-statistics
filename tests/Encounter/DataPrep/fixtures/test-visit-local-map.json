@@ -1,0 +1,10 @@
+{
+    "format": "encounter-local-map",
+    "version": 1,
+    "profile": "test-visit-poc",
+    "hospital": "Testklinik",
+    "genderCodes": {
+        "w": "F",
+        "m": "M"
+    }
+}

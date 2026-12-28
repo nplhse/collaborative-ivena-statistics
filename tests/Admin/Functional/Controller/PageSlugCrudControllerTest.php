@@ -15,7 +15,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Slug and path of the page translation form. How a slug is generated from a title is tested in tests/Content.
@@ -23,8 +22,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class PageSlugCrudControllerTest extends WebTestCase
 {
-    use Factories;
-
     #[DataProvider('createdSlugs')]
     public function testANewTranslationGetsItsSlugAndPath(string $title, string $slug, string $expectedSlug, string $expectedPath): void
     {

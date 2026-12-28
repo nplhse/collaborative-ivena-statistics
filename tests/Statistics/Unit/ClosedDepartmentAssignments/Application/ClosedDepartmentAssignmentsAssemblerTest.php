@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Unit\ClosedDepartmentAssignments\Application;
 
+use App\Allocation\Application\DTO\MyHospitals\CoveredPeriod;
+use App\Allocation\Application\DTO\MyHospitals\HospitalDataSnapshot;
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\DTO\StatisticsFilter;
@@ -11,10 +13,12 @@ use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevelMap;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentAssignmentsAssembler;
 use App\Statistics\ClosedDepartmentAssignments\Application\ClosedDepartmentExploreUrlFactory;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentAssignmentsCriteria;
+use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentDistributionRow;
 use App\Statistics\ClosedDepartmentAssignments\Application\DTO\ClosedDepartmentNamedRow;
 use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\Dto\ClosedDepartmentMetricsRow;
 use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\Dto\ClosedDepartmentSliceData;
@@ -274,8 +278,8 @@ final class ClosedDepartmentAssignmentsAssemblerTest extends TestCase
         self::assertSame(2, $unknown->count);
         self::assertSame(50.0, $unknown->percent);
         self::assertCount(count($transport->closedBuckets), $transport->totalBuckets);
-        self::assertSame(2, $transport->totalBuckets[array_key_last($transport->totalBuckets)]->count);
-        self::assertSame(50.0, $transport->totalBuckets[array_key_last($transport->totalBuckets)]->percent);
+        self::assertSame(2, array_last($transport->totalBuckets)->count);
+        self::assertSame(50.0, array_last($transport->totalBuckets)->percent);
     }
 
     public function testGenderAndUrgencyUseOverviewBarClasses(): void
@@ -317,17 +321,17 @@ final class ClosedDepartmentAssignmentsAssemblerTest extends TestCase
         );
 
         $gender = $this->assembler()->gender($metrics);
-        self::assertSame('bg-primary', $gender[0]->barClass);
+        self::assertSame('bg-gender-male', $gender[0]->barClass);
         self::assertSame(6, $gender[0]->count);
         self::assertSame(60.0, $gender[0]->percent);
-        self::assertSame('bg-pink', $gender[1]->barClass);
+        self::assertSame('bg-gender-female', $gender[1]->barClass);
         self::assertSame(40.0, $gender[1]->percent);
 
         $urgency = $this->assembler()->urgency($metrics, $this->criteria());
-        self::assertSame('bg-red', $urgency[0]->barClass);
+        self::assertSame('bg-urgency-1', $urgency[0]->barClass);
         self::assertSame(50.0, $urgency[0]->percent);
-        self::assertSame('bg-yellow', $urgency[1]->barClass);
-        self::assertSame('bg-green', $urgency[2]->barClass);
+        self::assertSame('bg-urgency-2', $urgency[1]->barClass);
+        self::assertSame('bg-urgency-3', $urgency[2]->barClass);
 
         $kpis = $this->assembler()->kpis($metrics);
         self::assertSame(21.0, $kpis->meanTransportMinutes);
@@ -391,6 +395,170 @@ final class ClosedDepartmentAssignmentsAssemblerTest extends TestCase
         self::assertSame(1, $clinical[2]->count);
         self::assertSame('stats.analysis.feature.is_pregnant', $clinical[4]->labelTranslationKey);
         self::assertSame(0, $clinical[4]->count);
+    }
+
+    /**
+     * #2869: 30 closed assignments from hospitals 1 to 3, but only 8 with a valid transport time, so the mean is hidden
+     * with the values text. The count itself passes and stays.
+     */
+    public function testKpisHideTheMeanTransportFromTooFewValues(): void
+    {
+        $metrics = ClosedDepartmentMetricsRow::fromKpis(60, 30, 2, 5, 18.4, closedTransportValid: 8);
+        $hospitals = ['total' => [1, 2, 3], 'closed' => [1, 2, 3], 'closed.transport_valid' => [1, 2, 3]];
+
+        $kpis = $this->assembler()->kpis($metrics, new CellSuppressionContext([9], $hospitals));
+
+        self::assertSame(30, $kpis->closedCount);
+        self::assertNull($kpis->meanTransportMinutes);
+        self::assertSame('stats.cell_suppression.observations.cases', $kpis->meanTransportSuppressionLabel);
+    }
+
+    public function testKpisShowAMeanTransportWithEnoughValues(): void
+    {
+        $metrics = ClosedDepartmentMetricsRow::fromKpis(60, 30, 2, 5, 18.4, closedTransportValid: 12);
+        $hospitals = ['total' => [1, 2, 3], 'closed' => [1, 2, 3], 'closed.transport_valid' => [1, 2, 3]];
+
+        $kpis = $this->assembler()->kpis($metrics, new CellSuppressionContext([9], $hospitals));
+
+        self::assertSame(18.4, $kpis->meanTransportMinutes);
+        self::assertNull($kpis->meanTransportSuppressionLabel);
+    }
+
+    /**
+     * #2869: the closed side has 12 valid transport times from hospitals 1 and 2 only, so its mean is hidden for its
+     * hospitals and the difference is left out; the regular side has 40 values from 3 hospitals and keeps its mean.
+     */
+    public function testTransportHidesTheMeanOfASideWithTooFewHospitals(): void
+    {
+        $metrics = $this->transportMetrics(closedCount: 20, regularCount: 50, closedValid: 12, regularValid: 40);
+        $hospitals = [
+            'closed' => [1, 2, 3],
+            'regular' => [1, 2, 3],
+            'closed.transport_valid' => [1, 2],
+            'regular.transport_valid' => [1, 2, 3],
+        ];
+
+        $transport = $this->assembler()->transport($metrics, $this->emptySlice(), new CellSuppressionContext([9], $hospitals));
+
+        self::assertNull($transport->closedMeanMinutes);
+        self::assertSame('stats.cell_suppression.observations.hospitals', $transport->closedMeanSuppressionLabel);
+        self::assertSame(15.0, $transport->regularMeanMinutes);
+        self::assertSame(40, $transport->regularMeanObservations);
+        self::assertNull($transport->meanDeltaMinutes);
+    }
+
+    public function testTransportKeepsTheCountTextWhenTheSideCountIsHidden(): void
+    {
+        $metrics = $this->transportMetrics(closedCount: 6, regularCount: 50, closedValid: 6, regularValid: 40);
+        $hospitals = [
+            'closed' => [1, 2, 3],
+            'regular' => [1, 2, 3],
+            'closed.transport_valid' => [1, 2, 3],
+            'regular.transport_valid' => [1, 2, 3],
+        ];
+
+        $transport = $this->assembler()->transport($metrics, $this->emptySlice(), new CellSuppressionContext([9], $hospitals));
+
+        self::assertNull($transport->closedMeanMinutes);
+        self::assertSame('stats.cell_suppression.cases', $transport->closedMeanSuppressionLabel);
+    }
+
+    public function testTransportShowsBothMeansAndTheirDifferenceWithoutTheRule(): void
+    {
+        $metrics = $this->transportMetrics(closedCount: 6, regularCount: 50, closedValid: 4, regularValid: 40);
+
+        $transport = $this->assembler()->transport($metrics, $this->emptySlice());
+
+        self::assertSame(20.0, $transport->closedMeanMinutes);
+        self::assertSame(15.0, $transport->regularMeanMinutes);
+        self::assertSame(5.0, $transport->meanDeltaMinutes);
+        self::assertSame(4, $transport->closedMeanObservations);
+        self::assertNull($transport->closedMeanSuppressionLabel);
+    }
+
+    /**
+     * #2966: 30 closed of 70 assignments. Closed buckets: under 10 minutes 4 (hidden, fewer than 10), 10-20 minutes 12
+     * (the smallest shown bucket, hidden as well so the 4 cannot be worked out), 20-30 minutes 14. All allocations:
+     * 20, 25 and 25, every bucket from hospitals 1 to 3, so all are shown.
+     */
+    public function testTransportHidesSmallBucketsAndTheirComplement(): void
+    {
+        $metrics = $this->transportMetrics(closedCount: 30, regularCount: 40, closedValid: 30, regularValid: 40);
+        $slice = new ClosedDepartmentSliceData([], [], [], [], [], [], [], [], ['under_10' => 4, '10_20' => 12, '20_30' => 14], ['under_10' => 16, '10_20' => 13, '20_30' => 11], []);
+        $hospitals = ['closed' => [1, 2, 3], 'regular' => [1, 2, 3], 'total' => [1, 2, 3], 'closed.transport_valid' => [1, 2, 3], 'regular.transport_valid' => [1, 2, 3]];
+        foreach (['under_10', '10_20', '20_30', '30_40', '40_50', '50_60', 'over_60'] as $bucket) {
+            $hospitals['closed.transport.'.$bucket] = [1, 2, 3];
+            $hospitals['all.transport.'.$bucket] = [1, 2, 3];
+        }
+
+        $transport = $this->assembler()->transport($metrics, $slice, new CellSuppressionContext([9], $hospitals));
+
+        self::assertSame(
+            [['stats.cell_suppression.cases', null], ['stats.cell_suppression.complementary', null], [null, 46.7]],
+            array_map(static fn (ClosedDepartmentDistributionRow $row): array => [$row->suppressionLabel, null === $row->percent ? null : round($row->percent, 1)], \array_slice($transport->closedBuckets, 0, 3)),
+        );
+        self::assertSame(
+            [[null, 28.6], [null, 35.7], [null, 35.7]],
+            array_map(static fn (ClosedDepartmentDistributionRow $row): array => [$row->suppressionLabel, null === $row->percent ? null : round($row->percent, 1)], \array_slice($transport->totalBuckets, 0, 3)),
+        );
+    }
+
+    public function testTransportHidesEveryClosedBucketWhenTheClosedCountIsHidden(): void
+    {
+        $metrics = $this->transportMetrics(closedCount: 6, regularCount: 40, closedValid: 6, regularValid: 40);
+        $slice = new ClosedDepartmentSliceData([], [], [], [], [], [], [], [], ['under_10' => 6], ['under_10' => 40], []);
+        $hospitals = ['closed' => [1, 2, 3], 'total' => [1, 2, 3], 'all.transport.under_10' => [1, 2, 3]];
+
+        $transport = $this->assembler()->transport($metrics, $slice, new CellSuppressionContext([9], $hospitals));
+
+        self::assertSame(['stats.cell_suppression.cases'], array_unique(array_map(static fn (ClosedDepartmentDistributionRow $row): ?string => $row->suppressionLabel, $transport->closedBuckets)));
+        self::assertNull($transport->totalBuckets[0]->suppressionLabel);
+    }
+
+    private function transportMetrics(int $closedCount, int $regularCount, int $closedValid, int $regularValid): ClosedDepartmentMetricsRow
+    {
+        return new ClosedDepartmentMetricsRow(
+            $closedCount + $regularCount, $closedCount, $regularCount, 1, 2,
+            0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            20.0,
+            15.0,
+            $closedValid,
+            $regularValid,
+        );
+    }
+
+    private function emptySlice(): ClosedDepartmentSliceData
+    {
+        return new ClosedDepartmentSliceData([], [], [], [], [], [], [], [], [], [], []);
+    }
+
+    public function testTimeSeriesLeavesAMonthWithoutDataAsAGap(): void
+    {
+        // Imports cover January and March 2026, not February.
+        $levels = TimeSeriesDataLevelMap::fromSnapshots(TimeSeriesGrain::Month, [
+            new HospitalDataSnapshot(1, 30, null, null, ['2026-01' => 20, '2026-03' => 10], [
+                new CoveredPeriod(new \DateTimeImmutable('2026-01-01'), new \DateTimeImmutable('2026-01-31')),
+                new CoveredPeriod(new \DateTimeImmutable('2026-03-01'), new \DateTimeImmutable('2026-03-31')),
+            ], 2, 0, 0, 0, 0, null, [], []),
+        ], true);
+        $slice = new ClosedDepartmentSliceData([
+            ['year' => 2026, 'month' => 1, 'closed' => 5, 'total' => 20],
+            ['year' => 2026, 'month' => 3, 'closed' => 1, 'total' => 10],
+        ], [], [], [], [], [], [], [], [], [], []);
+
+        $series = $this->assembler()->timeSeries(
+            $slice,
+            TimeSeriesGrain::Month,
+            new StatisticsPeriodBounds(new \DateTimeImmutable('2026-01-01'), new \DateTimeImmutable('2026-04-01')),
+            levels: $levels,
+        );
+
+        // 5 of 20 = 25.0 %, 1 of 10 = 10.0 %; February has neither a count nor a share.
+        self::assertSame([5, null, 1], $series->counts);
+        self::assertSame([25.0, null, 10.0], $series->shares);
+        self::assertSame(['complete', 'missing', 'complete'], $series->levels);
     }
 
     private function assembler(): ClosedDepartmentAssignmentsAssembler

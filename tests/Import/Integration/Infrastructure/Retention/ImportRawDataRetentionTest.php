@@ -17,6 +17,7 @@ use App\Allocation\Infrastructure\Factory\OccasionFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Application\Message\DeleteExpiredImportRawDataMessage;
+use App\Import\Application\Service\ImportFileSharing;
 use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Entity\ImportReject;
@@ -105,6 +106,34 @@ final class ImportRawDataRetentionTest extends DatabaseKernelTestCase
         self::assertSame('nothing_due', $this->retention()->run()->skipReason, 'a second pass finds nothing');
     }
 
+    public function testASharedSourceFileStaysWhileAnImportWithRawDataUsesIt(): void
+    {
+        $shared = $this->file('csv');
+        $old = $this->import('2026-06-01 10:00:00', filePath: $shared);
+        $new = $this->import('2027-06-01 10:00:00', filePath: $shared);
+
+        $result = $this->retention()->run();
+
+        self::assertSame([$old], $result->importIds);
+        self::assertSame(['imports' => 1, 'files_deleted' => 1, 'reject_rows_deleted' => 0], $result->metrics(), 'only the reject file of the old import goes');
+        self::assertSame([0, true, false, self::NOW], $this->rawState($old), 'the old import loses its raw data, the shared file stays');
+        self::assertSame([0, true, true, null], $this->rawState($new));
+    }
+
+    public function testASourceFileSharedOnlyWithinThePassIsDeletedOnce(): void
+    {
+        $shared = $this->file('csv');
+        $first = $this->import('2026-06-01 10:00:00', filePath: $shared);
+        $second = $this->import('2026-07-01 10:00:00', filePath: $shared);
+
+        $result = $this->retention()->run();
+
+        self::assertSame([$first, $second], $result->importIds);
+        self::assertSame(['imports' => 2, 'files_deleted' => 3, 'reject_rows_deleted' => 0], $result->metrics(), 'one shared source file and two reject files');
+        self::assertSame([0, false, false, self::NOW], $this->rawState($first));
+        self::assertSame([0, false, false, self::NOW], $this->rawState($second));
+    }
+
     public function testNothingIsRemovedWithoutAutoPurge(): void
     {
         $import = $this->import('2026-06-01 10:00:00', rejects: 1);
@@ -140,6 +169,7 @@ final class ImportRawDataRetentionTest extends DatabaseKernelTestCase
             $this->qualityQuery(),
             $container->get(ImportRejectRepository::class),
             $container->get(ImportFileStorage::class),
+            $container->get(ImportFileSharing::class),
             $container->get(AuditContext::class),
             $container->get(ClockInterface::class),
             $autoPurge,
@@ -148,13 +178,13 @@ final class ImportRawDataRetentionTest extends DatabaseKernelTestCase
     }
 
     /** An allocation import with a source file, a reject file, rejected rows and one allocation. */
-    private function import(string $createdAt, ImportStatus $status = ImportStatus::PARTIAL, int $rejects = 0): int
+    private function import(string $createdAt, ImportStatus $status = ImportStatus::PARTIAL, int $rejects = 0, ?string $filePath = null): int
     {
         $import = ImportFactory::createOne([
             'hospital' => $this->hospital,
             'type' => ImportType::ALLOCATION,
             'status' => $status,
-            'filePath' => $this->file('csv'),
+            'filePath' => $filePath ?? $this->file('csv'),
             'rejectFilePath' => $this->file('rejects.csv'),
             'rowCount' => 1 + $rejects,
             'rowsPassed' => 1,

@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../schema.json
 # see https://symfony.com/doc/current/reference/configuration/framework.html
 framework:
     secret: '%env(APP_SECRET)%'
@@ -9,30 +10,32 @@ framework:
         cookie_httponly: true
         cookie_samesite: lax
         cookie_secure: auto
+        # Values read from or passed to the session are copies: only what set() receives is stored (#2578).
+        isolate_attributes: true
 
     #esi: true
     #fragments: true
 
-    html_sanitizer:
-        sanitizers:
-            page_richtext:
-                allow_safe_elements: true
-                allow_relative_links: true
-                allow_relative_medias: true
-                # allow_safe_elements already allows the elements and attributes of the editor (p, headings, lists,
-                # links, images, figures). allow_elements and allow_attributes are maps (element: [attributes],
-                # attribute: [elements]) and only add what it lacks (#1827).
-                allow_attributes:
-                    data-fslightbox:
-                        - a
-                    class:
-                        - figure
-                        - a
-                        - img
-                force_attributes:
-                    a:
-                        rel: 'noopener noreferrer'
-                force_https_urls: true
+html_sanitizer:
+    sanitizers:
+        page_richtext:
+            allow_safe_elements: true
+            allow_relative_links: true
+            allow_relative_medias: true
+            # allow_safe_elements already allows the elements and attributes of the editor (p, headings, lists,
+            # links, images, figures). allow_elements and allow_attributes are maps (element: [attributes],
+            # attribute: [elements]) and only add what it lacks (#1827).
+            allow_attributes:
+                data-fslightbox:
+                    - a
+                class:
+                    - figure
+                    - a
+                    - img
+            force_attributes:
+                a:
+                    rel: 'noopener noreferrer'
+            force_https_urls: true
 
 when@prod:
     framework:
@@ -42,5 +45,3 @@ when@prod:
 when@test:
     framework:
         test: true
-        session:
-            storage_factory_id: session.storage.factory.mock_file

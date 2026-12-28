@@ -4,25 +4,43 @@ declare(strict_types=1);
 
 namespace App\Import\Infrastructure\Repository;
 
+use App\Import\Application\Contracts\ImportLookupInterface;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
-use App\User\Domain\Entity\User;
+use App\Import\Domain\Enum\ImportType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 /**
  * @extends ServiceEntityRepository<Import>
  */
-final class ImportRepository extends ServiceEntityRepository
+#[AsAlias(ImportLookupInterface::class)]
+final class ImportRepository extends ServiceEntityRepository implements ImportLookupInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         ManagerRegistry $registry,
         private readonly ClockInterface $clock,
     ) {
         parent::__construct($registry, Import::class);
+    }
+
+    #[\Override]
+    public function findById(int $id): ?Import
+    {
+        return $this->find($id);
+    }
+
+    #[\Override]
+    public function findFinishedClosureImports(int $hospitalId): array
+    {
+        return $this->findBy([
+            'hospital' => $hospitalId,
+            'type' => ImportType::CLOSURE,
+            'status' => [ImportStatus::COMPLETED, ImportStatus::PARTIAL],
+        ]);
     }
 
     /**
@@ -147,6 +165,93 @@ SQL;
         return $rows;
     }
 
+    /**
+     * Stored files with this content of the imports of this type that are older than the given one and whose raw data
+     * is still there, oldest first (#2648).
+     *
+     * @return list<string>
+     */
+    public function findStoredFilesWithChecksum(ImportType $type, string $checksum, int $olderThanImportId): array
+    {
+        /** @var list<string> $paths */
+        $paths = $this->createQueryBuilder('i')
+            ->select('i.filePath')
+            ->where('i.type = :type')
+            ->andWhere('i.fileChecksum = :checksum')
+            ->andWhere('i.rawDataRemovedAt IS NULL')
+            ->andWhere('i.filePath IS NOT NULL')
+            ->andWhere('i.id < :importId')
+            ->setParameter('importId', $olderThanImportId)
+            ->setParameter('type', $type->value)
+            ->setParameter('checksum', $checksum)
+            ->orderBy('i.id', \SortDirection::Ascending)
+            ->getQuery()
+            ->getSingleColumnResult();
+
+        return $paths;
+    }
+
+    /** Lets the import use another stored file. This is storage housekeeping, so it writes no audit entry. */
+    public function updateFilePath(Import $import, string $filePath): void
+    {
+        $this->createQueryBuilder('i')
+            ->update()
+            ->set('i.filePath', ':filePath')
+            ->where('i.id = :id')
+            ->setParameter('filePath', $filePath)
+            ->setParameter('id', $import->getId())
+            ->getQuery()
+            ->execute();
+        $this->getEntityManager()->refresh($import);
+    }
+
+    /**
+     * Ids of the imports other than the given ones that use the stored file at this path: those whose raw data is
+     * still there (#2648).
+     *
+     * @param non-empty-list<int> $exceptImportIds
+     *
+     * @return list<int>
+     */
+    public function findIdsUsingFile(string $path, array $exceptImportIds): array
+    {
+        /** @var list<array{id: int}> $rows */
+        $rows = $this->createQueryBuilder('i')
+            ->select('i.id')
+            ->where('i.filePath = :path')
+            ->andWhere('i.id NOT IN (:ids)')
+            ->andWhere('i.rawDataRemovedAt IS NULL')
+            ->setParameter('path', $path)
+            ->setParameter('ids', $exceptImportIds)
+            ->orderBy('i.id', \SortDirection::Ascending)
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_column($rows, 'id');
+    }
+
+    /**
+     * An allocation import of the hospital with the same file content, so the same file is not imported twice (#2647).
+     */
+    public function findIdWithChecksum(ImportType $type, int $hospitalId, string $checksum): ?int
+    {
+        /** @var list<array{id: int}> $rows */
+        $rows = $this->createQueryBuilder('i')
+            ->select('i.id')
+            ->where('IDENTITY(i.hospital) = :hospitalId')
+            ->andWhere('i.type = :type')
+            ->andWhere('i.fileChecksum = :checksum')
+            ->setParameter('hospitalId', $hospitalId)
+            ->setParameter('type', $type->value)
+            ->setParameter('checksum', $checksum)
+            ->orderBy('i.id', \SortDirection::Descending)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getArrayResult();
+
+        return [] === $rows ? null : $rows[0]['id'];
+    }
+
     public function findLatestSuccessfulByHospital(int $hospitalId): ?Import
     {
         /** @var Import|null $import */
@@ -199,25 +304,6 @@ SQL;
         }
 
         return $statusByMonth;
-    }
-
-    public function hasImportsCreatedByUserSince(User $user, \DateTimeImmutable $since): bool
-    {
-        $userId = $user->getId();
-        if (null === $userId) {
-            return false;
-        }
-
-        $count = (int) $this->createQueryBuilder('i')
-            ->select('COUNT(i.id)')
-            ->where('IDENTITY(i.createdBy) = :userId')
-            ->andWhere('i.createdAt >= :since')
-            ->setParameter('userId', $userId, Types::INTEGER)
-            ->setParameter('since', $since, Types::DATETIME_IMMUTABLE)
-            ->getQuery()
-            ->getSingleScalarResult();
-
-        return $count > 0;
     }
 
     public function countCreatedSince(\DateTimeInterface $from): int

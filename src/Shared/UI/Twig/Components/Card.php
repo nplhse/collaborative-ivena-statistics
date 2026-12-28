@@ -13,8 +13,10 @@ final class Card
 
     private const array STATUSES = ['primary', 'success', 'info', 'warning', 'danger', 'secondary'];
 
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by Card.html.twig. */
     public ?string $title = null;
+
+    /** Level of the title: 2 directly below the page title, 3 inside a section, 4 below that (#2999). The look stays the same. */
+    public int $headingLevel = 2;
 
     public ?string $size = null;
 
@@ -32,7 +34,6 @@ final class Card
 
     public ?string $href = null;
 
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by Card.html.twig. */
     public bool $body = true;
 
     public function getCssClass(): string

@@ -13,7 +13,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Uid\Uuid;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Wiring of the session reference over real requests and the login. Which requests get a reference (anonymous,
@@ -23,7 +22,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class AuditSessionRefTest extends WebTestCase
 {
     use CookieConsentTestHelper;
-    use Factories;
 
     public function testAuthenticatedSessionKeepsOneReferenceAcrossRequests(): void
     {

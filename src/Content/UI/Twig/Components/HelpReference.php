@@ -16,7 +16,6 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 #[AsTwigComponent(name: 'Content:HelpReference', template: '@Content/components/HelpReference.html.twig')]
 final readonly class HelpReference
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private NavigationBuilder $navigationBuilder,
     ) {
@@ -24,8 +23,6 @@ final readonly class HelpReference
 
     /**
      * @return list<NavItem>
-     *
-     * @psalm-suppress PossiblyUnusedMethod Called from the component template.
      */
     public function getItems(): array
     {

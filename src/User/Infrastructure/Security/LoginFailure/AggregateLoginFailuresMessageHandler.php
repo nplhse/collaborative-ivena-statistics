@@ -10,8 +10,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * Daily scheduler job `login_failure_aggregation` (ADR 019 job run log).
- *
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
  */
 #[AsMessageHandler]
 final readonly class AggregateLoginFailuresMessageHandler

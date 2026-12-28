@@ -20,7 +20,10 @@ final readonly class GeographicSegmentCatalogService
     ) {
     }
 
-    public function build(CaseFlowCriteria $criteria): GeographicSegmentCatalog
+    /**
+     * @param list<int>|null $ownHospitalIds the viewer's own hospitals; null for administrators
+     */
+    public function build(CaseFlowCriteria $criteria, ?array $ownHospitalIds): GeographicSegmentCatalog
     {
         $match = $criteria->isDispatchAreaScope()
             ? CaseFlowDispatchAreaMatch::Catchment
@@ -41,6 +44,7 @@ final readonly class GeographicSegmentCatalogService
             $originRows,
             $originTotal,
             static fn (int $id): string => DispatchAreaGeoSnapshot::keyFor($id),
+            $ownHospitalIds,
         );
 
         return $this->catalogFactory->fromMapFeatures($mapFeatures, null, false);

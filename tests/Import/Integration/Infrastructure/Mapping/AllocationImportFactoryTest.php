@@ -213,7 +213,7 @@ final class AllocationImportFactoryTest extends KernelTestCase
     public function testFromDtoThrowsWhenImportHasNoHospital(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Import has no hospital assigned');
+        $this->expectExceptionMessageIsOrContains('Import has no hospital assigned');
 
         $this->factory->fromDto(new AllocationRowDTO(), new Import());
     }
@@ -223,7 +223,7 @@ final class AllocationImportFactoryTest extends KernelTestCase
         $import = new Import()->setHospital(new Hospital());
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Import hospital has no id assigned');
+        $this->expectExceptionMessageIsOrContains('Import hospital has no id assigned');
 
         $this->factory->fromDto(new AllocationRowDTO(), $import);
     }
@@ -233,7 +233,7 @@ final class AllocationImportFactoryTest extends KernelTestCase
         $import = new Import()->setHospital($this->import->getHospital());
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Import has no id assigned');
+        $this->expectExceptionMessageIsOrContains('Import has no id assigned');
 
         $this->factory->fromDto(new AllocationRowDTO(), $import);
     }

@@ -6,8 +6,6 @@ namespace App\Admin\Application\Audit;
 
 /**
  * Facts about all entries of one request id, not only those on the current page.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the audit timeline templates.
  */
 final readonly class AuditRequestStats
 {

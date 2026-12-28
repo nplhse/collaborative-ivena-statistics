@@ -6,13 +6,12 @@ namespace Cois\Plugin\EdVisit\Tests\Functional\Controller;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Cois\Plugin\EdVisit\Application\Contract\PlausibilityRepositoryInterface;
@@ -28,6 +27,7 @@ use Cois\Plugin\EdVisit\Domain\Enum\ValidationStratum;
 use Cois\Plugin\EdVisit\Domain\Enum\ValidationVerdict;
 use Cois\Plugin\EdVisit\Infrastructure\Matching\MatchDecider;
 use Cois\Plugin\EdVisit\Infrastructure\Validation\MatchValidator;
+use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Cois\Plugin\EdVisit\UI\Navigation\EncounterToolProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -36,7 +36,6 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Match validation (#1057): drawing a stratified sample, verdicts with their links ("correct" confirms,
@@ -55,7 +54,6 @@ final class MatchValidationControllerTest extends WebTestCase
     use ClockSensitiveTrait;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     private KernelBrowser $client;
@@ -173,6 +171,7 @@ final class MatchValidationControllerTest extends WebTestCase
         // Case 3, an allocation without link: no candidate in the review window, only "no partner" and "unclear".
         self::assertSelectorTextContains('h2, .page-title', 'Allocation without link');
         self::assertSelectorTextContains('[data-test="encounter-validation-candidates"]', 'No visit in the review window');
+        self::assertSelectorExists('.empty .empty-action a[href="'.$this->validationUrl().'/'.$this->sample()->getId().'"]');
         self::assertCount(0, $crawler->filter('[data-test="encounter-validation-verdict-correct"]'));
         $crawler = $this->verdict($crawler, 'no_partner');
 
@@ -256,7 +255,7 @@ final class MatchValidationControllerTest extends WebTestCase
         $this->allocationAt($this->hospital, $this->ivena, '10:00');
         $this->allocationAt($this->hospital, $this->ivena, '14:00', pzc: 711);
         $this->visitAt($this->hospital, $this->ed, '10:05');
-        $this->visitAt($this->hospital, $this->ed, '14:07', sex: Sex::Male, diagram: 'urologisches_problem');
+        $this->visitAt($this->hospital, $this->ed, '14:07', gender: Gender::Male, diagram: 'urologisches_problem');
         $this->matchDay($this->hospital);
 
         $sample = $this->drawEmpty($this->hospital);
@@ -291,7 +290,7 @@ final class MatchValidationControllerTest extends WebTestCase
     }
 
     /**
-     * Allocation A 10:00 (female, 70). Visit W 10:05: time core 4 + sex 2 + age 2 + EMS 1 = 9 points. Visit V
+     * Allocation A 10:00 (female, 70). Visit W 10:05: time core 4 + gender 2 + age 2 + EMS 1 = 9 points. Visit V
      * 11:00, 60 minutes late: time outside −2 + 2 + 2 + 1 = 3 points, outside pass 1 (up to 45 minutes late).
      * Pass 1 links A–W automatically with 512 / (16 + 512) = 0.9697 (band 0.90–0.99); V stays without link
      * and is A's only alternative in the review window.
@@ -316,7 +315,7 @@ final class MatchValidationControllerTest extends WebTestCase
         $choice = $crawler->filter(sprintf('[data-test="encounter-validation-choice"][data-key="o%d"]', $other));
         self::assertSame('3', $choice->filter('[data-test="option-score"]')->attr('data-points'));
         self::assertStringEndsWith('· +3 points', trim($choice->filter('[data-test="option-score"]')->text()));
-        self::assertCount(0, $choice->filter('[data-test="mark-time"]'), 'Marks: sex, age and route only; time is the difference.');
+        self::assertCount(0, $choice->filter('[data-test="mark-time"]'), 'Marks: gender, age and route only; time is the difference.');
         self::assertSame(['for', 'for', 'for'], $choice->filter('[data-test^="mark-"]')->each(static fn (Crawler $mark): string => (string) $mark->attr('data-direction')));
         self::assertSame('1', $choice->filter('input')->attr('data-can-link'));
         // Its panel on the left holds the full comparison.
@@ -353,6 +352,7 @@ final class MatchValidationControllerTest extends WebTestCase
             $this->encounterEntityManager()->getRepository(AuditEntry::class)->findBy(['entityClass' => EncounterMatch::class]),
         ));
         self::assertSame([MatchValidator::INTENT_VERDICT], array_values($matchIntents));
+        self::assertSame(['encounter.match.decided', 'encounter.match.decided'], array_column($audit['decisions'], 'intent'));
 
         // The report counts it as wrong, another visit.
         $crawler = $this->client->request(Request::METHOD_GET, $this->validationUrl().'/'.$sample->getId());
@@ -636,6 +636,8 @@ final class MatchValidationControllerTest extends WebTestCase
         self::assertSame(['unlinked_allocation' => 5, 'unlinked_visit' => 0], $first->getPopulation());
         self::assertCount(2, $this->allocationsOf($first));
         self::assertSame($this->allocationsOf($first), $this->allocationsOf($second));
+        $audit = $this->encounterEntityManager()->getRepository(AuditEntry::class)->findOneBy(['entityClass' => MatchValidationSample::class, 'entityId' => (string) $first->getId()]);
+        self::assertSame(MatchValidator::INTENT_DRAWN, $audit?->getMetadata()['intent'] ?? null);
     }
 
     public function testAccessNeedsTheReviewGrantOfTheHospital(): void
@@ -651,6 +653,8 @@ final class MatchValidationControllerTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, $this->validationUrl());
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
         $this->client->request(Request::METHOD_GET, $url);
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+        $this->client->request(Request::METHOD_GET, $this->validationUrl().'/new');
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
 
         // A reviewer of another hospital: this sample under their own hospital is not found.

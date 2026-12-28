@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Integration\SummarizedReport;
 
+use App\Allocation\Domain\Enum\AllocationGender;
+use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Allocation\Infrastructure\Factory\AllocationFactory;
 use App\Allocation\Infrastructure\Factory\AssignmentFactory;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
@@ -104,14 +106,6 @@ final class MonthlyReportBuilderInsightsTest extends DatabaseKernelTestCase
         self::assertSame(40, $view->allocationCount);
         self::assertSame(100.0, $view->withPhysicianPercent);
         self::assertSame(100.0, $view->withPhysicianMomPercent);
-        self::assertNotEmpty($view->genderSegments);
-        foreach ($view->genderSegments as $segment) {
-            self::assertNotNull($segment->percentDeltaPp);
-        }
-        self::assertNotEmpty($view->urgencySegments);
-        foreach ($view->urgencySegments as $segment) {
-            self::assertNotNull($segment->percentDeltaPp);
-        }
         self::assertStringContainsString('comparison_period=month', $view->benchmarkingUrl);
         self::assertStringContainsString('comparison_month=2', $view->benchmarkingUrl);
         self::assertNotEmpty($view->insights);
@@ -148,30 +142,30 @@ final class MonthlyReportBuilderInsightsTest extends DatabaseKernelTestCase
             'createdBy' => $user,
         ]);
 
-        AllocationFactory::createMany(20, [
+        $common = [
             'import' => $import,
             'hospital' => $hospital,
             'state' => $state,
             'dispatchArea' => $dispatchArea,
             'indicationRaw' => $raw,
             'indicationNormalized' => $normalized,
-            'isWithPhysician' => false,
-            'requiresResus' => false,
-            'createdAt' => new \DateTimeImmutable('2024-02-10 10:00:00'),
-            'arrivalAt' => new \DateTimeImmutable('2024-02-10 10:40:00'),
-        ]);
-        AllocationFactory::createMany(20, [
-            'import' => $import,
-            'hospital' => $hospital,
-            'state' => $state,
-            'dispatchArea' => $dispatchArea,
-            'indicationRaw' => $raw,
-            'indicationNormalized' => $normalized,
-            'isWithPhysician' => true,
-            'requiresResus' => true,
-            'createdAt' => new \DateTimeImmutable('2024-03-10 10:00:00'),
-            'arrivalAt' => new \DateTimeImmutable('2024-03-10 10:20:00'),
-        ]);
+        ];
+        $this->createMonth(
+            [...$common, 'createdAt' => new \DateTimeImmutable('2024-02-10 10:00:00'), 'arrivalAt' => new \DateTimeImmutable('2024-02-10 10:40:00')],
+            withPhysician: 2,
+            resus: 5,
+            male: 6,
+            emergency: 2,
+            inpatient: 5,
+        );
+        $this->createMonth(
+            [...$common, 'createdAt' => new \DateTimeImmutable('2024-03-10 10:00:00'), 'arrivalAt' => new \DateTimeImmutable('2024-03-10 10:20:00')],
+            withPhysician: 6,
+            resus: 2,
+            male: 3,
+            emergency: 4,
+            inpatient: 5,
+        );
 
         self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)
             ->rebuildForImport((int) $import->getId());
@@ -197,13 +191,33 @@ final class MonthlyReportBuilderInsightsTest extends DatabaseKernelTestCase
         );
 
         self::assertTrue($view->hasData);
-        self::assertSame(100.0, $view->withPhysicianPercent);
-        self::assertSame(100.0, $view->withPhysicianMomPercent);
-        self::assertSame(100.0, $view->resusPercent);
-        self::assertSame(100.0, $view->resusMomPercent);
-        self::assertNotNull($view->meanTransportMinutes);
-        self::assertNotNull($view->meanTransportMomMinutes);
-        self::assertLessThan(0.0, $view->meanTransportMomMinutes);
+        self::assertSame([60.0, 40.0], [$view->withPhysicianPercent, $view->withPhysicianMomPercent]);
+        self::assertSame([20.0, -30.0], [$view->resusPercent, $view->resusMomPercent]);
+        self::assertSame([20.0, -20.0], [$view->meanTransportMinutes, $view->meanTransportMomMinutes]);
+        self::assertSame(['bg-gender-male' => -30.0, 'bg-gender-female' => 30.0, 'bg-gender-other' => 0.0], array_column($view->genderSegments, 'percentDeltaPp', 'barClass'));
+        self::assertSame(['bg-urgency-1' => 20.0, 'bg-urgency-2' => 0.0, 'bg-urgency-3' => -20.0], array_column($view->urgencySegments, 'percentDeltaPp', 'barClass'));
+    }
+
+    /**
+     * Ten allocations of one month. The other cases are female and outpatient.
+     *
+     * @param array<string, mixed> $common
+     */
+    private function createMonth(array $common, int $withPhysician, int $resus, int $male, int $emergency, int $inpatient): void
+    {
+        for ($case = 0; $case < 10; ++$case) {
+            AllocationFactory::createOne([
+                ...$common,
+                'isWithPhysician' => $case < $withPhysician,
+                'requiresResus' => $case < $resus,
+                'gender' => $case < $male ? AllocationGender::MALE : AllocationGender::FEMALE,
+                'urgency' => match (true) {
+                    $case < $emergency => AllocationUrgency::EMERGENCY,
+                    $case < $emergency + $inpatient => AllocationUrgency::INPATIENT,
+                    default => AllocationUrgency::OUTPATIENT,
+                },
+            ]);
+        }
     }
 
     private function insertHospitalKpi(

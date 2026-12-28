@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application;
 
+use App\Allocation\Domain\Enum\HospitalLocation;
 use App\Allocation\Domain\Enum\HospitalPermission;
+use App\Allocation\Domain\Enum\HospitalTier;
 use App\Statistics\Application\Cohort\HospitalCohortKey;
-use App\Statistics\Application\Cohort\HospitalCohortResolver;
 use App\Statistics\Application\Contract\HospitalAccessInterface;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
@@ -22,7 +23,6 @@ final readonly class ComparisonScopeResolver
         private StatisticsFilterFactory $statisticsFilterFactory,
         private ComparisonFilterInputFactory $comparisonFilterInputFactory,
         private HospitalAccessInterface $hospitalAccess,
-        private HospitalCohortResolver $hospitalCohortResolver,
         private AllocationStatsProjectionScopeQuery $projectionScopeQuery,
     ) {
     }
@@ -39,7 +39,15 @@ final readonly class ComparisonScopeResolver
             $this->defaultComparisonCohort($primaryFilter, $user, $hospitalPermission),
         );
 
-        return $this->statisticsFilterFactory->createFromInput($input, $user);
+        return $this->statisticsFilterFactory->createFromInput($input, $user, $hospitalPermission);
+    }
+
+    /**
+     * Named here and not taken from the list of cohorts, so the order of a list does not change the figures.
+     */
+    private function fallbackCohort(): string
+    {
+        return new HospitalCohortKey(HospitalLocation::URBAN, HospitalTier::BASIC)->value();
     }
 
     private function defaultComparisonCohort(
@@ -60,28 +68,23 @@ final readonly class ComparisonScopeResolver
             StatisticsFilterScope::DispatchArea => null !== $primaryFilter->dispatchAreaId
                 ? $this->projectionScopeQuery->distinctHospitalIdsForDispatchArea($primaryFilter->dispatchAreaId)
                 : [],
-            StatisticsFilterScope::HospitalCohort => $primaryFilter->cohortType instanceof HospitalCohortKey
-                ? $this->projectionScopeQuery->distinctHospitalIdsForCohort(
-                    $this->hospitalCohortResolver->resolve($primaryFilter->cohortType),
-                )
-                : [],
             default => [],
         };
 
         if ([] === $hospitalIds) {
-            return HospitalCohortKey::all()[0]->value();
+            return $this->fallbackCohort();
         }
 
         $dominant = $this->projectionScopeQuery->dominantLocationTierForHospitalIds($hospitalIds);
         if (!\is_array($dominant)) {
-            return HospitalCohortKey::all()[0]->value();
+            return $this->fallbackCohort();
         }
 
         $locationCode = AllocationStatsHospitalLocationProjectionCode::tryFrom($dominant['location']);
         $tierCode = AllocationStatsHospitalTierProjectionCode::tryFrom($dominant['tier']);
         if (!$locationCode instanceof AllocationStatsHospitalLocationProjectionCode
             || !$tierCode instanceof AllocationStatsHospitalTierProjectionCode) {
-            return HospitalCohortKey::all()[0]->value();
+            return $this->fallbackCohort();
         }
 
         return new HospitalCohortKey(
@@ -95,22 +98,10 @@ final readonly class ComparisonScopeResolver
      */
     private function accessibleHospitalIds(?User $user, HospitalPermission $hospitalPermission): array
     {
-        if (!$user instanceof User) {
+        if (!$user instanceof User || !$this->hospitalAccess->canUseMyHospitalsScope($user, $hospitalPermission)) {
             return [];
         }
 
-        if (HospitalPermission::Benchmarking === $hospitalPermission) {
-            if (!$this->hospitalAccess->canUseBenchmarkingScope($user)) {
-                return [];
-            }
-
-            return $this->hospitalAccess->benchmarkingHospitalIds($user);
-        }
-
-        if (!$this->hospitalAccess->canUseMyHospitalsScope($user)) {
-            return [];
-        }
-
-        return $this->hospitalAccess->accessibleHospitalIds($user);
+        return $this->hospitalAccess->accessibleHospitalIds($user, $hospitalPermission);
     }
 }

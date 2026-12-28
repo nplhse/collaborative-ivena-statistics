@@ -27,15 +27,13 @@ use App\Statistics\Benchmarking\Infrastructure\Query\BenchmarkAggregationProvide
 use App\Statistics\Benchmarking\Infrastructure\Query\Dto\BenchmarkDistributionRow;
 use App\Tests\Statistics\Support\PreciseTransportTimeScenarios;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class BenchmarkAggregationProviderTest extends KernelTestCase
 {
-    use Factories;
-
     public function testAggregatesPrimaryAndComparisonScopesInTwoQueries(): void
     {
         self::bootKernel();
@@ -70,6 +68,9 @@ final class BenchmarkAggregationProviderTest extends KernelTestCase
             'isWithPhysician' => true,
             'requiresResus' => true,
             'indicationNormalized' => $indication,
+            'isShock' => true,
+            'isPregnant' => false,
+            'isWorkAccident' => true,
             'createdAt' => new \DateTimeImmutable('2026-03-15 02:00:00'),
             'arrivalAt' => new \DateTimeImmutable('2026-03-15 02:30:00'),
         ]);
@@ -83,6 +84,9 @@ final class BenchmarkAggregationProviderTest extends KernelTestCase
             'urgency' => AllocationUrgency::INPATIENT,
             'age' => 45,
             'isWithPhysician' => false,
+            'isShock' => true,
+            'isPregnant' => true,
+            'isWorkAccident' => false,
             'createdAt' => new \DateTimeImmutable('2024-01-10 10:00:00'),
             'arrivalAt' => new \DateTimeImmutable('2024-01-10 10:20:00'),
         ]);
@@ -102,6 +106,8 @@ final class BenchmarkAggregationProviderTest extends KernelTestCase
         self::assertSame(3, $result->primary->total);
         self::assertSame(5, $result->comparison->total);
         self::assertSame(3, $result->primary->withPhysician);
+        self::assertSame([3, 0, 3], [$result->primary->shock, $result->primary->pregnant, $result->primary->workAccident]);
+        self::assertSame([5, 2, 3], [$result->comparison->shock, $result->comparison->pregnant, $result->comparison->workAccident]);
         self::assertGreaterThan(0, \count($result->distributionRows));
     }
 
@@ -276,10 +282,10 @@ final class BenchmarkAggregationProviderTest extends KernelTestCase
             foreach ($rows as $row) {
                 \assert($row instanceof BenchmarkDistributionRow);
                 if ('urgency' === $row->dimension) {
-                    $counts[$row->bucketKey] = [$row->primaryCount, $row->comparisonCount];
+                    $counts[] = [$row->bucketKey, $row->primaryCount, $row->comparisonCount];
                 }
             }
-            ksort($counts);
+            usort($counts, static fn (array $a, array $b): int => strcmp($a[0], $b[0]));
 
             return $counts;
         };
@@ -288,12 +294,12 @@ final class BenchmarkAggregationProviderTest extends KernelTestCase
 
         $unfiltered = $aggregate(null);
         self::assertSame([5, 10], [$unfiltered->primary->total, $unfiltered->comparison->total]);
-        self::assertSame([$emergency => [3, 4], $inpatient => [2, 6]], $urgencyCounts($unfiltered->distributionRows));
+        self::assertSame([[$emergency, 3, 4], [$inpatient, 2, 6]], $urgencyCounts($unfiltered->distributionRows));
 
         $filtered = $aggregate(new StatisticsDrawerFilter(urgency: AllocationStatsUrgencyProjectionCode::Emergency->value));
         self::assertSame([3, 4], [$filtered->primary->total, $filtered->comparison->total]);
         self::assertSame([3, 4], [$filtered->primary->withPhysician, $filtered->comparison->withPhysician]);
-        self::assertSame([$emergency => [3, 4]], $urgencyCounts($filtered->distributionRows));
+        self::assertSame([[$emergency, 3, 4]], $urgencyCounts($filtered->distributionRows));
     }
 
     public function testReturnsEmptyResultForEmptyScopes(): void
@@ -311,6 +317,65 @@ final class BenchmarkAggregationProviderTest extends KernelTestCase
         );
 
         self::assertTrue($result->hasEmptyPrimaryScope());
+    }
+
+    /**
+     * 4 cases of one hospital: 2 complete, 1 without age, 1 that arrived before it was created (#2869). So 3 cases
+     * have an age and 3 a valid transport time, in the full report and the overview alike.
+     */
+    public function testCountsTheValuesOfMeansAndMediansWithTheirHospitals(): void
+    {
+        self::bootKernel();
+
+        $user = UserFactory::createOne(['username' => 'benchmark-valid-'.bin2hex(random_bytes(4))]);
+        $state = StateFactory::createOne(['name' => 'BenchmarkValidState']);
+        $dispatchArea = DispatchAreaFactory::createOne(['name' => 'BenchmarkValidDispatch', 'state' => $state]);
+        $hospital = HospitalFactory::createOne([
+            'name' => 'BenchmarkValidHospital',
+            'state' => $state,
+            'dispatchArea' => $dispatchArea,
+            'tier' => HospitalTier::FULL,
+            'location' => HospitalLocation::URBAN,
+        ]);
+        SpecialityFactory::createOne(['name' => 'BenchmarkValidSpec']);
+        DepartmentFactory::createOne(['name' => 'BenchmarkValidDept']);
+        AssignmentFactory::createOne(['name' => 'BenchmarkValidAssign']);
+        IndicationRawFactory::createOne(['name' => 'BenchmarkValidRaw', 'code' => 912_402]);
+        $indication = IndicationNormalizedFactory::createOne(['name' => 'Benchmark Valid Indication']);
+        $import = ImportFactory::createOne(['name' => 'BenchmarkValidImport', 'hospital' => $hospital, 'createdBy' => $user]);
+
+        $created = new \DateTimeImmutable('2026-03-15 10:00:00');
+        $withoutAge = null;
+        foreach ([[70, '10:20'], [60, '10:30'], [null, '10:40'], [50, '09:50']] as [$age, $arrival]) {
+            $allocation = AllocationFactory::createOne([
+                'import' => $import,
+                'hospital' => $hospital,
+                'state' => $state,
+                'dispatchArea' => $dispatchArea,
+                'indicationNormalized' => $indication,
+                'age' => $age ?? 40,
+                'createdAt' => $created,
+                'arrivalAt' => new \DateTimeImmutable('2026-03-15 '.$arrival.':00'),
+            ]);
+            $withoutAge = null === $age ? $allocation->getId() : $withoutAge;
+        }
+        self::getContainer()->get(AllocationStatsProjectionRebuildInterface::class)->rebuildForImport($import->getId());
+        // Allocations always have an age, but the projection column is nullable and the queries read it so.
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE allocation_stats_projection SET age = NULL WHERE id = ?', [$withoutAge]);
+
+        /** @var BenchmarkAggregationProvider $provider */
+        $provider = self::getContainer()->get(BenchmarkAggregationProvider::class);
+        $scope = new StatisticsScopeCriteria([$hospital->getId()]);
+        $period = new StatisticsPeriodBounds(new \DateTimeImmutable('2026-01-01 00:00:00'));
+
+        foreach ([
+            'full report' => $provider->aggregate($scope, $period, $scope, $period, withHospitals: true),
+            'overview' => $provider->aggregateForOverview($scope, $period, $scope, $period, withHospitals: true),
+        ] as $name => $result) {
+            self::assertSame([4, 3, 3], [$result->primary->total, $result->primary->ageValid, $result->primary->transportValid], $name);
+            self::assertSame([$hospital->getId()], $result->primaryHospitalsByCell['age_valid'] ?? null, $name);
+            self::assertSame([$hospital->getId()], $result->comparisonHospitalsByCell['transport_valid'] ?? null, $name);
+        }
     }
 
     public function testMedianTransportUsesPreciseTimestampMinutesNotRoundedProjectionField(): void

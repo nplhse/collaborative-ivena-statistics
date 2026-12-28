@@ -247,6 +247,12 @@ final class RestoreBackupCommandTest extends TestCase
                 {
                     return $this->available;
                 }
+
+                #[\Override]
+                public function namespaces(): array
+                {
+                    return ['DoctrineMigrations'];
+                }
             },
             new BackupSources($app.'/imports', $app.'/media', $app.'/geo', $app.'/reference'),
             new LockFactory(new InMemoryStore()),

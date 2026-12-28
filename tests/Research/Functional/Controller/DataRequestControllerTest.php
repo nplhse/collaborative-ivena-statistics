@@ -21,7 +21,6 @@ use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The request pages of participants (#1635, ADR 045): who finds which request and which fields, the draft form and how
@@ -31,8 +30,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DataRequestControllerTest extends WebTestCase
 {
-    use Factories;
-
     private const array VALUES = [
         'title' => 'Stroke pathways in 2024',
         'summary' => 'Which hospitals receive stroke patients, by month.',

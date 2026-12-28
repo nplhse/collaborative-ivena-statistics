@@ -13,7 +13,6 @@ use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * RevokeEncounterGrantsOnHospitalAccessLoss removes encounter grants when a member loses hospital access, plus the
@@ -23,7 +22,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class RevokeEncounterGrantsOnHospitalAccessLossTest extends KernelTestCase
 {
     use EncounterTestFixtures;
-    use Factories;
 
     #[\Override]
     protected function setUp(): void

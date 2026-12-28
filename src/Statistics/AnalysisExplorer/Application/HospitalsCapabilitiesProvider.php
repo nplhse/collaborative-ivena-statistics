@@ -51,7 +51,7 @@ final class HospitalsCapabilitiesProvider implements DataSourceCapabilitiesProvi
 
         return new DataSourceCapabilities(
             dataSourceKey: AnalysisDataSourceKey::Hospitals,
-            dimensions: AnalysisDimensionKey::hospitalsCatalog(),
+            dimensions: array_map(static fn (AnalysisDimensionKey $dimension): string => $dimension->value, AnalysisDimensionKey::hospitalsCatalog()),
             primaryMetrics: AnalysisMetricKey::primaryHospitalMetricChoices(),
             metrics: $enabledMetrics,
             timeGrains: [AnalysisDimensionGrain::Total],
@@ -61,10 +61,11 @@ final class HospitalsCapabilitiesProvider implements DataSourceCapabilitiesProvi
                 ChartPresentationType::StackedBar,
                 ChartPresentationType::Heatmap,
             ],
-            defaultDimension: AnalysisDimensionKey::HospitalMasterCohort,
+            defaultDimension: AnalysisDimensionKey::HospitalMasterCohort->value,
             defaultMetric: AnalysisMetricKey::HospitalCount,
             defaultTimeGrain: AnalysisDimensionGrain::Total,
             defaultChartType: ChartPresentationType::Bar,
+            dimensionCategories: AnalysisDimensionKey::explorerCategories(AnalysisDataSourceKey::Hospitals),
         );
     }
 }

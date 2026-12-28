@@ -10,9 +10,9 @@ use App\Allocation\Infrastructure\Query\IndicationRawOccurrenceQuery;
 use App\Allocation\Infrastructure\Repository\IndicationRawRepository;
 use App\Allocation\Infrastructure\Security\Voter\IndicationRawReviewVoter;
 use App\Allocation\UI\Http\DTO\IndicationRawReviewWorklistQueryDTO;
+use App\Shared\UI\Http\Query\MapFilterQuery;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -32,18 +32,23 @@ final class IndicationRawReviewWorklistController extends AbstractController
 
     #[Route('/tools/indication-review', name: 'app_tools_indication_review', methods: ['GET'])]
     public function __invoke(
-        #[MapQueryString] IndicationRawReviewWorklistQueryDTO $query,
+        #[MapFilterQuery] IndicationRawReviewWorklistQueryDTO $query,
     ): Response {
         $query = $this->normalizeQuery($query);
+        $canEditMatch = $this->isGranted(IndicationRawReviewVoter::EDIT_MATCH);
+        // The occurrences count the allocations of all hospitals, so only reviewers and administrators see them (#3292).
+        if (!$canEditMatch) {
+            $query = $query->withoutOccurrenceSort();
+        }
         $paginator = $this->paginator
             ->query($this->rawRepository->reviewWorklistQuery($query))
             ->perPage($query->limit > 0 ? $query->limit : 1)
-            ->paginate();
+            ->paginate($query->page);
         $results = $paginator->getItems();
         $numResults = $paginator->getTotalItems() ?? 0;
 
         $rawIds = array_map(static fn (object $raw): int => (int) $raw->getId(), $results);
-        $occurrenceCounts = $this->occurrenceQuery->fetchCountsForIds($rawIds);
+        $occurrenceCounts = $canEditMatch ? $this->occurrenceQuery->fetchCountsForIds($rawIds) : [];
 
         $listQueryParams = $this->listQueryParams($query);
 
@@ -62,8 +67,6 @@ final class IndicationRawReviewWorklistController extends AbstractController
                 'active' => $segment === $query->segment,
             ];
         }
-
-        $canEditMatch = $this->isGranted(IndicationRawReviewVoter::EDIT_MATCH);
 
         return $this->render('@Allocation/indications/review_worklist.html.twig', [
             'paginator' => $paginator,

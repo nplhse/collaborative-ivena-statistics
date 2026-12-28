@@ -14,6 +14,8 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\Repository\ImportRunRepository;
+use App\Tests\Support\Browser\CookieConsentTestHelper;
+use App\Tests\Support\Security\CsrfTokens;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -22,12 +24,12 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ReprocessImportControllerTest extends WebTestCase
 {
-    use Factories;
+    use CookieConsentTestHelper;
+    use CsrfTokens;
 
     /** @var list<string> */
     private array $storedFiles = [];
@@ -42,6 +44,21 @@ final class ReprocessImportControllerTest extends WebTestCase
         $this->storedFiles = [];
 
         parent::tearDown();
+    }
+
+    /** #2455: reprocessing is an everyday action; a session restored from the remember-me cookie may start it. */
+    public function testARememberedSessionReprocessesWithoutConfirmingThePassword(): void
+    {
+        $client = self::createClient();
+        [$owner, $importId] = $this->createImport();
+        $this->loginWithRememberMe($client, $owner->getUserIdentifier());
+        $cookies = $this->extractRememberMeSessionCookies($client);
+        $this->useRememberMeSessionOnly($client, $cookies['rememberMe'], $cookies['consentSubject']);
+        $crawler = $client->request(Request::METHOD_GET, '/import/'.$importId);
+
+        $client->submit($crawler->filter('#import-reprocess-modal form')->form());
+
+        self::assertResponseRedirects('/import/'.$importId.'/processing');
     }
 
     public function testOwnerReprocessesImportViaModalAndStaysLoggedIn(): void
@@ -84,7 +101,7 @@ final class ReprocessImportControllerTest extends WebTestCase
         $intruder = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
 
         $client->loginUser($intruder);
-        $client->request(Request::METHOD_POST, '/import/'.$importId.'/reprocess', ['_token' => 'unused-token']);
+        $client->request(Request::METHOD_POST, '/import/'.$importId.'/reprocess', ['_token' => $this->csrfToken($client, 'import_reprocess_'.$importId)]);
 
         self::assertResponseStatusCodeSame(403);
         self::assertSame([], self::getContainer()->get(ImportRunRepository::class)->findByImportId($importId));

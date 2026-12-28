@@ -11,8 +11,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * Stores prepared locations as one JSON file per slug under var/geo/prepared-locations.
  * The files name real places and are never committed.
- *
- * @psalm-suppress UnusedClass Wired via PreparedLocationStoreInterface autowiring.
  */
 final readonly class PreparedLocationFileStore implements PreparedLocationStoreInterface
 {

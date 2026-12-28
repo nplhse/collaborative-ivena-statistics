@@ -32,8 +32,6 @@ final class TransportTimeProfileAssemblerTest extends TestCase
         self::assertSame(15.0, $emergency->cells['over_60']->deltaPp);
         self::assertSame('stats-ttp-heat-low-3', $emergency->cells['under_10']->heatClass);
         self::assertSame('stats-ttp-heat-high-3', $emergency->cells['over_60']->heatClass);
-        self::assertSame('bg-red-lt', $emergency->cells['under_10']->deltaBadgeClass());
-        self::assertSame('bg-green-lt', $emergency->cells['over_60']->deltaBadgeClass());
     }
 
     public function testBucketWithoutCasesHasNoShareDeviationOrHeat(): void
@@ -58,7 +56,6 @@ final class TransportTimeProfileAssemblerTest extends TestCase
         self::assertNull($empty->percent);
         self::assertNull($empty->deltaPp);
         self::assertSame('', $empty->heatClass);
-        self::assertSame('', $empty->deltaBadgeClass());
         self::assertTrue($empty->isEmpty());
     }
 
@@ -107,11 +104,9 @@ final class TransportTimeProfileAssemblerTest extends TestCase
         self::assertSame('Neurology', $rank1->cells['over_60']->entityLabel);
         self::assertSame(2, $rank1->cells['over_60']->rankDelta);
         self::assertSame('stats-ttp-rank-shift-up', $rank1->cells['over_60']->rankShiftClass());
-        self::assertSame('bg-green-lt', $rank1->cells['over_60']->rankBadgeClass());
         self::assertSame('Neurology', $rank3->cells['under_10']->entityLabel);
         self::assertTrue($rank3->cells['over_60']->enteredTop);
         self::assertSame('stats-ttp-rank-shift-new', $rank3->cells['over_60']->rankShiftClass());
-        self::assertSame('bg-blue-lt', $rank3->cells['over_60']->rankBadgeClass());
         self::assertSame('Trauma', $rank3->cells['over_60']->entityLabel);
         self::assertSame(40.0, $rank1->cells['under_10']->percent);
         self::assertSame(50.0, $rank1->cells['over_60']->percent);
@@ -182,6 +177,28 @@ final class TransportTimeProfileAssemblerTest extends TestCase
         self::assertArrayHasKey('series', $specs['gender']);
         self::assertArrayHasKey('series', $specs['urgency']);
         self::assertSame($specs['cases']['labels'], $specs['gender']['labels']);
+    }
+
+    public function testUrgencyAndGenderSeriesNameTheColourOfTheirCategory(): void
+    {
+        $assembler = new TransportTimeProfileAssembler($this->translator());
+        $slice = $this->sliceWithUrgency(['under_10' => ['1' => 10]], ['under_10' => 100]);
+
+        $specs = $assembler->chartSpecs($slice, $this->bucketLabels(), 'en');
+
+        self::assertSame(['urgency-1', 'urgency-2', 'urgency-3'], array_column($specs['urgency']['series'], 'colorKey'));
+        self::assertSame(['gender-male', 'gender-female', 'gender-other'], array_column($specs['gender']['series'], 'colorKey'));
+    }
+
+    public function testUnknownGenderHasItsOwnGreyInsteadOfAPaletteColour(): void
+    {
+        $assembler = new TransportTimeProfileAssembler($this->translator());
+        $slice = new TransportTimeProfileSliceData(0, ['under_10' => 10], ['under_10' => ['1' => 8, 'unknown' => 2]], [], [], [], [], [], [], [], []);
+
+        $series = $assembler->chartSpecs($slice, $this->bucketLabels(), 'en')['gender']['series'];
+
+        self::assertSame('gender-unknown', $series[3]['colorKey']);
+        self::assertSame(20.0, $series[3]['data'][0]);
     }
 
     public function testChartBucketWithoutCasesHasNoShareAndANoCasesLabel(): void

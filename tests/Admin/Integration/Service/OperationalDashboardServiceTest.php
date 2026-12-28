@@ -12,7 +12,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The Messenger card of the admin dashboard: status from the health report, queue numbers from the live queues.
@@ -22,7 +21,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class OperationalDashboardServiceTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     protected function setUp(): void
     {

@@ -2,8 +2,8 @@
 
 **Audience:** administrators and developers working on import diagnostics.
 
-The admin page *System → Monitoring → Import quality* (`/admin/operations/import-quality`, route
-`app_admin_dashboard_operations_import_quality_index`, #2113) shows why rows of allocation imports were rejected, in
+The admin page *Data → Imports → Import quality* (`/admin/operations/import-quality`, route
+`app_admin_dashboard_operations_import_quality_index`, #2113; in the Imports submenu since #2661) shows why rows of allocation imports were rejected, in
 which imports, and whether a reason is new. The imports chart on the admin dashboard and its title link to it and pass
 the dashboard period. Only administrators (`ROLE_ADMIN`) can open the page or use its actions; a view for hospital
 users on their own hospitals is not part of v0.4.
@@ -33,8 +33,9 @@ created and includes failed imports ([kpi-aggregation.md](../kpi/kpi-aggregation
   reason counts once.
 - **Drill-down:** per reason, the affected imports with their rejected rows of that reason; each links to the admin
   import detail and to the rejected rows of the import (*Import rejects*, filtered by import).
-- **Latest imports:** the 20 newest imports of the scope (by creation) with hospital, status, export period, rows
-  read, imported, rejected and rejection rate, linked to the admin import detail.
+
+The page has no list of the latest imports (removed in #2661): the admin import list, one entry above in the menu,
+shows the rejected rows and the rejection rate of every import.
 
 ## Reasons and values
 
@@ -68,6 +69,10 @@ Each reason line and each value line offers:
   (department, speciality, dispatch area, assignment, occasion, secondary transport, infection) with the value
   prefilled as name (`?prefillName=`, `CatalogNamePrefill`). The entry is only saved when the form is submitted.
   Creating an entry never starts a reprocess.
+- **Add as alias** (value lines of department, speciality, assignment, occasion and infection with a value only): opens the admin *New* form
+  of the alias with the value prefilled. Use it when the value is another spelling of an existing entry, for example a
+  name used in another federal state. The import then resolves the value to that entry
+  ([reference-catalog.md](reference-catalog.md)). Saving an alias never starts a reprocess.
 - **Affected imports:** opens the import list (`/import`) with the filter *Rejection reason* (`rejectField`,
   `rejectReason`, optionally `rejectValue`), the type Allocation, the period as data period (`periodFrom`,
   `periodUntil`) and the hospital. The filter itself matches imports of any status and type with at least one rejected

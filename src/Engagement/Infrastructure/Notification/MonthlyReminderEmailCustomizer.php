@@ -17,8 +17,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * built when the email is delivered, for the reference date stored with the notification, so the
  * entry itself only carries ids and names. The dispatch follows the delivery's outcome through the
  * notification's parameters (MonthlyReminderDeliveryStatusSubscriber).
- *
- * @psalm-suppress UnusedClass Tagged via NotificationEmailCustomizerInterface.
  */
 final readonly class MonthlyReminderEmailCustomizer implements NotificationEmailCustomizerInterface
 {

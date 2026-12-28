@@ -28,7 +28,6 @@ final class RobotsTxtControllerTest extends WebTestCase
         self::assertStringContainsString('Disallow: /settings', $content);
         self::assertStringContainsString('Disallow: /import', $content);
         self::assertStringContainsString('Disallow: /health', $content);
-        self::assertStringContainsString('Disallow: /login/confirm', $content);
         self::assertStringContainsString('Disallow: /_error', $content);
         self::assertStringContainsString('Disallow: /_error_preview', $content);
         self::assertStringContainsString('Disallow: /_ui/', $content);

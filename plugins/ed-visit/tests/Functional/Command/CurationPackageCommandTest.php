@@ -16,7 +16,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * app:encounter:curation:export and app:encounter:curation:import (#1198).
@@ -24,8 +23,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class CurationPackageCommandTest extends KernelTestCase
 {
-    use Factories;
-
     private string $file;
 
     #[\Override]

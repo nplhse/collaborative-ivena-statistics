@@ -13,7 +13,6 @@ final readonly class SentryLogScrubber
         'import.summary',
         'import.not_found',
         'import.failed',
-        'import.failed.precondition',
         'import.abort.unexpected',
         'import.abort.flush_failed',
         'import.rejects.cleared',
@@ -25,9 +24,10 @@ final readonly class SentryLogScrubber
         'import.run.retries_exhausted',
         // Daily upload cycle check (#770): hospital id and day counts only.
         'import.cycle_overdue',
+        // Rows of other hospitals and unknown IVENA short names in an allocation or closure file (#2647, #2669): ids and counts only.
+        'import.other_hospital_rows',
     ];
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private SentryEventScrubber $eventScrubber,
         private SentryJobRunFilter $jobRunFilter,

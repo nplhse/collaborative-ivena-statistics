@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Allocation\Infrastructure\Security\Voter;
 
+use App\Allocation\Application\Security\IndicationRawReviewAttribute;
 use App\Allocation\Domain\Entity\IndicationRaw;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
@@ -17,11 +18,11 @@ use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
  */
 final class IndicationRawReviewVoter extends Voter
 {
-    public const string VIEW = 'INDICATION_RAW_REVIEW_VIEW';
+    public const string VIEW = IndicationRawReviewAttribute::VIEW;
 
-    public const string EDIT_MATCH = 'INDICATION_RAW_REVIEW_EDIT_MATCH';
+    public const string EDIT_MATCH = IndicationRawReviewAttribute::EDIT_MATCH;
 
-    public const string REVIEW = 'INDICATION_RAW_REVIEW';
+    public const string REVIEW = IndicationRawReviewAttribute::REVIEW;
 
     public function __construct(
         private readonly RoleHierarchyInterface $roleHierarchy,

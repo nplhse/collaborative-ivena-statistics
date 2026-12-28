@@ -21,7 +21,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Now is 2026-11-29 10:00:00; the widget was rendered ten seconds before (2026-11-29 09:59:50). The form token comes
@@ -35,9 +34,11 @@ final class FeedbackSubmitControllerTest extends WebTestCase
     use ClockSensitiveTrait;
     use CookieConsentTestHelper;
     use DeniesRateLimiter;
-    use Factories;
 
     private const string RENDERED_AT = '2026-11-29 09:59:50';
+
+    /** A page that guests and signed-in users can open. */
+    private const string PAGE = '/cookies/preferences';
 
     #[\Override]
     protected function setUp(): void
@@ -55,7 +56,7 @@ final class FeedbackSubmitControllerTest extends WebTestCase
             'message' => 'Something broke on the dashboard.',
         ]);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects(self::PAGE);
         $client->followRedirect();
         self::assertSelectorExists('.alert-success');
         $feedback = $this->feedbackRepository()->findOneBy([]);
@@ -79,7 +80,7 @@ final class FeedbackSubmitControllerTest extends WebTestCase
 
         $this->submitFeedback($client, $fields);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects(self::PAGE);
         $client->followRedirect();
         self::assertSelectorExists('.alert-danger');
         self::assertSame(0, $this->feedbackRepository()->count([]));
@@ -153,7 +154,7 @@ final class FeedbackSubmitControllerTest extends WebTestCase
             $field => 'https://spammer.example',
         ]);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects(self::PAGE);
         $client->followRedirect();
         self::assertSelectorExists('.alert-success');
         self::assertSame(0, $this->feedbackRepository()->count([]));
@@ -171,7 +172,7 @@ final class FeedbackSubmitControllerTest extends WebTestCase
             'message' => 'MEYJTJ679293MARTHHDF',
         ]);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects(self::PAGE);
         $client->followRedirect();
         self::assertSelectorExists('.alert-success', 'the response does not tell the sender about the quarantine');
         self::assertSelectorTextNotContains('body', 'quarantine');
@@ -194,7 +195,7 @@ final class FeedbackSubmitControllerTest extends WebTestCase
             'message' => 'Hola, quería saber tu precio.',
         ]);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects(self::PAGE);
         $second = $this->feedbackRepository()->findOneBy(['guestEmail' => 'second-bot@example.test']);
         self::assertNotNull($second);
         self::assertSame(['missing_page_context', 'duplicate_message'], $second->getClassificationReasons());
@@ -211,7 +212,7 @@ final class FeedbackSubmitControllerTest extends WebTestCase
 
         $this->submitFeedback($client, ['category' => 'bug', 'message' => 'One more report.']);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects(self::PAGE);
         $client->followRedirect();
         self::assertSelectorExists('.alert-warning');
         self::assertSame(0, $this->feedbackRepository()->count([]));
@@ -238,7 +239,7 @@ final class FeedbackSubmitControllerTest extends WebTestCase
 
         $this->submitFeedback($client, ['guestEmail' => 'Guest@example.test', 'category' => 'bug', 'message' => 'One more report.']);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects(self::PAGE);
         $client->followRedirect();
         self::assertSelectorExists('.alert-success');
         self::assertSame(0, $this->feedbackRepository()->count([]));
@@ -262,7 +263,7 @@ final class FeedbackSubmitControllerTest extends WebTestCase
     {
         $crawler = $client->request(Request::METHOD_GET, '/_ui/feedback/widget');
         $values = [
-            'feedback_submit[_redirect_target]' => '/',
+            'feedback_submit[_redirect_target]' => self::PAGE,
             'feedback_submit[_source_route]' => 'app_default',
             'feedback_submit[renderedAt]' => (string) new \DateTimeImmutable(self::RENDERED_AT)->getTimestamp(),
         ];

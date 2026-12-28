@@ -25,6 +25,8 @@ stored snippets before the editor loads them, and pasted ones in a capture-phase
 library copies the snippet as plain text (#2078). Trix shows such an attachment as a block it does not edit. On save,
 `MediaFigureAttachmentUnwrapper` (Content) puts the snippet back before `PageContentSanitizer` and
 `PostContentSanitizer` sanitize, as a top-level `<figure>` without the empty paragraphs the HTML parser leaves.
+A caption is a plain `<figcaption>` inside the figure, so it travels with the snippet (#2551). The sanitizer allows no
+classes on it; `.page-content-image figcaption` styles it, also in the page image block.
 
 Trix configuration has to run from a classic script in `<head>`: the editors start while the page is parsed, before
 entrypoint modules run, so a `trix-before-initialize` listener in a module comes too late. The Enter handling wraps
@@ -33,19 +35,29 @@ EasyAdmin updates.
 
 ### ApexCharts
 
-Charts use **ApexCharts 7.6.1**. The import map entry `apexcharts` pulls in `apexcharts/core`; [`assets/lib/load-apexcharts.js`](../../assets/lib/load-apexcharts.js) imports the main module and uses its default export. That module registers chart types and the exports feature (`dataURI`) on load. Do not import `apexcharts/core` on its own — PNG export then throws because the exports feature is not registered.
+Charts use **ApexCharts 8.10.1**. The import map entry `apexcharts` pulls in `apexcharts/core`; [`assets/lib/load-apexcharts.js`](../../assets/lib/load-apexcharts.js) imports the main module and uses its default export. That module registers chart types and the exports feature (`dataURI`) on load. Do not import `apexcharts/core` on its own — PNG export then throws because the exports feature is not registered.
 
-These version-specific details stay in place because 7.6.1 still depends on them:
+These version-specific details stay in place because 8.10.1 still depends on them:
 
-- `plotOptions.bar.borderRadiusWhenStacked: 'last'` in [`build-analysis-chart-options.js`](../../assets/lib/build-analysis-chart-options.js). The library default is `'all'`, which rounds both ends of a stacked bar. The v7.0 note that this option was removed does not match 7.6.1.
+- `plotOptions.bar.borderRadiusWhenStacked: 'last'` in [`build-analysis-chart-options.js`](../../assets/lib/build-analysis-chart-options.js). The library default is `'all'`, which rounds both ends of a stacked bar. The v7.0 note that this option was removed does not match the library: 8.10.1 still has it.
 - Axis title config always includes a `text` key. ApexCharts reads `axis.title.text` without checking that `title` exists.
 - PNG export sets an explicit font stack. Off-screen export cannot resolve `fontFamily: 'inherit'`.
+- Since 8.6 ApexCharts reserves the chart height with `min-height` on `.apexcharts-canvas` instead of on the element
+  the chart is drawn into. Chart hosts with Tabler's `.chart-sm` or `.chart-lg` (fixed heights of 2.5rem and 15rem)
+  would keep that height and the chart would overflow the card, so `charts.css` sets them to `height: auto` once a
+  chart is inside.
+
+ApexCharts is not covered by the project's MIT licence. It is used under the free terms of its
+[licence](https://apexcharts.com/license) for open-source projects, which ask to point to that licence and not to
+present ApexCharts as part of the project's licence. The README and the public page `/data-sources` (section
+"Software", `DataSourceCatalog::software()`) do that (#2466). Premium features (for example trellis, waffle,
+raincloud) need a paid key and show a watermark without one; do not use them.
 
 #### Light and dark mode
 
 Chart colours for the two colour schemes are set globally, not per chart (#1278):
 
-- [`assets/styles/charts.css`](../../assets/styles/charts.css), loaded by the `app` and `admin-kpi` entrypoints, styles axis and legend text, grid lines, axis lines and ticks, heatmap cell gaps, marker rings and tooltips for every ApexCharts chart. It uses Tabler variables, with Bootstrap fallbacks for EasyAdmin pages. Tabler's colours are `light-dark()` values, so charts follow the colour scheme and a theme change without re-rendering.
+- [`assets/styles/charts.css`](../../assets/styles/charts.css), loaded by the `app` and `admin-kpi` entrypoints, styles axis and legend text, grid lines, axis lines and ticks, heatmap cell gaps, marker rings, box plot lines (box border, median, whiskers) and tooltips for every ApexCharts chart. It uses Tabler variables, with Bootstrap fallbacks for EasyAdmin pages. Tabler's colours are `light-dark()` values, so charts follow the colour scheme and a theme change without re-rendering.
 - Controllers and option builders do not set `chart.foreColor`, `grid.borderColor`, `theme.mode`, `tooltip.theme` or colours for axis titles. An explicit value would override the global rules in one chart.
 - Data colours that must be plain colour values in the options (empty heatmap cells, neutral series, bar separators) come from [`assets/lib/chart-colors.js`](../../assets/lib/chart-colors.js): `chartColors(element)` returns the light or dark set, based on `isDarkTheme()` in [`chart-theme.js`](../../assets/lib/chart-theme.js). These values are read when the chart renders; after a theme change they apply on the next render.
 - The PNG export of analysis charts always uses the light colours.
@@ -146,9 +158,13 @@ bin/console ux:icons:import tabler:user-plus
 view models) and reach the template as a variable. Import those by name. `IconFilesTest`
 (`tests/Shared/Unit/UI/`) scans `src/`, `templates/`, `config/` and `assets/` for icon names and fails if an SVG is
 missing. On-demand Iconify is off in every environment (`config/packages/ux_icons.yaml`): the app renders committed
-SVGs only, so import a new icon before you use it. A missing icon fails rendering (and the tests) instead of calling
-the network, and `asset-map:compile`, which warms the icon cache, works without access to `api.iconify.design`
+SVGs only, so import a new icon before you use it. A missing icon fails rendering in dev and test (and the tests)
+instead of calling the network; in prod it renders nothing, so the page still loads (`ignore_not_found`, #2578), and `asset-map:compile`, which warms the icon cache, works without access to `api.iconify.design`
 (#2353).
+
+Content icons, the icons editors choose for pages, help articles, highlight blocks, cards and features, come from
+`ContentIconCatalog` (`src/Content/Application/Icon/`, #2569). To offer another one, import it, add it to a category
+there and add its label as `content_icon.icon.<name>` in the `content` domain (EN and DE).
 
 ## Explanatory texts on admin pages
 
@@ -181,16 +197,38 @@ Rules from the mobile review (#954) that apply to every page, in addition to the
 `assets/styles/print.css` is the shared print stylesheet of the application (not the admin area). It
 applies automatically when the browser prints and does not change the screen layout.
 
-- Mark page-specific controls with `d-print-none`. Page titles stay visible, even inside a
+- Mark page-specific controls with `d-print-none`. This includes a card or a card footer that holds only buttons,
+  because the buttons themselves are hidden (#3220). Page titles stay visible, even inside a
   `.page-header.d-print-none`.
 - Printed output is always light and A4. DataTables stay tables on paper instead of switching to
   their mobile cards.
+- A results table of the Analysis Explorer with more than 8 columns is printed on sheets of its own in landscape
+  format, with short forms of the texts for hidden values. It is made for 26 columns (weekday by hour); above that,
+  the printout says that columns can be missing (`ExplorerResultsTableViewModel`, #3148).
+- `@media (max-width: 767.98px)` also applies to A4, because the paper is narrower. Use `@media screen and (…)` for
+  rules that are meant for phones only (#3181).
+- Table cards of equal height (`.card.h-100` in a `.row`) are printed as high as their content and stay on one page where
+  they fit (#3150). Table cards in columns of a third are printed below each other in full width (#3190).
 - A paginated DataTable prints the current page only and says so in its footer.
+- Browsers leave out background colours. An element whose colour carries a meaning needs `print-color-adjust: exact`,
+  for example the cells of the data coverage (#3168). `print.css` sets it for share bars (`.progress`), legend dots
+  (`.legend`, `.status-dot`) and the legends of heatmaps and maps (#3299).
+- The total of a table (`tfoot`) is printed once, at the end of the table, not on every sheet (#3299).
 - Charts are scaled to the paper by `assets/lib/print-preparation.js`; controllers need no print code.
 - Lazy Turbo Frames that have not loaded yet are left out of a printout from the browser menu. The
   print icon in the statistics header (`_includes/print_button.html.twig`) loads them first and is
   shown only on pages that have such frames.
-- Every printout ends with the application name, version and print time.
+- Every printout starts with the name of the application (`app.title`) on the first sheet (`print-header` in
+  `base.html.twig`, #3161).
+- Every sheet has a footer (#1403): page title, scope and period, then application, version and the date the page was
+  loaded, and the page number. It uses the margin boxes of `@page`, which only take CSS strings.
+  `setPageFooter()` in `print-preparation.js` copies the texts from the page before printing. A browser without margin
+  boxes prints no footer. Chrome leaves out its own footer then.
+- `@Statistics/_print_context.html.twig` prints scope and period below the page title, because the buttons that show
+  them are hidden on paper. `_header_scope_actions.html.twig` includes it, also for plugin pages. "Last 12 months"
+  gets its dates (`stats_print_period_dates()`), the end is the day the page was loaded. A page that compares two sides
+  sets `statsHidePrintContext` and names both sides in its cards (`_compare_selection_card.html.twig`).
+- Another page adds its own text to the footer with the attribute `data-print-context`.
 
 ## Development workflow
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Application\Insights;
 
 use App\Shared\Application\Locale\LocaleNumberFormat;
+use App\Shared\Application\Locale\ShareFormatter;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkDistribution;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkDistributionBucket;
 use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetric;
@@ -22,6 +23,7 @@ final readonly class HospitalInsightSelector
 
     public function __construct(
         private TranslatorInterface $translator,
+        private ShareFormatter $shareFormatter,
     ) {
     }
 
@@ -55,6 +57,7 @@ final readonly class HospitalInsightSelector
                     'unit' => $periodUnit,
                 ], $locale),
                 $allocationYoyPercent >= 0 ? HospitalInsightTrend::Up : HospitalInsightTrend::Down,
+                favourable: $allocationYoyPercent >= 0,
             );
         } elseif (null !== $allocationMomPercent && abs($allocationMomPercent) >= self::VOLUME_CHANGE_THRESHOLD) {
             $candidates[] = new HospitalInsight(
@@ -64,6 +67,7 @@ final readonly class HospitalInsightSelector
                     'unit' => $periodUnit,
                 ], $locale),
                 $allocationMomPercent >= 0 ? HospitalInsightTrend::Up : HospitalInsightTrend::Down,
+                favourable: $allocationMomPercent >= 0,
             );
         }
 
@@ -99,6 +103,7 @@ final readonly class HospitalInsightSelector
                 ], $locale),
                 HospitalInsightTrend::Up,
                 note: $rejectionRateNote,
+                favourable: true,
             );
         }
 
@@ -145,14 +150,26 @@ final readonly class HospitalInsightSelector
             $this->trans($key.'.title', [], $locale),
             $this->trans($key.'.body', [
                 'period' => $reportingPeriodLabel,
-                'primary_percent' => LocaleNumberFormat::decimal($primaryValue, 1, $this->locale($locale)),
-                'baseline_percent' => LocaleNumberFormat::decimal($comparisonValue, 1, $this->locale($locale)),
+                'primary_percent' => $this->shareFormatter->format($primaryValue, $this->locale($locale)),
+                'baseline_percent' => $this->shareFormatter->format($comparisonValue, $this->locale($locale)),
                 'delta_pp' => $this->formatSignedPercentagePoints($absoluteDelta, $locale),
                 'baseline' => $baselinePeriodLabel,
             ], $locale),
             $absoluteDelta >= 0 ? HospitalInsightTrend::Up : HospitalInsightTrend::Down,
             $benchmarkingUrl,
+            favourable: $this->isFavourable($metric->key, $absoluteDelta),
         );
+    }
+
+    /** The same rating as the tile of the figure, which follows the difference as shown with one decimal place. */
+    private function isFavourable(BenchmarkMetricKey $key, float $absoluteDelta): ?bool
+    {
+        $shownDelta = round($absoluteDelta, 1);
+        if (!$key->isRated() || 0.0 === $shownDelta) {
+            return null;
+        }
+
+        return $shownDelta > 0.0;
     }
 
     private function indicationInsight(
@@ -188,8 +205,8 @@ final readonly class HospitalInsightSelector
             $this->trans('monthly_reminder.insight.indication.body', [
                 'period' => $reportingPeriodLabel,
                 'indication' => $top->label,
-                'primary_percent' => LocaleNumberFormat::decimal($primaryShare, 1, $this->locale($locale)),
-                'baseline_percent' => LocaleNumberFormat::decimal($comparisonShare, 1, $this->locale($locale)),
+                'primary_percent' => $this->shareFormatter->format($primaryShare, $this->locale($locale)),
+                'baseline_percent' => $this->shareFormatter->format($comparisonShare, $this->locale($locale)),
                 'delta_pp' => $this->formatSignedPercentagePoints($primaryShare - $comparisonShare, $locale),
                 'baseline' => $baselinePeriodLabel,
             ], $locale),

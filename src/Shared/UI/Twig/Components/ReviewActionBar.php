@@ -16,22 +16,16 @@ final class ReviewActionBar
 {
     /**
      * The next open item; skipping saves nothing.
-     *
-     * @psalm-suppress PossiblyUnusedProperty Consumed by ReviewActionBar.html.twig.
      */
     public string $skipUrl = '';
 
     /**
      * The tool's wording, for example "Skip" or "Leave open".
-     *
-     * @psalm-suppress PossiblyUnusedProperty Consumed by ReviewActionBar.html.twig.
      */
     public string $skipLabel = '';
 
     /**
      * `data-test` of the skip link, for the tool's tests.
-     *
-     * @psalm-suppress PossiblyUnusedProperty Consumed by ReviewActionBar.html.twig.
      */
     public ?string $skipTestId = null;
 }

@@ -9,8 +9,10 @@ use App\Allocation\Application\Allocations\AllocationCreatedAtRangeParser;
 use App\Allocation\Application\Allocations\AllocationListHospitalScopeResolver;
 use App\Allocation\Application\Export\DTO\AllocationListFilterCriteria;
 use App\Allocation\Application\Filter\OptionalRelationFilter;
+use App\Allocation\Application\Filter\VehicleFilterRule;
 use App\Allocation\Domain\Enum\ClosureAtAssignment;
 use App\Allocation\UI\Twig\AllocationListColumns;
+use App\Shared\Domain\Validation\Constraints\DatabaseIdRange;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class AllocationQueryParametersDTO
@@ -32,6 +34,7 @@ final readonly class AllocationQueryParametersDTO
         public string $sortBy = 'arrivalAt',
 
         #[Assert\GreaterThan(0)]
+        #[DatabaseIdRange]
         public ?int $importId = null,
 
         public ?string $tier = null,
@@ -42,47 +45,65 @@ final readonly class AllocationQueryParametersDTO
 
         public ?string $urgency = null,
 
+        #[DatabaseIdRange]
         public ?int $dispatchArea = null,
 
+        #[DatabaseIdRange]
         public ?int $state = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $requiresResus = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $requiresCathlab = null,
 
+        #[DatabaseIdRange]
         public ?int $indication = null,
 
         #[Assert\Regex(pattern: '/^(?:none|\d+)?$/')]
+        #[DatabaseIdRange]
         public ?string $secondaryIndication = null,
 
         #[Assert\Regex(pattern: '/^(?:none|any|\d+)?$/')]
+        #[DatabaseIdRange]
         public ?string $secondaryTransport = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $isVentilated = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $isShock = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $isCPR = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $isPregnant = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $isWorkAccident = null,
 
         #[Assert\Regex(pattern: '/^(?:0|1)?$/')]
         public ?string $isInfectious = null,
 
         #[Assert\Regex(pattern: '/^(?:none|any|\d+)?$/')]
+        #[DatabaseIdRange]
         public ?string $infection = null,
 
+        #[DatabaseIdRange]
         public ?int $department = null,
 
+        #[DatabaseIdRange]
         public ?int $speciality = null,
 
+        #[DatabaseIdRange]
         public ?int $assignment = null,
 
         #[Assert\Regex(pattern: '/^(?:none|\d+)?$/')]
+        #[DatabaseIdRange]
         public ?string $occasion = null,
 
+        #[Assert\Choice(choices: [0, 1])]
         public ?int $departmentWasClosed = null,
 
         // The filter form submits '' for "all"; Choice only skips null, so '' must be listed.
@@ -91,14 +112,19 @@ final readonly class AllocationQueryParametersDTO
 
         public ?string $transportType = null,
 
+        // `any` or a vehicle type (ADR 054); an unknown value is dropped silently by the filter rule.
+        public ?string $vehicle = null,
+
         // Legacy parameter; an empty value means no scope, like a missing one.
         #[Assert\Choice(choices: ['', AllocationListHospitalScopeResolver::SCOPE_MY_HOSPITALS])]
         public ?string $hospitalScope = null,
 
         #[Assert\GreaterThan(0)]
+        #[DatabaseIdRange]
         public ?int $hospital = null,
 
         #[Assert\Regex(pattern: '/^(my_hospitals|\d+)$/')]
+        #[DatabaseIdRange]
         public ?string $hospitalFilter = null,
 
         #[Assert\Length(max: 32)]
@@ -151,6 +177,7 @@ final readonly class AllocationQueryParametersDTO
             $this->departmentWasClosed,
             $this->closureAtAssignment,
             $this->transportType,
+            $this->vehicleFilter(),
             $this->dispatchArea,
             $this->state,
             $this->requiresResus,
@@ -208,9 +235,18 @@ final readonly class AllocationQueryParametersDTO
             departmentWasClosed: $this->departmentWasClosed,
             closureAtAssignment: $this->closureAtAssignment,
             transportType: $this->transportType,
+            vehicle: $this->vehicleFilter(),
             createdFrom: $createdAtRange->from,
             createdToExclusive: $createdAtRange->toExclusive,
         );
+    }
+
+    /**
+     * The vehicle filter value when it is valid (`any` or an offered vehicle type), otherwise null (ADR 054).
+     */
+    public function vehicleFilter(): ?string
+    {
+        return null !== VehicleFilterRule::fromQuery($this->vehicle) ? $this->vehicle : null;
     }
 
     public function createdFromDate(): ?string

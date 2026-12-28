@@ -12,8 +12,6 @@ use Symfony\Component\Scheduler\RecurringMessage;
 
 /**
  * Schedule and job_run names of the Research context (ADR 019, ADR 045).
- *
- * @psalm-suppress UnusedClass Tagged via ScheduleContributionInterface and RecordedJobsInterface.
  */
 final readonly class ResearchScheduleContribution implements ScheduleContributionInterface, RecordedJobsInterface
 {

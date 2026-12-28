@@ -6,8 +6,6 @@ namespace App\Shared\Application\Navigation\Menu;
 
 /**
  * A menu as the current user sees it, with the active path for the current route.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the navigation components.
  */
 final readonly class NavigationMenu
 {

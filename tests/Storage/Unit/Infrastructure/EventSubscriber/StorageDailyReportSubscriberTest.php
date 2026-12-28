@@ -45,9 +45,9 @@ final class StorageDailyReportSubscriberTest extends TestCase
         self::assertSame(StorageDailyReportNotification::TYPE, $request->type);
         self::assertSame([7, 9], $request->recipientUserIds);
         self::assertSame('storage.daily_report:2026-10-25', $request->deduplicationKey);
-        self::assertSame('900 B', $request->parameters['used']);
+        self::assertSame(900, $request->parameters['used']);
         self::assertSame('up', $request->parameters['changeDirection']);
-        self::assertSame('200 B', $request->parameters['change']);
+        self::assertSame(200, $request->parameters['change']);
         self::assertSame(3, $request->parameters['daysSincePrevious']);
         self::assertSame(DiskUsagePage::ROUTE, $request->action?->route);
         self::assertSame(['reference' => 'storage_measurement:3'], $request->metadata);

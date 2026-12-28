@@ -11,8 +11,6 @@ use Symfony\Component\Scheduler\RecurringMessage;
 /**
  * Picks up closure rebuild requests nobody consumes: requests of a killed run and
  * requests that arrived while a console rebuild held the lock.
- *
- * @psalm-suppress UnusedClass Tagged via ScheduleContributionInterface.
  */
 final readonly class ClosureRebuildScheduleContribution implements ScheduleContributionInterface
 {

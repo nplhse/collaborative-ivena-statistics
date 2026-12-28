@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit\Tests\Unit\Application\Matching;
 
 use App\DataFixtures\Generator\Infrastructure\Random\RandomStreams;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingAllocation;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingEncounter;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingSettings;
@@ -76,7 +76,7 @@ final class SyntheticMatchingQualityTest extends TestCase
             $anchor = MatchingEncounter::anchorOf($visit->edAdmissionAt(), $visit->firstAssessmentContactAt());
             self::assertNotNull($anchor);
             $mode = ArrivalMode::tryFrom($visit->cells['arrival_mode']);
-            $encounters[] = new MatchingEncounter($id, $anchor[0], $anchor[1], Sex::from($visit->cells['sex']), (int) $visit->cells['age'], $mode, ArrivalRoute::fromArrivalMode($mode), '1' === $visit->cells['work_accident'] ? true : null);
+            $encounters[] = new MatchingEncounter($id, $anchor[0], $anchor[1], Gender::from($visit->cells['gender']), (int) $visit->cells['age'], $mode, ArrivalRoute::fromArrivalMode($mode), '1' === $visit->cells['work_accident'] ? true : null);
             $truth[$id] = $visit->allocationId;
         }
 

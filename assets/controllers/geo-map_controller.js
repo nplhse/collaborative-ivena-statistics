@@ -31,6 +31,8 @@ import {
     travelBandIdFromMinutes,
 } from '../js/geo-map/isochroneRings.js';
 import { escapeHtml } from '../js/geo-map/escapeHtml.js';
+import { renderMapError } from '../js/geo-map/renderMapError.js';
+import { formatCount, formatShare } from '../lib/format-number.js';
 
 const DEFAULT_CENTER = [51.1, 10.4];
 const DEFAULT_ZOOM = 6;
@@ -43,7 +45,7 @@ export default class extends Controller {
         geoUrl: { type: String, default: '' },
         casesLabel: { type: String, default: 'Allocations' },
         shareLabel: { type: String, default: 'Share' },
-        fewCasesLabel: { type: String, default: 'no or fewer than 10 allocations' },
+        fewCasesLabel: { type: String, default: 'no allocations or value not shown' },
         insideLabel: { type: String, default: 'Inside dispatch area' },
         outsideLabel: { type: String, default: 'Outside dispatch area' },
         frameSelector: {
@@ -56,6 +58,7 @@ export default class extends Controller {
     static targets = [
         'mapContainer',
         'expandMapContainer',
+        'error',
         'expandOverlay',
         'modeAbsolute',
         'modeRelative',
@@ -353,10 +356,12 @@ export default class extends Controller {
     destinationTooltip(hospital) {
         const lines = [`<strong>${escapeHtml(hospital.name ?? '')}</strong>`];
         if (typeof hospital.caseCount === 'number') {
-            lines.push(`${escapeHtml(this.casesLabelValue)}: ${hospital.caseCount}`);
+            lines.push(`${escapeHtml(this.casesLabelValue)}: ${formatCount(hospital.caseCount)}`);
         }
         if (typeof hospital.sharePercent === 'number') {
-            lines.push(`${escapeHtml(this.shareLabelValue)}: ${hospital.sharePercent}%`);
+            lines.push(
+                `${escapeHtml(this.shareLabelValue)}: ${formatShare(hospital.sharePercent)}`,
+            );
         }
         if (hospital.insideSelectedArea === false) {
             lines.push(escapeHtml(this.outsideLabelValue));
@@ -781,6 +786,6 @@ export default class extends Controller {
             return;
         }
 
-        container.innerHTML = `<div class="alert alert-warning mb-0" role="alert">Map could not be loaded: ${escapeHtml(error.message)}</div>`;
+        renderMapError(container, this.errorTarget, error);
     }
 }

@@ -9,8 +9,6 @@ use App\Content\Domain\Enum\ReactionType;
 /**
  * The reactions of one target as the reaction bar shows them: one count per given reaction, in the order of
  * {@see ReactionType}.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the reaction bar template.
  */
 final readonly class ReactionSummary
 {
@@ -28,15 +26,12 @@ final readonly class ReactionSummary
 
     /**
      * Everyone who reacted: a user has at most one reaction per target.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Read by the reaction bar template.
      */
     public function participantCount(): int
     {
         return array_sum(array_map(static fn (ReactionCount $count): int => $count->count, $this->counts));
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by the reaction bar template. */
     public function own(): ?ReactionType
     {
         foreach ($this->counts as $count) {

@@ -6,7 +6,7 @@
          data-benchmark-indication-mix-expand-show-more-label-value="{{ 'stats.indication.group.members_show_more'|trans({}, 'statistics')|e('html_attr') }}"
          data-benchmark-indication-mix-expand-show-less-label-value="{{ 'stats.indication.group.members_show_less'|trans({}, 'statistics')|e('html_attr') }}"
      {% endif %}>
-    <h3 class="h4 mb-2">{{ 'stats.indication.group.members_title'|trans({}, 'statistics') }}</h3>
+    <h2 class="h4 mb-2">{{ 'stats.indication.group.members_title'|trans({}, 'statistics') }}</h2>
     <ul class="list-unstyled mb-0">
         {% for row in memberRows %}
             <li class="d-flex align-items-baseline justify-content-between gap-3 py-1{{ loop.index > initialCount ? ' d-none' : '' }}"
@@ -15,11 +15,11 @@
                 {% if not comparisonWithheld|default(false) %}
                     <span class="text-secondary text-nowrap small">
                         {% if row.suppressionLabel ?? null %}
-                            {{ row.suppressionLabel }}
+                            <twig:Statistics:HiddenValue :text="row.suppressionLabel" />
                         {% else %}
-                            {{ row.total|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
+                            {{ row.total|format_count }}
                             <span class="text-secondary">·</span>
-                            {{ row.shareWithinGroup|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%
+                            {{ row.shareWithinGroup|format_share(short: true) }}
                         {% endif %}
                     </span>
                 {% endif %}

@@ -29,9 +29,9 @@ final class MonthlyReportKpiTilesTemplateTest extends KernelTestCase
     {
         $crawler = $this->render(physicianDelta: 2.5, transportDelta: 3.0, resusDelta: 0.5, closedDelta: 50.0, locale: 'en');
 
-        $this->assertTile($crawler, 'stats-monthly-report-with-physician', '25 %', 'up', '+2.5 pp', 'text-green');
-        $this->assertTile($crawler, 'stats-monthly-report-mean-transport', '18.4 min', 'up', '+3 min', 'text-red');
-        $this->assertTile($crawler, 'stats-monthly-report-resus', '4 %', 'up', '+0.5 pp', 'text-green');
+        $this->assertTile($crawler, 'stats-monthly-report-with-physician', '25%', 'up', '+2.5 pp', 'text-green');
+        $this->assertTile($crawler, 'stats-monthly-report-mean-transport', '18.4 min', 'up', '+3 min', 'text-secondary');
+        $this->assertTile($crawler, 'stats-monthly-report-resus', '4%', 'up', '+0.5 pp', 'text-green');
         $this->assertTile($crawler, 'stats-monthly-report-closed-department-count', '1,234', 'up', '+50 %', 'text-red');
     }
 
@@ -39,9 +39,9 @@ final class MonthlyReportKpiTilesTemplateTest extends KernelTestCase
     {
         $crawler = $this->render(physicianDelta: -2.5, transportDelta: -3.0, resusDelta: -0.5, closedDelta: -50.0, locale: 'en');
 
-        $this->assertTile($crawler, 'stats-monthly-report-with-physician', '25 %', 'down', '-2.5 pp', 'text-red');
-        $this->assertTile($crawler, 'stats-monthly-report-mean-transport', '18.4 min', 'down', '-3 min', 'text-green');
-        $this->assertTile($crawler, 'stats-monthly-report-resus', '4 %', 'down', '-0.5 pp', 'text-red');
+        $this->assertTile($crawler, 'stats-monthly-report-with-physician', '25%', 'down', '-2.5 pp', 'text-red');
+        $this->assertTile($crawler, 'stats-monthly-report-mean-transport', '18.4 min', 'down', '-3 min', 'text-secondary');
+        $this->assertTile($crawler, 'stats-monthly-report-resus', '4%', 'down', '-0.5 pp', 'text-red');
         $this->assertTile($crawler, 'stats-monthly-report-closed-department-count', '1,234', 'down', '-50 %', 'text-green');
     }
 
@@ -75,12 +75,21 @@ final class MonthlyReportKpiTilesTemplateTest extends KernelTestCase
         $crawler = $this->render(physicianDelta: 2.5, transportDelta: -3.0, resusDelta: 0.5, closedDelta: 12.5, locale: 'de');
 
         $this->assertTile($crawler, 'stats-monthly-report-with-physician', '25 %', 'up', '+2,5 %-Punkte', 'text-green');
-        $this->assertTile($crawler, 'stats-monthly-report-mean-transport', '18,4 Min.', 'down', '-3 Min.', 'text-green');
+        $this->assertTile($crawler, 'stats-monthly-report-mean-transport', '18,4 min', 'down', '-3 min', 'text-secondary');
         $this->assertTile($crawler, 'stats-monthly-report-closed-department-count', '1.234', 'up', '+12,5 %', 'text-red');
         self::assertSame(
-            '30% aller Zuweisungen',
+            '30 % aller Zuweisungen', // the crawler turns the non-breaking space into a space
             $this->text($crawler, '[data-testid="stats-monthly-report-closed-department-count"] .h1 + .small'),
         );
+    }
+
+    public function testAMeanTransportTimeOfTooFewValuesShowsItsText(): void
+    {
+        $crawler = $this->render(null, null, null, null, 'en', meanTransportSuppressionLabel: '< 10 values');
+
+        $tile = $this->text($crawler, '[data-testid="stats-monthly-report-mean-transport"]');
+        self::assertStringContainsString('< 10 values', $tile);
+        self::assertStringNotContainsString('18.4', $tile);
     }
 
     private function assertTile(Crawler $crawler, string $testId, string $value, string $direction, string $delta, string $iconClass): void
@@ -97,7 +106,7 @@ final class MonthlyReportKpiTilesTemplateTest extends KernelTestCase
         self::assertStringContainsString('text-secondary', (string) $trend->filter('.lh-1')->attr('class'), $testId);
     }
 
-    private function render(?float $physicianDelta, ?float $transportDelta, ?float $resusDelta, ?float $closedDelta, string $locale): Crawler
+    private function render(?float $physicianDelta, ?float $transportDelta, ?float $resusDelta, ?float $closedDelta, string $locale, ?string $meanTransportSuppressionLabel = null): Crawler
     {
         self::bootKernel();
         self::getContainer()->get(LocaleSwitcher::class)->setLocale($locale);
@@ -105,7 +114,7 @@ final class MonthlyReportKpiTilesTemplateTest extends KernelTestCase
         /** @var Environment $twig */
         $twig = self::getContainer()->get('twig');
         $html = $twig->render('@Statistics/reports/types/monthly.html.twig', [
-            'report' => $this->view($physicianDelta, $transportDelta, $resusDelta, $closedDelta),
+            'report' => $this->view($physicianDelta, $transportDelta, $resusDelta, $closedDelta, $meanTransportSuppressionLabel),
         ]);
 
         return new Crawler('<!DOCTYPE html><html><body>'.$html.'</body></html>');
@@ -116,7 +125,7 @@ final class MonthlyReportKpiTilesTemplateTest extends KernelTestCase
         return trim((string) preg_replace('/\s+/u', ' ', $crawler->filter($selector)->text()));
     }
 
-    private function view(?float $physicianDelta, ?float $transportDelta, ?float $resusDelta, ?float $closedDelta): MonthlyReportView
+    private function view(?float $physicianDelta, ?float $transportDelta, ?float $resusDelta, ?float $closedDelta, ?string $meanTransportSuppressionLabel = null): MonthlyReportView
     {
         return new MonthlyReportView(
             periodLabel: 'March 2024',
@@ -149,6 +158,7 @@ final class MonthlyReportKpiTilesTemplateTest extends KernelTestCase
                 'chartType' => 'bar',
                 'labels' => [],
                 'counts' => [],
+                'suppressedLabels' => [],
             ],
             importCreateUrl: '/import/new',
             dashboardUrl: '/statistics',
@@ -160,6 +170,7 @@ final class MonthlyReportKpiTilesTemplateTest extends KernelTestCase
             nextYear: 2024,
             nextMonth: 4,
             nextEnabled: true,
+            meanTransportSuppressionLabel: $meanTransportSuppressionLabel,
         );
     }
 }

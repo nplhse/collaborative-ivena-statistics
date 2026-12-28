@@ -19,13 +19,10 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ImportReferenceCatalogCommandTest extends KernelTestCase
 {
-    use Factories;
-
     private string $file;
 
     #[\Override]
@@ -47,7 +44,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
     public function testImportsThePackageAndSaysItIsNotARestore(): void
     {
         $tester = $this->tester();
-        UserFactory::createOne(['username' => 'admin']);
+        UserFactory::new()->asAdmin()->create();
         $this->writePackage(Data::complete());
 
         $exitCode = $tester->execute(['--source' => $this->file, '--apply' => true]);
@@ -55,7 +52,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $exitCode);
         $display = $this->flat($tester->getDisplay());
         self::assertStringContainsString('It is not a restore', $display);
-        self::assertStringContainsString('Imported 19 row(s)', $display);
+        self::assertStringContainsString('Imported 22 row(s)', $display);
         self::assertSame(1, $this->em()->getRepository(Hospital::class)->count([]));
 
         self::assertSame(Command::SUCCESS, $tester->execute(['--source' => $this->file, '--apply' => true]));
@@ -66,20 +63,20 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
     public function testDryRunWritesNothing(): void
     {
         $tester = $this->tester();
-        UserFactory::createOne(['username' => 'admin']);
+        UserFactory::new()->asAdmin()->create();
         $this->writePackage(Data::complete());
 
         $exitCode = $tester->execute(['--source' => $this->file]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
-        self::assertStringContainsString('19 row(s) would be created', $this->flat($tester->getDisplay()));
+        self::assertStringContainsString('22 row(s) would be created', $this->flat($tester->getDisplay()));
         self::assertSame(0, $this->em()->getRepository(State::class)->count([]));
     }
 
     public function testConflictsStopTheImportBeforeAnyWrite(): void
     {
         $tester = $this->tester();
-        UserFactory::createOne(['username' => 'admin']);
+        UserFactory::new()->asAdmin()->create();
         StateFactory::createOne(['name' => 'Hessen']);
         $this->writePackage(Data::complete());
 
@@ -96,7 +93,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
     public function testAnInvalidPackageIsNotImported(): void
     {
         $tester = $this->tester();
-        UserFactory::createOne(['username' => 'admin']);
+        UserFactory::new()->asAdmin()->create();
         $data = Data::complete();
         $data['meta']['version'] = 99;
         file_put_contents($this->file, json_encode($data, \JSON_THROW_ON_ERROR));
@@ -111,7 +108,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
     public function testReadsCatalogJsonInTheReferenceDirectoryByDefault(): void
     {
         $tester = $this->tester();
-        UserFactory::createOne(['username' => 'admin']);
+        UserFactory::new()->asAdmin()->create();
         $this->file = $this->defaultPackagePath();
         $this->writePackage(Data::complete());
 
@@ -147,7 +144,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
     public function testReplaceDryRunShowsTheChangesAndWritesNothing(): void
     {
         $tester = $this->tester();
-        UserFactory::createOne(['username' => 'admin']);
+        UserFactory::new()->asAdmin()->create();
         StateFactory::createOne(['name' => 'Saarland']);
         $this->writePackage(Data::complete());
 
@@ -163,7 +160,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
     public function testReplaceRestoresTheCatalog(): void
     {
         $tester = $this->tester();
-        UserFactory::createOne(['username' => 'admin']);
+        UserFactory::new()->asAdmin()->create();
         StateFactory::createOne(['name' => 'Saarland']);
         $this->writePackage(Data::complete());
 
@@ -178,7 +175,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
     public function testReplaceListsBlockersAndChangesNothing(): void
     {
         $tester = $this->tester();
-        UserFactory::createOne(['username' => 'admin']);
+        UserFactory::new()->asAdmin()->create();
         HospitalFactory::createOne();
         $this->writePackage(Data::complete());
 
@@ -194,7 +191,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
     public function testReplaceNeedsACompletePackage(): void
     {
         $tester = $this->tester();
-        UserFactory::createOne(['username' => 'admin']);
+        UserFactory::new()->asAdmin()->create();
         $full = Data::complete();
         $this->writePackage(Data::withCounts(['meta' => ['types' => ['state'], 'complete' => false] + $full['meta'], 'states' => $full['states']]));
 
@@ -207,7 +204,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
     public function testReplaceRefusesWhileMessagesAreWaiting(): void
     {
         $tester = $this->tester();
-        UserFactory::createOne(['username' => 'admin']);
+        UserFactory::new()->asAdmin()->create();
         $this->writePackage(Data::complete());
         $this->em()->getConnection()->executeStatement("INSERT INTO messenger_messages (body, headers, queue_name, created_at, available_at) VALUES ('{}', '{}', 'high', NOW(), NOW())");
 
@@ -221,7 +218,7 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
     public function testReplaceRefusesWhileAnotherMaintenanceRuns(): void
     {
         $tester = $this->tester();
-        UserFactory::createOne(['username' => 'admin']);
+        UserFactory::new()->asAdmin()->create();
         $this->writePackage(Data::complete());
         /** @var CatalogMaintenanceGuard $guard */
         $guard = self::getContainer()->get(CatalogMaintenanceGuard::class);

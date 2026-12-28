@@ -87,8 +87,12 @@ Some aggregates read many projection rows on every request and are cached until 
 | Benchmarking page (`aggregate`, #2316) | `BenchmarkAggregationProvider` | `cache.statistics.projection_results` |
 | Catalog coverage (indication, group, other dimensions, hospital) | `CatalogCoverageQuery` (Allocation) | `cache.allocation.catalog_coverage` |
 | Case Flow public baseline (#581) | `CaseFlowBaselineQuery` | `cache.statistics.projection_results` |
-| Case Flow regional metrics, destination structure, origins, transport times and destination hospitals (#2346) | `CaseFlowRegionalMetricsQuery`, `CaseFlowDestinationStructureQuery`, `CaseFlowOriginDistributionQuery`, `CaseFlowTransportDistributionQuery`, `GeographicDestinationHospitalQuery` | `cache.statistics.projection_results` |
+| Case Flow regional metrics, destination structure, origins and destination hospitals (#2346) | `CaseFlowRegionalMetricsQuery`, `CaseFlowDestinationStructureQuery`, `CaseFlowOriginDistributionQuery`, `GeographicDestinationHospitalQuery` | `cache.statistics.projection_results` |
 | Top lists per dimension, case counts, top indication groups and cases per hospital of the privacy gate (Insights overview and every other page that uses them, #2317) | `ProjectionTopEntityQuery`, `ProjectionTimeSeriesQuery::countCreatedInPeriod()`, `ProjectionTopIndicationGroupsQuery`, `CasesPerHospitalQuery` | `cache.statistics.projection_results` |
+| Overview charts, top lists and top diagnoses (#3205) | `OverviewSliceQuery`, `OverviewTopEntitiesBatchQuery`, `ProjectionDiagnosisQuery` | `cache.statistics.projection_results` |
+| Closed department assignments, also in the monthly report (#3205) | `ClosedDepartmentMetricsQuery`, `ClosedDepartmentSliceQuery` | `cache.statistics.projection_results` |
+| Transport time profile and the cases per hospital of the data quality notice (#3205) | `TransportTimeProfileSliceQuery`, `DataQualityHospitalAllocationCountsQuery` | `cache.statistics.projection_results` |
+| Data status of the hospitals behind a time series (#3205) | `ProjectionCachedHospitalDataSnapshotReader` | `cache.statistics.projection_results` |
 | Cases per scope and hospital for the scope choice (`ScopeChoiceEligibility`, #581) | `ScopeCasesPerHospitalQuery` | `cache.statistics.projection_results` |
 
 Rules:
@@ -99,15 +103,23 @@ Rules:
   leads to new keys, whether it comes from an import, a cleanup, `app:statistics:rebuild-projection` or plain SQL, so
   a cached result never outlives the rows it was computed from. PostgreSQL may publish the counters of another
   connection's write a few seconds after its commit; for that long a page can still show the result before the write.
+- **Parameters are given once.** `ProjectionResultCache::get()` takes the arguments of the computation, uses them as
+  the key and passes them on: `$this->cache->get('name', $this->compute(...), [$period, $scope, $drawerFilter])`. Give
+  the computation as a method, never as a closure that captures variables: a method cannot use a parameter that is
+  missing in the key.
 - **Other tables a query reads.** A query that also reads another table passes it to `ProjectionResultCache::get()`
   (`alsoReads`, #2346), and that table's write version becomes part of the key as well. Case Flow passes `hospital`
   (dispatch area, size, name and coordinates of the destination) and, for the origins, `dispatch_area`, so moving or
   renaming a hospital or renaming a dispatch area shows at once. The top lists pass the table of the ranked entity
   (for example `speciality`) and the indication groups pass `indication_normalized`, `indication_group` and their join
   table (#2317), so a renamed value or a changed group membership shows at once.
-- **Periods are keyed by their rows.** Statistic periods end at "now" to the second. `ProjectionResultCache::periodKey()`
-  keys a period by the `created_at` of its first and last projection row (two lookups on `idx_asp_created_at`), so a
-  request a second later hits the same entry exactly when it selects the same rows.
+  Benchmarking, the self benchmark and the top diagnoses pass `indication_normalized` for the names of the indications.
+  The overview top lists and the closed department rankings pass the tables of all their names, and the data status of
+  the hospitals passes `import` (#3205).
+- **Periods are keyed by their rows.** Statistic periods end at "now" to the second. Pass a period as
+  `StatisticsPeriodBounds`, not as single dates or inside another object: the cache keys it by the `created_at` of its
+  first and last projection row (two lookups on `idx_asp_created_at`), so a request a second later hits the same entry
+  exactly when it selects the same rows.
 - **What stays outside the cache.** Permission checks and the resolved hospital scope come before the cache and are
   part of the key. Privacy rules that depend on the viewer (`CatalogCoverageQuery::forHospital()` without View
   permission) and the current year are applied after it.
@@ -122,9 +134,25 @@ Rules:
   through the page's criteria factory and dashboard service; its results do not depend on the viewer. Other scopes
   stay lazy. A write to `hospital` or `dispatch_area` also makes new Case Flow keys and is not warmed; the next
   visitor pays for it once.
-- Entries expire after 24 hours (old versions are never read again; this bounds their space and covers a reset of a
-  single table's counters). The pools live in `var/cache`, which every deploy starts empty. Raise the `KEY_VERSION`
-  constant when the shape of a cached result changes. Manual clearing is not needed; it is possible with
+- **Warming the overview, closed department assignments and transport time profile (#3205).** The same two places queue
+  `WarmPublicViewsCache` (`async_priority_low`). `PublicViewsCacheWarmer` builds the public view of the three pages for
+  the last 12 months and for all time through the factories of the pages, as a viewer without own hospitals. Such a
+  viewer also needs the hospitals behind each cell. For the transport time profile it also reads the data status of the
+  hospitals, which the temporal data coverage of the data quality rating needs (#3004). Other scopes stay lazy.
+- **Warming after a deploy and at the start of a month (#3205).** The pools live in `var/cache`, which every deploy starts empty, so
+  a corrected calculation shows at once. After the switch to the new release the deploy queues `RefreshStatisticsCaches`
+  with `app:statistics:warm-caches --apply`, and the scheduler sends the same message on the first day of every month at 01:20,
+  because the period "last 12 months" then starts one month later. Its handler queues
+  `WarmBenchmarkingCache`, `WarmCaseFlowCache`, `WarmPublicViewsCache` and `WarmClosureVolumeBurdenCache`. Results that are still valid are only
+  found. The closure results are cleared and computed again
+  ([closure analytics](closure-analytics.md#expected-allocation-volume)). A restart of PostgreSQL also makes the results
+  outdated and is not warmed; `app:statistics:warm-caches --apply` does it by hand.
+- Entries of `cache.statistics.projection_results` expire after 90 days (#3205). That is longer than the usual time
+  between two imports, so a result stays until the projection changes. Entries of `cache.allocation.catalog_coverage`
+  expire after 24 hours. Every import makes the entries of all hospitals outdated, because the write version covers the
+  whole table. Outdated entries are never read again, and the filesystem pools delete an expired entry only when it is
+  read. `cache:pool:prune` runs on the first day of every month at 01:10 and deletes the expired entries of all pools.
+- Raise the `KEY_VERSION` constant when the shape of a cached result changes. Manual clearing is not needed; it is possible with
   `php bin/console cache:pool:clear cache.statistics.projection_results cache.allocation.catalog_coverage`.
 
 ## Production and development operations

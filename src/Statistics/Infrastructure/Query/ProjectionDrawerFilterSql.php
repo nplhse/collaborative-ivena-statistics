@@ -49,39 +49,19 @@ final class ProjectionDrawerFilterSql
             $params['drawer_speciality_id'] = $filter->speciality;
         }
 
-        if (null !== $filter->requiresResus) {
-            $conditions[] = sprintf('%srequires_resus = :drawer_requires_resus', $prefix);
-            $params['drawer_requires_resus'] = $filter->requiresResus;
-        }
-
-        if (null !== $filter->requiresCathlab) {
-            $conditions[] = sprintf('%srequires_cathlab = :drawer_requires_cathlab', $prefix);
-            $params['drawer_requires_cathlab'] = $filter->requiresCathlab;
-        }
-
-        if (null !== $filter->isVentilated) {
-            $conditions[] = sprintf('%sis_ventilated = :drawer_is_ventilated', $prefix);
-            $params['drawer_is_ventilated'] = $filter->isVentilated;
-        }
-
-        if (null !== $filter->isShock) {
-            $conditions[] = sprintf('%sis_shock = :drawer_is_shock', $prefix);
-            $params['drawer_is_shock'] = $filter->isShock;
-        }
-
-        if (null !== $filter->isCpr) {
-            $conditions[] = sprintf('%sis_cpr = :drawer_is_cpr', $prefix);
-            $params['drawer_is_cpr'] = $filter->isCpr;
-        }
-
-        if (null !== $filter->isPregnant) {
-            $conditions[] = sprintf('%sis_pregnant = :drawer_is_pregnant', $prefix);
-            $params['drawer_is_pregnant'] = $filter->isPregnant;
-        }
-
-        if (null !== $filter->isWorkAccident) {
-            $conditions[] = sprintf('%sis_work_accident = :drawer_is_work_accident', $prefix);
-            $params['drawer_is_work_accident'] = $filter->isWorkAccident;
+        // Literals, not parameters: DBAL binds an untyped false as '', which PostgreSQL rejects as a boolean (#2822).
+        foreach ([
+            'requires_resus' => $filter->requiresResus,
+            'requires_cathlab' => $filter->requiresCathlab,
+            'is_ventilated' => $filter->isVentilated,
+            'is_shock' => $filter->isShock,
+            'is_cpr' => $filter->isCpr,
+            'is_pregnant' => $filter->isPregnant,
+            'is_work_accident' => $filter->isWorkAccident,
+        ] as $column => $flag) {
+            if (null !== $flag) {
+                $conditions[] = sprintf('%s%s = %s', $prefix, $column, $flag ? 'TRUE' : 'FALSE');
+            }
         }
 
         // A concrete infection wins over the infectious flag, as in StatisticsDrawerFilter::toQueryParams() (#2043).

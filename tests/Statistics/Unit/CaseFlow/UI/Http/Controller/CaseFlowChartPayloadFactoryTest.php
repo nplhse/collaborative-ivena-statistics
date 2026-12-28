@@ -7,7 +7,6 @@ namespace App\Tests\Statistics\Unit\CaseFlow\UI\Http\Controller;
 use App\Statistics\CaseFlow\Application\CaseFlowPrivacyPolicy;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowDashboardResult;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowDispatchAreaFlow;
-use App\Statistics\CaseFlow\Application\DTO\CaseFlowDistributionSlice;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowKpiSet;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowMapFeature;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowMode;
@@ -41,7 +40,7 @@ final class CaseFlowChartPayloadFactoryTest extends TestCase
     {
         $result = new CaseFlowDashboardResult(
             CaseFlowMode::SystemFlow,
-            new CaseFlowKpiSet(44, 70.0, 45.0, 35.0, 'Frankfurt', 90.9, null, 20.0),
+            new CaseFlowKpiSet(44, 70.0, 35.0),
             [],
             [
                 new CaseFlowOriginSlice(1, 'Frankfurt', 40, 10, false),
@@ -53,7 +52,6 @@ final class CaseFlowChartPayloadFactoryTest extends TestCase
             null,
             null,
             null,
-            [],
             [],
         );
 
@@ -67,7 +65,7 @@ final class CaseFlowChartPayloadFactoryTest extends TestCase
     {
         $result = new CaseFlowDashboardResult(
             CaseFlowMode::SystemFlow,
-            new CaseFlowKpiSet(55, 70.0, 45.0, 35.0, 'Frankfurt', 60.0, null, 20.0),
+            new CaseFlowKpiSet(55, 70.0, 35.0),
             [],
             [
                 new CaseFlowOriginSlice(1, 'Frankfurt', 40, 10, false),
@@ -78,9 +76,6 @@ final class CaseFlowChartPayloadFactoryTest extends TestCase
             null,
             null,
             null,
-            [
-                new CaseFlowDistributionSlice('20_30', 'stats.distribution.transport_time_bucket.20_30', 20, 36.4),
-            ],
             [
                 new CaseFlowMapFeature(1, 'Frankfurt', 'frankfurt', 40, 72.7, false),
             ],
@@ -104,7 +99,7 @@ final class CaseFlowChartPayloadFactoryTest extends TestCase
     {
         $result = new CaseFlowDashboardResult(
             CaseFlowMode::HospitalOrigin,
-            new CaseFlowKpiSet(12, 80.0, null, 25.0, 'Frankfurt', 100.0, 20.0, 10.0),
+            new CaseFlowKpiSet(12, 80.0, 25.0),
             [],
             [
                 new CaseFlowOriginSlice(1, 'Frankfurt', 12, 2, false),
@@ -115,7 +110,6 @@ final class CaseFlowChartPayloadFactoryTest extends TestCase
             null,
             null,
             null,
-            [],
             [],
         );
 
@@ -130,7 +124,7 @@ final class CaseFlowChartPayloadFactoryTest extends TestCase
     {
         $result = new CaseFlowDashboardResult(
             CaseFlowMode::SystemFlow,
-            new CaseFlowKpiSet(14, 50.0, null, 20.0, 'Kassel', 50.0, 50.0, 10.0, 21.4, 28.6),
+            new CaseFlowKpiSet(14, 50.0, 20.0, 21.4, 28.6),
             [],
             [],
             [],
@@ -139,10 +133,9 @@ final class CaseFlowChartPayloadFactoryTest extends TestCase
             null,
             null,
             null,
-            [],
             [new CaseFlowMapFeature(1, 'Kassel', 'kassel', 7, 50.0, false)],
             [new GeographicHospitalPin(4, 'Klinik', 51.3, 9.5, 7, 50.0, 3, 1, false, false)],
-            dispatchAreaFlow: new CaseFlowDispatchAreaFlow(3, 7, 4, 14, 21.4, 50.0, 28.6, 71.4, 78.6),
+            dispatchAreaFlow: new CaseFlowDispatchAreaFlow(3, 7, 4, 14, 21.4, 28.6, 71.4, 78.6),
             selectedDispatchAreaId: 15,
             omittedOutsideDestinationHospitals: 2,
         );
@@ -160,7 +153,7 @@ final class CaseFlowChartPayloadFactoryTest extends TestCase
     {
         $result = new CaseFlowDashboardResult(
             CaseFlowMode::HospitalOrigin,
-            new CaseFlowKpiSet(10, 70.0, null, 20.0, 'Kassel', 70.0, 30.0, 10.0, 30.0),
+            new CaseFlowKpiSet(10, 70.0, 20.0, 30.0),
             [],
             [],
             [],
@@ -169,10 +162,9 @@ final class CaseFlowChartPayloadFactoryTest extends TestCase
             null,
             null,
             null,
-            [],
             [new CaseFlowMapFeature(1, 'Kassel', 'kassel', 7, 70.0, false)],
             singleHospital: true,
-            hospitalFlow: new CaseFlowDispatchAreaFlow(3, 7, 0, 10, 30.0, 70.0, 0.0, 100.0, 70.0, false),
+            hospitalFlow: new CaseFlowDispatchAreaFlow(3, 7, 0, 10, 30.0, 0.0, 100.0, 70.0, false),
         );
 
         $payload = $this->factory->create($result);
@@ -188,7 +180,7 @@ final class CaseFlowChartPayloadFactoryTest extends TestCase
     {
         $result = new CaseFlowDashboardResult(
             CaseFlowMode::HospitalOrigin,
-            new CaseFlowKpiSet(12, 80.0, null, 25.0, 'Frankfurt', 100.0, 20.0, 10.0),
+            new CaseFlowKpiSet(12, 80.0, 25.0),
             [],
             [],
             [],
@@ -197,7 +189,6 @@ final class CaseFlowChartPayloadFactoryTest extends TestCase
             null,
             null,
             null,
-            [],
             [],
             singleHospital: true,
         );

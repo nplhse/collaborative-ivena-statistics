@@ -6,7 +6,6 @@ namespace App\User\Application\Event;
 
 final class UserRegistered
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         public int $userId,
     ) {

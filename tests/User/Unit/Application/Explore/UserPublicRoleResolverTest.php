@@ -39,7 +39,7 @@ final class UserPublicRoleResolverTest extends TestCase
     {
         $resolver = new UserPublicRoleResolver(new RoleHierarchy([
             // as in config/packages/security.yaml
-            UserRole::ADMIN => [UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS, UserRole::ENCOUNTER_BETA, UserRole::ENCOUNTER_CATALOG_REVIEWER],
+            UserRole::ADMIN => [UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS, UserRole::ENCOUNTER_BETA],
         ]));
         $user = new User()->setRoles($roles);
 

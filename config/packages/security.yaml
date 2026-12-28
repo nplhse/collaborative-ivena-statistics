@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../schema.json
 security:
     expose_security_errors: none
     # https://symfony.com/doc/current/security.html#registering-the-user-hashing-passwords
@@ -29,10 +30,14 @@ security:
             lazy: true
             provider: app_user_provider
             entry_point: App\User\Infrastructure\Security\AuthenticationEntryPoint
+            # Actions that need IS_AUTHENTICATED_RECENTLY ask a remembered session or an older sign-in for the password
+            # again on the login page, and for the second factor afterwards (#2455).
+            re_authentication_entry_point: App\User\Infrastructure\Security\LoginFormAuthenticator
             custom_authenticators:
                 - App\User\Infrastructure\Security\LoginFormAuthenticator
-                - App\User\Infrastructure\Security\ConfirmPasswordAuthenticator
             user_checker: App\User\Infrastructure\Security\UserAccountStatusChecker
+            # Signs an account out on its next request after it was disabled (#3289).
+            user_checker_on_refresh: true
 
             # One-time login link by email (#1355): opt-in and never for administrators (User::isLoginLinkAllowed(),
             # part of the signature). The link opens a confirmation page; only its POST signs in, so mail scanners that
@@ -40,7 +45,7 @@ security:
             login_link:
                 check_route: app_login_link_check
                 check_post_only: true
-                # Also in LoginLinkController::SIGNATURE_PROPERTIES (confirmation page).
+                # Also in LoginLinkAccounts::SIGNATURE_PROPERTIES (confirmation page).
                 signature_properties: [email, password, loginLinkAllowed]
                 lifetime: 900
                 max_uses: 1
@@ -63,6 +68,8 @@ security:
 
             logout:
                 path: app_logout
+                # POST only (route methods) with a stateless CSRF token (csrf.yaml), rendered by logout_button() (#2461).
+                enable_csrf: true
                 target: app_default
 
             remember_me:
@@ -84,6 +91,9 @@ security:
             switch_user:
                 role: ROLE_ADMIN
                 target_route: app_default
+                # POST only (route methods) with a stateless CSRF token (csrf.yaml); `?_switch_user=` elsewhere does nothing (#2572).
+                path: app_switch_user
+                enable_csrf: true
 
     # Easy way to control access for large sections of your site
     # Note: Only the *first* access control that matches will be used
@@ -113,11 +123,11 @@ security:
         - { path: ^/activity, roles: ROLE_USER }
         - { path: ^/dashboard, roles: ROLE_USER }
         - { path: ^/_components, roles: ROLE_USER }
-        - { path: ^/login/confirm, roles: IS_AUTHENTICATED_REMEMBERED }
         # - { path: ^/profile, roles: ROLE_USER }
 
     role_hierarchy:
-        ROLE_ADMIN: [ROLE_PARTICIPANT, ROLE_REVIEW_INDICATIONS, ROLE_ENCOUNTER_BETA, ROLE_ENCOUNTER_CATALOG_REVIEWER]
+        # PluginRolesPass adds the roles that plugins declare for administrators (#2887).
+        ROLE_ADMIN: [ROLE_PARTICIPANT, ROLE_REVIEW_INDICATIONS, ROLE_ENCOUNTER_BETA]
 
 when@test:
     security:

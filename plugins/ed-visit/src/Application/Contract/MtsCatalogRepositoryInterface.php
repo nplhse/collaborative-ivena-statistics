@@ -37,4 +37,12 @@ interface MtsCatalogRepositoryInterface
      * @return list<MtsCatalogItem>
      */
     public function activeEntries(MtsCatalogKind $kind): array;
+
+    /**
+     * Inserts a provisional first-seen entry with the code as German name (ADR 032, #1157). The insert ignores a
+     * conflict on the unique code, so parallel imports of the same code create exactly one entry and never fail.
+     *
+     * @return string|null id of the created entry; null when the code already exists
+     */
+    public function insertProvisional(MtsCatalogKind $kind, string $code, \DateTimeImmutable $firstSeenAt, \DateTimeImmutable $createdAt): ?string;
 }

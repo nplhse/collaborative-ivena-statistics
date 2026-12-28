@@ -94,7 +94,7 @@ final class ExportOrchestratorTest extends TestCase
         $orchestrator = $this->orchestrator($this->exporter(50_001));
 
         $this->expectException(ExportBlockedException::class);
-        $this->expectExceptionMessage('Export "test_export" blocked: 50001 rows exceed the limit of 50000.');
+        $this->expectExceptionMessageIsOrContains('Export "test_export" blocked: 50001 rows exceed the limit of 50000.');
 
         $orchestrator->download($this->user, self::KEY, $this->criteria);
     }

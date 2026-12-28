@@ -15,7 +15,6 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class OnboardingOverviewQuery
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
         private EntityManagerInterface $entityManager,
@@ -34,7 +33,7 @@ final readonly class OnboardingOverviewQuery
             ->select('u')
             ->from(User::class, 'u')
             ->andWhere('u.deletedAt IS NULL')
-            ->orderBy('u.id', 'ASC')
+            ->orderBy('u.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 

@@ -7,7 +7,9 @@ namespace App\Tests\Import\Functional\Controller;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Import\UI\Http\Controller\PendingImportUploadController;
 use App\Tests\Support\RateLimit\DeniesRateLimiter;
+use App\Tests\Support\Security\CsrfTokens;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -17,7 +19,6 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Background upload of the import form (#977): `POST /import/upload` and its discard route.
@@ -25,8 +26,8 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class PendingImportUploadControllerTest extends WebTestCase
 {
+    use CsrfTokens;
     use DeniesRateLimiter;
-    use Factories;
 
     private KernelBrowser $client;
     private string $pendingDir;
@@ -59,7 +60,9 @@ final class PendingImportUploadControllerTest extends WebTestCase
         $participant = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $this->client->loginUser($participant);
 
-        $this->client->request(Request::METHOD_POST, '/import/upload', ['_token' => 'x'], ['file' => $this->file('export.csv')]);
+        $this->client->request(Request::METHOD_POST, '/import/upload', [
+            '_token' => $this->csrfToken($this->client, PendingImportUploadController::CSRF_TOKEN_ID),
+        ], ['file' => $this->file('export.csv')]);
 
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
     }
@@ -103,7 +106,7 @@ final class PendingImportUploadControllerTest extends WebTestCase
     {
         $this->client->loginUser($this->owner());
 
-        $this->client->request(Request::METHOD_POST, '/import/upload', ['_token' => $this->csrfToken()]);
+        $this->client->request(Request::METHOD_POST, '/import/upload', ['_token' => $this->tokenOfTheUploadForm()]);
 
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         self::assertStringContainsString('could not be uploaded', (string) $this->client->getResponse()->getContent());
@@ -114,7 +117,7 @@ final class PendingImportUploadControllerTest extends WebTestCase
         $this->client->disableReboot();
         $owner = $this->owner();
         $this->client->loginUser($owner);
-        $csrfToken = $this->csrfToken();
+        $csrfToken = $this->tokenOfTheUploadForm();
         $this->denyRateLimiter('limiter.import_upload', $this->userAndIpRateLimitKey('import_upload', (int) $owner->getId()));
 
         $this->client->request(Request::METHOD_POST, '/import/upload', ['_token' => $csrfToken], ['file' => $this->file('export.csv')]);
@@ -144,7 +147,7 @@ final class PendingImportUploadControllerTest extends WebTestCase
         $owner = $this->owner();
         $this->client->loginUser($owner);
         $token = (string) $this->upload($this->file('export.csv'))['token'];
-        $csrfToken = $this->csrfToken();
+        $csrfToken = $this->tokenOfTheUploadForm();
 
         $this->client->request(Request::METHOD_POST, '/import/upload/'.$token.'/discard', ['_token' => $csrfToken]);
 
@@ -157,7 +160,7 @@ final class PendingImportUploadControllerTest extends WebTestCase
      */
     private function upload(UploadedFile $file, string $replaces = ''): array
     {
-        $this->client->request(Request::METHOD_POST, '/import/upload', ['_token' => $this->csrfToken(), 'replaces' => $replaces], ['file' => $file]);
+        $this->client->request(Request::METHOD_POST, '/import/upload', ['_token' => $this->tokenOfTheUploadForm(), 'replaces' => $replaces], ['file' => $file]);
 
         /** @var array<string, mixed> $answer */
         $answer = json_decode((string) $this->client->getResponse()->getContent(), true, 4, \JSON_THROW_ON_ERROR);
@@ -168,7 +171,7 @@ final class PendingImportUploadControllerTest extends WebTestCase
     /**
      * The token the import form hands to the `import-upload` controller.
      */
-    private function csrfToken(): string
+    private function tokenOfTheUploadForm(): string
     {
         $crawler = $this->client->request(Request::METHOD_GET, '/import/new');
         self::assertResponseIsSuccessful();

@@ -40,11 +40,15 @@ The entity is **Allocation** everywhere in code; in the UI it is **Zuweisung / Z
 | Plural in charts/explorer | Allocations | **Zuweisungen** | consistent in UI |
 | KPI „cases“ / counters | cases | **Fälle** | decision #2 |
 | Technical/projection (code/docs) | allocation(s) | Allocation(en) | technical context only, not UI |
+| Allocation to a closed department | Forced allocation | **Notzuweisung** | page `closed-department-assignments` |
 | Export | Export allocations | **Zuweisungen exportieren** | see Export section |
 
 **Terminology audit (phase 2):** Existing DE catalogue still has ~41 occurrences of „Verlegung“, „Allocationen“, „Leitstellenbereich“, etc. — clean up before bulk translation.
 
-- `label.assignment` → **Zuweisungstyp** (decision #8)
+- In English texts the entity is always "allocation". "Assignment" is used only for the property "assignment type" and for
+  other links (Zuordnung), for example a user to a hospital or a record to an encounter. The verb "assigned to a
+  department" is fine.
+- `label.assignment` → "Assignment type" / **Zuweisungstyp** (decision #8)
 - Explorer dimension `assignment` → align with #8
 
 ---
@@ -69,7 +73,12 @@ The entity is **Allocation** everywhere in code; in the UI it is **Zuweisung / Z
 
 | EN | DE | Status |
 |---|---|---|
-| Participant | Teilnehmer | role `ROLE_PARTICIPANT` |
+| Participant | Teilnehmer:in | role `ROLE_PARTICIPANT`; running text and compounds keep "Teilnehmer" (Teilnehmerrolle) |
+| Administrator | Administrator:in | role `ROLE_ADMIN` |
+| Board member | Board-Mitglied | role `ROLE_BOARD_MEMBER` |
+| User | Benutzer:in | role `ROLE_USER`; running text keeps "Benutzer" |
+| Indication reviewer | Prüft Indikationen | role `ROLE_REVIEW_INDICATIONS` |
+| Encounter data (beta) | Behandlungsdaten (Beta) | role `ROLE_ENCOUNTER_BETA` |
 | Participant onboarding | Onboarding | aligned with [../04-features/onboarding/participant-onboarding.md](../04-features/onboarding/participant-onboarding.md) |
 | Import (process) | Import | noun; established in [glossary.md](glossary.md) |
 | Requeue | Erneut starten | technical; mostly admin/CLI |
@@ -93,13 +102,14 @@ Entities and filter labels — mostly from existing DE labels in `messages+intl-
 | Hospital | Krankenhaus | |
 | Dispatch area | Leitstelle | |
 | State | Bundesland | |
-| Department | Abteilung | |
-| Speciality | Fachrichtung | |
+| Department | Abteilung | not „Fachbereich“ or „Fachabteilung“; the column of the IVENA files is `Fachbereich` |
+| Speciality | Fachrichtung | not „Fachgebiet“ or „Fachbereich“; the column of the IVENA files is `Fachgebiet` |
 | Tier / care level | Versorgungsstufe | `label.tier`, `hospital_tier` |
 | Location (hospital) | Standort | urban/rural classification on the hospital |
 | Size (hospital) | Größe | KPI: „Größenklasse“ |
-| Assignment | Zuweisungstyp | decision #8 |
+| Assignment type | Zuweisungstyp | decision #8; always with "type", never "Assignment" alone |
 | Occasion | Anlass | incident context (place/situation) |
+| Mission | Einsatz | only the EMS mission itself ("Einsatzort", "Einsatzanlass"), never an allocation |
 | Secondary transport | Sekundärtransport | reference: Sekundärverlegung, Kapazitätsengpass |
 | Transport type | Transportart | |
 | Infection | Infektion | |
@@ -110,10 +120,10 @@ Entities and filter labels — mostly from existing DE labels in `messages+intl-
 | Indication group | Indikationsgruppe | `indication_groups` of the reference catalog package |
 | MCI case(s) | MANV-Fälle | mass-casualty incident |
 | Urgency | Dringlichkeit | |
-| Urgency 1 / emergency | Notfallversorgung | `allocation.urgency.1` |
-| Urgency 2 / inpatient | Stationäre Versorgung | `allocation.urgency.2` |
-| Urgency 3 / outpatient | Ambulante Versorgung | `allocation.urgency.3` |
-| Department was closed | Fachbereich war abgemeldet | `field.departmentWasClosed` |
+| SC1 (Emergency care) | SK1 (Notfallversorgung) | `label.urgency.emergency`, short form `label.urgency.code.emergency` |
+| SC2 (Inpatient care) | SK2 (Stationäre Versorgung) | `label.urgency.inpatient`, short form `label.urgency.code.inpatient` |
+| SC3 (Outpatient care) | SK3 (Ambulante Versorgung) | `label.urgency.outpatient`, short form `label.urgency.code.outpatient` |
+| Department was closed | Abteilung war abgemeldet | `field.departmentWasClosed` |
 | Age / age group | Alter / Altersgruppe | keep numeric buckets (0–18, …) |
 | Gender | Geschlecht | |
 | Male / female / other | Männlich / Weiblich / Divers | for `label.gender.*` |
@@ -138,11 +148,12 @@ Boolean flags and explorer metrics — largely established.
 
 | EN | DE | Note |
 |---|---|---|
-| Resus / requires resus | Schockraum angefordert | |
+| Resuscitation room | Schockraum | never "resus", "shock room" or "resuscitation bay"; "Shock" is another feature (`is_shock`); rate: "Resuscitation room rate" / „Schockraumrate“ |
+| Resuscitation room requested | Schockraum angefordert | `requires_resus`; the room, not CPR |
 | CPR | Reanimation | rate: „Reanimationsrate“ |
 | Cath lab | Herzkatheter angefordert | |
 | Ventilation / ventilated | Beatmung | |
-| Shock | Schock | |
+| Shock | Schock | rate: „Schockrate“ |
 | Pregnancy | Schwangerschaft | |
 | Work accident | Arbeitsunfall | |
 | Infectious / infection | Infektiös / Infektion | |
@@ -214,9 +225,26 @@ IVENA records A to D only (airway, breathing, circulation, disability) and no E,
 | Hospital population | Krankenhaus-Population | partly established |
 | Data quality indicator | Datenqualitätsindikator | see [../04-features/statistics/data-quality-indicator.md](../04-features/statistics/data-quality-indicator.md) |
 | Coverage | Abdeckung | DQ dimension |
+| Data coverage | Datenabdeckung | for which part of a period data exists; states: [design guidelines](../03-development/design-guidelines.md#data-coverage-of-a-period) |
+| Available data | Datenbestand | volume per year in the data catalog |
+| Temporal data coverage | Zeitliche Datenabdeckung | DQ dimension; not "Vollständigkeit", because it does not show that every case was delivered |
 | Representativeness | Repräsentativität | DQ dimension |
 | Subgroup (support) | Untergruppen | DQ dimension |
 | Traffic light LOW/MEDIUM/HIGH | Niedrig / Mittel / Hoch | decision #13 |
+
+### Data states
+
+Meaning and use: [design guidelines, data states](../03-development/design-guidelines.md#data-states).
+
+| EN | DE | Status |
+|---|---|---|
+| not available | nicht verfügbar | missing value, shown as `–` |
+| not applicable (n/a) | nicht anwendbar (n. a.) | the figure is not defined, for example a share of zero cases |
+| hidden | verborgen | single withheld value |
+| All values hidden | Alle Werte verborgen | chart that shows nothing but withheld values |
+| not shown | nicht angezeigt | legend of withheld heatmap cells |
+| incomplete | unvollständig | additional property of a value, not a state |
+| No cases or no data for this selection. | Keine Fälle oder keine Daten für diese Auswahl. | empty table or list, `stats.data_state.empty` |
 
 ### Explorer — time & aggregation
 

@@ -18,7 +18,7 @@ use Random\Randomizer;
  *
  * Linked visits: ED admission mostly a few minutes after the IVENA arrival (−5 … +15 min), outliers
  * outside the pass-1 window of the matcher (−60 … −21 or +46 … +120 min); age exact or 1–5 years off;
- * sex as in IVENA; arrival mode `physician_vehicle` with an emergency physician or by air, otherwise
+ * gender as in IVENA; arrival mode `physician_vehicle` with an emergency physician or by air, otherwise
  * `ambulance` (a fifth of urgency 3 `patient_transport`); work accident documented as in IVENA; an
  * admission goes to the allocation's department.
  *
@@ -43,6 +43,24 @@ final readonly class SyntheticEncounterGenerator
         'kollaps' => 2,
         'unwohlsein_bei_erwachsenen' => 4,
         'rueckenschmerz' => 2,
+    ];
+
+    /** MTS indicator codes, derived in the same way; empty for a visit without a documented indicator. */
+    private const array MTS_INDICATORS = [
+        'maessiger_schmerz' => 18,
+        'juengeres_problem' => 15,
+        'juengerer_leichter_schmerz' => 12,
+        'schwellung' => 8,
+        'staerkster_schmerz' => 6,
+        'auffaelliger_verletzungsmechanismus' => 6,
+        'kardialer_schmerz' => 5,
+        'ueberwaermt' => 5,
+        'niedrige_o2_saettigung' => 4,
+        'anhaltendes_erbrechen' => 4,
+        'heiss' => 3,
+        'fehlstellung' => 3,
+        'neuer_verwirrtheitszustand' => 3,
+        '' => 8,
     ];
 
     /** Latest physician contact after the first assessment contact, by MTS category (minutes). */
@@ -92,7 +110,7 @@ final readonly class SyntheticEncounterGenerator
         $departments = array_values(array_unique(array_filter(array_map(static fn (AllocationSnapshot $a): ?string => $a->departmentName, $linked))));
         sort($departments);
 
-        /** @var list<array{kind: SyntheticVisitKind, admission: \DateTimeImmutable, age: int, sex: string, allocation: ?AllocationSnapshot, outlier: bool, ageDifference: int}> $drafts */
+        /** @var list<array{kind: SyntheticVisitKind, admission: \DateTimeImmutable, age: int, gender: string, allocation: ?AllocationSnapshot, outlier: bool, ageDifference: int}> $drafts */
         $drafts = [];
         foreach ($linked as $index => $allocation) {
             $outlier = isset($outliers[$index]);
@@ -102,7 +120,7 @@ final readonly class SyntheticEncounterGenerator
                 'kind' => SyntheticVisitKind::Linked,
                 'admission' => $allocation->arrivalAt->setTime((int) $allocation->arrivalAt->format('H'), (int) $allocation->arrivalAt->format('i'))->modify(sprintf('%+d minutes', $this->admissionOffset($random, $outlier))),
                 'age' => $age + $difference,
-                'sex' => $allocation->gender,
+                'gender' => $allocation->gender,
                 'allocation' => $allocation,
                 'outlier' => $outlier,
                 'ageDifference' => $difference,
@@ -121,7 +139,7 @@ final readonly class SyntheticEncounterGenerator
                     'kind' => $kind,
                     'admission' => $this->visitTime($random, $monthStart, $days),
                     'age' => $this->age($random),
-                    'sex' => $this->pick($random, ['M' => 49, 'F' => 50, 'X' => 1]),
+                    'gender' => $this->pick($random, ['M' => 49, 'F' => 50, 'X' => 1]),
                     'allocation' => null,
                     'outlier' => false,
                     'ageDifference' => 0,
@@ -142,7 +160,7 @@ final readonly class SyntheticEncounterGenerator
                 'kind' => SyntheticVisitKind::RepeatVisit,
                 'admission' => $drafts[$original]['admission']->modify(sprintf('+%d minutes', $random->getInt(3 * 60, 36 * 60))),
                 'age' => $drafts[$original]['age'],
-                'sex' => $drafts[$original]['sex'],
+                'gender' => $drafts[$original]['gender'],
                 'allocation' => null,
                 'outlier' => false,
                 'ageDifference' => 0,
@@ -181,8 +199,8 @@ final readonly class SyntheticEncounterGenerator
     }
 
     /**
-     * @param array{kind: SyntheticVisitKind, admission: \DateTimeImmutable, age: int, sex: string, allocation: ?AllocationSnapshot, outlier: bool, ageDifference: int} $draft
-     * @param list<string>                                                                                                                                              $departments department names of the month's linked allocations
+     * @param array{kind: SyntheticVisitKind, admission: \DateTimeImmutable, age: int, gender: string, allocation: ?AllocationSnapshot, outlier: bool, ageDifference: int} $draft
+     * @param list<string>                                                                                                                                                 $departments department names of the month's linked allocations
      *
      * @return array<string, string>
      */
@@ -240,7 +258,7 @@ final readonly class SyntheticEncounterGenerator
 
         $cells = [
             'age' => (string) max(1, min(99, $draft['age'])),
-            'sex' => $draft['sex'],
+            'gender' => $draft['gender'],
             'arrival_mode' => $arrivalMode,
             'referral_source' => $referral,
             'admission_type' => 'emergency',
@@ -255,6 +273,7 @@ final readonly class SyntheticEncounterGenerator
             'ed_discharge_at' => $edDischarge->format(SyntheticVisit::TIMESTAMP_FORMAT),
             'mts_category' => $category,
             'mts_diagram' => $this->pick($random, self::MTS_DIAGRAMS),
+            'mts_indicator' => $this->pick($random, self::MTS_INDICATORS),
             'pain_score' => $random->getInt(1, 100) <= 60 ? (string) $random->getInt(0, 10) : '',
             'disposition' => $disposition,
             'care_level' => $careLevel,

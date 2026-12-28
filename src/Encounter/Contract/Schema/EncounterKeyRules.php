@@ -11,8 +11,6 @@ namespace App\Encounter\Contract\Schema;
  *
  * Parts: `case_number` (the source case number, digits only), `anchor_source` (the name of the time anchor
  * column the profile used) and `anchor` (the anchor time, `YYYY-MM-DDTHH:MM:SS`).
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the tool renderer and the synthetic data.
  */
 final readonly class EncounterKeyRules
 {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Application\IndicationDashboard;
 
 use App\Allocation\Domain\Enum\AllocationGender;
+use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\CellSuppression\CellSuppressionReason;
@@ -20,6 +21,8 @@ use App\Statistics\Application\Mapping\AllocationStatsShiftBucketProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
 use App\Statistics\Application\Mapping\StatisticsAgeGroupBucketSql;
 use App\Statistics\Application\TimeSeries\TimeSeriesAxisFiller;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevel;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevelMap;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
 use App\Statistics\Infrastructure\Query\IndicationDashboard\Dto\IndicationDashboardMetricsRow;
 use Psr\Clock\ClockInterface;
@@ -41,20 +44,6 @@ final readonly class IndicationDashboardAssembler
     /** @var list<int> */
     private const array ISO_WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 
-    /** @var array<string, string> */
-    private const array GENDER_BAR_CLASSES = [
-        'M' => 'bg-primary',
-        'F' => 'bg-pink',
-        'X' => 'bg-purple',
-    ];
-
-    /** @var array<int, string> */
-    private const array URGENCY_BAR_CLASSES = [
-        1 => 'bg-red',
-        2 => 'bg-yellow',
-        3 => 'bg-green',
-    ];
-
     public function __construct(
         private TranslatorInterface $translator,
         private ClockInterface $clock,
@@ -71,6 +60,7 @@ final readonly class IndicationDashboardAssembler
         ?StatisticsPeriodBounds $bounds = null,
         ?\DateTimeImmutable $now = null,
         ?CellSuppressionContext $cells = null,
+        ?TimeSeriesDataLevelMap $levels = null,
     ): IndicationChartSeries {
         $countsByKey = [];
         foreach ($rows as $row) {
@@ -91,19 +81,27 @@ final readonly class IndicationDashboardAssembler
         $filled = TimeSeriesAxisFiller::fill($grain, $bounds, $countsByKey, $now ?? $this->clock->now());
         $labels = [];
         $values = [];
+        $pointLevels = [];
         foreach ($filled as $point) {
+            $level = $levels?->level($point['key']) ?? TimeSeriesDataLevel::Complete;
             $labels[] = $point['key'];
-            $values[] = $point['count'];
+            // #2997: a point without data is a gap, not a zero.
+            $values[] = TimeSeriesDataLevel::Missing === $level ? null : $point['count'];
+            $pointLevels[] = $level->value;
         }
 
-        return $this->suppressSeries($labels, $values, $cells);
+        $series = $this->suppressSeries($labels, $values, $cells);
+
+        return $levels instanceof TimeSeriesDataLevelMap
+            ? new IndicationChartSeries($series->labels, $series->values, $series->suppressedLabels, $pointLevels)
+            : $series;
     }
 
     /**
      * #1858: the points of a time series add up to the total, so they are one partition.
      *
-     * @param list<string> $labels
-     * @param list<int>    $values
+     * @param list<string>   $labels
+     * @param list<int|null> $values null for a point without data (#2997), which is not a cell
      */
     private function suppressSeries(array $labels, array $values, ?CellSuppressionContext $cells): IndicationChartSeries
     {
@@ -113,7 +111,9 @@ final readonly class IndicationDashboardAssembler
 
         $cases = [];
         foreach ($labels as $index => $label) {
-            $cases['time_series.'.$label] = $values[$index];
+            if (null !== $values[$index]) {
+                $cases['time_series.'.$label] = $values[$index];
+            }
         }
         $hidden = $cells->partition($cases);
 
@@ -185,7 +185,7 @@ final readonly class IndicationDashboardAssembler
         foreach (AllocationGender::cases() as $case) {
             $count = $codeCounts[$case->value] ?? 0;
             $segments[] = $this->segment(
-                self::GENDER_BAR_CLASSES[$case->value] ?? 'bg-secondary',
+                'bg-'.$case->colorKey(),
                 $case->label(),
                 $count,
                 $total,
@@ -217,9 +217,9 @@ final readonly class IndicationDashboardAssembler
         $segments = [];
         foreach (AllocationStatsUrgencyProjectionCode::cases() as $code) {
             $segments[] = $this->segment(
-                self::URGENCY_BAR_CLASSES[$code->value] ?? 'bg-secondary',
-                $code->labelTranslationKey(),
-                $counts[$code->value] ?? 0,
+                'bg-urgency-'.$code->value,
+                AllocationUrgency::from($code->value)->label(),
+                $counts[$code->value],
                 $total,
                 $hidden[$keys[$code->value]] ?? null,
             );
@@ -469,7 +469,7 @@ final readonly class IndicationDashboardAssembler
         return new IndicationDistributionRow(
             $labelTranslationKey,
             $count,
-            $total > 0 ? round(100 * $count / $total, 1) : 0.0,
+            $total > 0 ? (float) (100 * $count / $total) : 0.0,
         );
     }
 
@@ -483,7 +483,7 @@ final readonly class IndicationDashboardAssembler
             $barClass,
             $labelTranslationKey,
             $count,
-            $total > 0 ? round(100 * $count / $total, 1) : 0.0,
+            $total > 0 ? (float) (100 * $count / $total) : 0.0,
         );
     }
 

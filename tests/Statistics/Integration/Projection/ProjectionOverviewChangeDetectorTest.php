@@ -20,13 +20,10 @@ use App\Statistics\Infrastructure\Projection\ProjectionOverviewChangeDetector;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ProjectionOverviewChangeDetectorTest extends KernelTestCase
 {
-    use Factories;
-
     private ProjectionOverviewChangeDetector $detector;
 
     private AllocationStatsProjectionRebuildInterface $rebuilder;

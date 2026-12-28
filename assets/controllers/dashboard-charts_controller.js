@@ -85,7 +85,7 @@ export default class extends Controller {
                 axisTicks: { show: false },
             },
             yaxis: { min: yMin, max: yMax, show: false },
-            stroke: { curve: 'smooth', width: 3 },
+            stroke: { curve: 'straight', width: 3 },
             markers: lineMarkers(labels.length),
             fill: {
                 type: 'gradient',

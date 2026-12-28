@@ -33,6 +33,14 @@ final readonly class ReferenceCatalogChecksum
         if (ReferenceCatalogFormat::VERSION_WITHOUT_DISTRICTS === $package->meta->version) {
             unset($data['districts']);
         }
+        // Versions 1 and 2 had aliases of departments and specialities only.
+        if ($package->meta->version <= ReferenceCatalogFormat::VERSION_WITHOUT_LOOKUP_ALIASES) {
+            foreach (['assignments', 'occasions', 'infections'] as $section) {
+                foreach (array_keys($data[$section]) as $index) {
+                    unset($data[$section][$index]['aliases']);
+                }
+            }
+        }
 
         return hash(ReferenceCatalogFormat::CHECKSUM_ALGORITHM, json_encode($data, self::JSON_FLAGS));
     }

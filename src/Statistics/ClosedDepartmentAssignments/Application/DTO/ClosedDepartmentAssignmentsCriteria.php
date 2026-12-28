@@ -21,4 +21,9 @@ final readonly class ClosedDepartmentAssignmentsCriteria
         public ?StatisticsDrawerFilter $drawerFilter = null,
     ) {
     }
+
+    public function withPeriod(StatisticsPeriodBounds $period): self
+    {
+        return new self($this->scope, $period, $this->timeSeriesGrain, $this->filter, $this->canExplore, $this->drawerFilter);
+    }
 }

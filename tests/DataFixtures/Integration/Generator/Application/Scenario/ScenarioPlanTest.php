@@ -67,7 +67,7 @@ final class ScenarioPlanTest extends KernelTestCase
     public function testAnIntensityOutsideHalfToTwoIsRefused(): void
     {
         $this->expectException(\DomainException::class);
-        $this->expectExceptionMessage('intensity');
+        $this->expectExceptionMessageIsOrContains('intensity');
 
         $this->plan('mci', 3.0);
     }

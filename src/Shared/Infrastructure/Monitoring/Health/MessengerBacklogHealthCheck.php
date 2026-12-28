@@ -12,8 +12,6 @@ use Psr\Clock\ClockInterface;
 /**
  * Messenger backlog (ADR 019): degraded or unhealthy when the oldest message that is ready to be handled waits
  * longer than the configured limits. An empty queue is healthy; delayed messages and the failure queue do not count.
- *
- * @psalm-suppress UnusedClass Tagged via HealthCheckContributorInterface.
  */
 final readonly class MessengerBacklogHealthCheck implements HealthCheckContributorInterface
 {

@@ -9,14 +9,11 @@ final readonly class CaseFlowKpiSet
     public function __construct(
         public int $totalCases,
         public ?float $regionalSharePercent,
-        public ?float $centralizationPercent,
         public ?float $meanTransportMinutes,
-        public ?string $dominantOriginName,
-        public ?float $dominantOriginSharePercent,
-        public ?float $overregionalSharePercent,
-        public ?float $emergencySharePercent,
         public ?float $inflowSharePercent = null,
         public ?float $outflowSharePercent = null,
+        /** The mean transport time's text when its values fail the cell rule (#2869). */
+        public ?string $meanTransportSuppressionLabel = null,
     ) {
     }
 }

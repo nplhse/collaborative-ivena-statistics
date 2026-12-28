@@ -24,17 +24,17 @@ final class MessengerMetricRecorderTest extends KernelTestCase
         $clock = new MockClock('2026-10-26 08:15:00', 'UTC');
         $recorder = $this->recorder($clock);
 
-        $recorder->recordHandled(self::MESSAGE, 'async_priority_low', 100, false);
+        $recorder->recordHandled(self::MESSAGE, 'async_priority_low', 100, 0, false);
         $clock->sleep(60);
-        $recorder->recordHandled(self::MESSAGE, 'async_priority_low', 300, true);
-        $recorder->recordHandled(self::MESSAGE, 'async_priority_high', 50, false);
+        $recorder->recordHandled(self::MESSAGE, 'async_priority_low', 300, 0, true);
+        $recorder->recordHandled(self::MESSAGE, 'async_priority_high', 50, 0, false);
         $clock->sleep(3600);
-        $recorder->recordHandled(self::MESSAGE, 'async_priority_low', 70, false);
+        $recorder->recordHandled(self::MESSAGE, 'async_priority_low', 70, 0, false);
 
         self::assertSame([
-            ['bucket' => '2026-10-26 08:00:00', 'transport' => 'async_priority_high', 'attempts' => 1, 'handled' => 1, 'handled_after_retry' => 0, 'retried' => 0, 'failed' => 0, 'duration_ms_sum' => 50, 'duration_ms_max' => 50, 'last_activity' => '2026-10-26 08:16:00'],
-            ['bucket' => '2026-10-26 08:00:00', 'transport' => 'async_priority_low', 'attempts' => 2, 'handled' => 2, 'handled_after_retry' => 1, 'retried' => 0, 'failed' => 0, 'duration_ms_sum' => 400, 'duration_ms_max' => 300, 'last_activity' => '2026-10-26 08:16:00'],
-            ['bucket' => '2026-10-26 09:00:00', 'transport' => 'async_priority_low', 'attempts' => 1, 'handled' => 1, 'handled_after_retry' => 0, 'retried' => 0, 'failed' => 0, 'duration_ms_sum' => 70, 'duration_ms_max' => 70, 'last_activity' => '2026-10-26 09:16:00'],
+            ['bucket' => '2026-10-26 08:00:00', 'transport' => 'async_priority_high', 'attempts' => 1, 'handled' => 1, 'handled_after_retry' => 0, 'retried' => 0, 'failed' => 0, 'duration_ms_sum' => 50, 'duration_ms_max' => 50, 'memory_peak_bytes_max' => 0, 'last_activity' => '2026-10-26 08:16:00'],
+            ['bucket' => '2026-10-26 08:00:00', 'transport' => 'async_priority_low', 'attempts' => 2, 'handled' => 2, 'handled_after_retry' => 1, 'retried' => 0, 'failed' => 0, 'duration_ms_sum' => 400, 'duration_ms_max' => 300, 'memory_peak_bytes_max' => 0, 'last_activity' => '2026-10-26 08:16:00'],
+            ['bucket' => '2026-10-26 09:00:00', 'transport' => 'async_priority_low', 'attempts' => 1, 'handled' => 1, 'handled_after_retry' => 0, 'retried' => 0, 'failed' => 0, 'duration_ms_sum' => 70, 'duration_ms_max' => 70, 'memory_peak_bytes_max' => 0, 'last_activity' => '2026-10-26 09:16:00'],
         ], $this->metrics());
     }
 
@@ -42,8 +42,8 @@ final class MessengerMetricRecorderTest extends KernelTestCase
     {
         $recorder = $this->recorder(new MockClock('2026-10-26 08:15:00', 'UTC'));
 
-        $recorder->recordFailed(self::MESSAGE, 'async_priority_low', 20, 1, true, \RuntimeException::class);
-        $recorder->recordFailed(self::MESSAGE, 'async_priority_low', 40, 2, false, \LogicException::class);
+        $recorder->recordFailed(self::MESSAGE, 'async_priority_low', 20, 0, 1, true, \RuntimeException::class);
+        $recorder->recordFailed(self::MESSAGE, 'async_priority_low', 40, 0, 2, false, \LogicException::class);
 
         $metrics = $this->metrics();
         self::assertCount(1, $metrics);
@@ -68,6 +68,23 @@ final class MessengerMetricRecorderTest extends KernelTestCase
         )));
     }
 
+    public function testTheHighestPeakMemoryOfAnAttemptIsKeptPerHourMessageAndTransport(): void
+    {
+        $clock = new MockClock('2026-10-26 08:15:00', 'UTC');
+        $recorder = $this->recorder($clock);
+
+        $recorder->recordHandled(self::MESSAGE, 'async_priority_low', 10, 40_000_000, false);
+        $recorder->recordFailed(self::MESSAGE, 'async_priority_low', 10, 96_000_000, 1, true, \RuntimeException::class);
+        $recorder->recordHandled(self::MESSAGE, 'async_priority_low', 10, 64_000_000, true);
+        $clock->sleep(3600);
+        $recorder->recordHandled(self::MESSAGE, 'async_priority_low', 10, 32_000_000, false);
+
+        self::assertSame(
+            ['2026-10-26 08:00:00' => 96_000_000, '2026-10-26 09:00:00' => 32_000_000],
+            array_column($this->metrics(), 'memory_peak_bytes_max', 'bucket'),
+        );
+    }
+
     public function testAFailedWriteIsLoggedAndDoesNotFailTheMessage(): void
     {
         $logger = new class extends AbstractLogger {
@@ -84,8 +101,8 @@ final class MessengerMetricRecorderTest extends KernelTestCase
         $unreachable = DriverManager::getConnection(['driver' => 'pdo_pgsql', 'host' => '127.0.0.1', 'port' => 1, 'user' => 'nobody', 'dbname' => 'nothing']);
         $recorder = new MessengerMetricRecorder($unreachable, new MockClock('2026-11-27 10:00:00'), $logger);
 
-        $recorder->recordHandled(self::MESSAGE, 'async_priority_low', 10, false);
-        $recorder->recordFailed(self::MESSAGE, 'async_priority_low', 10, 1, false, \RuntimeException::class);
+        $recorder->recordHandled(self::MESSAGE, 'async_priority_low', 10, 0, false);
+        $recorder->recordFailed(self::MESSAGE, 'async_priority_low', 10, 0, 1, false, \RuntimeException::class);
 
         self::assertCount(2, $logger->records);
         self::assertSame('messenger_metric.record_failed', $logger->records[0][0]);
@@ -94,13 +111,13 @@ final class MessengerMetricRecorderTest extends KernelTestCase
     }
 
     /**
-     * @return list<array{bucket: string, transport: string, attempts: int, handled: int, handled_after_retry: int, retried: int, failed: int, duration_ms_sum: int, duration_ms_max: int, last_activity: string}>
+     * @return list<array{bucket: string, transport: string, attempts: int, handled: int, handled_after_retry: int, retried: int, failed: int, duration_ms_sum: int, duration_ms_max: int, memory_peak_bytes_max: int, last_activity: string}>
      */
     private function metrics(): array
     {
         $rows = $this->connection()->fetchAllAssociative(<<<'SQL'
 SELECT to_char(bucket_start AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') AS bucket, transport, attempts, handled, handled_after_retry,
-       retried, failed, duration_ms_sum, duration_ms_max, to_char(last_activity_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') AS last_activity
+       retried, failed, duration_ms_sum, duration_ms_max, memory_peak_bytes_max, to_char(last_activity_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') AS last_activity
 FROM messenger_metric
 WHERE granularity = 'hour' AND message_class = :class
 ORDER BY bucket_start, transport
@@ -116,6 +133,7 @@ SQL, ['class' => self::MESSAGE]);
             'failed' => (int) $row['failed'],
             'duration_ms_sum' => (int) $row['duration_ms_sum'],
             'duration_ms_max' => (int) $row['duration_ms_max'],
+            'memory_peak_bytes_max' => (int) $row['memory_peak_bytes_max'],
             'last_activity' => (string) $row['last_activity'],
         ], $rows);
     }

@@ -6,6 +6,7 @@ namespace App\Allocation\UI\Http\Controller\Allocations;
 
 use App\Allocation\Application\Allocations\AllocationListHospitalScopeOptionsProvider;
 use App\Allocation\Application\Explore\ExploreFilterOptionsProvider;
+use App\Allocation\Application\Filter\VehicleFilterRule;
 use App\Allocation\Application\ListExtension\AllocationListExtensionFilter;
 use App\Allocation\Application\ListExtension\AllocationListExtensionRegistry;
 use App\Allocation\Domain\Enum\AllocationTransportType;
@@ -21,11 +22,11 @@ use App\Import\Application\Service\ImportUploadTargets;
 use App\Import\Domain\Enum\ImportType;
 use App\Shared\Application\DataTable\DataTablePreferenceService;
 use App\Shared\UI\Http\DataTablePreferenceQueryState;
+use App\Shared\UI\Http\Query\MapFilterQuery;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/explore/allocation', name: 'app_explore_allocation_list', methods: ['GET'])]
@@ -44,7 +45,7 @@ final class ListAllocationsController extends AbstractController
 
     public function __invoke(
         Request $request,
-        #[MapQueryString] AllocationQueryParametersDTO $query,
+        #[MapFilterQuery] AllocationQueryParametersDTO $query,
     ): Response {
         $user = $this->getUser();
         $participant = $user instanceof User ? $user : null;
@@ -106,6 +107,7 @@ final class ListAllocationsController extends AbstractController
             'urgencies' => AllocationUrgency::cases(),
             ...$filterOptions,
             'transportTypes' => AllocationTransportType::cases(),
+            'vehicleTypes' => VehicleFilterRule::types(),
             'closureAtAssignmentStates' => ClosureAtAssignment::cases(),
             'hospitalScopeOptions' => $hospitalScopeOptions,
             // Explore lists only the viewer's own hospitals (#1566); without one the empty state says so.

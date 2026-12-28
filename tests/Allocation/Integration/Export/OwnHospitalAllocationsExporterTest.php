@@ -27,13 +27,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class OwnHospitalAllocationsExporterTest extends KernelTestCase
 {
-    use Factories;
-
     public function testWriteCsvIncludesHeaderAndScopedRows(): void
     {
         self::bootKernel();
@@ -183,12 +180,13 @@ final class OwnHospitalAllocationsExporterTest extends KernelTestCase
         $csv = $this->exportCsv($exporter, $owner, $filter);
 
         self::assertStringContainsString('Department was closed', $csv);
-        self::assertStringContainsString('Assignment', $csv);
+        self::assertStringContainsString('Assignment type', $csv);
         self::assertStringContainsString('Occasion', $csv);
         self::assertStringContainsString('Emergency assignment', $csv);
         self::assertStringContainsString('Holiday occasion', $csv);
 
         $row = $this->csvAssocRows($csv)[0];
+        self::assertSame('2026-01-15 10:00:00', $row['Arrival at']);
         self::assertSame('True', $row['Department was closed']);
         self::assertSame('45', $row['Age']);
     }
@@ -303,7 +301,7 @@ final class OwnHospitalAllocationsExporterTest extends KernelTestCase
         $csv = $this->exportCsv($exporter, $owner, $filter);
 
         $row = $this->csvAssocRows($csv)[0];
-        self::assertSame('Wahr', $row['Fachbereich war abgemeldet']);
+        self::assertSame('Wahr', $row['Abteilung war abgemeldet']);
         self::assertSame('Falsch', $row['Schockraum angefordert']);
     }
 

@@ -21,8 +21,6 @@ final readonly class RawIndicationReview
     }
 
     /**
-     * @psalm-suppress PossiblyUnusedReturnValue Choice constraint callback
-     *
      * @return list<string>
      */
     public static function statuses(): array

@@ -7,7 +7,7 @@ const COLORS = ['#206bc4', '#2fb344', '#ae3ec9'];
 const SERIES = ['dau', 'wau', 'mau'];
 
 /**
- * Daily, weekly and monthly users per day on the admin dashboard (#1322). Days without a counted value are null
+ * Daily, weekly and monthly users on the admin dashboard (#1322), per day, calendar week or calendar month (#2656). Days without a counted value are null
  * and leave a gap; a value without neighbours gets its own marker so it stays visible. When MAU outgrows DAU and WAU,
  * it gets its own axis on the right (#2112).
  */
@@ -55,12 +55,14 @@ export default class extends Controller {
         const seriesNames = Object.fromEntries(
             SERIES.map((key) => [key, names[key] ?? key.toUpperCase()]),
         );
-        const series = SERIES.map((key) => ({
-            name: seriesNames[key],
-            data: data[key] ?? [],
-        }));
+        // A week has no MAU and a month no WAU (#2656); the chart draws only the series it gets.
+        const keys = SERIES.filter((key) => Array.isArray(data[key]));
+        const series = keys.map((key) => ({ name: seriesNames[key], data: data[key] }));
+        const colors = keys.map((key) => COLORS[SERIES.indexOf(key)]);
         const ownMauAxis = needsOwnMauAxis(data);
-        const formatCount = (value) => Math.round(value).toLocaleString();
+        // Averages of a week or month keep one decimal.
+        const formatCount = (value) =>
+            value.toLocaleString(undefined, { maximumFractionDigits: 1 });
         const mauLegend = `${seriesNames.mau} (${names.rightAxis ?? 'right axis'})`;
 
         return {
@@ -73,9 +75,9 @@ export default class extends Controller {
                 background: 'transparent',
             },
             series,
-            colors: COLORS,
+            colors,
             stroke: { width: 2, curve: 'straight' },
-            markers: lineMarkers(labels.length, { discrete: isolatedPointMarkers(series, COLORS) }),
+            markers: lineMarkers(labels.length, { discrete: isolatedPointMarkers(series, colors) }),
             dataLabels: { enabled: false },
             xaxis: {
                 categories: labels,
@@ -99,9 +101,7 @@ export default class extends Controller {
                 intersect: false,
                 y: {
                     formatter: (value) =>
-                        value === null || value === undefined
-                            ? '–'
-                            : Math.round(value).toLocaleString(),
+                        value === null || value === undefined ? '–' : formatCount(value),
                 },
             },
         };

@@ -15,7 +15,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The applicant's steps on a data extract request through the state machine, and the steps the service refuses
@@ -25,7 +24,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class DataRequestServiceTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     /**
      * Steps of another participant on someone else's draft.

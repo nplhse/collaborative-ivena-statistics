@@ -28,7 +28,6 @@ final class PageContentBlockType extends AbstractType
     /** Unmapped field that carries a refused type change from PRE_SUBMIT to POST_SUBMIT. */
     private const string REFUSED_FIELDS = 'refusedTypeChange';
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires form types */
     public function __construct(
         private readonly PageContentBlockDataFieldsConfigurator $blockFields,
         private readonly FormFactoryInterface $formFactory,
@@ -50,6 +49,18 @@ final class PageContentBlockType extends AbstractType
                 'required' => false,
                 'translation_domain' => 'messages',
             ])
+        ;
+
+        if ($options['homepage']) {
+            $builder->add('shaded', CheckboxType::class, [
+                'label' => 'label.block_shaded',
+                'required' => false,
+                'translation_domain' => 'content',
+                'help' => 'help.page.block_shaded',
+            ]);
+        }
+
+        $builder
             ->add('data', FormType::class, [
                 'label' => false,
                 'translation_domain' => 'content',
@@ -178,6 +189,9 @@ final class PageContentBlockType extends AbstractType
             // Keep block errors at the block instead of moving them to the top of the form.
             'error_bubbling' => false,
             'empty_data' => self::newBlockData(...),
+            // Blocks of the homepage can have a grey background (#433).
+            'homepage' => false,
         ]);
+        $resolver->setAllowedTypes('homepage', 'bool');
     }
 }

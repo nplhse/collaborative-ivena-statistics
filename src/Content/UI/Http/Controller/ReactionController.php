@@ -31,8 +31,6 @@ use Symfony\UX\Turbo\TurboBundle;
  * Reaction bars (#467). Pages render only placeholders; the bars of all placeholders in view are loaded with one
  * request as Turbo Streams, so a page never waits for its reactions. Visitors see the counts, signed-in users also the
  * names and can react.
- *
- * @psalm-suppress UnusedClass
  */
 final class ReactionController extends AbstractController
 {

@@ -149,198 +149,6 @@
         <source>dashboard.metrics.users</source>
         <target>Users</target>
       </trans-unit>
-      <trans-unit id="ZKHDIRf" resname="public.cta.learn_more">
-        <source>public.cta.learn_more</source>
-        <target>Learn more</target>
-      </trans-unit>
-      <trans-unit id="88M4YBe" resname="public.cta.register">
-        <source>public.cta.register</source>
-        <target>Register</target>
-      </trans-unit>
-      <trans-unit id="MC1jwCz" resname="public.cta.sign_in">
-        <source>public.cta.sign_in</source>
-        <target>Sign in</target>
-      </trans-unit>
-      <trans-unit id="6_P.fwQ" resname="public.home.about.p1">
-        <source>public.home.about.p1</source>
-        <target>Although emergency medical services are among the largest referrers to emergency departments, there are still only few large-scale systematic analyses of EMS patient characteristics. Since 2017, the web-based IVENA system has been used across Germany to digitally register EMS patients at acute care hospitals.</target>
-      </trans-unit>
-      <trans-unit id="aJrjagd" resname="public.home.about.p2">
-        <source>public.home.about.p2</source>
-        <target>For every allocation, a pseudonymized dataset without patient names or identifiers is created and stored, including variables such as age, sex, coded suspected diagnosis, urgency, assignment pathway, physician accompaniment, CPR, ventilation, infection status, pregnancy, and requested resources like resuscitation room or cath lab.</target>
-      </trans-unit>
-      <trans-unit id="DF5.wOi" resname="public.home.about.p3">
-        <source>public.home.about.p3</source>
-        <target>In early 2021, members of the DGINA working group in Hesse initiated this collaborative platform to merge IVENA allocation data from many hospitals and enable shared statistics and dedicated analyses for specific emergency care research questions.</target>
-      </trans-unit>
-      <trans-unit id="LYDzZRg" resname="public.home.about.title">
-        <source>public.home.about.title</source>
-        <target>About us</target>
-      </trans-unit>
-      <trans-unit id="WuHj_y1" resname="public.home.features.card.analytics.text">
-        <source>public.home.features.card.analytics.text</source>
-        <target>Generate distributions and trend views to support evidence-based emergency care decisions.</target>
-      </trans-unit>
-      <trans-unit id="tjJAU5R" resname="public.home.features.card.analytics.title">
-        <source>public.home.features.card.analytics.title</source>
-        <target>Statistics and benchmarking</target>
-      </trans-unit>
-      <trans-unit id="0PVf_q7" resname="public.home.features.card.explore.text">
-        <source>public.home.features.card.explore.text</source>
-        <target>Inspect records with filters for urgency, transport context, assignment patterns, and clinical characteristics.</target>
-      </trans-unit>
-      <trans-unit id="FTHRlFT" resname="public.home.features.card.explore.title">
-        <source>public.home.features.card.explore.title</source>
-        <target>Explore data</target>
-      </trans-unit>
-      <trans-unit id="dANFfmE" resname="public.home.features.card.hospital_centered.text">
-        <source>public.home.features.card.hospital_centered.text</source>
-        <target>Participating sites can manage institutions, maintain metadata, and work with their own allocation exports.</target>
-      </trans-unit>
-      <trans-unit id="u_l6K6x" resname="public.home.features.card.hospital_centered.title">
-        <source>public.home.features.card.hospital_centered.title</source>
-        <target>Hospital-centered workflows</target>
-      </trans-unit>
-      <trans-unit id="EWBcXbq" resname="public.home.features.card.independent.text">
-        <source>public.home.features.card.independent.text</source>
-        <target>The initiative is run by an independent clinical research network with a clear public-health focus.</target>
-      </trans-unit>
-      <trans-unit id="dxR6rAB" resname="public.home.features.card.independent.title">
-        <source>public.home.features.card.independent.title</source>
-        <target>Independent and non-commercial</target>
-      </trans-unit>
-      <trans-unit id="mr0cgLL" resname="public.home.features.detail.data_exploration.text">
-        <source>public.home.features.detail.data_exploration.text</source>
-        <target>Analyze age, sex, coded suspected diagnosis, priority, assignment pathway, and other operational characteristics across large cohorts.</target>
-      </trans-unit>
-      <trans-unit id="H9s9kYv" resname="public.home.features.detail.data_exploration.title">
-        <source>public.home.features.detail.data_exploration.title</source>
-        <target>Detailed data exploration</target>
-      </trans-unit>
-      <trans-unit id="zeUoGVL" resname="public.home.features.detail.hospital_management.text">
-        <source>public.home.features.detail.hospital_management.text</source>
-        <target>Each hospital can be represented with structured profile data, participation status, and ownership assignments for local administration.</target>
-      </trans-unit>
-      <trans-unit id="MOb1ADP" resname="public.home.features.detail.hospital_management.title">
-        <source>public.home.features.detail.hospital_management.title</source>
-        <target>Hospital management and participation</target>
-      </trans-unit>
-      <trans-unit id="wm3cSki" resname="public.home.features.detail.import_export.text">
-        <source>public.home.features.detail.import_export.text</source>
-        <target>Hospitals can continuously import new IVENA exports and use structured exports for downstream scientific workflows.</target>
-      </trans-unit>
-      <trans-unit id="xN5TuWQ" resname="public.home.features.detail.import_export.title">
-        <source>public.home.features.detail.import_export.title</source>
-        <target>Import and export pipeline</target>
-      </trans-unit>
-      <trans-unit id=".YOlX__" resname="public.home.features.detail.statistics.text">
-        <source>public.home.features.detail.statistics.text</source>
-        <target>Create focused analyses for specific research questions and compare institutional patterns with aggregated comparison groups.</target>
-      </trans-unit>
-      <trans-unit id="VF9iPLp" resname="public.home.features.detail.statistics.title">
-        <source>public.home.features.detail.statistics.title</source>
-        <target>Shared statistics for targeted questions</target>
-      </trans-unit>
-      <trans-unit id="7xCs85r" resname="public.home.features.overview.subtitle">
-        <source>public.home.features.overview.subtitle</source>
-        <target>Built for hospitals, research teams, and quality improvement initiatives.</target>
-      </trans-unit>
-      <trans-unit id="Jf37X.O" resname="public.home.features.overview.title">
-        <source>public.home.features.overview.title</source>
-        <target>Core platform strengths</target>
-      </trans-unit>
-      <trans-unit id="Axt3js1" resname="public.home.hero.preview_alt">
-        <source>public.home.hero.preview_alt</source>
-        <target>Upcoming homepage preview screenshot placeholder</target>
-      </trans-unit>
-      <trans-unit id="inGjAQS" resname="public.home.hero.preview_note">
-        <source>public.home.hero.preview_note</source>
-        <target>Placeholder image: final visual screenshot will be added next.</target>
-      </trans-unit>
-      <trans-unit id="o35EWat" resname="public.home.hero.preview_text">
-        <source>public.home.hero.preview_text</source>
-        <target>Participating hospitals can combine IVENA allocation data, run shared analyses, and compare aggregated benchmarks in one place.</target>
-      </trans-unit>
-      <trans-unit id="EFn3O.C" resname="public.home.hero.preview_title">
-        <source>public.home.hero.preview_title</source>
-        <target>One collaborative platform</target>
-      </trans-unit>
-      <trans-unit id="abSseey" resname="public.home.hero.subtitle">
-        <source>public.home.hero.subtitle</source>
-        <target>We collaboratively build emergency care research statistics in Germany based on IVENA allocation data.</target>
-      </trans-unit>
-      <trans-unit id="7nDvcYo" resname="public.home.hero.title">
-        <source>public.home.hero.title</source>
-        <target>Research Together.</target>
-      </trans-unit>
-      <trans-unit id="s19o8l1" resname="public.home.meta_title">
-        <source>public.home.meta_title</source>
-        <target>Collaborative Emergency Care Research</target>
-      </trans-unit>
-      <trans-unit id="M6R_RDR" resname="public.home.participation.free_note">
-        <source>public.home.participation.free_note</source>
-        <target>The platform is free of charge.</target>
-      </trans-unit>
-      <trans-unit id="a.wot55" resname="public.home.participation.text">
-        <source>public.home.participation.text</source>
-        <target>Participation is open to interested institutions and users. Register to learn more and access the collaborative workspace.</target>
-      </trans-unit>
-      <trans-unit id="zFXKMOx" resname="public.home.participation.title">
-        <source>public.home.participation.title</source>
-        <target>Join the project</target>
-      </trans-unit>
-      <trans-unit id="VgJqB_Q" resname="public.home.stats.subtitle">
-        <source>public.home.stats.subtitle</source>
-        <target>A quick snapshot of the current collaborative data network.</target>
-      </trans-unit>
-      <trans-unit id="SuNofpS" resname="public.home.stats.title">
-        <source>public.home.stats.title</source>
-        <target>Project overview</target>
-      </trans-unit>
-      <trans-unit id="HpScrn01" resname="public.home.screenshots.analytics.alt">
-        <source>public.home.screenshots.analytics.alt</source>
-        <target>Analysis explorer with the monthly allocations of one year</target>
-      </trans-unit>
-      <trans-unit id="HpScrn01c" resname="public.home.screenshots.analytics.caption">
-        <source>public.home.screenshots.analytics.caption</source>
-        <target>Build your own analyses from rows, columns and metrics.</target>
-      </trans-unit>
-      <trans-unit id="HpScrn02" resname="public.home.screenshots.benchmarking.alt">
-        <source>public.home.screenshots.benchmarking.alt</source>
-        <target>Benchmarking: your own hospitals compared with a comparison group in the same year</target>
-      </trans-unit>
-      <trans-unit id="HpScrn02c" resname="public.home.screenshots.benchmarking.caption">
-        <source>public.home.screenshots.benchmarking.caption</source>
-        <target>Benchmark hospitals and regions on key emergency care indicators.</target>
-      </trans-unit>
-      <trans-unit id="HpScrn03" resname="public.home.screenshots.carousel_label">
-        <source>public.home.screenshots.carousel_label</source>
-        <target>Platform screenshots</target>
-      </trans-unit>
-      <trans-unit id="HpScrn04" resname="public.home.screenshots.dashboard.alt">
-        <source>public.home.screenshots.dashboard.alt</source>
-        <target>Statistics overview with key figures, distributions and two years of allocations over time</target>
-      </trans-unit>
-      <trans-unit id="HpScrn04c" resname="public.home.screenshots.dashboard.caption">
-        <source>public.home.screenshots.dashboard.caption</source>
-        <target>Shared overview of allocations, trends and clinical distributions across the network.</target>
-      </trans-unit>
-      <trans-unit id="HpScrn05" resname="public.home.screenshots.closure_analysis.alt">
-        <source>public.home.screenshots.closure_analysis.alt</source>
-        <target>Closure analytics with closure time over the year, event types and reasons</target>
-      </trans-unit>
-      <trans-unit id="HpScrn05c" resname="public.home.screenshots.closure_analysis.caption">
-        <source>public.home.screenshots.closure_analysis.caption</source>
-        <target>See when and why departments were closed in IVENA.</target>
-      </trans-unit>
-      <trans-unit id="HpScrn06" resname="public.home.screenshots.next">
-        <source>public.home.screenshots.next</source>
-        <target>Next</target>
-      </trans-unit>
-      <trans-unit id="HpScrn07" resname="public.home.screenshots.previous">
-        <source>public.home.screenshots.previous</source>
-        <target>Previous</target>
-      </trans-unit>
       <trans-unit id="rJakKKg" resname="public.stats.allocations">
         <source>public.stats.allocations</source>
         <target>Allocations</target>
@@ -396,6 +204,14 @@
       <trans-unit id="blog0007" resname="blog.comments.placeholder">
         <source>blog.comments.placeholder</source>
         <target>Write a comment...</target>
+      </trans-unit>
+      <trans-unit id="blogCommentLabelEN" resname="blog.comments.label">
+        <source>blog.comments.label</source>
+        <target>Your comment</target>
+      </trans-unit>
+      <trans-unit id="blogReplyLabelEN" resname="blog.comments.reply.label">
+        <source>blog.comments.reply.label</source>
+        <target>Your reply</target>
       </trans-unit>
       <trans-unit id="blog0008" resname="blog.comments.submit">
         <source>blog.comments.submit</source>
@@ -701,10 +517,6 @@
         <source>label.headline_level</source>
         <target>Heading level</target>
       </trans-unit>
-      <trans-unit id="page0026c" resname="label.headline_level.h1">
-        <source>label.headline_level.h1</source>
-        <target>H1</target>
-      </trans-unit>
       <trans-unit id="page0026d" resname="label.headline_level.h2">
         <source>label.headline_level.h2</source>
         <target>H2</target>
@@ -719,7 +531,7 @@
       </trans-unit>
       <trans-unit id="page0026g" resname="help.page.headline_level">
         <source>help.page.headline_level</source>
-        <target>The page title is already rendered as H1. Use H1 here only when you intentionally need a second top-level heading.</target>
+        <target>The page title is the only H1 of the page, so headlines start at H2.</target>
       </trans-unit>
       <trans-unit id="page0026h" resname="label.headline_align">
         <source>label.headline_align</source>
@@ -811,7 +623,7 @@
       </trans-unit>
       <trans-unit id="page0026ad" resname="help.page.highlight_icon">
         <source>help.page.highlight_icon</source>
-        <target>Tabler icon name, e.g. tabler:info-circle</target>
+        <target>Icon from the list of content icons.</target>
       </trans-unit>
       <trans-unit id="page0026ah" resname="label.image_width_mode">
         <source>label.image_width_mode</source>
@@ -1001,6 +813,10 @@
         <source>help.media.image_layout.mobile</source>
         <target>On small screens, floated images automatically span the full width.</target>
       </trans-unit>
+      <trans-unit id="HlpMedCapEn" resname="help.media.snippet_caption">
+        <source>help.media.snippet_caption</source>
+        <target>Copied with the snippet and shown below the image. Prefilled with the title; clear the field for an image without a caption. The text is not saved with the file. To change it later, replace the image in the editor with a new snippet.</target>
+      </trans-unit>
       <trans-unit id="media017" resname="help.page.media_library">
         <source>help.page.media_library</source>
         <target>Image and CTA blocks can reference the media library. For rich text, copy snippets from media details.</target>
@@ -1067,7 +883,7 @@
       </trans-unit>
       <trans-unit id="actSubEn" resname="activity.timeline.subtitle">
         <source>activity.timeline.subtitle</source>
-        <target>Browse community activity and filter by period, type, or person.</target>
+        <target>What happens in the community, filtered by period, type and person.</target>
       </trans-unit>
       <trans-unit id="actFltSearchEn" resname="activity.filter.search">
         <source>activity.filter.search</source>
@@ -1301,6 +1117,10 @@
         <source>page.key.help</source>
         <target>Help</target>
       </trans-unit>
+      <trans-unit id="homepage_page_key" resname="page.key.home">
+        <source>page.key.home</source>
+        <target>Homepage</target>
+      </trans-unit>
       <trans-unit id="help_page_type_page" resname="page.type.page">
         <source>page.type.page</source>
         <target>Page</target>
@@ -1343,7 +1163,7 @@
       </trans-unit>
       <trans-unit id="label_page_icon_help" resname="label.page_icon_help">
         <source>label.page_icon_help</source>
-        <target>Optional Tabler icon for topic and subpage cards, e.g. tabler:file-import.</target>
+        <target>Optional icon for topic and subpage cards.</target>
       </trans-unit>
       <trans-unit id="help_label_help_feedback" resname="label.help_feedback">
         <source>label.help_feedback</source>
@@ -1624,6 +1444,622 @@
       <trans-unit id="cmsBoardMembers01en" resname="label.block_type.board_members">
         <source>label.block_type.board_members</source>
         <target>Board members</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_001" resname="content_icon.none">
+        <source>content_icon.none</source>
+        <target>– no icon –</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_002" resname="content_icon.option">
+        <source>content_icon.option</source>
+        <target>{label} ({name})</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_003" resname="content_icon.current">
+        <source>content_icon.current</source>
+        <target>{icon} – current value, not in the list</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_004" resname="content_icon.category.documents">
+        <source>content_icon.category.documents</source>
+        <target>Documents and files</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_005" resname="content_icon.category.people">
+        <source>content_icon.category.people</source>
+        <target>People</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_006" resname="content_icon.category.medical">
+        <source>content_icon.category.medical</source>
+        <target>Medicine</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_007" resname="content_icon.category.places">
+        <source>content_icon.category.places</source>
+        <target>Places</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_008" resname="content_icon.category.time">
+        <source>content_icon.category.time</source>
+        <target>Time and dates</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_009" resname="content_icon.category.communication">
+        <source>content_icon.category.communication</source>
+        <target>Communication</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_010" resname="content_icon.category.data">
+        <source>content_icon.category.data</source>
+        <target>Data and charts</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_011" resname="content_icon.category.notices">
+        <source>content_icon.category.notices</source>
+        <target>Notices</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_012" resname="content_icon.category.project">
+        <source>content_icon.category.project</source>
+        <target>Project and research</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_013" resname="content_icon.icon.file-text">
+        <source>content_icon.icon.file-text</source>
+        <target>Document</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_014" resname="content_icon.icon.file-description">
+        <source>content_icon.icon.file-description</source>
+        <target>Description</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_015" resname="content_icon.icon.file-type-pdf">
+        <source>content_icon.icon.file-type-pdf</source>
+        <target>PDF</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_016" resname="content_icon.icon.file-spreadsheet">
+        <source>content_icon.icon.file-spreadsheet</source>
+        <target>Spreadsheet</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_017" resname="content_icon.icon.files">
+        <source>content_icon.icon.files</source>
+        <target>Files</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_018" resname="content_icon.icon.file-download">
+        <source>content_icon.icon.file-download</source>
+        <target>Download</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_019" resname="content_icon.icon.notes">
+        <source>content_icon.icon.notes</source>
+        <target>Notes</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_020" resname="content_icon.icon.clipboard-list">
+        <source>content_icon.icon.clipboard-list</source>
+        <target>Checklist</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_021" resname="content_icon.icon.book">
+        <source>content_icon.icon.book</source>
+        <target>Book</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_022" resname="content_icon.icon.books">
+        <source>content_icon.icon.books</source>
+        <target>Books</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_023" resname="content_icon.icon.news">
+        <source>content_icon.icon.news</source>
+        <target>News</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_024" resname="content_icon.icon.article">
+        <source>content_icon.icon.article</source>
+        <target>Article</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_025" resname="content_icon.icon.paperclip">
+        <source>content_icon.icon.paperclip</source>
+        <target>Attachment</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_026" resname="content_icon.icon.archive">
+        <source>content_icon.icon.archive</source>
+        <target>Archive</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_027" resname="content_icon.icon.user">
+        <source>content_icon.icon.user</source>
+        <target>Person</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_028" resname="content_icon.icon.users">
+        <source>content_icon.icon.users</source>
+        <target>People</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_029" resname="content_icon.icon.users-group">
+        <source>content_icon.icon.users-group</source>
+        <target>Group</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_030" resname="content_icon.icon.user-heart">
+        <source>content_icon.icon.user-heart</source>
+        <target>Care</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_031" resname="content_icon.icon.heart-handshake">
+        <source>content_icon.icon.heart-handshake</source>
+        <target>Partnership</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_032" resname="content_icon.icon.school">
+        <source>content_icon.icon.school</source>
+        <target>Education</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_033" resname="content_icon.icon.id-badge-2">
+        <source>content_icon.icon.id-badge-2</source>
+        <target>Badge</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_034" resname="content_icon.icon.stethoscope">
+        <source>content_icon.icon.stethoscope</source>
+        <target>Stethoscope</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_035" resname="content_icon.icon.heartbeat">
+        <source>content_icon.icon.heartbeat</source>
+        <target>Heartbeat</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_036" resname="content_icon.icon.ambulance">
+        <source>content_icon.icon.ambulance</source>
+        <target>Ambulance</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_037" resname="content_icon.icon.helicopter">
+        <source>content_icon.icon.helicopter</source>
+        <target>Helicopter</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_038" resname="content_icon.icon.first-aid-kit">
+        <source>content_icon.icon.first-aid-kit</source>
+        <target>First aid</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_039" resname="content_icon.icon.emergency-bed">
+        <source>content_icon.icon.emergency-bed</source>
+        <target>Emergency bed</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_040" resname="content_icon.icon.building-hospital">
+        <source>content_icon.icon.building-hospital</source>
+        <target>Hospital</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_041" resname="content_icon.icon.bed">
+        <source>content_icon.icon.bed</source>
+        <target>Bed</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_042" resname="content_icon.icon.pill">
+        <source>content_icon.icon.pill</source>
+        <target>Medication</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_043" resname="content_icon.icon.vaccine">
+        <source>content_icon.icon.vaccine</source>
+        <target>Vaccine</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_044" resname="content_icon.icon.virus">
+        <source>content_icon.icon.virus</source>
+        <target>Virus</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_045" resname="content_icon.icon.brain">
+        <source>content_icon.icon.brain</source>
+        <target>Brain</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_046" resname="content_icon.icon.lungs">
+        <source>content_icon.icon.lungs</source>
+        <target>Lungs</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_047" resname="content_icon.icon.heart">
+        <source>content_icon.icon.heart</source>
+        <target>Heart</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_048" resname="content_icon.icon.microscope">
+        <source>content_icon.icon.microscope</source>
+        <target>Microscope</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_049" resname="content_icon.icon.map-pin">
+        <source>content_icon.icon.map-pin</source>
+        <target>Location</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_050" resname="content_icon.icon.map">
+        <source>content_icon.icon.map</source>
+        <target>Map</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_051" resname="content_icon.icon.building">
+        <source>content_icon.icon.building</source>
+        <target>Building</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_052" resname="content_icon.icon.home">
+        <source>content_icon.icon.home</source>
+        <target>Home</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_053" resname="content_icon.icon.world">
+        <source>content_icon.icon.world</source>
+        <target>World</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_054" resname="content_icon.icon.route">
+        <source>content_icon.icon.route</source>
+        <target>Route</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_055" resname="content_icon.icon.calendar">
+        <source>content_icon.icon.calendar</source>
+        <target>Calendar</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_056" resname="content_icon.icon.calendar-event">
+        <source>content_icon.icon.calendar-event</source>
+        <target>Event</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_057" resname="content_icon.icon.clock">
+        <source>content_icon.icon.clock</source>
+        <target>Clock</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_058" resname="content_icon.icon.hourglass">
+        <source>content_icon.icon.hourglass</source>
+        <target>Hourglass</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_059" resname="content_icon.icon.history">
+        <source>content_icon.icon.history</source>
+        <target>History</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_060" resname="content_icon.icon.mail">
+        <source>content_icon.icon.mail</source>
+        <target>Email</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_061" resname="content_icon.icon.message-circle">
+        <source>content_icon.icon.message-circle</source>
+        <target>Message</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_062" resname="content_icon.icon.messages">
+        <source>content_icon.icon.messages</source>
+        <target>Discussion</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_063" resname="content_icon.icon.phone">
+        <source>content_icon.icon.phone</source>
+        <target>Phone</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_064" resname="content_icon.icon.speakerphone">
+        <source>content_icon.icon.speakerphone</source>
+        <target>Announcement</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_065" resname="content_icon.icon.rss">
+        <source>content_icon.icon.rss</source>
+        <target>RSS</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_066" resname="content_icon.icon.share">
+        <source>content_icon.icon.share</source>
+        <target>Share</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_067" resname="content_icon.icon.link">
+        <source>content_icon.icon.link</source>
+        <target>Link</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_068" resname="content_icon.icon.chart-bar">
+        <source>content_icon.icon.chart-bar</source>
+        <target>Bar chart</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_069" resname="content_icon.icon.chart-line">
+        <source>content_icon.icon.chart-line</source>
+        <target>Line chart</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_070" resname="content_icon.icon.chart-pie">
+        <source>content_icon.icon.chart-pie</source>
+        <target>Pie chart</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_071" resname="content_icon.icon.chart-dots">
+        <source>content_icon.icon.chart-dots</source>
+        <target>Scatter chart</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_072" resname="content_icon.icon.report-analytics">
+        <source>content_icon.icon.report-analytics</source>
+        <target>Report</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_073" resname="content_icon.icon.presentation-analytics">
+        <source>content_icon.icon.presentation-analytics</source>
+        <target>Presentation</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_074" resname="content_icon.icon.table">
+        <source>content_icon.icon.table</source>
+        <target>Table</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_075" resname="content_icon.icon.database">
+        <source>content_icon.icon.database</source>
+        <target>Database</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_076" resname="content_icon.icon.filter">
+        <source>content_icon.icon.filter</source>
+        <target>Filter</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_077" resname="content_icon.icon.info-circle">
+        <source>content_icon.icon.info-circle</source>
+        <target>Information</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_078" resname="content_icon.icon.alert-triangle">
+        <source>content_icon.icon.alert-triangle</source>
+        <target>Warning</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_079" resname="content_icon.icon.alert-circle">
+        <source>content_icon.icon.alert-circle</source>
+        <target>Attention</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_080" resname="content_icon.icon.help-circle">
+        <source>content_icon.icon.help-circle</source>
+        <target>Help</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_081" resname="content_icon.icon.bulb">
+        <source>content_icon.icon.bulb</source>
+        <target>Idea</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_082" resname="content_icon.icon.circle-check">
+        <source>content_icon.icon.circle-check</source>
+        <target>Done</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_083" resname="content_icon.icon.flag">
+        <source>content_icon.icon.flag</source>
+        <target>Flag</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_084" resname="content_icon.icon.star">
+        <source>content_icon.icon.star</source>
+        <target>Star</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_085" resname="content_icon.icon.shield-check">
+        <source>content_icon.icon.shield-check</source>
+        <target>Security</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_086" resname="content_icon.icon.lock">
+        <source>content_icon.icon.lock</source>
+        <target>Privacy</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_087" resname="content_icon.icon.flask">
+        <source>content_icon.icon.flask</source>
+        <target>Research</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_088" resname="content_icon.icon.certificate">
+        <source>content_icon.icon.certificate</source>
+        <target>Certificate</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_089" resname="content_icon.icon.award">
+        <source>content_icon.icon.award</source>
+        <target>Award</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_090" resname="content_icon.icon.target">
+        <source>content_icon.icon.target</source>
+        <target>Goal</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_091" resname="content_icon.icon.rocket">
+        <source>content_icon.icon.rocket</source>
+        <target>Launch</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_092" resname="content_icon.icon.puzzle">
+        <source>content_icon.icon.puzzle</source>
+        <target>Building block</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_093" resname="content_icon.icon.sparkles">
+        <source>content_icon.icon.sparkles</source>
+        <target>New</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_094" resname="content_icon.icon.confetti">
+        <source>content_icon.icon.confetti</source>
+        <target>Celebration</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_095" resname="content_icon.icon.tool">
+        <source>content_icon.icon.tool</source>
+        <target>Tool</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_file_import" resname="content_icon.icon.file-import">
+        <source>content_icon.icon.file-import</source>
+        <target>Import (file)</target>
+      </trans-unit>
+      <trans-unit id="contentIcon2569_en_compass" resname="content_icon.icon.compass">
+        <source>content_icon.icon.compass</source>
+        <target>Compass</target>
+      </trans-unit>
+      <trans-unit id="blocks433en01" resname="label.block_type.hero">
+        <source>label.block_type.hero</source>
+        <target>Hero</target>
+      </trans-unit>
+      <trans-unit id="blocks433en02" resname="label.hero_title">
+        <source>label.hero_title</source>
+        <target>Title</target>
+      </trans-unit>
+      <trans-unit id="blocks433en03" resname="label.hero_text">
+        <source>label.hero_text</source>
+        <target>Subtitle</target>
+      </trans-unit>
+      <trans-unit id="blocks433en04" resname="label.hero_button_label">
+        <source>label.hero_button_label</source>
+        <target>Main button: label</target>
+      </trans-unit>
+      <trans-unit id="blocks433en05" resname="label.hero_button_url">
+        <source>label.hero_button_url</source>
+        <target>Main button: link</target>
+      </trans-unit>
+      <trans-unit id="blocks433en06" resname="help.page.hero_button_url">
+        <source>help.page.hero_button_url</source>
+        <target>Path on this site, e.g. /register, a web address or mailto:. Each button needs a label and a link.</target>
+      </trans-unit>
+      <trans-unit id="blocks433en07" resname="label.hero_secondary_button_label">
+        <source>label.hero_secondary_button_label</source>
+        <target>Second button: label</target>
+      </trans-unit>
+      <trans-unit id="blocks433en08" resname="label.hero_secondary_button_url">
+        <source>label.hero_secondary_button_url</source>
+        <target>Second button: link</target>
+      </trans-unit>
+      <trans-unit id="blocks433en09" resname="label.block_type.key_figures">
+        <source>label.block_type.key_figures</source>
+        <target>Key figures</target>
+      </trans-unit>
+      <trans-unit id="blocks433en10" resname="label.key_figure_1">
+        <source>label.key_figure_1</source>
+        <target>Figure 1</target>
+      </trans-unit>
+      <trans-unit id="blocks433en11" resname="label.key_figure_2">
+        <source>label.key_figure_2</source>
+        <target>Figure 2</target>
+      </trans-unit>
+      <trans-unit id="blocks433en12" resname="label.key_figure_3">
+        <source>label.key_figure_3</source>
+        <target>Figure 3</target>
+      </trans-unit>
+      <trans-unit id="blocks433en13" resname="label.key_figure_4">
+        <source>label.key_figure_4</source>
+        <target>Figure 4</target>
+      </trans-unit>
+      <trans-unit id="blocks433en14" resname="label.key_figure_none">
+        <source>label.key_figure_none</source>
+        <target>– none –</target>
+      </trans-unit>
+      <trans-unit id="shaded433en1" resname="label.block_shaded">
+        <source>label.block_shaded</source>
+        <target>Grey background</target>
+      </trans-unit>
+      <trans-unit id="shaded433en2" resname="help.page.block_shaded">
+        <source>help.page.block_shaded</source>
+        <target>Neighbouring blocks with the same background form one area.</target>
+      </trans-unit>
+      <trans-unit id="features433en01" resname="label.block_type.features">
+        <source>label.block_type.features</source>
+        <target>Features</target>
+      </trans-unit>
+      <trans-unit id="features433en02" resname="label.features_title">
+        <source>label.features_title</source>
+        <target>Heading</target>
+      </trans-unit>
+      <trans-unit id="features433en03" resname="label.features_text">
+        <source>label.features_text</source>
+        <target>Subtitle</target>
+      </trans-unit>
+      <trans-unit id="features433en04" resname="label.features_layout">
+        <source>label.features_layout</source>
+        <target>Layout of the entries</target>
+      </trans-unit>
+      <trans-unit id="features433en05" resname="label.features_layout.grid">
+        <source>label.features_layout.grid</source>
+        <target>Grid, centred</target>
+      </trans-unit>
+      <trans-unit id="features433en06" resname="label.features_layout.list">
+        <source>label.features_layout.list</source>
+        <target>List, icon on the left</target>
+      </trans-unit>
+      <trans-unit id="features433en07" resname="label.features_items">
+        <source>label.features_items</source>
+        <target>Entries</target>
+      </trans-unit>
+      <trans-unit id="features433en08" resname="help.page.features_items">
+        <source>help.page.features_items</source>
+        <target>Up to eight entries. A features block needs at least one entry or one image.</target>
+      </trans-unit>
+      <trans-unit id="features433en09" resname="label.features_media_position">
+        <source>label.features_media_position</source>
+        <target>Position of the images</target>
+      </trans-unit>
+      <trans-unit id="features433en10" resname="label.features_media_position.right">
+        <source>label.features_media_position.right</source>
+        <target>Right of the entries</target>
+      </trans-unit>
+      <trans-unit id="features433en11" resname="label.features_media_position.left">
+        <source>label.features_media_position.left</source>
+        <target>Left of the entries</target>
+      </trans-unit>
+      <trans-unit id="features433en12" resname="help.page.features_media_position">
+        <source>help.page.features_media_position</source>
+        <target>On small screens, the images always stand below the entries.</target>
+      </trans-unit>
+      <trans-unit id="features433en13" resname="label.features_media">
+        <source>label.features_media</source>
+        <target>Images</target>
+      </trans-unit>
+      <trans-unit id="features433en14" resname="help.page.features_media">
+        <source>help.page.features_media</source>
+        <target>Up to eight images from the media library. Several images become a slider; use images with the same aspect ratio.</target>
+      </trans-unit>
+      <trans-unit id="features433en15" resname="label.feature_text">
+        <source>label.feature_text</source>
+        <target>Text</target>
+      </trans-unit>
+      <trans-unit id="features433en16" resname="help.page.feature_image_alt">
+        <source>help.page.feature_image_alt</source>
+        <target>Without a text, the alternative text of the media library is used.</target>
+      </trans-unit>
+      <trans-unit id="features433en17" resname="page.gallery.label">
+        <source>page.gallery.label</source>
+        <target>Images</target>
+      </trans-unit>
+      <trans-unit id="features433en18" resname="page.gallery.previous">
+        <source>page.gallery.previous</source>
+        <target>Previous</target>
+      </trans-unit>
+      <trans-unit id="features433en19" resname="page.gallery.next">
+        <source>page.gallery.next</source>
+        <target>Next</target>
+      </trans-unit>
+      <trans-unit id="features433en20" resname="content_icon.icon.chart-area-line">
+        <source>content_icon.icon.chart-area-line</source>
+        <target>Area chart</target>
+      </trans-unit>
+      <trans-unit id="features433en21" resname="content_icon.icon.database-heart">
+        <source>content_icon.icon.database-heart</source>
+        <target>Database with heart</target>
+      </trans-unit>
+      <trans-unit id="features433en22" resname="content_icon.icon.list-search">
+        <source>content_icon.icon.list-search</source>
+        <target>Search in a list</target>
+      </trans-unit>
+      <trans-unit id="features433en23" resname="content_icon.icon.list-details">
+        <source>content_icon.icon.list-details</source>
+        <target>List with details</target>
+      </trans-unit>
+      <trans-unit id="features433en24" resname="content_icon.icon.free-rights">
+        <source>content_icon.icon.free-rights</source>
+        <target>Free of charge</target>
+      </trans-unit>
+      <trans-unit id="features433en25" resname="page.editor.add_feature_item">
+        <source>page.editor.add_feature_item</source>
+        <target>Add entry</target>
+      </trans-unit>
+      <trans-unit id="features433en26" resname="page.editor.add_feature_image">
+        <source>page.editor.add_feature_image</source>
+        <target>Add image</target>
+      </trans-unit>
+      <trans-unit id="stat1801en01" resname="label.block_type.statistic">
+        <source>label.block_type.statistic</source>
+        <target>Statistic</target>
+      </trans-unit>
+      <trans-unit id="stat1801en02" resname="label.statistic_title">
+        <source>label.statistic_title</source>
+        <target>Heading</target>
+      </trans-unit>
+      <trans-unit id="stat1801en03" resname="label.statistic_text">
+        <source>label.statistic_text</source>
+        <target>Text</target>
+      </trans-unit>
+      <trans-unit id="stat1801en04" resname="label.statistic_view">
+        <source>label.statistic_view</source>
+        <target>Saved view</target>
+      </trans-unit>
+      <trans-unit id="stat1801en05" resname="label.statistic_view_placeholder">
+        <source>label.statistic_view_placeholder</source>
+        <target>Choose a view</target>
+      </trans-unit>
+      <trans-unit id="stat1801en06" resname="label.statistic_view_own">
+        <source>label.statistic_view_own</source>
+        <target>My views</target>
+      </trans-unit>
+      <trans-unit id="stat1801en07" resname="label.statistic_view_others">
+        <source>label.statistic_view_others</source>
+        <target>Views of other users</target>
+      </trans-unit>
+      <trans-unit id="stat1801en08" resname="label.statistic_view_deleted_user">
+        <source>label.statistic_view_deleted_user</source>
+        <target>deleted account</target>
+      </trans-unit>
+      <trans-unit id="stat1801en09" resname="help.page.statistic_view">
+        <source>help.page.statistic_view</source>
+        <target>Public views from the analysis explorer without filters. The page follows the view: when it changes, the chart changes too.</target>
+      </trans-unit>
+      <trans-unit id="stat1801en10" resname="page.statistic.hidden.withheld">
+        <source>page.statistic.hidden.withheld</source>
+        <target>Only administrators see this note. The statistic is hidden because it is based on too few hospitals.</target>
+      </trans-unit>
+      <trans-unit id="stat1801en11" resname="page.statistic.hidden.no_data">
+        <source>page.statistic.hidden.no_data</source>
+        <target>Only administrators see this note. The statistic is hidden because there are no allocations in its period.</target>
+      </trans-unit>
+      <trans-unit id="stat1801en12" resname="page.statistic.hidden.not_allowed">
+        <source>page.statistic.hidden.not_allowed</source>
+        <target>Only administrators see this note. The statistic is hidden because the saved view was deleted, is private or cannot be shown on public pages.</target>
+      </trans-unit>
+      <trans-unit id="stat1801en13" resname="page.statistic.hidden.failed">
+        <source>page.statistic.hidden.failed</source>
+        <target>Only administrators see this note. The statistic is hidden because the computation failed. The next request tries again.</target>
+      </trans-unit>
+      <trans-unit id="emptyStateNext02" resname="activity.timeline.show_all">
+        <source>activity.timeline.show_all</source>
+        <target>Show all activity</target>
+      </trans-unit>
+      <trans-unit id="emptyStateNext03" resname="help.search.show_all">
+        <source>help.search.show_all</source>
+        <target>Show all help topics</target>
       </trans-unit>
     </body>
   </file>

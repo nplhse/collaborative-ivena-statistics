@@ -8,6 +8,7 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Contract\EncounterAccessGrantRepositoryInterface;
 use App\Encounter\Application\Grant\EncounterGrantInput;
 use App\Encounter\Application\Grant\EncounterGrantManager;
+use App\Encounter\Application\Plugin\EncounterPluginLabels;
 use App\Encounter\Application\Security\EncounterAttribute;
 use App\Encounter\Domain\Entity\EncounterAccessGrant;
 use App\Encounter\UI\Form\EncounterAccessGrantType;
@@ -24,6 +25,7 @@ final class EditEncounterAccessGrantController extends AbstractController
 {
     public function __construct(
         private readonly EncounterAccessGrantRepositoryInterface $grantRepository,
+        private readonly EncounterPluginLabels $plugins,
         private readonly EncounterGrantManager $grantManager,
     ) {
     }
@@ -43,7 +45,7 @@ final class EditEncounterAccessGrantController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted()) {
-            $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+            $this->denyAccessUnlessGranted('IS_AUTHENTICATED_RECENTLY');
         }
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -58,6 +60,7 @@ final class EditEncounterAccessGrantController extends AbstractController
             'hospital' => $hospital,
             'grant' => $grant,
             'form' => $form,
+            'plugin_labels' => $this->plugins->installed(),
         ]);
     }
 }

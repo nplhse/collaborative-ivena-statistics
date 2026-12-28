@@ -18,7 +18,7 @@ final class EncounterPendingAssignmentTest extends TestCase
     public function testAnAssignedRecordIsNotPending(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('An assigned record is not pending.');
+        $this->expectExceptionMessageIsOrContains('An assigned record is not pending.');
 
         new EncounterPendingAssignment(new Hospital(), 1, new Import(), 'probe', 'r1', AssignmentKind::Assigned, null, null, null, [], new \DateTimeImmutable('2026-10-12 11:00'));
     }

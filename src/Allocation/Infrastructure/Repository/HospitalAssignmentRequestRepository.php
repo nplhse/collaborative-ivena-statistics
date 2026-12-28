@@ -54,9 +54,9 @@ final class HospitalAssignmentRequestRepository extends ServiceEntityRepository
             ->where('IDENTITY(r.requester) = :requesterId')
             ->setParameter('requesterId', $requester->getId(), Types::INTEGER)
             ->setParameter('pending', HospitalAssignmentRequestStatus::Pending->value, Types::STRING)
-            ->orderBy('pendingFirst', 'ASC')
-            ->addOrderBy('r.createdAt', 'DESC')
-            ->addOrderBy('r.id', 'DESC')
+            ->orderBy('pendingFirst', \SortDirection::Ascending)
+            ->addOrderBy('r.createdAt', \SortDirection::Descending)
+            ->addOrderBy('r.id', \SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();

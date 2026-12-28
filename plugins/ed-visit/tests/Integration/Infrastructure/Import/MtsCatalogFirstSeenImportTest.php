@@ -6,8 +6,6 @@ namespace Cois\Plugin\EdVisit\Tests\Integration\Infrastructure\Import;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
-use App\Tests\Support\Encounter\EdVisitFileBuilder;
-use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalogCuration;
@@ -16,12 +14,13 @@ use Cois\Plugin\EdVisit\Domain\Entity\MtsAlias;
 use Cois\Plugin\EdVisit\Domain\Entity\MtsDiagram;
 use Cois\Plugin\EdVisit\Domain\Entity\MtsIndicator;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCatalogKind;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitFileBuilder;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitImportRunner;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Provisional MTS catalog entries for codes seen for the first time (ADR 032, #1157).
@@ -34,10 +33,8 @@ use Zenstruck\Foundry\Test\Factories;
 final class MtsCatalogFirstSeenImportTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use EncounterImportRunner;
+    use EdVisitImportRunner;
     use EncounterTestFixtures;
-    use Factories;
-
     private Hospital $hospital;
 
     private User $uploader;
@@ -86,6 +83,13 @@ final class MtsCatalogFirstSeenImportTest extends KernelTestCase
             ['entity_class' => MtsDiagram::class, 'action' => 'create', 'code' => 'retriage_neu', 'import_id' => (string) $first],
             ['entity_class' => MtsIndicator::class, 'action' => 'create', 'code' => 'neuer_indikator', 'import_id' => (string) $first],
         ], $audit);
+        self::assertEquals([
+            'code' => ['old' => null, 'new' => 'neuer_indikator'],
+            'germanName' => ['old' => null, 'new' => 'neuer_indikator'],
+            'source' => ['old' => null, 'new' => 'first_seen'],
+            'status' => ['old' => null, 'new' => 'provisional'],
+            'firstSeenAt' => ['old' => null, 'new' => '2026-11-14T09:30:00+01:00'],
+        ], json_decode((string) $this->connection()->fetchOne('SELECT changes FROM audit_log WHERE intent = ? AND entity_class = ?', [MtsCatalogFirstSeenWriter::INTENT, MtsIndicator::class]), true, flags: \JSON_THROW_ON_ERROR));
 
         // A later import with the same codes reuses the entries.
         self::mockTime('2026-11-15 12:00:00');

@@ -1,0 +1,62 @@
+{% macro attributes(choice, clientSide) %}
+    {% set htmlAttributes = choice.attributes|default({}) %}
+    {% if clientSide %}
+        {% set htmlAttributes = htmlAttributes|merge({
+            'data-action': (htmlAttributes['data-action']|default('') ~ ' choice-switch#select')|trim,
+            'data-choice-switch-label-param': choice.label,
+        }) %}
+    {% endif %}
+    {% if choice.href is defined %}
+        href="{{ choice.href }}"{% if choice.active %} aria-current="true"{% endif %}
+    {% else %}
+        type="button" aria-pressed="{{ choice.active ? 'true' : 'false' }}"
+    {% endif %}
+    {% for name, value in htmlAttributes %} {{ name }}="{{ value }}"{% endfor %}
+{% endmacro %}
+{% set current = this.currentChoice %}
+<div {{ attributes.defaults(clientSide ? {'data-controller': 'choice-switch'} : {}) }}>
+    <div class="{{ groupClass }}{% if small %} btn-group-sm{% endif %}{% if fullWidth %} w-100{% endif %}{% if this.hasDropdown %} d-none d-{{ breakpoint }}-inline-flex{% endif %}"
+         role="group"
+         aria-label="{{ label }}"
+         {% if testId %}data-testid="{{ testId }}"{% endif %}>
+        {% for choice in choices %}
+            {% set tag = choice.href is defined ? 'a' : 'button' %}
+            <{{ tag }} class="{{ ['btn', small ? 'btn-sm', buttonClass, choice.active ? activeClass : inactiveClass]|filter(class => class)|join(' ') }}"
+                {{ _self.attributes(choice, clientSide) }}
+                {% if iconOnly %}title="{{ choice.label }}"{% endif %}
+                {% if choice.testId is defined %}data-testid="{{ choice.testId }}"{% endif %}>
+                {% if choice.icon is defined %}<twig:ux:icon name="{{ choice.icon }}" class="icon" aria-hidden="true" />{% endif %}
+                <span{% if iconOnly %} class="visually-hidden"{% endif %}>{{ choice.label }}</span>
+                {% if choice.badge is defined %}<span class="badge ms-1 {{ choice.active ? 'bg-white text-primary' : 'bg-secondary-lt text-secondary' }}">{{ choice.badge }}</span>{% endif %}
+            </{{ tag }}>
+        {% endfor %}
+    </div>
+    {% if this.hasDropdown %}
+        <div class="dropdown d-{{ breakpoint }}-none">
+            <button type="button"
+                    class="btn{% if small %} btn-sm{% endif %}{% if fullWidth %} w-100{% endif %}{% if menuButtonClass %} {{ menuButtonClass }}{% endif %} dropdown-toggle"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                    {% if testId %}data-testid="{{ testId }}-menu"{% endif %}>
+                {% if current %}
+                    <span class="visually-hidden">{{ label }}:</span>
+                    {% if current.icon is defined %}<twig:ux:icon name="{{ current.icon }}" class="icon me-1" aria-hidden="true" />{% endif %}
+                    <span data-choice-switch-target="current">{{ current.label }}</span>
+                    {% if current.badge is defined %}<span class="badge ms-1 bg-secondary-lt text-secondary">{{ current.badge }}</span>{% endif %}
+                {% else %}
+                    {{ label }}
+                {% endif %}
+            </button>
+            <div class="dropdown-menu{% if fullWidth %} w-100{% endif %}">
+                {% for choice in choices %}
+                    {% set tag = choice.href is defined ? 'a' : 'button' %}
+                    <{{ tag }} class="dropdown-item{% if choice.active %} active{% endif %}" {{ _self.attributes(choice, clientSide) }}>
+                        {% if choice.icon is defined %}<twig:ux:icon name="{{ choice.icon }}" class="icon dropdown-item-icon" aria-hidden="true" />{% endif %}
+                        {{ choice.label }}
+                        {% if choice.badge is defined %}<span class="badge ms-auto bg-secondary-lt text-secondary">{{ choice.badge }}</span>{% endif %}
+                    </{{ tag }}>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+</div>

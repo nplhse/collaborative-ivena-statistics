@@ -1,0 +1,6 @@
+{#- A value of the results table: a text, or the reason why there is no value (ExplorerValueState, #2996). -#}
+{%- if value.value is defined -%}
+    {{- include('@Statistics/_data_state.html.twig', {state: value.value}, with_context: false) -}}
+{%- else -%}
+    <twig:Statistics:HiddenValue :text="value" :shortInPrint="shortInPrint|default(false)" />
+{%- endif -%}

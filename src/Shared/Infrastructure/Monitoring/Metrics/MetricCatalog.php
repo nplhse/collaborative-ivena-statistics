@@ -63,7 +63,8 @@ final class MetricCatalog
         'succeeded', 'skipped', 'failed', 'abandoned', 'retrying', 'completed', 'partial', 'superseded',
     ];
     public const array IMPORT_KINDS = ['allocation', 'closure', 'encounter'];
-    public const array IMPORT_ROW_RESULTS = ['accepted', 'rejected', 'deduplicated'];
+    /** `other_hospital`: not imported, the IVENA short name belongs to another hospital; `unknown_short_name`: imported (#2647). */
+    public const array IMPORT_ROW_RESULTS = ['accepted', 'rejected', 'deduplicated', 'other_hospital', 'unknown_short_name'];
     /** Bounded reject categories: the error codes of ImportException, validation failures and unknown row types. */
     public const array IMPORT_REJECT_REASONS = [
         'validation', 'row_type_unknown', 'invalid_date', 'ref_not_found', 'invalid_enum', 'grouped_list_mismatch',
@@ -78,7 +79,7 @@ final class MetricCatalog
     public const array LOGIN_FAILURE_REASONS = ['invalid_credentials', 'throttled', 'locked', 'other'];
     public const array FEEDBACK_SPAM_DECISIONS = ['rejected', 'quarantined'];
     /** `ok` or the empty reason of AnalysisExecution. */
-    public const array EXPLORER_OUTCOMES = ['ok', 'unsupported', 'scope_forbidden', 'query_error', 'withheld', 'filtered', 'no_source', 'no_data'];
+    public const array EXPLORER_OUTCOMES = ['ok', 'unsupported', 'scope_forbidden', 'query_error', 'withheld', 'filtered', 'no_source', 'no_values', 'no_data'];
     public const array CACHE_RESULTS = ['hit', 'miss'];
     public const array COMPARISON_RESULTS = ['shown', 'withheld'];
     public const array EXPORTS = ['allocations', 'explorer_table', 'top_list', 'closure_analytics', 'data_request', 'personal_data', 'import_source_file'];

@@ -12,7 +12,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-use Symfony\Component\Security\Core\Authentication\AuthenticationTrustResolverInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
@@ -36,8 +35,8 @@ final class SwitchUserExitExceptionSubscriberTest extends TestCase
     public function testIgnoresCredentialsExceptionWithoutExitParameter(): void
     {
         $event = $this->createExceptionEvent(
-            Request::create('/login/confirm', Request::METHOD_POST),
-            new AuthenticationCredentialsNotFoundException('No authenticated user to confirm password for.'),
+            Request::create('/settings/email', Request::METHOD_POST),
+            new AuthenticationCredentialsNotFoundException('A Token was not found in the TokenStorage.'),
         );
 
         $this->createSubscriber(null)->onKernelException($event);
@@ -120,12 +119,9 @@ final class SwitchUserExitExceptionSubscriberTest extends TestCase
         $tokenStorage = $this->createStub(TokenStorageInterface::class);
         $tokenStorage->method('getToken')->willReturn($token);
 
-        $trustResolver = $this->createStub(AuthenticationTrustResolverInterface::class);
-        $trustResolver->method('isRememberMe')->willReturn(false);
-
         return new SwitchUserExitExceptionSubscriber(
             $urlGenerator,
-            new AuthenticationEntryPoint($trustResolver, $tokenStorage, $urlGenerator),
+            new AuthenticationEntryPoint($urlGenerator),
             $tokenStorage,
         );
     }

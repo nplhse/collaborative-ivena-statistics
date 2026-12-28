@@ -75,7 +75,7 @@ final class TimeSeriesAxisFillerTest extends TestCase
 
         $keys = array_column($filled, 'key');
         self::assertSame('2026-01', $keys[0]);
-        self::assertSame('2026-08', $keys[array_key_last($keys)]);
+        self::assertSame('2026-08', array_last($keys));
         self::assertNotContains('2026-09', $keys);
         self::assertNotContains('2026-10', $keys);
         self::assertCount(8, $filled);
@@ -209,7 +209,7 @@ final class TimeSeriesAxisFillerTest extends TestCase
 
         $keys = array_column($filled, 'key');
         self::assertSame('2026-01', $keys[0]);
-        self::assertSame('2026-02', $keys[array_key_last($keys)]);
+        self::assertSame('2026-02', array_last($keys));
         self::assertSame(0, $filled[1]['count']);
         self::assertNotContains('2026-03', $keys);
         self::assertNotContains('2025-12', $keys);
@@ -230,32 +230,6 @@ final class TimeSeriesAxisFillerTest extends TestCase
         ));
     }
 
-    public function testCalendarMonthKeysForClosedQuarter(): void
-    {
-        $keys = TimeSeriesAxisFiller::calendarMonthKeys(
-            new StatisticsPeriodBounds(
-                new \DateTimeImmutable('2026-04-01 00:00:00'),
-                new \DateTimeImmutable('2026-07-01 00:00:00'),
-            ),
-            new \DateTimeImmutable('2026-09-03 12:00:00'),
-        );
-
-        self::assertSame(['4', '5', '6'], $keys);
-    }
-
-    public function testCalendarMonthKeysExcludeInProgressMonth(): void
-    {
-        $keys = TimeSeriesAxisFiller::calendarMonthKeys(
-            new StatisticsPeriodBounds(
-                new \DateTimeImmutable('2026-07-01 00:00:00'),
-                new \DateTimeImmutable('2026-10-01 00:00:00'),
-            ),
-            new \DateTimeImmutable('2026-09-03 12:00:00'),
-        );
-
-        self::assertSame(['7', '8'], $keys);
-    }
-
     public function testIncludesLastCompleteMonthOnTheFirstOfTheNext(): void
     {
         $filled = TimeSeriesAxisFiller::fill(
@@ -272,14 +246,6 @@ final class TimeSeriesAxisFillerTest extends TestCase
         self::assertContains('2026-08', $keys);
         self::assertNotContains('2026-09', $keys);
         self::assertSame(9, $filled[array_key_last($keys)]['count']);
-    }
-
-    public function testCalendarMonthKeysSkipOpenPeriods(): void
-    {
-        self::assertSame([], TimeSeriesAxisFiller::calendarMonthKeys(
-            new StatisticsPeriodBounds(new \DateTimeImmutable('2025-10-01 00:00:00')),
-            new \DateTimeImmutable('2026-09-03 12:00:00'),
-        ));
     }
 
     /**

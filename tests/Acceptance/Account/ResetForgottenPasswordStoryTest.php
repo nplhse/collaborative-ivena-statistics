@@ -41,7 +41,8 @@ final class ResetForgottenPasswordStoryTest extends AcceptanceTestCase
 
         $this->loginWithConsent($browser, 'alice', 'Gr33n-Valley-Lantern-42!')
             ->assertSeeIn('#user_name', 'alice')
-            ->visit('/logout')
+            ->visit('/')
+            ->click('[data-testid="user-menu-logout"]')
         ;
         $this->loginWithConsent($browser, 'alice', 'password')
             ->assertNotSeeElement('#user_name')

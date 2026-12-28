@@ -9,6 +9,11 @@ namespace App\Notification\UI\Http;
  */
 final class SafeTargetPath
 {
+    /**
+     * @psalm-taint-escape redirect
+     * @psalm-taint-escape url_component
+     * @psalm-taint-escape url_path
+     */
     public static function sanitize(?string $target): ?string
     {
         if (null === $target) {

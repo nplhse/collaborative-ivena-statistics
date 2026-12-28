@@ -10,7 +10,12 @@ use App\User\Domain\Entity\User;
 
 interface EncounterAccessGrantRepositoryInterface
 {
-    public function findForUserAndHospital(User $user, Hospital $hospital): ?EncounterAccessGrant;
+    /**
+     * The grants of the user for the hospital: at most one for all plugins and one per plugin (#2900).
+     *
+     * @return list<EncounterAccessGrant>
+     */
+    public function findForUserAndHospital(User $user, Hospital $hospital): array;
 
     public function findOneForHospital(Hospital $hospital, int $grantId): ?EncounterAccessGrant;
 

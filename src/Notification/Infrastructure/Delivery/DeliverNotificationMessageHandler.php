@@ -31,8 +31,6 @@ use Symfony\Component\Notifier\Recipient\Recipient;
  * 4. set `queued` in the same transaction; the lock is released with the commit.
  *
  * Mail events then move the delivery to `sent` or `failed` (NotificationDeliveryStatusSubscriber).
- *
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
  */
 #[AsMessageHandler]
 final readonly class DeliverNotificationMessageHandler
@@ -60,7 +58,7 @@ final readonly class DeliverNotificationMessageHandler
 
             $row = $connection->fetchAssociative(
                 \sprintf(
-                    'SELECT d.status AS delivery_status, d.channel AS delivery_channel, n.type, n.recipient_id, %s
+                    'SELECT d.status AS delivery_status, d.channel AS delivery_channel, n.recipient_id, %s
                      FROM notification_delivery d JOIN notification n ON n.id = d.notification_id
                      WHERE d.id = :id
                      FOR UPDATE OF d',

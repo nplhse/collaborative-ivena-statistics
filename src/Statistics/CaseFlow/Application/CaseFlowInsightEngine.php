@@ -15,8 +15,8 @@ final class CaseFlowInsightEngine
     private const int MAX_VISIBLE = 4;
 
     /**
-     * @param list<CaseFlowOriginRow>                                                             $originRows
-     * @param array{meanTransport: ?float, medianTransport: ?float, fullTierPercent: ?float}|null $baseline   null when it is withheld (#2541); the insights that use it are left out
+     * @param list<CaseFlowOriginRow>                                    $originRows
+     * @param array{meanTransport: ?float, fullTierPercent: ?float}|null $baseline   null when it is withheld (#2541); the insights that use it are left out
      *
      * @return list<CaseFlowInsight>
      */
@@ -25,6 +25,7 @@ final class CaseFlowInsightEngine
         CaseFlowRegionalMetricsRow $metrics,
         array $originRows,
         ?array $baseline,
+        bool $transportShown = true,
     ): array {
         $minCases = CaseFlowMode::HospitalOrigin === $mode
             ? CaseFlowPrivacyPolicy::MIN_HOSPITAL_INSIGHT_CASES
@@ -40,7 +41,10 @@ final class CaseFlowInsightEngine
         $this->addInflowInsight($candidates, $metrics);
         if (null !== $baseline) {
             $this->addCentralizationInsight($candidates, $metrics, $baseline);
-            $this->addTransportInsight($candidates, $metrics, $baseline);
+            // #2869: the mean transport time is compared only when its values pass the cell rule.
+            if ($transportShown) {
+                $this->addTransportInsight($candidates, $metrics, $baseline);
+            }
         }
         $this->addUrgencyConcentrationInsight($candidates, $metrics, $originRows);
 
@@ -67,9 +71,9 @@ final class CaseFlowInsightEngine
             'predominantly_regional',
             CaseFlowInsightSeverity::Info,
             'stats.case_flow.insight.predominantly_regional',
-            ['share' => round($share, 1)],
+            ['share' => $share],
             (int) round($share),
-            sprintf('%.0f%%', round($share, 0)),
+            badgeShare: $share,
         );
     }
 
@@ -91,15 +95,15 @@ final class CaseFlowInsightEngine
             'significant_inflow',
             CaseFlowInsightSeverity::Info,
             'stats.case_flow.insight.significant_inflow',
-            ['share' => round($share, 1)],
+            ['share' => $share],
             (int) round($share + 10.0),
-            sprintf('%.0f%%', round($share, 0)),
+            badgeShare: $share,
         );
     }
 
     /**
-     * @param list<CaseFlowInsight>                                                          $candidates
-     * @param array{meanTransport: ?float, medianTransport: ?float, fullTierPercent: ?float} $baseline
+     * @param list<CaseFlowInsight>                                 $candidates
+     * @param array{meanTransport: ?float, fullTierPercent: ?float} $baseline
      */
     private function addCentralizationInsight(array &$candidates, CaseFlowRegionalMetricsRow $metrics, array $baseline): void
     {
@@ -118,15 +122,15 @@ final class CaseFlowInsightEngine
             'high_centralization',
             CaseFlowInsightSeverity::Elevated,
             'stats.case_flow.insight.high_centralization',
-            ['share' => round($share, 1)],
+            ['share' => $share],
             (int) round($share * 1.5),
-            sprintf('%.0f%%', round($share, 0)),
+            badgeShare: $share,
         );
     }
 
     /**
-     * @param list<CaseFlowInsight>                                                          $candidates
-     * @param array{meanTransport: ?float, medianTransport: ?float, fullTierPercent: ?float} $baseline
+     * @param list<CaseFlowInsight>                                 $candidates
+     * @param array{meanTransport: ?float, fullTierPercent: ?float} $baseline
      */
     private function addTransportInsight(array &$candidates, CaseFlowRegionalMetricsRow $metrics, array $baseline): void
     {
@@ -152,7 +156,7 @@ final class CaseFlowInsightEngine
                 'baselineMean' => round($baselineMean, 1),
             ],
             (int) round($ratio * 50.0),
-            sprintf('%.1f×', round($ratio, 1)),
+            badgeFactor: $ratio,
         );
     }
 
@@ -181,11 +185,11 @@ final class CaseFlowInsightEngine
                 CaseFlowInsightSeverity::Elevated,
                 'stats.case_flow.insight.urgency_concentration_origin',
                 [
-                    'share' => round($share, 1),
+                    'share' => $share,
                     'origin' => $row->originName,
                 ],
                 (int) round($share * 1.2),
-                sprintf('%.0f%%', round($share, 0)),
+                badgeShare: $share,
             );
 
             break;

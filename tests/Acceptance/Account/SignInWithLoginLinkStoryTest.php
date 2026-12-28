@@ -24,7 +24,8 @@ final class SignInWithLoginLinkStoryTest extends AcceptanceTestCase
             ->visit('/settings/login-link')
             ->click('Switch on')
             ->assertSeeIn('[data-test="login-link-status"]', 'On')
-            ->visit('/logout')
+            ->visit('/')
+            ->click('[data-testid="user-menu-logout"]')
         ;
 
         $browser
@@ -38,7 +39,7 @@ final class SignInWithLoginLinkStoryTest extends AcceptanceTestCase
         $browser
             ->followRedirects()
             ->visit($link)
-            ->assertSeeIn('h2', 'Confirm sign-in')
+            ->assertSeeIn('h1', 'Confirm sign-in')
             ->click('Sign in')
             ->assertSeeIn('#user_name', 'alice')
         ;

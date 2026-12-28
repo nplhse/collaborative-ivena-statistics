@@ -27,7 +27,7 @@
             {#- The same steps and numbers as the tool (#2467): grants beforehand, 1–2 set up once, 3–6 for every delivery. -#}
             <div class="card" data-test="data-prep-steps">
                 <div class="card-header">
-                    <h3 class="card-title">{{ (g ~ 'steps.title')|trans({}, 'encounter') }}</h3>
+                    <h2 class="card-title">{{ (g ~ 'steps.title')|trans({}, 'encounter') }}</h2>
                 </div>
                 <div class="card-body">
                     <div class="row g-3 mb-4" role="img" aria-label="{{ (g ~ 'steps.flow_label')|trans({}, 'encounter') }}" data-test="data-prep-flow">
@@ -59,7 +59,7 @@
                         </div>
                     </div>
 
-                    <h4 class="text-secondary">{{ (g ~ 'steps.once')|trans({}, 'encounter') }}</h4>
+                    <h3 class="h4 text-secondary">{{ (g ~ 'steps.once')|trans({}, 'encounter') }}</h3>
                     <div class="d-flex mb-3" data-test="data-prep-step-grants">
                         <span class="avatar avatar-sm rounded-circle bg-secondary-lt me-3 flex-shrink-0" aria-hidden="true"><twig:ux:icon name="tabler:shield-check" class="icon" /></span>
                         <div class="flex-fill">
@@ -114,17 +114,29 @@
                     <div class="d-flex mb-4" data-test="data-prep-step-map">
                         {{ guide.step_number(2, true) }}
                         <div>
-                            <strong>{{ (g ~ 'steps.map.title')|trans({}, 'encounter') }}</strong> <span class="text-secondary">{{ (g ~ 'steps.map.when')|trans({}, 'encounter') }}</span>
-                            <p class="mb-0">{{ (g ~ 'steps.map.text')|trans({}, 'encounter') }} <a href="{{ path('app_tools_data_prep_local_map_help') }}">{{ (g ~ 'map.more')|trans({}, 'encounter') }}</a></p>
+                            {#- Without a contribution that defines a local map, the step stays with its number but is not needed (#2743). -#}
+                            {% if local_map_route is null %}
+                                <strong>{{ (g ~ 'steps.map.title')|trans({}, 'encounter') }}</strong> <span class="text-secondary">{{ (g ~ 'steps.map.not_needed_when')|trans({}, 'encounter') }}</span>
+                                <p class="mb-0" data-test="data-prep-map-not-needed">
+                                    {{ (g ~ 'steps.map.not_needed_text')|trans({}, 'encounter') }}
+                                </p>
+                            {% else %}
+                                <strong>{{ (g ~ 'steps.map.title')|trans({}, 'encounter') }}</strong> <span class="text-secondary">{{ (g ~ 'steps.map.when')|trans({}, 'encounter') }}</span>
+                                <p class="mb-0">
+                                    {{ (g ~ 'steps.map.text')|trans({}, 'encounter') }}
+                                    {#- The page that explains the local map belongs to the contribution that defines one (#2737). -#}
+                                    <a href="{{ path(local_map_route) }}">{{ (g ~ 'map.more')|trans({}, 'encounter') }}</a>
+                                </p>
+                            {% endif %}
                         </div>
                     </div>
 
-                    <h4 class="text-secondary">{{ (g ~ 'steps.each')|trans({}, 'encounter') }}</h4>
+                    <h3 class="h4 text-secondary">{{ (g ~ 'steps.each')|trans({}, 'encounter') }}</h3>
                     <div class="d-flex mb-3" data-test="data-prep-step-export">
                         {{ guide.step_number(3) }}
                         <div>
                             <strong>{{ (g ~ 'steps.export.title')|trans({}, 'encounter') }}</strong>
-                            <p class="mb-1">{{ (g ~ 'steps.export.orbis')|trans({}, 'encounter') }}</p>
+                            <p class="mb-1">{{ (g ~ 'steps.export.text')|trans({}, 'encounter') }}</p>
                             <ul class="mb-1">
                                 {% for profile in profiles %}
                                     <li data-test="data-prep-profile">{{ profile.label }}: {{ (g ~ 'steps.export.columns')|trans({}, 'encounter') }} {% for column in profile.columns %}<code>{{ column }}</code>{{ not loop.last ? ', ' }}{% endfor %}</li>
@@ -155,9 +167,9 @@
                             {% if can_upload %}
                                 <a class="btn btn-outline-primary btn-sm" href="{{ path('app_import_new') }}" data-test="data-prep-guide-upload">{{ 'encounter.import.action.new'|trans({}, 'encounter') }}</a>
                             {% endif %}
-                            {% if review_url is not null %}
-                                <a class="btn btn-outline-secondary btn-sm" href="{{ review_url }}">{{ 'encounter.review.title'|trans({}, 'encounter') }}</a>
-                            {% endif %}
+                            {% for review in reviews %}
+                                <a class="btn btn-outline-secondary btn-sm" href="{{ path(review.route) }}" data-test="data-prep-review">{{ review.label|trans }}</a>
+                            {% endfor %}
                         </div>
                     </div>
                 </div>
@@ -167,7 +179,7 @@
                 <div class="col-md-6">
                     <div class="card h-100" data-test="data-prep-key-summary">
                         <div class="card-header">
-                            <h3 class="card-title">{{ (g ~ 'key.title')|trans({}, 'encounter') }}</h3>
+                            <h2 class="card-title">{{ (g ~ 'key.title')|trans({}, 'encounter') }}</h2>
                         </div>
                         <div class="card-body d-flex flex-column">
                             <p>{{ (g ~ 'key.summary')|trans({}, 'encounter') }}</p>
@@ -177,26 +189,28 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-md-6">
+                {% if local_map_route is not null %}
+                    <div class="col-md-6">
                     <div class="card h-100" data-test="data-prep-local-map-summary">
                         <div class="card-header">
-                            <h3 class="card-title">{{ (g ~ 'map.title')|trans({}, 'encounter') }}</h3>
+                            <h2 class="card-title">{{ (g ~ 'map.title')|trans({}, 'encounter') }}</h2>
                         </div>
                         <div class="card-body d-flex flex-column">
                             <p>{{ (g ~ 'map.summary')|trans({}, 'encounter') }}</p>
                             <div class="mt-auto">
-                                <a class="btn btn-outline-primary" href="{{ path('app_tools_data_prep_local_map_help') }}" data-test="data-prep-local-map-link">{{ (g ~ 'map.more')|trans({}, 'encounter') }}</a>
+                                <a class="btn btn-outline-primary" href="{{ path(local_map_route) }}" data-test="data-prep-local-map-link">{{ (g ~ 'map.more')|trans({}, 'encounter') }}</a>
                             </div>
                         </div>
                     </div>
                 </div>
+                {% endif %}
             </div>
         </div>
 
         <div class="col-lg-4">
             <div class="card" data-test="data-prep-release">
                 <div class="card-header">
-                    <h3 class="card-title">{{ (g ~ 'release.title')|trans({}, 'encounter') }}</h3>
+                    <h2 class="card-title">{{ (g ~ 'release.title')|trans({}, 'encounter') }}</h2>
                 </div>
                 <div class="card-body">
                     <p class="text-secondary">{{ 'encounter.data_prep.overview.intro'|trans({}, 'encounter') }}</p>
@@ -218,7 +232,7 @@
 
             <div class="card mt-3" data-test="data-prep-changelog">
                 <div class="card-header">
-                    <h3 class="card-title">{{ (g ~ 'changelog.title')|trans({}, 'encounter') }}</h3>
+                    <h2 class="card-title">{{ (g ~ 'changelog.title')|trans({}, 'encounter') }}</h2>
                 </div>
                 <div class="list-group list-group-flush">
                     {% for entry in changelog %}

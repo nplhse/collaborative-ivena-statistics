@@ -14,8 +14,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
 /**
  * The scheduled monthly submission reminder to a hospital's owner (ADR 016). Email by default;
  * users may switch it off or add the in-app entry on the notification settings page.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: MonthlyReminderNotificationType::TYPE,

@@ -37,6 +37,12 @@ final readonly class WhatsNewService
      * @var array<string, list<WhatsNewItemKey>>
      */
     public const array RELEASES = [
+        'v0.5' => [
+            WhatsNewItemKey::AllocationList,
+            WhatsNewItemKey::OverviewClosures,
+            WhatsNewItemKey::ExplorerMonths,
+            WhatsNewItemKey::SubmissionRhythm,
+        ],
         'v0.4' => [
             WhatsNewItemKey::SubmissionRhythm,
             WhatsNewItemKey::PersonalData,
@@ -59,7 +65,6 @@ final readonly class WhatsNewService
      */
     public const array RELEASES_WITHOUT_CLICK_RECORDS = ['v0.3'];
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private WhatsNewReleaseRepository $releases,
         private UserWhatsNewDismissalRepository $dismissals,
@@ -162,6 +167,12 @@ final readonly class WhatsNewService
             WhatsNewItemKey::SubmissionRhythm => [] !== $this->stepCatalog->ownedEditableHospitals($user),
             // The personal data overview (#1576) concerns every account.
             WhatsNewItemKey::PersonalData => true,
+            // Rows of the allocation list open the allocation (#3228); the list needs the participant role.
+            WhatsNewItemKey::AllocationList => $this->isParticipant($user),
+            // Forced allocations and closures of the own hospital in the overview (#3199).
+            WhatsNewItemKey::OverviewClosures => $this->stepCatalog->hasStatisticsPermission($user),
+            // Chronological time units in the Analysis Explorer (#2997), which is open to every account.
+            WhatsNewItemKey::ExplorerMonths => true,
         };
     }
 
@@ -174,7 +185,7 @@ final readonly class WhatsNewService
             WhatsNewItemKey::DisplayName => null !== $user->getDisplayName(),
             WhatsNewItemKey::TwoFactor => $user->isTotpAuthenticationEnabled(),
             WhatsNewItemKey::SubmissionRhythm => [] === $this->hospitalsWithoutRhythm($user),
-            WhatsNewItemKey::MyHospitals, WhatsNewItemKey::AllocationExport, WhatsNewItemKey::HelpGlossary, WhatsNewItemKey::SettingsOverview, WhatsNewItemKey::PersonalData => null,
+            WhatsNewItemKey::MyHospitals, WhatsNewItemKey::AllocationExport, WhatsNewItemKey::HelpGlossary, WhatsNewItemKey::SettingsOverview, WhatsNewItemKey::PersonalData, WhatsNewItemKey::AllocationList, WhatsNewItemKey::OverviewClosures, WhatsNewItemKey::ExplorerMonths => null,
         };
     }
 
@@ -209,6 +220,9 @@ final readonly class WhatsNewService
             // Leaves the card once every owned hospital has a rhythm.
             WhatsNewItemKey::SubmissionRhythm => $this->submissionRhythmItem($user),
             WhatsNewItemKey::PersonalData => $this->item($itemKey, 'personal_data', 'app_settings_personal_data'),
+            WhatsNewItemKey::AllocationList => $this->item($itemKey, 'allocation_list', 'app_explore_allocation_list'),
+            WhatsNewItemKey::OverviewClosures => $this->item($itemKey, 'overview_closures', 'app_stats_dashboard'),
+            WhatsNewItemKey::ExplorerMonths => $this->item($itemKey, 'explorer_months', 'app_stats_analysis_explorer'),
         };
     }
 

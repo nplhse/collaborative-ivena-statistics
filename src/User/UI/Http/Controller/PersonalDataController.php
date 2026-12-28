@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\User\UI\Http\Controller;
 
+use App\Shared\Application\Plugin\PluginNamesInterface;
+use App\Shared\Application\Plugin\PluginRoleLabelsInterface;
 use App\Shared\Infrastructure\Monitoring\Metrics\ExportMetrics;
 use App\User\Application\PersonalData\PersonalDataCategory;
 use App\User\Domain\Entity\User;
+use App\User\Domain\Security\UserRole;
 use App\User\Infrastructure\Query\PersonalDataOverviewQuery;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -17,20 +20,23 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * "Your data" in the settings (#1576, GDPR Art. 15): what the platform stores about the signed-in account, by category,
  * with its purpose and what the account removal does with it (ADR 052), as a JSON download, and a second download with
  * a copy of the texts the person wrote. Secrets are never shown or exported. The page is open to a session restored from
- * the remember-me cookie, the two downloads need a full sign-in (#2508), like the account removal.
+ * the remember-me cookie, the two downloads need a recent sign-in (#2508, #2455), like the account removal.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class PersonalDataController extends AbstractController
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private readonly PersonalDataOverviewQuery $overview,
         private readonly ClockInterface $clock,
+        private readonly PluginRoleLabelsInterface $pluginRoles,
+        private readonly PluginNamesInterface $pluginNames,
         private readonly ?ExportMetrics $exportMetrics = null,
     ) {
     }
@@ -38,13 +44,23 @@ final class PersonalDataController extends AbstractController
     #[Route('/settings/personal-data', name: 'app_settings_personal_data', methods: ['GET'])]
     public function show(#[CurrentUser] User $user): Response
     {
+        $categories = $this->overview->forAccount((int) $user->getId());
+        $pluginNames = [];
+        foreach ($categories as $category) {
+            foreach (array_keys($category->pluginRecords) as $plugin) {
+                $pluginNames[$plugin] = $this->pluginNames->name($plugin);
+            }
+        }
+
         return $this->render('@User/settings/personal_data.html.twig', [
-            'categories' => $this->overview->forAccount((int) $user->getId()),
+            'categories' => $categories,
+            'pluginNames' => $pluginNames,
+            'roleLabels' => $this->roleLabels(),
         ]);
     }
 
     #[Route('/settings/personal-data/download', name: 'app_settings_personal_data_download', methods: ['GET'])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[IsGranted('IS_AUTHENTICATED_RECENTLY')]
     public function download(#[CurrentUser] User $user): JsonResponse
     {
         $now = $this->clock->now();
@@ -56,6 +72,7 @@ final class PersonalDataController extends AbstractController
                 'on_account_removal' => $category->treatment->value,
                 'values' => array_map(self::exportValue(...), $category->values),
                 'records' => (object) $category->records,
+                'plugin_records' => (object) $category->pluginRecords,
             ], $this->overview->forAccount($userId)),
         ]);
         $response->setEncodingOptions(\JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
@@ -69,7 +86,7 @@ final class PersonalDataController extends AbstractController
      * small. The page shows only their number.
      */
     #[Route('/settings/personal-data/texts', name: 'app_settings_personal_data_texts', methods: ['GET'])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[IsGranted('IS_AUTHENTICATED_RECENTLY')]
     public function texts(#[CurrentUser] User $user): JsonResponse
     {
         $now = $this->clock->now();
@@ -105,6 +122,20 @@ final class PersonalDataController extends AbstractController
         $response->setEncodingOptions(\JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
 
         return $this->attachment($response, 'personal-data-texts-'.$now->format('Y-m-d').'.json');
+    }
+
+    /**
+     * @return array<string, TranslatableInterface> label by role; the page shows a role without one, of a removed
+     *                                              plugin, by its name
+     */
+    private function roleLabels(): array
+    {
+        $labels = [];
+        foreach (UserRole::ALL as $role) {
+            $labels[$role] = new TranslatableMessage('label.user.badge.'.strtolower(substr($role, 5)), domain: 'user');
+        }
+
+        return $labels + $this->pluginRoles->labels();
     }
 
     private function attachment(JsonResponse $response, string $filename): JsonResponse

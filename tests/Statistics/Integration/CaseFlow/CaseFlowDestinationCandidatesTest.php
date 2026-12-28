@@ -34,7 +34,6 @@ use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * #2516: pins without figures come from the hospitals that can be a destination in the scope, read from `hospital`
@@ -46,8 +45,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class CaseFlowDestinationCandidatesTest extends KernelTestCase
 {
-    use Factories;
-
     private User $creator;
 
     private State $stateOne;

@@ -24,7 +24,6 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class LoginFailureAggregation
 {
-    /** @psalm-suppress PossiblyUnusedMethod Built by the container. */
     public function __construct(
         private LoginFailureDayQuery $query,
         private EntityManagerInterface $entityManager,

@@ -19,7 +19,7 @@
 {% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader>
+    <twig:PageHeader :pretitle="profilePretitleKey|trans({}, 'statistics')" titleTestId="closure-profile-title">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.statistics', {}, 'shared'), path: path('app_stats_dashboard') },
@@ -33,9 +33,10 @@
             </span>
         </twig:block>
         <twig:block name="title">
-            <div class="page-pretitle">{{ profilePretitleKey|trans({}, 'statistics') }}</div>
-            <h1 class="fw-bold mb-1" data-testid="closure-profile-title">{{ profile.title ? profile.title|nl2br : profileTitle }}</h1>
-            <div class="list-inline list-inline-dots text-muted mb-0">
+            <span>{{ profile.title ? profile.title|nl2br : profileTitle }}</span>
+        </twig:block>
+        <twig:block name="context">
+            <div class="list-inline list-inline-dots text-muted mb-0 mt-1">
                 {% if profile.hospitalName and profileKind != 'hospital' %}
                 <div class="list-inline-item">
                     {% if profile.hospitalPublicId %}
@@ -111,13 +112,14 @@
 
                 <twig:ChartCard class="mb-3" title="{{ 'stats.closure.profile.heatmap'|trans({}, 'statistics') }}" chart="heatmap" download headerClass="">
                     <div data-closure-analytics-charts-target="heatmapChart" style="min-height: 420px" data-testid="closure-profile-heatmap"></div>
-                    {{ include('@Statistics/closure_analytics/_heatmap_legend.html.twig') }}
+                    {{ include('@Statistics/_heatmap_legend.html.twig') }}
+                    <p class="small text-secondary mb-0 mt-1">{{ 'stats.closure.heatmap.help'|trans({}, 'statistics') }}</p>
                 </twig:ChartCard>
 
                 {{ include('@Statistics/closure_analytics/_profile_course.html.twig') }}
             </div>
             <div class="col-lg-4">
-                <twig:Card class="mb-3" data-testid="closure-profile-actions">
+                <twig:Card class="mb-3 d-print-none" data-testid="closure-profile-actions">
                     <div class="card-title">{{ 'catalog.section.actions'|trans({}, 'allocation') }}</div>
                     <div class="btn-list flex-column">
                         <a class="btn btn-primary" href="{{ timelineUrl }}" data-testid="closure-profile-timeline-link">

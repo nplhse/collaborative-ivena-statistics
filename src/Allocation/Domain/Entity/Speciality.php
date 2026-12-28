@@ -36,7 +36,6 @@ class Speciality implements \Stringable
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $updatedAt = null;
 
-    /** @psalm-suppress PropertyNotSetInConstructor */
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(nullable: false)]
     protected ?User $createdBy = null;
@@ -85,6 +84,11 @@ class Speciality implements \Stringable
         if (!$this->aliases->contains($alias)) {
             $this->aliases->add($alias);
         }
+    }
+
+    public function getAliasDetail(): string
+    {
+        return ReferenceNameAlias::describe($this->aliases);
     }
 
     public function getCreatedAt(): \DateTimeImmutable

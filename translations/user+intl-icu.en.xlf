@@ -45,10 +45,6 @@
         <source>flash.registration.rate_limited</source>
         <target>Too many registration attempts. Please try again later.</target>
       </trans-unit>
-      <trans-unit id="FHE32nf" resname="flash.settings.email.updated_verify_required">
-        <source>flash.settings.email.updated_verify_required</source>
-        <target>Email address updated. Please verify your new email.</target>
-      </trans-unit>
       <trans-unit id="E8Dfb_w" resname="flash.settings.email.verification_resent">
         <source>flash.settings.email.verification_resent</source>
         <target>Verification email sent.</target>
@@ -245,6 +241,18 @@
         <source>label.login.remember_me</source>
         <target>Remember me</target>
       </trans-unit>
+      <trans-unit id="reAuth01" resname="title.login.re_authentication">
+        <source>title.login.re_authentication</source>
+        <target>Confirm your password</target>
+      </trans-unit>
+      <trans-unit id="reAuth02" resname="text.login.re_authentication">
+        <source>text.login.re_authentication</source>
+        <target>Please confirm your password.</target>
+      </trans-unit>
+      <trans-unit id="reAuth03" resname="label.login.re_authentication.submit">
+        <source>label.login.re_authentication.submit</source>
+        <target>Continue</target>
+      </trans-unit>
       <trans-unit id="LoginId01" resname="label.login.identifier">
         <source>label.login.identifier</source>
         <target>Username or email</target>
@@ -268,14 +276,6 @@
       <trans-unit id="VOPv4L_" resname="label.settings.verification_status">
         <source>label.settings.verification_status</source>
         <target>Verification status:</target>
-      </trans-unit>
-      <trans-unit id="cPw1Lbl" resname="label.confirm_password">
-        <source>label.confirm_password</source>
-        <target>Password</target>
-      </trans-unit>
-      <trans-unit id="cPw1Sub" resname="label.confirm_password.submit">
-        <source>label.confirm_password.submit</source>
-        <target>Continue</target>
       </trans-unit>
       <trans-unit id="titleRegisterCheckEmail" resname="title.register_check_email">
         <source>title.register_check_email</source>
@@ -315,7 +315,7 @@
       </trans-unit>
       <trans-unit id="page0006" resname="label.authenticated">
         <source>label.authenticated</source>
-        <target>Authenticated</target>
+        <target>Signed-in users</target>
       </trans-unit>
       <trans-unit id="em.viewOnline" resname="email.view_online">
         <source>email.view_online</source>
@@ -507,7 +507,15 @@
       </trans-unit>
       <trans-unit id="usrLblBadgeBoardEn" resname="label.user.badge.board_member">
         <source>label.user.badge.board_member</source>
-        <target>Board Member</target>
+        <target>Board member</target>
+      </trans-unit>
+      <trans-unit id="usrLblBadgeReviewIndicationsEn" resname="label.user.badge.review_indications">
+        <source>label.user.badge.review_indications</source>
+        <target>Indication reviewer</target>
+      </trans-unit>
+      <trans-unit id="usrLblBadgeEncounterBetaEn" resname="label.user.badge.encounter_beta">
+        <source>label.user.badge.encounter_beta</source>
+        <target>Encounter data (beta)</target>
       </trans-unit>
       <trans-unit id="usrLblSelfEn" resname="label.user.self_profile">
         <source>label.user.self_profile</source>
@@ -1207,7 +1215,7 @@
       </trans-unit>
       <trans-unit id="userPersonalData03" resname="personal_data.intro">
         <source>personal_data.intro</source>
-        <target>What the platform stores about your account, why, and what happens to it when you delete your account.</target>
+        <target>What is stored about your account and what happens to it when you delete it.</target>
       </trans-unit>
       <trans-unit id="userPersonalData04" resname="personal_data.download">
         <source>personal_data.download</source>
@@ -1311,7 +1319,7 @@
       </trans-unit>
       <trans-unit id="userPersonalData30" resname="personal_data.category.contributions.purpose">
         <source>personal_data.category.contributions.purpose</source>
-        <target>What you created for the project: imports, posts, comments, media, feedback and data extract requests.</target>
+        <target>What you created for the project: imports, posts, comments, media, feedback, data extract requests and entries in plugins.</target>
       </trans-unit>
       <trans-unit id="userPersonalData31" resname="personal_data.category.contributions.removal">
         <source>personal_data.category.contributions.removal</source>
@@ -1424,34 +1432,6 @@
       <trans-unit id="userPersonalData58" resname="personal_data.locale.de">
         <source>personal_data.locale.de</source>
         <target>German</target>
-      </trans-unit>
-      <trans-unit id="userPersonalData59" resname="personal_data.role.ROLE_USER">
-        <source>personal_data.role.ROLE_USER</source>
-        <target>User</target>
-      </trans-unit>
-      <trans-unit id="userPersonalData60" resname="personal_data.role.ROLE_PARTICIPANT">
-        <source>personal_data.role.ROLE_PARTICIPANT</source>
-        <target>Participant</target>
-      </trans-unit>
-      <trans-unit id="userPersonalData61" resname="personal_data.role.ROLE_BOARD_MEMBER">
-        <source>personal_data.role.ROLE_BOARD_MEMBER</source>
-        <target>Board member</target>
-      </trans-unit>
-      <trans-unit id="userPersonalData62" resname="personal_data.role.ROLE_ADMIN">
-        <source>personal_data.role.ROLE_ADMIN</source>
-        <target>Administrator</target>
-      </trans-unit>
-      <trans-unit id="userPersonalData63" resname="personal_data.role.ROLE_REVIEW_INDICATIONS">
-        <source>personal_data.role.ROLE_REVIEW_INDICATIONS</source>
-        <target>Indication review</target>
-      </trans-unit>
-      <trans-unit id="userPersonalData64" resname="personal_data.role.ROLE_ENCOUNTER_BETA">
-        <source>personal_data.role.ROLE_ENCOUNTER_BETA</source>
-        <target>Data preparation (beta)</target>
-      </trans-unit>
-      <trans-unit id="userPersonalData65" resname="personal_data.role.ROLE_ENCOUNTER_CATALOG_REVIEWER">
-        <source>personal_data.role.ROLE_ENCOUNTER_CATALOG_REVIEWER</source>
-        <target>Encounter catalogue review</target>
       </trans-unit>
       <trans-unit id="userPersonalDataLocaleAuto" resname="personal_data.locale.automatic">
         <source>personal_data.locale.automatic</source>
@@ -1597,6 +1577,10 @@
         <source>personal_data.type.board_decisions</source>
         <target>{count, plural, one {# Board step on a data extract request} other {# Board steps on data extract requests}}</target>
       </trans-unit>
+      <trans-unit id="userPersonalDataType41" resname="personal_data.type.plugin_entries">
+        <source>personal_data.type.plugin_entries</source>
+        <target>{count, plural, one {# entry in plugins} other {# entries in plugins}}</target>
+      </trans-unit>
       <trans-unit id="userPersonalDataType35" resname="personal_data.type.encounter_decisions">
         <source>personal_data.type.encounter_decisions</source>
         <target>{count, plural, one {# decision in data preparation} other {# decisions in data preparation}}</target>
@@ -1628,6 +1612,98 @@
       <trans-unit id="userPersonalDataTypeHdr" resname="personal_data.type.hospital_data_removals">
         <source>personal_data.type.hospital_data_removals</source>
         <target>{count, plural, one {# removal of hospital data you started} other {# removals of hospital data you started}}</target>
+      </trans-unit>
+      <trans-unit id="impEndRequired00" resname="title.impersonation.end_required">
+        <source>title.impersonation.end_required</source>
+        <target>End the impersonation</target>
+      </trans-unit>
+      <trans-unit id="impEndRequired01" resname="text.impersonation.end_required">
+        <source>text.impersonation.end_required</source>
+        <target>Please end the impersonation first: your own account needs two-factor authentication, and its setup follows afterwards.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271201" resname="flash.settings.email.change_requested">
+        <source>flash.settings.email.change_requested</source>
+        <target>We sent a confirmation link to {email}. Your address changes once the link is opened. Until then, sign in with your current address.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271202" resname="flash.settings.email.change_cancelled">
+        <source>flash.settings.email.change_cancelled</source>
+        <target>The email change was cancelled. Your address stays the same.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271203" resname="flash.settings.email.unchanged">
+        <source>flash.settings.email.unchanged</source>
+        <target>This is already your email address.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271204" resname="flash.settings.email.change_confirmed">
+        <source>flash.settings.email.change_confirmed</source>
+        <target>Your email address is now {email}.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271205" resname="flash.settings.email.change_taken">
+        <source>flash.settings.email.change_taken</source>
+        <target>{email} now belongs to another account, so your address was not changed. Enter a different address.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271206" resname="validation.settings.email_taken">
+        <source>validation.settings.email_taken</source>
+        <target>This email address belongs to another account.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271207" resname="message.settings.email_change_pending">
+        <source>message.settings.email_change_pending</source>
+        <target>Confirmation pending: we sent a link to {email}. Your address changes once the link is opened.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271208" resname="label.settings.cancel_email_change">
+        <source>label.settings.cancel_email_change</source>
+        <target>Cancel change</target>
+      </trans-unit>
+      <trans-unit id="emailChangeResendLabel" resname="label.settings.resend_email_change">
+        <source>label.settings.resend_email_change</source>
+        <target>Send the link again</target>
+      </trans-unit>
+      <trans-unit id="emailChangeResendFlash" resname="flash.settings.email.change_link_resent">
+        <source>flash.settings.email.change_link_resent</source>
+        <target>We sent the confirmation link to {email} again.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271209" resname="email.email_change_notice.title">
+        <source>email.email_change_notice.title</source>
+        <target>Your email address is being changed</target>
+      </trans-unit>
+      <trans-unit id="emailChange271210" resname="email.email_change_notice.preheader">
+        <source>email.email_change_notice.preheader</source>
+        <target>A new email address was entered for your account.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271211" resname="email.email_change_notice.intro">
+        <source>email.email_change_notice.intro</source>
+        <target>A new email address was entered for your account at {app}:</target>
+      </trans-unit>
+      <trans-unit id="emailChange271212" resname="email.email_change_notice.new_email_label">
+        <source>email.email_change_notice.new_email_label</source>
+        <target>New email address</target>
+      </trans-unit>
+      <trans-unit id="emailChange271213" resname="email.email_change_notice.until_confirmed">
+        <source>email.email_change_notice.until_confirmed</source>
+        <target>The change takes effect only once the link sent to the new address is opened. Until then, sign-in, password reset and all messages use this address.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271214" resname="email.email_change_notice.not_you">
+        <source>email.email_change_notice.not_you</source>
+        <target>If this was not you, someone else knows your password. Reset your password at once and contact an administrator.</target>
+      </trans-unit>
+      <trans-unit id="emailChange271215" resname="email.email_change_notice.cta">
+        <source>email.email_change_notice.cta</source>
+        <target>Reset password</target>
+      </trans-unit>
+      <trans-unit id="emailChange271216" resname="email.footer.reason.email_change_notice">
+        <source>email.footer.reason.email_change_notice</source>
+        <target>This is an automatic message from {app} because a new email address was entered for your account.</target>
+      </trans-unit>
+      <trans-unit id="desc4151921c71" resname="text.settings.description">
+        <source>text.settings.description</source>
+        <target>Your account, your sign-in and your notifications in one place.</target>
+      </trans-unit>
+      <trans-unit id="descf5981284b3" resname="text.settings.security_description">
+        <source>text.settings.security_description</source>
+        <target>Password, two-factor protection and sign-in by link for your account.</target>
+      </trans-unit>
+      <trans-unit id="emptyStateNext05" resname="label.user.hospitals.empty_show_users">
+        <source>label.user.hospitals.empty_show_users</source>
+        <target>Show all users</target>
       </trans-unit>
     </body>
   </file>

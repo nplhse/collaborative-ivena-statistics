@@ -22,7 +22,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The IVENA free text can contain personal data, so the admin area never shows it (#1549).
@@ -30,8 +29,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AllocationCrudControllerTest extends WebTestCase
 {
-    use Factories;
-
     private const string FREE_TEXT = 'Freitext-1549-Pat. Mustermann';
 
     private KernelBrowser $client;

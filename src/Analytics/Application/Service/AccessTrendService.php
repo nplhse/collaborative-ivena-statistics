@@ -13,7 +13,6 @@ use App\Analytics\Infrastructure\Query\AnalyticsAccessTrendQuery;
  */
 final readonly class AccessTrendService
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private AnalyticsAccessTrendQuery $query,
         private AccessTrendBuilder $builder,

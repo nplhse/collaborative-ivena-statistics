@@ -18,8 +18,6 @@ use Symfony\Component\Translation\TranslatableMessage;
 /**
  * Hospital assignment requests (#975) on the "My requests" page (#1635). Each entry links to its card on the
  * participant's assignment request page, which keeps the withdraw action.
- *
- * @psalm-suppress UnusedClass Tagged via MyRequestsProviderInterface.
  */
 final readonly class HospitalAssignmentMyRequestsProvider implements MyRequestsProviderInterface
 {

@@ -44,7 +44,7 @@ class DispatchArea implements \Stringable
      * @var Collection<int, District>
      */
     #[ORM\OneToMany(targetEntity: District::class, mappedBy: 'dispatchArea')]
-    #[ORM\OrderBy(['ags' => 'ASC'])]
+    #[ORM\OrderBy(['ags' => \SortDirection::Ascending])]
     private Collection $districts;
 
     #[ORM\Column()]
@@ -53,7 +53,6 @@ class DispatchArea implements \Stringable
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $updatedAt = null;
 
-    /** @psalm-suppress PropertyNotSetInConstructor */
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(nullable: false)]
     protected ?User $createdBy = null;

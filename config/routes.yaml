@@ -1,2 +1,3 @@
+# yaml-language-server: $schema=../vendor/symfony/routing/Loader/schema/routing.schema.json
 # Controller routes are imported via config/routes/attributes.php
 # src/ is scanned for attribute routes; dev-only paths (Foundry, Faker, fixtures) are excluded for prod installs with --no-dev.

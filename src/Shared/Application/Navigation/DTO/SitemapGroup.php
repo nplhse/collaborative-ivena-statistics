@@ -7,8 +7,6 @@ namespace App\Shared\Application\Navigation\DTO;
 /**
  * A group inside a sitemap section, for example "Comparisons" in Statistics. A group without label follows
  * the previous one without heading.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the sitemap template.
  */
 final readonly class SitemapGroup
 {

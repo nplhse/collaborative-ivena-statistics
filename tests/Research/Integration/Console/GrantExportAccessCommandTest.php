@@ -7,10 +7,10 @@ namespace App\Tests\Research\Integration\Console;
 use App\Research\Infrastructure\Export\ExportConnection;
 use App\Research\Infrastructure\Export\ExportGrants;
 use App\Research\UI\Console\Command\GrantExportAccessCommand;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\DBAL\Connection;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -20,7 +20,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 #[CoversClass(GrantExportAccessCommand::class)]
 #[CoversClass(ExportConnection::class)]
-final class GrantExportAccessCommandTest extends KernelTestCase
+final class GrantExportAccessCommandTest extends DatabaseKernelTestCase
 {
     public function testWithoutAnExportConnectionNothingIsGranted(): void
     {

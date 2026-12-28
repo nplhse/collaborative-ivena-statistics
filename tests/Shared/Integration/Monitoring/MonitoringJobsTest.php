@@ -63,9 +63,9 @@ final class MonitoringJobsTest extends KernelTestCase
     public function testRetentionFoldsOldHoursIntoDaysAndDeletesExpiredRows(): void
     {
         // 90 days back from 2026-10-26 10:00 UTC is 2026-07-28; whole days before it are folded.
-        $this->metric('2026-07-27 08:00:00', attempts: 2, handled: 2, durationSum: 100, durationMax: 80);
-        $this->metric('2026-07-27 21:00:00', attempts: 3, handled: 2, failed: 1, durationSum: 300, durationMax: 200);
-        $this->metric('2026-07-28 01:00:00', attempts: 1, handled: 1, durationSum: 10, durationMax: 10);
+        $this->metric('2026-07-27 08:00:00', attempts: 2, handled: 2, durationSum: 100, durationMax: 80, memoryPeakMax: 120_000_000);
+        $this->metric('2026-07-27 21:00:00', attempts: 3, handled: 2, failed: 1, durationSum: 300, durationMax: 200, memoryPeakMax: 50_000_000);
+        $this->metric('2026-07-28 01:00:00', attempts: 1, handled: 1, durationSum: 10, durationMax: 10, memoryPeakMax: 30_000_000);
         $this->connection()->executeStatement("INSERT INTO messenger_metric (granularity, bucket_start, message_class, transport, attempts, handled, last_activity_at) VALUES ('day', '2026-07-27 00:00:00+00', :class, 'async_priority_low', 1, 1, '2026-07-27 05:00:00+00')", ['class' => self::CLASS_A]);
         $this->failure('2026-09-25 09:00:00');
         $this->failure('2026-09-27 09:00:00');
@@ -82,11 +82,11 @@ final class MonitoringJobsTest extends KernelTestCase
 
         self::assertSame(
             [
-                ['day', '2026-07-27 00:00', 6, 5, 1, 400, 200, '2026-07-27 21:00'],
-                ['hour', '2026-07-28 01:00', 1, 1, 0, 10, 10, '2026-07-28 01:00'],
+                ['day', '2026-07-27 00:00', 6, 5, 1, 400, 200, 120_000_000, '2026-07-27 21:00'],
+                ['hour', '2026-07-28 01:00', 1, 1, 0, 10, 10, 30_000_000, '2026-07-28 01:00'],
             ],
-            array_map(static fn (array $row): array => [$row['granularity'], $row['bucket'], (int) $row['attempts'], (int) $row['handled'], (int) $row['failed'], (int) $row['duration_ms_sum'], (int) $row['duration_ms_max'], $row['last_activity']], $this->connection()->fetchAllAssociative(
-                "SELECT granularity, to_char(bucket_start AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') AS bucket, attempts, handled, failed, duration_ms_sum, duration_ms_max, to_char(last_activity_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') AS last_activity FROM messenger_metric ORDER BY bucket_start",
+            array_map(static fn (array $row): array => [$row['granularity'], $row['bucket'], (int) $row['attempts'], (int) $row['handled'], (int) $row['failed'], (int) $row['duration_ms_sum'], (int) $row['duration_ms_max'], (int) $row['memory_peak_bytes_max'], $row['last_activity']], $this->connection()->fetchAllAssociative(
+                "SELECT granularity, to_char(bucket_start AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') AS bucket, attempts, handled, failed, duration_ms_sum, duration_ms_max, memory_peak_bytes_max, to_char(last_activity_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') AS last_activity FROM messenger_metric ORDER BY bucket_start",
             )),
             'two hours of the 27th are added to the existing daily row; the 28th stays hourly',
         );
@@ -130,7 +130,7 @@ final class MonitoringJobsTest extends KernelTestCase
         );
     }
 
-    private function metric(string $hour, int $attempts, int $handled, int $failed = 0, int $durationSum = 0, int $durationMax = 0): void
+    private function metric(string $hour, int $attempts, int $handled, int $failed = 0, int $durationSum = 0, int $durationMax = 0, int $memoryPeakMax = 0): void
     {
         $this->connection()->insert('messenger_metric', [
             'granularity' => 'hour',
@@ -142,6 +142,7 @@ final class MonitoringJobsTest extends KernelTestCase
             'failed' => $failed,
             'duration_ms_sum' => $durationSum,
             'duration_ms_max' => $durationMax,
+            'memory_peak_bytes_max' => $memoryPeakMax,
             'last_activity_at' => $hour.'+00:00',
         ]);
     }

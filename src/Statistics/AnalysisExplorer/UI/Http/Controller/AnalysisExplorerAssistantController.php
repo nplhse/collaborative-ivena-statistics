@@ -136,7 +136,7 @@ final class AnalysisExplorerAssistantController extends AbstractController
             'isLoggedIn' => $pageViewModel->isLoggedIn,
             'statsHideScopeControls' => true,
             'form' => $stepForm,
-            'assistantPage' => $this->pageViewModelFactory->create($pageViewModel->filter, $draft),
+            'assistantPage' => $this->pageViewModelFactory->create($pageViewModel->filter, $draft, $user),
         ]);
     }
 

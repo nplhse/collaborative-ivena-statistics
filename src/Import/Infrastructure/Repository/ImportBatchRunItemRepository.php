@@ -13,7 +13,6 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 final class ImportBatchRunItemRepository extends ServiceEntityRepository
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, ImportBatchRunItem::class);

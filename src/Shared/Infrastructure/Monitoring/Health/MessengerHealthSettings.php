@@ -19,8 +19,6 @@ final readonly class MessengerHealthSettings
 
     /**
      * @param array{backlog_warning_minutes: int, backlog_critical_minutes: int, stalled_after_minutes: int, retry_rate_warning_percent: int, retry_min_attempts: int} $health
-     *
-     * @psalm-suppress PossiblyUnusedMethod Wired by the container.
      */
     public function __construct(
         #[Autowire(param: 'app.messenger_monitoring.health')]

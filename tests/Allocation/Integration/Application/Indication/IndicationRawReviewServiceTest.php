@@ -6,6 +6,8 @@ namespace App\Tests\Allocation\Integration\Application\Indication;
 
 use App\Allocation\Application\Indication\IndicationRawReviewRefused;
 use App\Allocation\Application\Indication\IndicationRawReviewService;
+use App\Allocation\Domain\Entity\IndicationNormalized;
+use App\Allocation\Domain\Entity\IndicationRaw;
 use App\Allocation\Domain\Enum\IndicationRawReviewStatus;
 use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
@@ -13,18 +15,17 @@ use App\Allocation\Infrastructure\Repository\IndicationRawRepository;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Domain\Security\UserRole;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class IndicationRawReviewServiceTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private IndicationRawReviewService $service;
 
@@ -154,6 +155,82 @@ final class IndicationRawReviewServiceTest extends KernelTestCase
         $this->login($admin);
 
         $this->assertRefused(IndicationRawReviewRefused::CANNOT_MATCH_DIRECTLY, fn () => $this->service->matchAndApprove($raw, $normalized, $admin));
+    }
+
+    public function testAnAdminCorrectsAnApprovedMatchDirectly(): void
+    {
+        $admin = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS, UserRole::ADMIN]]);
+        [$raw, , $new] = $this->matchedRaw();
+        $this->login($admin);
+
+        $this->service->correctMatch($raw, $new, $admin);
+
+        $this->assertMatch($raw, IndicationRawReviewStatus::Matched, target: 'New', normalized: 'New');
+        self::assertSame($admin->getId(), $raw->getReviewedBy()?->getId());
+    }
+
+    public function testTheCorrectionOfAReviewerAppliesAfterAnotherPersonApprovedIt(): void
+    {
+        $proposer = $this->reviewer();
+        $approver = $this->reviewer();
+        [$raw, , $new] = $this->matchedRaw();
+
+        $this->login($proposer);
+        $this->service->correctMatch($raw, $new, $proposer);
+        $this->assertMatch($raw, IndicationRawReviewStatus::NeedsReview, target: 'New', normalized: 'Old');
+
+        try {
+            $this->service->approveMatch($raw, $proposer);
+            self::fail('The proposer must not approve the own correction.');
+        } catch (AccessDeniedException) {
+        }
+
+        $this->login($approver);
+        $this->service->approveMatch($raw, $approver);
+        $this->assertMatch($raw, IndicationRawReviewStatus::Matched, target: 'New', normalized: 'New');
+    }
+
+    public function testRejectingACorrectionKeepsTheApprovedMatch(): void
+    {
+        $proposer = $this->reviewer();
+        $approver = $this->reviewer();
+        [$raw, , $new] = $this->matchedRaw();
+        $this->login($proposer);
+        $this->service->correctMatch($raw, $new, $proposer);
+
+        $this->login($approver);
+        $this->assertRefused(IndicationRawReviewRefused::CORRECTION_PENDING, fn () => $this->service->reviewIgnore($raw, $approver));
+        $this->assertRefused(IndicationRawReviewRefused::CORRECTION_PENDING, fn () => $this->service->reviewNotMatchable($raw, $approver));
+        $this->service->rejectMatch($raw, $approver);
+
+        $this->assertMatch($raw, IndicationRawReviewStatus::Matched, target: 'Old', normalized: 'Old');
+    }
+
+    /**
+     * A form that was opened before the approval must not remove the approved match (#3463).
+     */
+    public function testAnApprovedMatchCannotBeRejectedOrClosed(): void
+    {
+        $reviewer = $this->reviewer();
+        [$raw] = $this->matchedRaw();
+        $this->login($reviewer);
+
+        $this->assertRefused(IndicationRawReviewRefused::NOT_AWAITING_REVIEW, fn () => $this->service->rejectMatch($raw, $reviewer));
+        $this->assertRefused(IndicationRawReviewRefused::ALREADY_DECIDED, fn () => $this->service->reviewNotMatchable($raw, $reviewer));
+        $this->assertRefused(IndicationRawReviewRefused::ALREADY_DECIDED, fn () => $this->service->reviewIgnore($raw, $reviewer));
+
+        $this->assertMatch($raw, IndicationRawReviewStatus::Matched, target: 'Old', normalized: 'Old');
+    }
+
+    public function testCorrectMatchRefusesTheSameTargetAndAnOpenItem(): void
+    {
+        $reviewer = $this->reviewer();
+        [$raw, $old] = $this->matchedRaw();
+        $open = IndicationRawFactory::createOne(['code' => 721, 'name' => 'Open Raw']);
+        $this->login($reviewer);
+
+        $this->assertRefused(IndicationRawReviewRefused::SAME_TARGET, fn () => $this->service->correctMatch($raw, $old, $reviewer));
+        $this->assertRefused(IndicationRawReviewRefused::NOT_MATCHED, fn () => $this->service->correctMatch($open, $old, $reviewer));
     }
 
     public function testProposeMatchDoesNotOverwriteExistingFirstMatcher(): void
@@ -321,6 +398,34 @@ final class IndicationRawReviewServiceTest extends KernelTestCase
         $this->login($reviewer);
 
         $this->assertRefused(IndicationRawReviewRefused::NO_PROPOSED_TARGET, fn () => $this->service->approveMatch($raw, $reviewer));
+    }
+
+    /**
+     * @return array{IndicationRaw, IndicationNormalized, IndicationNormalized} the raw indication, its target "Old" and another entry "New"
+     */
+    private function matchedRaw(): array
+    {
+        $old = IndicationNormalizedFactory::createOne(['code' => 720, 'name' => 'Old']);
+        $new = IndicationNormalizedFactory::createOne(['code' => 720, 'name' => 'New']);
+        $raw = IndicationRawFactory::createOne([
+            'code' => 720,
+            'name' => 'Matched Raw',
+            'target' => $old,
+            'firstMatchedBy' => $this->reviewer(),
+            'reviewedBy' => $this->reviewer(),
+            'reviewStatus' => IndicationRawReviewStatus::Matched,
+        ]);
+
+        return [$raw, $old, $new];
+    }
+
+    private function assertMatch(IndicationRaw $raw, IndicationRawReviewStatus $status, string $target, string $normalized): void
+    {
+        self::getContainer()->get(EntityManagerInterface::class)->refresh($raw);
+        self::assertSame(
+            [$status, $target, $normalized],
+            [$raw->getReviewStatus(), $raw->getTarget()?->getName(), $raw->getNormalized()?->getName()],
+        );
     }
 
     private function assertRefused(string $reason, callable $step): void

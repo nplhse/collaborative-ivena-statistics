@@ -25,8 +25,6 @@ use Symfony\Component\Translation\TranslatableMessage;
  *
  * Runs before Sentry's error listener (priority 128): the redirect ends the exception event, and the 404 fallback is a
  * NotFoundHttpException, which config/packages/sentry.yaml ignores. Either way no Sentry error is recorded.
- *
- * @psalm-suppress UnusedClass
  */
 final readonly class MissingAdminEntityRedirectSubscriber
 {

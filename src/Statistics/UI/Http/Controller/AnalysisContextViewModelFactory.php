@@ -9,6 +9,7 @@ use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\StatisticsQueryKeys;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\ClosureAnalytics\Application\ClosureAnalyticsHospitalScope;
 use App\Statistics\UI\Application\StatisticsFilterFormChoiceProvider;
 use App\Statistics\UI\Application\StatisticsFilterSide;
@@ -311,7 +312,7 @@ final readonly class AnalysisContextViewModelFactory
         }
 
         return [
-            $this->choiceProvider->periodYearChoices(),
+            $this->stringChoices($this->choiceProvider->periodYearChoices()),
             $this->stringChoices($this->monthNameChoices($currentYear, $locale)),
         ];
     }
@@ -387,12 +388,7 @@ final readonly class AnalysisContextViewModelFactory
 
     private function queryInt(Request $request, string $key): ?int
     {
-        $value = $request->query->get($key);
-        if (!\is_string($value) || !\is_numeric($value)) {
-            return null;
-        }
-
-        return (int) $value;
+        return StatisticsQueryValue::int($request->query, $key);
     }
 
     /**
@@ -437,20 +433,12 @@ final readonly class AnalysisContextViewModelFactory
      */
     private function withNumericChoice(array $choices, ?int $appliedValue): array
     {
-        $normalized = $this->stringChoices($choices);
-        if (null === $appliedValue) {
-            return $normalized;
+        if (null !== $appliedValue && !isset($choices[$appliedValue])) {
+            $choices[$appliedValue] = (string) $appliedValue;
+            krsort($choices, SORT_NUMERIC);
         }
 
-        $key = (string) $appliedValue;
-        if (!isset($normalized[$key])) {
-            $normalized[$key] = $key;
-            krsort($normalized, SORT_NUMERIC);
-
-            return $this->stringChoices($normalized);
-        }
-
-        return $normalized;
+        return $this->stringChoices($choices);
     }
 
     /**

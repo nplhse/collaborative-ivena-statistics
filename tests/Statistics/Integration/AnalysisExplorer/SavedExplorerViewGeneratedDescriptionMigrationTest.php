@@ -7,8 +7,8 @@ namespace App\Tests\Statistics\Integration\AnalysisExplorer;
 use App\Statistics\AnalysisExplorer\Application\ExplorerDescriptionFactory;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
-use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Schema;
@@ -62,20 +62,18 @@ final class SavedExplorerViewGeneratedDescriptionMigrationTest extends KernelTes
      * The rewritten text is what the explorer generates today for the same analysis, so the view no longer counts as
      * edited by hand.
      *
-     * @return iterable<string, array{string, string, string, AnalysisDimensionKey, ?AnalysisDimensionGrain}>
+     * @return iterable<string, array{string, string, string, AnalysisDimensionKey}>
      */
     public static function currentlyGeneratedDescriptions(): iterable
     {
-        yield 'EN breakdown' => ['en', 'allocations', 'Allocation counts grouped by Allocations by Gender.', AnalysisDimensionKey::Gender, null];
-        yield 'EN hospitals' => ['en', 'hospitals', 'Allocation counts grouped by Hospitals by Care tier.', AnalysisDimensionKey::HospitalTier, null];
-        yield 'EN by period' => ['en', 'allocations', 'Allocation counts by Allocations by Department, grouped by Quarter.', AnalysisDimensionKey::Department, AnalysisDimensionGrain::Quarter];
-        yield 'DE breakdown' => ['de', 'allocations', 'Zuweisungszahlen gruppiert nach Zuweisungen nach Geschlecht.', AnalysisDimensionKey::Gender, null];
-        yield 'DE hospitals' => ['de', 'hospitals', 'Zuweisungszahlen gruppiert nach Krankenhäuser nach Größe.', AnalysisDimensionKey::HospitalSize, null];
-        yield 'DE by period' => ['de', 'allocations', 'Zuweisungszahlen nach Zuweisungen nach Abteilung, gruppiert nach Quartal.', AnalysisDimensionKey::Department, AnalysisDimensionGrain::Quarter];
+        yield 'EN breakdown' => ['en', 'allocations', 'Allocation counts grouped by Allocations by Gender.', AnalysisDimensionKey::Gender];
+        yield 'EN hospitals' => ['en', 'hospitals', 'Allocation counts grouped by Hospitals by Care tier.', AnalysisDimensionKey::HospitalTier];
+        yield 'DE breakdown' => ['de', 'allocations', 'Zuweisungszahlen gruppiert nach Zuweisungen nach Geschlecht.', AnalysisDimensionKey::Gender];
+        yield 'DE hospitals' => ['de', 'hospitals', 'Zuweisungszahlen gruppiert nach Krankenhäuser nach Größe.', AnalysisDimensionKey::HospitalSize];
     }
 
     #[DataProvider('currentlyGeneratedDescriptions')]
-    public function testUpRewritesToTheCurrentlyGeneratedDescription(string $locale, string $dataSource, string $stored, AnalysisDimensionKey $row, ?AnalysisDimensionGrain $columnGrain): void
+    public function testUpRewritesToTheCurrentlyGeneratedDescription(string $locale, string $dataSource, string $stored, AnalysisDimensionKey $row): void
     {
         self::bootKernel();
         $connection = self::getContainer()->get(Connection::class);
@@ -84,10 +82,11 @@ final class SavedExplorerViewGeneratedDescriptionMigrationTest extends KernelTes
         self::assertInstanceOf(LocaleAwareInterface::class, $translator);
         $translator->setLocale($locale);
         $generated = self::getContainer()->get(ExplorerDescriptionFactory::class)->descriptionForAxes(
-            AnalysisAxisRef::breakdown($row),
-            $columnGrain instanceof AnalysisDimensionGrain ? AnalysisAxisRef::time($columnGrain) : null,
+            AnalysisAxisRef::breakdown($row->value),
+            null,
             ChartPresentationType::Bar,
             AnalysisDataSourceKey::from($dataSource),
+            AnalysisMetricKey::defaultFor(AnalysisDataSourceKey::from($dataSource)),
         );
 
         $this->migrateUp($connection);

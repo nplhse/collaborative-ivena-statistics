@@ -8,7 +8,6 @@ use App\Import\Application\DTO\ImportDetailSection;
 use App\Import\Application\DTO\ImportTypeDetailSection;
 use App\Import\UI\Http\Presenter\Coverage\ImportCoverageView;
 
-/** @psalm-suppress PossiblyUnusedProperty Consumed by the import detail template. */
 final readonly class ImportDetailView
 {
     /**

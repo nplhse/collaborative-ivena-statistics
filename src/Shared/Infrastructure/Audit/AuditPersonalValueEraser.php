@@ -17,7 +17,6 @@ final readonly class AuditPersonalValueEraser
     /** Request metadata that identifies the client (`AuditContext::requestMetadata()`). */
     public const array CONNECTION_METADATA_KEYS = ['clientIp', 'userAgent'];
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
     ) {
@@ -30,7 +29,7 @@ final readonly class AuditPersonalValueEraser
      */
     public function eraseConnectionMetadataOfActor(int $actorId): int
     {
-        return $this->connection->executeStatement(
+        return (int) $this->connection->executeStatement(
             "UPDATE audit_log SET metadata = ((metadata::jsonb) - 'clientIp' - 'userAgent')::json
              WHERE actor_id = :actor AND metadata IS NOT NULL
                AND jsonb_exists_any(metadata::jsonb, ARRAY['clientIp', 'userAgent'])",
@@ -48,7 +47,7 @@ final readonly class AuditPersonalValueEraser
     {
         $changed = 0;
         do {
-            $batch = $this->connection->executeStatement(
+            $batch = (int) $this->connection->executeStatement(
                 \sprintf("UPDATE audit_log SET metadata = ((metadata::jsonb) - 'clientIp' - 'userAgent')::json
                  WHERE id IN (
                      SELECT id FROM audit_log
@@ -115,7 +114,8 @@ final readonly class AuditPersonalValueEraser
      * data removal, ADR 052 section 9). Called before the deletion, because afterwards the ids are gone; one statement
      * however many rows the query selects, so large tables (allocations) need no list of ids in memory.
      *
-     * @param class-string              $entityClass
+     * @param string                    $entityClass the class as the audit log names it; it need not exist any more (a
+     *                                               removed plugin, #2888)
      * @param string                    $idQuery     SELECT of one column with the entity ids, with named parameters
      * @param array<string, int|string> $parameters
      */
@@ -170,7 +170,7 @@ final readonly class AuditPersonalValueEraser
     {
         $changed = 0;
         foreach ($keys as $key) {
-            $changed += $this->connection->executeStatement(
+            $changed += (int) $this->connection->executeStatement(
                 'UPDATE audit_log SET metadata = jsonb_set(metadata::jsonb, ARRAY[:key], \'null\'::jsonb)::json
                  WHERE metadata IS NOT NULL AND (metadata::jsonb) ->> :key = :value',
                 ['key' => $key, 'value' => $value],

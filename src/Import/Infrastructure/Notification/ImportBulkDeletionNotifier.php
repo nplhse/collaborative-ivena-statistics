@@ -15,8 +15,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
  * Sends the outcome of a background bulk deletion to the user who started it (#720). A deletion with
  * failures uses the high-priority type, so it is not overlooked. There is no durable record behind the
  * summary: a lost notification is not reconciled, the deletion itself is complete either way.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for ImportBulkDeletionPublisherInterface.
  */
 #[AsAlias(ImportBulkDeletionPublisherInterface::class)]
 final readonly class ImportBulkDeletionNotifier implements ImportBulkDeletionPublisherInterface

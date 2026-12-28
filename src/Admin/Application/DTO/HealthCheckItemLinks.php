@@ -14,6 +14,7 @@ final readonly class HealthCheckItemLinks
         public string $failedMessages,
         public string $media,
         public string $scheduledJobs,
+        public string $plugins,
     ) {
     }
 }

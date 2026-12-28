@@ -13,6 +13,8 @@ enum PageKey: string
     case Features = 'features';
     case Faq = 'faq';
     case Help = 'help';
+    /** The public start page at `/` (#433). */
+    case Home = 'home';
 
     public function translationKey(): string
     {
@@ -26,6 +28,7 @@ enum PageKey: string
             self::Features => 'tabler:sparkles',
             self::Faq => 'tabler:info-square-rounded',
             self::Help => 'tabler:book',
+            self::Home => 'tabler:home',
             default => 'tabler:file-text',
         };
     }

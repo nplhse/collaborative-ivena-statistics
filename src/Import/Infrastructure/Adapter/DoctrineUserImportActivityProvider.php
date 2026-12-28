@@ -10,7 +10,6 @@ use App\User\Application\Contract\UserImportActivityProviderInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
-/** @psalm-suppress UnusedClass Wired via #[AsAlias] for UserImportActivityProviderInterface. */
 #[AsAlias(UserImportActivityProviderInterface::class)]
 final readonly class DoctrineUserImportActivityProvider implements UserImportActivityProviderInterface
 {

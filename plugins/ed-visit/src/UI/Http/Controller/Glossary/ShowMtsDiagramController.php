@@ -10,11 +10,13 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * One MTS presentation diagram (#1056) with the indicators seen with it in the encounters the current
  * user may see, filterable by name or code.
  */
+#[IsGranted('ROLE_USER')]
 final class ShowMtsDiagramController extends AbstractController
 {
     public function __construct(

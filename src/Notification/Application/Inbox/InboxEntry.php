@@ -17,6 +17,7 @@ final readonly class InboxEntry
      */
     public function __construct(
         public int $id,
+        public string $type,
         public string $translationDomain,
         public string $titleKey,
         public string $messageKey,
@@ -29,6 +30,28 @@ final readonly class InboxEntry
         public \DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $readAt,
     ) {
+    }
+
+    /**
+     * @param array<string, scalar|null> $parameters
+     */
+    public function withParameters(array $parameters): self
+    {
+        return new self(
+            $this->id,
+            $this->type,
+            $this->translationDomain,
+            $this->titleKey,
+            $this->messageKey,
+            $parameters,
+            $this->actionRoute,
+            $this->actionParameters,
+            $this->accessScope,
+            $this->scopeReferenceId,
+            $this->requiredRole,
+            $this->createdAt,
+            $this->readAt,
+        );
     }
 
     public function isRead(): bool

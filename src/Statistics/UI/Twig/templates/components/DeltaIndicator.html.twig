@@ -1,3 +1,4 @@
 {% if this.visible %}
-    <span{% if this.titleText %} title="{{ this.titleText }}"{% endif %} aria-label="{{ this.ariaLabel }}"{{ attributes.defaults({class: this.cssClass}) }}>{{ this.label }}</span>
+    {# ARIA does not allow aria-label on a span, so the full text is visually hidden instead (#3368). #}
+    <span{% if this.titleText %} title="{{ this.titleText }}"{% endif %}{{ attributes.defaults({class: this.cssClass}) }}>{% if this.printLabel is null %}<span aria-hidden="true">{{ this.label }}</span>{% else %}<span class="d-print-none" aria-hidden="true">{{ this.label }}</span><span class="d-none d-print-inline" aria-hidden="true">{{ this.printLabel }}</span>{% endif %}<span class="visually-hidden">{{ this.screenReaderText }}</span></span>
 {% endif %}

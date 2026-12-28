@@ -38,14 +38,11 @@ use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 #[Group('materialized-view')]
 final class RebuildAllocationStatsProjectionHandlerIntegrationTest extends KernelTestCase
 {
-    use Factories;
-
     private RebuildAllocationStatsProjectionHandler $projectionHandler;
 
     private EntityManagerInterface $entityManager;

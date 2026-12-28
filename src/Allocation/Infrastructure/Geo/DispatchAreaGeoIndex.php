@@ -19,8 +19,6 @@ use Symfony\Contracts\Cache\ItemInterface;
  *
  * The cache key contains a fingerprint of the source data, so every committed change of an assignment, a
  * geometry or a catalog row, also from an import or a restore, takes effect on the next read.
- *
- * @psalm-suppress UnusedClass Wired via DispatchAreaGeoIndexInterface autowiring.
  */
 final readonly class DispatchAreaGeoIndex implements DispatchAreaGeoIndexInterface
 {

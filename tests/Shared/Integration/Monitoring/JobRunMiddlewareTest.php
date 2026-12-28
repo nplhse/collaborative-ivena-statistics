@@ -11,18 +11,27 @@ use App\Shared\Infrastructure\Monitoring\JobRun\JobRunMiddleware;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunRecorder;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunThresholdConfig;
 use App\Shared\Infrastructure\Monitoring\JobRun\RecordedJobsInterface;
+use App\Shared\Infrastructure\Monitoring\Messenger\MessengerCorrelationContext;
+use App\Tests\Support\DateTime\ClockDurationClock;
 use Doctrine\DBAL\Connection;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Event\WorkerMessageReceivedEvent;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\Handler\HandlersLocator;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Middleware\HandleMessageMiddleware;
 use Symfony\Component\Messenger\Middleware\StackMiddleware;
+use Symfony\Component\Messenger\Stamp\CorrelationStamp;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
+use Symfony\Component\Messenger\Stamp\RedispatchStamp;
+use Symfony\Component\Messenger\Stamp\TrustStamp;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+use Symfony\Component\Messenger\Transport\Sender\SendersLocator;
 use Symfony\Component\Scheduler\Generator\MessageContext;
 use Symfony\Component\Scheduler\Messenger\ScheduledStamp;
 use Symfony\Component\Scheduler\RecurringMessage;
@@ -47,6 +56,17 @@ final class JobRunMiddlewareTest extends KernelTestCase
         self::assertNotNull($run['finished_at']);
         self::assertGreaterThan(0, (int) $run['peak_memory_bytes']);
         self::assertSame(['deliveries_resumed' => 0, 'published' => 0], $this->metrics($run));
+        self::assertNull($run['correlation_id'], 'no worker event announced a correlation id');
+    }
+
+    public function testTheRunKeepsTheCorrelationIdOfTheMessageTheWorkerHandles(): void
+    {
+        $envelope = new Envelope(new ReconcileNotificationsMessage(), [new ReceivedStamp('async_priority_low'), new CorrelationStamp('import-batch-12')]);
+        self::getContainer()->get(MessengerCorrelationContext::class)->onReceived(new WorkerMessageReceivedEvent($envelope, 'async_priority_low'));
+
+        $this->bus()->dispatch($envelope);
+
+        self::assertSame('import-batch-12', $this->onlyRun()['correlation_id']);
     }
 
     public function testAReminderRunOutsideTheFirstWorkingDayIsSkipped(): void
@@ -112,6 +132,27 @@ final class JobRunMiddlewareTest extends KernelTestCase
         self::assertFalse($currentRun->isActive(), 'The run ends with the handling.');
     }
 
+    public function testAScheduledJobThatTheSchedulerOnlyForwardsToItsTransportIsNotRecorded(): void
+    {
+        // use_messenger_routing (#2578): the scheduler worker sends the job on; the worker that handles it records it.
+        $middleware = $this->middleware(new MockClock('2026-11-27 10:00:00'), routes: [\stdClass::class => ['async_priority_low']]);
+
+        $middleware->handle(new Envelope(new \stdClass(), [new ReceivedStamp('scheduler_default'), new RedispatchStamp(), TrustStamp::trusted()]), $this->stack(static function (): void {
+        }));
+
+        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM job_run'));
+    }
+
+    public function testAScheduledJobWithoutARouteIsRecordedInTheSchedulerWorker(): void
+    {
+        $middleware = $this->middleware(new MockClock('2026-11-27 10:00:00'));
+
+        $middleware->handle(new Envelope(new \stdClass(), [new ReceivedStamp('scheduler_default'), new RedispatchStamp(), TrustStamp::trusted()]), $this->stack(static function (): void {
+        }));
+
+        self::assertSame(JobRunMiddleware::STATUS_SUCCEEDED, $this->onlyRun()['status']);
+    }
+
     public function testAMessageThatIsNotAJobIsNotRecorded(): void
     {
         $middleware = $this->middleware(new MockClock('2026-11-27 10:00:00'));
@@ -122,7 +163,10 @@ final class JobRunMiddlewareTest extends KernelTestCase
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM job_run'));
     }
 
-    private function middleware(MockClock $clock, ?CurrentJobRun $currentRun = null): JobRunMiddleware
+    /**
+     * @param array<class-string, list<string>> $routes
+     */
+    private function middleware(MockClock $clock, ?CurrentJobRun $currentRun = null, array $routes = []): JobRunMiddleware
     {
         $recordedJobs = new class implements RecordedJobsInterface {
             #[\Override]
@@ -137,7 +181,8 @@ final class JobRunMiddlewareTest extends KernelTestCase
             new JobRunRecorder($this->connection(), $clock, new NullLogger()),
             $thresholds,
             $currentRun ?? new CurrentJobRun(),
-            $clock,
+            new ClockDurationClock($clock),
+            new SendersLocator($routes, new ServiceLocator(['async_priority_low' => static fn (): InMemoryTransport => new InMemoryTransport()])),
             [$recordedJobs],
         );
     }

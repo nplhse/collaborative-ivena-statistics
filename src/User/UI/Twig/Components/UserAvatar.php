@@ -45,7 +45,6 @@ final class UserAvatar
      */
     public bool $revealDisplayName = false;
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private readonly UserDisplayNameExtension $displayNames,
     ) {

@@ -11,9 +11,9 @@ use App\DataFixtures\FixtureVolume;
 use App\DataFixtures\Generator\Infrastructure\Csv\IvenaAllocationCsv;
 use App\DataFixtures\Generator\Infrastructure\Csv\IvenaClosureCsv;
 use App\DataFixtures\Generator\Infrastructure\Csv\IvenaCsvFile;
+use App\DataFixtures\Generator\Infrastructure\Query\SyntheticImportQuery;
 use App\DataFixtures\Pattern\Application\InvalidPatternPackageException;
 use App\DataFixtures\Pattern\Application\PatternLookupResolver;
-use Doctrine\DBAL\Connection;
 use Symfony\Component\String\Slugger\AsciiSlugger;
 
 /**
@@ -29,7 +29,7 @@ final readonly class DemoMonthCsvExporter
         private HospitalMonthGenerator $generator,
         private HospitalMonthSampler $sampler,
         private PatternLookupResolver $lookups,
-        private Connection $connection,
+        private SyntheticImportQuery $imports,
     ) {
     }
 
@@ -40,14 +40,9 @@ final readonly class DemoMonthCsvExporter
      */
     public function defaultMonth(Hospital $hospital, \DateTimeImmutable $lastDay): string
     {
-        $newest = $this->connection->fetchOne(
-            'SELECT GREATEST(
-                (SELECT MAX(created_at) FROM allocation WHERE hospital_id = :hospital),
-                (SELECT MAX(starts_at) FROM closure_interval WHERE hospital_id = :hospital))',
-            ['hospital' => (int) $hospital->getId()],
-        );
+        $newest = $this->imports->newestDataAt((int) $hospital->getId());
 
-        if (\is_string($newest)) {
+        if (null !== $newest) {
             return new \DateTimeImmutable($newest)->modify('first day of next month')->format('Y-m');
         }
 

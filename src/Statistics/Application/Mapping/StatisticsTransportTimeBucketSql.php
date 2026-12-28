@@ -34,6 +34,14 @@ END
 SQL;
 
     /**
+     * {@see self::CASE_EXPRESSION} on another column expression, for example a qualified `a.transport_time_minutes`.
+     */
+    public static function caseExpressionFor(string $minutesColumn): string
+    {
+        return preg_replace('/\btransport_time_minutes\b/', $minutesColumn, self::CASE_EXPRESSION) ?? self::CASE_EXPRESSION;
+    }
+
+    /**
      * PHP mirror of {@see CASE_EXPRESSION} for rounded transport_time_minutes.
      *
      * Boundaries are half-open [N, N+10): 10 minutes is 10_20, not under_10.

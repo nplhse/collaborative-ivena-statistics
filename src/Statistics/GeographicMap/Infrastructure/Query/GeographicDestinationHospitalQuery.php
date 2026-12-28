@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\GeographicMap\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\CaseFlow\Infrastructure\Query\CaseFlowSqlFilter;
 use App\Statistics\Infrastructure\Query\ProjectionResultCache;
@@ -37,8 +38,8 @@ final readonly class GeographicDestinationHospitalQuery
 
         return $this->cache->get(
             'geographic_destination_hospitals',
-            [$this->cache->periodKey($from, $toExclusive), $scope, $originStateId, $drawerFilter],
-            fn (): array => $this->compute($from, $toExclusive, $scope, $originStateId, $drawerFilter),
+            $this->compute(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $scope, $originStateId, $drawerFilter],
             ['hospital'],
         );
     }
@@ -47,15 +48,14 @@ final readonly class GeographicDestinationHospitalQuery
      * @return list<GeographicDestinationHospitalRow>
      */
     private function compute(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
         StatisticsScopeCriteria $scope,
         ?int $originStateId,
         ?StatisticsDrawerFilter $drawerFilter,
     ): array {
         [$where, $params, $types] = CaseFlowSqlFilter::buildScopePeriodWhere(
-            $from,
-            $toExclusive,
+            $period->from,
+            $period->toExclusive,
             $scope,
             'asp',
             $originStateId,
@@ -76,7 +76,7 @@ FROM allocation_stats_projection asp
 INNER JOIN hospital h ON h.id = asp.hospital_id
 WHERE {$where}
 GROUP BY h.id, h.name, h.latitude, h.longitude, h.dispatch_area_id
-ORDER BY case_count DESC
+ORDER BY case_count DESC, h.name, h.id
 SQL;
 
         $rows = $this->connection->fetchAllAssociative($sql, $params, $types);

@@ -37,6 +37,8 @@ final class OwnHospitalAllocationsExportFormData
 
     public ?string $transportType = null;
 
+    public ?string $vehicle = null;
+
     public bool $requiresResus = false;
 
     public bool $requiresCathlab = false;

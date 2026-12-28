@@ -22,26 +22,28 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * Sends administrators without two-factor authentication to its setup while the obligation is on (#1357, ADR 040,
- * `app.security.two_factor.required_for_admins`). Until it is set up they can only reach the setup, the password
- * confirmation, logout and the cookie and language choice. Page loads are redirected; other requests (forms, polling
- * in the background) get a 403. Runs after the firewall (priority 8).
- *
- * @psalm-suppress UnusedClass
+ * `app.security.two_factor.required_for_admins`). Until it is set up they can only reach the setup, the
+ * re-authentication on the login page, logout and the cookie and language choice. Page loads are redirected; other
+ * requests (forms, polling in the background) get a 403. Runs after the firewall (priority 8).
  */
 #[AsEventListener(event: KernelEvents::REQUEST, priority: 0)]
 final readonly class RequireTwoFactorListener
 {
     private const string SETUP_ROUTE = 'app_settings_two_factor';
 
+    public const string END_IMPERSONATION_ROUTE = 'app_impersonation_end_required';
+
     /** Routes an administrator without two-factor authentication may still use. */
     private const array ALLOWED_ROUTES = [
         'app_settings_two_factor',
         'app_settings_two_factor_enable',
         'app_settings_two_factor_backup_codes',
-        'app_confirm_password',
+        // The re-authentication that the setup asks for (#2455).
+        'app_login',
         // The terms of use come first (#1564); otherwise the two pages would send each other back and forth.
         'app_terms_accept',
         'app_logout',
+        self::END_IMPERSONATION_ROUTE,
         'app_locale_switch',
         'app_cookie_banner',
         'app_cookie_preferences',
@@ -81,7 +83,8 @@ final readonly class RequireTwoFactorListener
         }
 
         // An administrator who impersonates someone is checked as themselves (#1689): without two-factor authentication
-        // they leave the impersonation first and are then sent to the setup.
+        // they end the impersonation first, with a POST from the page that explains it (#2572), and are then sent to the
+        // setup.
         $impersonating = $token instanceof SwitchUserToken;
         $user = $token instanceof SwitchUserToken ? $token->getOriginalToken()->getUser() : $token->getUser();
         if (!$user instanceof User || $user->isTotpAuthenticationEnabled() || !$this->availability->isRequiredFor($user)) {
@@ -100,7 +103,7 @@ final readonly class RequireTwoFactorListener
         }
 
         $event->setResponse(new RedirectResponse($impersonating
-            ? $this->urlGenerator->generate('app_default', ['_switch_user' => '_exit'])
+            ? $this->urlGenerator->generate(self::END_IMPERSONATION_ROUTE)
             : $this->urlGenerator->generate(self::SETUP_ROUTE)));
     }
 }

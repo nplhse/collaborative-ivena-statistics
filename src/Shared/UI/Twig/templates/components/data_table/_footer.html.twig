@@ -1,11 +1,11 @@
 <div class="card-footer d-flex align-items-center flex-wrap gap-2">
     <div class="d-flex align-items-center flex-wrap gap-3">
         <div class="dropdown">
-            <a class="btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+            <button type="button" class="btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                 <span class="me-1">
                     {{ 'label.pagination_results'|trans({pageSize: this.pageSize}, 'messages') }}
                 </span>
-            </a>
+            </button>
             <div class="dropdown-menu">
                 {% for link in this.pageSizeLinks %}
                     {% if this.preferenceEnabled %}

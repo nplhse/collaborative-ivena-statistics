@@ -16,6 +16,10 @@ final class IndicationRawReviewRefused extends \DomainException
     public const string NOT_AWAITING_REVIEW = 'flash.indication.review.refused.not_awaiting_review';
     public const string NO_PROPOSED_TARGET = 'flash.indication.review.refused.no_proposed_target';
     public const string TARGET_CHANGED = 'flash.indication.review.refused.target_changed';
+    public const string NOT_MATCHED = 'flash.indication.review.refused.not_matched';
+    public const string SAME_TARGET = 'flash.indication.review.refused.same_target';
+    public const string ALREADY_DECIDED = 'flash.indication.review.refused.already_decided';
+    public const string CORRECTION_PENDING = 'flash.indication.review.refused.correction_pending';
     public const string CANNOT_REOPEN = 'flash.indication.review.refused.cannot_reopen';
 
     public function __construct(

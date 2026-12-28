@@ -12,8 +12,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
 /**
  * Reactions to a user's post, comment or activity, grouped per target (#973). In-app only: it offers neither email
  * nor toast, so reactions can never interrupt anyone.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: ReactionReceivedNotification::TYPE,

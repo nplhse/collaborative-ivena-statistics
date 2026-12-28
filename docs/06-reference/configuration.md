@@ -5,7 +5,7 @@
 - **Defaults:** Every optional setting has its default in `config/packages/app.yaml`, in the commented
   `parameters:` block at the top (`env(NAME): default`). An environment variable only overrides it (#551).
 - **What sets a variable:**
-  - `.env` holds what local development needs (database, mail, `APP_URL`).
+  - `.env` holds what local development needs (database, mail, `DEFAULT_URI`).
   - `.env.example` is the template for `.env.local`, which is never committed.
   - Production sets only what differs in the server-side `shared/.env.local` (Deployer).
 - **Project rules** that no installation changes (retention periods, thresholds, behaviour) are keys under `app:`
@@ -18,12 +18,12 @@ or logs.
 
 | Variable | Purpose | Required | Secret | Format and default |
 |---|---|---|---|---|
-| `APP_ENV` | Environment | yes | no | `prod`, `dev`, `test`, `demo` |
+| `APP_ENV` | Environment | yes | no | `prod`, `dev`, `test`, `demo`; any other value fails at boot (`Kernel::getAllowedEnvs()`, #2578) |
 | `APP_SECRET` | Symfony secret | yes | yes | hex string, at least 32 characters; can be rotated, see [secrets and rotation](#secrets-and-rotation) |
 | `APP_HASH_KEY` | Key of the stored case-ID hashes and analytics user keys | yes | yes | at least 32 characters; on upgrade the current `APP_SECRET` value, then never changed. Empty falls back to `APP_SECRET`. ADR 048 |
 | `DATABASE_URL` | Primary database (PostgreSQL) | yes | yes (password) | `postgresql://user:password@host:5432/db?serverVersion=18&charset=utf8` |
 | `MAILER_DSN` | Mail transport | yes | yes (credentials) | Symfony Mailer DSN; `.env` has `null://null`, locally Mailpit `smtp://127.0.0.1:1025` |
-| `APP_URL` | Public base URL for links in mail and exports | yes | no | HTTPS, no trailing slash; default empty. Also closes the prepared feedback replies ([feedback](../04-features/feedback/README.md#replies)); empty leaves the URL out |
+| `DEFAULT_URI` | Public base URL for links built without a request (mail from the worker, exports, console commands) | yes | no | HTTPS, no trailing slash; default empty. Sets `router.default_uri` in every environment, as the Symfony routing recipe does. Renamed from `APP_URL` in v0.5 (#2685). Also closes the prepared feedback replies ([feedback](../04-features/feedback/README.md#replies)); empty leaves the URL out |
 | `MAILER_FROM` | Sender address of transactional mail | yes | no | default `no-reply@localhost` |
 
 ## Optional variables
@@ -34,7 +34,7 @@ Each has a working default in `app.yaml`; set one only to change it.
 |---|---|---|---|
 | `MAILER_REPLY_TO` | Reply-to address | no | default empty |
 | `MESSENGER_TRANSPORT_DSN` | Queue backend | no | default `doctrine://default?auto_setup=0` |
-| `SYMFONY_TRUSTED_HOSTS` | Host names the application answers to | no | recommended in prod: a regular expression for the host of `APP_URL`, for example `^statistik\.example\.org$`. Requests with any other `Host` header get `400`. Read by Symfony itself (`framework.trusted_hosts`); empty accepts every host |
+| `SYMFONY_TRUSTED_HOSTS` | Host names the application answers to | no | recommended in prod: a regular expression for the host of `DEFAULT_URI`, for example `^statistik\.example\.org$`. Requests with any other `Host` header get `400`. Read by Symfony itself (`framework.trusted_hosts`); empty accepts every host |
 | `SYMFONY_TRUSTED_PROXIES` | Reverse proxies whose `X-Forwarded-*` headers are trusted | no | only behind a proxy that sets these headers: its address or range, for example `127.0.0.1`. Without it, client IPs (rate limits, audit log) are the proxy's address. Never `REMOTE_ADDR` or `0.0.0.0/0` unless only the proxy can reach the server |
 | `APP_TITLE` | Application display title | no | default `app.default.title` (Collaborative IVENA statistics). Also the source named in data extracts (manifest, read-me, citation); set it to the name researchers should cite |
 | `APP_CONTENT_DEFAULT_LOCALE` | Language of a CMS page shown when it has no published translation in the visitor's language | no | `en` (default) or `de`; `de` where pages are written in German first. Independent of the interface language, which exists in full in both. See [page translations](../04-features/content/page-translations.md#configuration) |
@@ -87,6 +87,7 @@ Not for production. Most are set per command, for example `FIXTURES_PROFILE=larg
 | `FIXTURES_PATTERNS` | Distribution patterns of the synthetic allocations | default `defaults` (code defaults), or a pattern package as a file name in `var/patterns/` or a path; see [../03-development/synthetic-data-generator.md](../03-development/synthetic-data-generator.md#pattern-packages) |
 | `FIXTURES_REFERENCE_PACKAGE` | Reference package (JSON) whose catalog replaces the synthetic one; states, dispatch areas and hospitals stay synthetic | default empty; see [../03-development/synthetic-data-generator.md](../03-development/synthetic-data-generator.md#composed-catalog) |
 | `FIXTURES_CATALOG_MAPPING` | Mapping file (JSON) that binds the generator's names to another catalog | default empty; see [../03-development/synthetic-data-generator.md](../03-development/synthetic-data-generator.md#mapping-file) |
+| `GITHUB_TOKEN` | Token that `importmap:audit` sends to the GitHub advisory API | default empty: requests without a token, which GitHub limits to 60 per hour and IP. The weekly dependency audit passes the workflow token (#3400). A read-only token is enough |
 | `TEST_TOKEN`, `TEST_DATABASE_SUFFIX` | Separate databases, caches and locks of parallel test runs and worktrees | set by ParaTest and `bin/worktree-init`; see [testing.md](../03-development/testing.md) |
 | `KERNEL_CLASS` | Kernel of the PHPUnit kernel tests | `App\Kernel` in `.env.test` |
 | `VAR_DUMPER_SERVER`, `SYMFONY_IDE` | Dump server and editor links of the debug tools | dev only |
@@ -126,7 +127,7 @@ Custom app settings in `config/packages/app.yaml` (via `AppExtension`):
 | `app.import.raw_data_retention.retention_period` | `12M` | How long source files and rejected rows are kept after the upload: a number and `D`, `W`, `M` or `Y` (`90D`, `6W`, `1Y`) |
 | `app.import.cycle.*` | `factor` 3, `delay_factor` 1.5, `floor_days` 7, `minimum_days` 30, `minimum_imports` 4, `history_months` 12; `rhythms.monthly` 30/45/90, `rhythms.quarterly` 91/120/182, `rhythms.yearly` 365/425/545 days (expected/delayed/overdue) | Overdue check of allocation uploads per hospital ([upload cycle check](../04-features/import/import-pipeline.md#upload-cycle-check)) |
 | `app.encounter.data_prep.min_version` | `1.0.0` | Lowest data preparation tool version whose encounter files are accepted; older files are rejected as a whole ([encounter import](../04-features/encounter/README.md#import)) |
-| `app.security.account_lock.enabled` | `false` | Locks sign-in with password and login link for three hours after 20 wrong passwords per hour and account, and tells the owner (#1762). Off, reaching the threshold is only logged as `security.login.account_lock_threshold_reached`. On in test. See [authentication.md](../04-features/user/authentication.md#account-lock) |
+| `app.security.account_lock.enabled` | `false` | Locks sign-in with password for three hours after 20 wrong passwords per hour and account, and tells the owner (#1762). The login link and the password reset still work and lift the lock (#2506). Off, reaching the threshold is only logged as `security.login.account_lock_threshold_reached`. On in test. See [authentication.md](../04-features/user/authentication.md#account-lock) |
 | `app.security.two_factor.required_for_admins` | `true` | Administrators must set up two-factor authentication before they can use the application and cannot switch it off (#1357, #1567, ADR 040). Always off in dev, demo and test; has no effect without `APP_TWO_FACTOR_KEY` |
 | `app.registration.blocked_email_domains` | `.ru` | Domain suffixes that silently suppress registration (exact domain or TLD; case-insensitive, label-based; UI matches a successful registration) |
 | `app.feedback.spam.*` | — | Feedback spam check: thresholds, limits, keywords ([feedback](../04-features/feedback/README.md#score)) |

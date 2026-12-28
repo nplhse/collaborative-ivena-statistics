@@ -7,7 +7,7 @@
     {# Wraps the actions below the text when the container is narrow, not only on small viewports. #}
     <div class="d-flex flex-wrap gap-3 align-items-center">
         <div class="flex-fill" style="min-width: min(100%, 20rem); flex-basis: 20rem;">
-            <h4 class="alert-heading mb-1">{{ 'stats.comparison_withheld.title'|trans({}, 'statistics') }}</h4>
+            <div class="h4 alert-heading mb-1">{{ 'stats.comparison_withheld.title'|trans({}, 'statistics') }}</div>
             <div class="text-secondary">{{ 'stats.comparison_withheld.text'|trans({}, 'statistics') }}</div>
         </div>
         {% set widenUrl = comparisonWidenUrl|default(null) %}

@@ -5,7 +5,7 @@
 {% block page_body %}
     <div class="container container-tight py-4">
         <twig:Card size="md">
-            <h2 class="text-center mb-4">{{ 'title.reset_password'|trans({}, 'messages') }}</h2>
+            <h1 class="h2 text-center mb-4">{{ 'title.reset_password'|trans({}, 'messages') }}</h1>
             {{ form_start(requestForm) }}
                 {{ form_row(requestForm.email) }}
                 <div class="form-footer">

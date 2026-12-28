@@ -38,20 +38,14 @@ enum AnalysisMetricKey: string
     case AllocationsPerHospitalDistribution = 'allocations_per_hospital_distribution';
     case TransportTimeDistribution = 'transport_time_distribution';
     case TransportTimePerHospitalDistribution = 'transport_time_per_hospital_distribution';
+    /** The box plot of a plugin measure (ADR 059); the measure itself is the config's `measureKey`. */
+    case MeasureDistribution = 'measure_distribution';
 
     public function registryKey(): string
     {
         return match ($this) {
             self::AllocationCount => 'count',
             default => $this->value,
-        };
-    }
-
-    public function defaultForDataSource(AnalysisDataSourceKey $dataSourceKey): bool
-    {
-        return match ($dataSourceKey) {
-            AnalysisDataSourceKey::Allocations => self::AllocationCount === $this,
-            AnalysisDataSourceKey::Hospitals => self::HospitalCount === $this,
         };
     }
 
@@ -86,8 +80,19 @@ enum AnalysisMetricKey: string
             self::BedsDistribution,
             self::AllocationsPerHospitalDistribution,
             self::TransportTimeDistribution,
-            self::TransportTimePerHospitalDistribution => ExplorerMetricCategory::DistributionProfile,
+            self::TransportTimePerHospitalDistribution,
+            self::MeasureDistribution => ExplorerMetricCategory::DistributionProfile,
         };
+    }
+
+    /**
+     * Counts and sums: they add up over cells and are 0 without cases. Rates, means and extremes are not defined then.
+     */
+    public function isAdditive(): bool
+    {
+        return \in_array($this->metricCategory(), [ExplorerMetricCategory::Count, ExplorerMetricCategory::Distribution], true)
+            || self::SumBeds === $this
+            || self::TotalAllocations === $this;
     }
 
     /**
@@ -96,6 +101,29 @@ enum AnalysisMetricKey: string
     public function isShareDisplay(): bool
     {
         return self::PercentOfTotal === $this || self::PercentOfSeries === $this;
+    }
+
+    /**
+     * The analysis shows how many cases or hospitals there are; a share display is another view of that count.
+     */
+    public function isCaseCount(): bool
+    {
+        return ExplorerMetricCategory::Count === $this->metricCategory() || $this->isShareDisplay();
+    }
+
+    /**
+     * Allocation figures of the hospitals data source: they describe only hospitals with allocations in the period (#2821).
+     */
+    public function isHospitalAllocationFigure(): bool
+    {
+        return \in_array($this, [
+            self::TotalAllocations,
+            self::AvgAllocationsPerHospital,
+            self::MinAllocations,
+            self::MaxAllocations,
+            self::AllocationsPerHospitalDistribution,
+            self::TransportTimePerHospitalDistribution,
+        ], true);
     }
 
     public function isDistributionProfile(): bool
@@ -138,6 +166,7 @@ enum AnalysisMetricKey: string
             self::P75TransportTime,
             self::P90TransportTime,
             self::TransportTimeDistribution,
+            self::MeasureDistribution,
         ];
     }
 
@@ -157,9 +186,10 @@ enum AnalysisMetricKey: string
      */
     public static function primaryMetricChoices(): array
     {
+        // The measure box plot is offered only with a measure the user may see (AllocationsCapabilitiesProvider).
         return array_values(array_filter(
             self::enabledAllocationsCatalog(),
-            static fn (self $key): bool => !$key->isShareDisplay(),
+            static fn (self $key): bool => !$key->isShareDisplay() && self::MeasureDistribution !== $key,
         ));
     }
 
@@ -209,17 +239,6 @@ enum AnalysisMetricKey: string
         return match ($dataSourceKey) {
             AnalysisDataSourceKey::Allocations => self::AllocationCount,
             AnalysisDataSourceKey::Hospitals => self::HospitalCount,
-        };
-    }
-
-    public function isAllocationDerived(): bool
-    {
-        return match ($this) {
-            self::TotalAllocations,
-            self::AvgAllocationsPerHospital,
-            self::MinAllocations,
-            self::MaxAllocations => true,
-            default => false,
         };
     }
 

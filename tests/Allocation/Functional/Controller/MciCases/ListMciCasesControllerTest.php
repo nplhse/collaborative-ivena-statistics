@@ -15,12 +15,10 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ListMciCasesControllerTest extends WebTestCase
 {
-    use Factories;
     use InteractsWithAuthenticatedUser;
 
     private const string SHARED_MCI_ID = 'evt-shared-42';
@@ -45,22 +43,15 @@ final class ListMciCasesControllerTest extends WebTestCase
         self::assertSelectorExists('a[href="/explore/mci_case?mciId='.rawurlencode(self::OTHER_MCI_ID).'"]');
     }
 
-    public function testCardsUseTheCaseTitleAndADetailLink(): void
+    public function testTheTitleOpensTheCase(): void
     {
         $client = $this->createClientAsParticipant();
-        $this->createSharedAndOtherCases();
+        $case = $this->createMciCase(self::SHARED_MCI_ID, 'Bridge collapse west', 'Hospital Alpha');
 
-        $crawler = $client->request(Request::METHOD_GET, '/explore/mci_case');
+        $client->request(Request::METHOD_GET, '/explore/mci_case');
 
         self::assertResponseIsSuccessful();
-        $row = $crawler->filter('table.table tbody tr')->first();
-        self::assertCount(1, $row->filter('td.data-table-cell--primary'));
-        self::assertNotSame('', trim($row->filter('td.data-table-cell--primary')->text()));
-        $actions = $row->filter('td.data-table-cell--action-link');
-        self::assertSame(
-            $actions->filter('.btn-actions a')->attr('href'),
-            $actions->filter('a[data-testid="data-table-row-link"]')->attr('href'),
-        );
+        self::assertSelectorTextSame(sprintf('table.table tr.data-table-row--link a.data-table-title-link[href="/explore/mci_case/%s"]', $case->getPublicId()), 'Bridge collapse west');
     }
 
     /**
@@ -101,6 +92,33 @@ final class ListMciCasesControllerTest extends WebTestCase
         self::assertSelectorNotExists('select[name="importId"]');
         self::assertSelectorExists('select[name="hospital"]');
         self::assertSelectorExists('input[name="search"]');
+    }
+
+    public function testCharacteristicsOfferAllYesAndNo(): void
+    {
+        // #2822: "no" stays selected and shows as a badge.
+        $client = $this->createClientAsParticipant();
+        $this->createMciCase(self::SHARED_MCI_ID, 'Bridge collapse west', 'Hospital Alpha', 'Night import', new \DateTimeImmutable('2024-01-15 08:00:00'));
+
+        $client->request(Request::METHOD_GET, '/explore/mci_case?isShock=0&isWithPhysician=1');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-testid="mci-case-filter-is-shock"] option[value="0"][selected]');
+        self::assertSelectorExists('[data-testid="mci-case-filter-is-with-physician"] option[value="1"][selected]');
+        self::assertSelectorTextContains('[data-testid="mci-case-filters-active"]', 'No');
+    }
+
+    public function testInvalidFilterValuesAreDroppedSilently(): void
+    {
+        // #2874: an invalid value sets no filter; valid values next to it stay.
+        $client = $this->createClientAsParticipant();
+        $this->createMciCase(self::SHARED_MCI_ID, 'Bridge collapse west', 'Hospital Alpha', 'Night import', new \DateTimeImmutable('2024-01-15 08:00:00'));
+
+        $client->request(Request::METHOD_GET, '/explore/mci_case?isShock=abc&isWithPhysician=1&page=-1');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-testid="mci-case-filter-is-shock"] option[selected]');
+        self::assertSelectorExists('[data-testid="mci-case-filter-is-with-physician"] option[value="1"][selected]');
     }
 
     public function testEmptySearchOffersResetWithoutASeparateSearchAlert(): void

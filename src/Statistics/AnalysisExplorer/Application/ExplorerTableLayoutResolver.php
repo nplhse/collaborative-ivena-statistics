@@ -21,13 +21,4 @@ final readonly class ExplorerTableLayoutResolver
 
         return TableLayout::Matrix;
     }
-
-    public function defaultChartTypeForNewColumn(AnalysisViewConfig $config): string
-    {
-        if ($config->rowAxis->dimensionKey->isTemporalPrimary()) {
-            return 'grouped_bar';
-        }
-
-        return 'bar';
-    }
 }

@@ -25,28 +25,11 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class HospitalCrudControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
-
-    public function testHospitalIndexOmitsTimestampColumns(): void
-    {
-        $client = $this->createAdminClient();
-        HospitalFactory::createOne(['name' => 'Klinikum Nord']);
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/hospital');
-
-        self::assertResponseIsSuccessful();
-        $headers = $crawler->filter('table thead th')->each(static fn (Crawler $node): string => trim($node->text()));
-        self::assertSame(
-            ['Name', 'Owner', 'Participation'],
-            array_values(array_intersect(['Name', 'Owner', 'Participation', 'Created', 'Updated'], $headers)),
-        );
-    }
 
     public function testHospitalIndexShowsTheUploadCycleOfEachHospital(): void
     {
@@ -135,7 +118,8 @@ final class HospitalCrudControllerTest extends WebTestCase
         $client->request(Request::METHOD_POST, $this->sendReminderUrl($client, $hospital));
 
         self::assertResponseRedirects();
-        self::assertEmailCount(0);
+        // The mailer assertions see the mails of all requests of the client (Symfony 8.2): still only the first one.
+        self::assertEmailCount(1);
         self::assertStringContainsString('A reminder was sent recently.', $client->followRedirect()->filter('body')->text());
     }
 
@@ -164,42 +148,6 @@ final class HospitalCrudControllerTest extends WebTestCase
     {
         return (string) $client->request(Request::METHOD_GET, '/admin/hospital/'.$hospital->getId())
             ->filter('form.action-sendMonthlyReminder')->first()->attr('action');
-    }
-
-    public function testDetailShowsTheClassificationInGermanForAGermanAdmin(): void
-    {
-        $client = $this->createAdminClient('de');
-        $hospital = HospitalFactory::createOne([
-            'location' => HospitalLocation::RURAL,
-            'tier' => HospitalTier::FULL,
-            'size' => HospitalSize::LARGE,
-        ]);
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/hospital/'.$hospital->getId());
-
-        self::assertResponseIsSuccessful();
-        $values = $crawler->filter('.field-value')->each(static fn (Crawler $node): string => trim($node->text()));
-        self::assertSame(
-            ['Ländlich', 'Umfassend', 'Groß'],
-            array_values(array_intersect(['Ländlich', 'Umfassend', 'Groß', 'Rural'], $values)),
-        );
-    }
-
-    public function testEditFormOffersGermanChoicesForAGermanAdmin(): void
-    {
-        $client = $this->createAdminClient('de');
-        $hospital = HospitalFactory::createOne();
-
-        $crawler = $client->request(Request::METHOD_GET, '/admin/hospital/'.$hospital->getId().'/edit');
-
-        self::assertResponseIsSuccessful();
-        $options = static fn (string $field): array => array_values(array_filter($crawler
-            ->filter('select[name="Hospital['.$field.']"] option')
-            ->each(static fn (Crawler $node): string => trim($node->text()))));
-        self::assertSame(
-            [['Städtisch', 'Gemischt', 'Ländlich'], ['Basis', 'Erweitert', 'Umfassend'], ['Klein', 'Mittel', 'Groß']],
-            [$options('location'), $options('tier'), $options('size')],
-        );
     }
 
     public function testEditFormStoresTheSelectedEnumCases(): void
@@ -308,13 +256,10 @@ final class HospitalCrudControllerTest extends WebTestCase
 
     /**
      * Same hospitals as the upload cycle test, filtered by the computed status; "none" keeps participating
-     * hospitals without an assessment only, never the ones that do not take part.
-     *
-     * @param list<string> $values
-     * @param list<string> $expected
+     * hospitals without an assessment only, never the ones that do not take part. The hospitals are built once for
+     * all cases.
      */
-    #[DataProvider('importCycleStatusFilterProvider')]
-    public function testHospitalIndexFiltersByImportCycleStatus(string $comparison, array $values, array $expected): void
+    public function testHospitalIndexFiltersByImportCycleStatus(): void
     {
         self::mockTime('2026-11-29 12:00:00');
         $client = $this->createAdminClient();
@@ -324,18 +269,20 @@ final class HospitalCrudControllerTest extends WebTestCase
         $this->hospitalWithUploads('Klinikum Few Uploads', ['2026-11-01']);
         $this->hospitalWithUploads('Klinikum Not Participating', ['2026-08-01', '2026-09-01', '2026-10-01', '2026-11-01'], false);
 
-        $crawler = $client->request(Request::METHOD_GET, '/admin/hospital', [
-            'filters' => ['uploadCycle' => ['comparison' => $comparison, 'value' => $values]],
-        ]);
+        foreach ($this->importCycleStatusFilterProvider() as $case => [$comparison, $values, $expected]) {
+            $crawler = $client->request(Request::METHOD_GET, '/admin/hospital', [
+                'filters' => ['uploadCycle' => ['comparison' => $comparison, 'value' => $values]],
+            ]);
 
-        self::assertResponseIsSuccessful();
-        self::assertSame($expected, array_keys($this->columnByHospital($crawler, 'Import cycle')));
+            self::assertResponseIsSuccessful();
+            self::assertSame($expected, array_keys($this->columnByHospital($crawler, 'Import cycle')), $case);
+        }
     }
 
     /**
      * @return array<string, array{string, list<string>, list<string>}>
      */
-    public static function importCycleStatusFilterProvider(): array
+    private function importCycleStatusFilterProvider(): array
     {
         return [
             'late' => ['=', ['late'], ['Klinikum Late']],

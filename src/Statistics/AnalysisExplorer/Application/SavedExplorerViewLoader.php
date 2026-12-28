@@ -8,6 +8,7 @@ use App\Statistics\AnalysisExplorer\Application\Comparison\ExplorerReferenceComp
 use App\Statistics\AnalysisExplorer\Application\Comparison\ReferenceComparisonDecision;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\Application\DTO\StatisticsFilter;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\Domain\Entity\SavedExplorerView;
 use App\Statistics\Infrastructure\Repository\SavedExplorerViewRepository;
 use App\User\Domain\Entity\User;
@@ -16,12 +17,15 @@ final readonly class SavedExplorerViewLoader
 {
     private const string INVALID_CONFIG_WARNING = 'stats.analysis_explorer.saved_view.invalid_config';
 
+    private const string UNAVAILABLE_WARNING = 'stats.analysis_explorer.saved_view.unavailable';
+
     public function __construct(
         private ExplorerReferenceComparisonPolicy $referenceComparisonPolicy,
         private SavedExplorerViewRepository $repository,
         private ExplorerConfigMapper $configMapper,
         private DefaultAnalysisViewFactoryRegistry $defaultAnalysisViewFactory,
         private SavedExplorerViewLabelResolver $labelResolver,
+        private ExplorerViewAvailability $availability,
     ) {
     }
 
@@ -77,6 +81,15 @@ final readonly class SavedExplorerViewLoader
                 $this->applyFilterOverlay($state, $filter);
             }
             $config = $this->configMapper->viewConfigFromState($state, $user);
+            if (!$this->availability->isAvailable($config, $state, $user)) {
+                return new SavedExplorerViewLoadResult(
+                    state: $this->configMapper->toStateArray($this->defaultAnalysisViewFactory->createDefault($savedDataSource, $filter)),
+                    warnings: [self::UNAVAILABLE_WARNING],
+                    view: $savedView,
+                    usedFallback: true,
+                );
+            }
+
             // The page gets the configuration effective for this viewer, never the stored comparison (#1346).
             $comparison = $this->referenceComparisonPolicy->effective($config, $user);
             $state = $this->configMapper->toStateArray($comparison->config);
@@ -106,9 +119,9 @@ final readonly class SavedExplorerViewLoader
         }
 
         if (ctype_digit($viewKey)) {
-            $byId = $this->repository->find((int) $viewKey);
+            $id = StatisticsQueryValue::parsePositiveInt($viewKey);
 
-            return $byId instanceof SavedExplorerView ? $byId : null;
+            return null !== $id ? $this->repository->find($id) : null;
         }
 
         return $this->repository->findBySlug($viewKey);

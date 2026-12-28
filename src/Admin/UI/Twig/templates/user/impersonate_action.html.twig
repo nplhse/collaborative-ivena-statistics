@@ -1,0 +1,7 @@
+{% types {
+    action: '\\EasyCorp\\Bundle\\EasyAdminBundle\\Dto\\ActionDto',
+    entity: '\\EasyCorp\\Bundle\\EasyAdminBundle\\Dto\\EntityDto',
+} %}
+{# A real submit button, so the csrf-protection controller double-submits the stateless token (#2572). #}
+{% set label %}<twig:ea:Icon name="{{ action.icon }}" class="btn-icon" /><span class="btn-label"><span class="action-label">{{ action.label|trans }}</span></span>{% endset %}
+{{ impersonation_button(label, entity.instance.userIdentifier, attr: {class: 'btn btn-secondary btn-outline action-impersonate', 'data-action-name': action.name}, formAttr: {class: 'd-inline'}) }}

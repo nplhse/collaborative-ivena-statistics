@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class MtsCatalogTest extends TestCase
 {
-    private const string FIXTURES = __DIR__.'/../../../../../../tests/Encounter/DataPrep/fixtures';
+    private const string FIXTURES = __DIR__.'/../../../JavaScript/DataPrep/fixtures';
     private const string TRANSLATIONS = __DIR__.'/../../../../../../translations';
 
     public function testActiveEntriesResolveToThemselvesAndMergedOnesAreNotListed(): void

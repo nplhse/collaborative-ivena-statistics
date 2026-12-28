@@ -1,0 +1,20 @@
+{#
+    Yes/no properties of one record, one per line. What applies stands out, what does not apply steps back.
+    items: list of {label: translated name, value: true, false or null (not recorded)}
+#}
+<dl class="d-flex flex-column gap-2 mb-0">
+    {% for item in items %}
+        <div class="d-flex justify-content-between gap-3{{ item.value ? '' : ' text-secondary' }}">
+            <dt class="{{ item.value ? 'fw-medium' : 'fw-normal' }}">{{ item.label }}</dt>
+            <dd class="mb-0">
+                {%- if item.value is null -%}
+                    <span aria-hidden="true">—</span><span class="visually-hidden">{{ 'label.not_recorded'|trans({}, 'messages') }}</span>
+                {%- elseif item.value -%}
+                    <twig:ux:icon name="tabler:check" width="16" height="16" class="icon-text text-primary" aria-hidden="true" /><span class="visually-hidden">{{ 'label.yes'|trans({}, 'messages') }}</span>
+                {%- else -%}
+                    {{- 'label.no'|trans({}, 'messages') -}}
+                {%- endif -%}
+            </dd>
+        </div>
+    {% endfor %}
+</dl>

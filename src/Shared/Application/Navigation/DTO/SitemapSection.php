@@ -9,8 +9,6 @@ namespace App\Shared\Application\Navigation\DTO;
  *
  * A section without groups is a plain link to its area (for example Import). `url` is the landing page of
  * the area and null for footer columns and the page tree.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the sitemap template.
  */
 final readonly class SitemapSection
 {

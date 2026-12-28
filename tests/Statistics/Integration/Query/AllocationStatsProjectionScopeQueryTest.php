@@ -39,13 +39,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 #[Group('materialized-view')]
 final class AllocationStatsProjectionScopeQueryTest extends KernelTestCase
 {
-    use Factories;
     use RefreshesStatisticsMaterializedViewsTrait;
 
     public function testResolvesDistinctHospitalsForStateAndDispatchArea(): void
@@ -126,11 +124,9 @@ final class AllocationStatsProjectionScopeQueryTest extends KernelTestCase
         $dispatchAreaId = $dispatchArea->getId();
 
         self::assertSame([$hospitalA->getId(), $hospitalB->getId(), $hospitalC->getId()], $query->distinctHospitalIdsForState($stateId));
-        self::assertSame(3, $query->countDistinctHospitalsForState($stateId));
         self::assertContains($stateId, $query->stateIdsWithAtLeastDistinctHospitals(3));
 
         self::assertSame([$hospitalA->getId(), $hospitalB->getId(), $hospitalC->getId()], $query->distinctHospitalIdsForDispatchArea($dispatchAreaId));
-        self::assertSame(3, $query->countDistinctHospitalsForDispatchArea($dispatchAreaId));
         self::assertContains($dispatchAreaId, $query->dispatchAreaIdsWithAtLeastDistinctHospitals(3));
 
         $dominant = $query->dominantLocationTierForHospitalIds([$hospitalA->getId(), $hospitalB->getId()]);

@@ -19,8 +19,6 @@ final readonly class ImportTypeExtensionRegistry
 
     /**
      * @param iterable<ImportTypeExtensionInterface> $extensions
-     *
-     * @psalm-suppress PossiblyUnusedMethod Autowired.
      */
     public function __construct(
         #[AutowireIterator(ImportTypeExtensionInterface::TAG)]

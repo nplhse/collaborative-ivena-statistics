@@ -16,7 +16,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Help articles have their own admin list (#596); the page list leaves them out.
@@ -24,8 +23,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class HelpArticleCrudControllerTest extends WebTestCase
 {
-    use Factories;
-
     private KernelBrowser $client;
 
     #[\Override]
@@ -115,7 +112,11 @@ final class HelpArticleCrudControllerTest extends WebTestCase
     {
         $crawler = $this->client->request(Request::METHOD_GET, '/admin/help-article/new');
         self::assertResponseIsSuccessful();
-        $this->client->submit($crawler->filter('form[name="Page"]')->form($values));
+        self::assertSame(['Public', 'Signed-in users'], $crawler->filter('select[name="Page[visibility]"] option[value!=""]')->extract(['_text']));
+        $form = $crawler->filter('form[name="Page"]')->form();
+        // The icon is a select (#2569); the server still accepts and validates any name, as a stored icon outside the list.
+        $form->disableValidation();
+        $this->client->submit($form->setValues($values));
     }
 
     private function storedArticle(string $helpKey): Page

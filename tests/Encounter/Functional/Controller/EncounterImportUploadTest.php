@@ -13,9 +13,10 @@ use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
-use App\Tests\Support\Encounter\EdVisitFileBuilder;
+use App\Tests\Fixtures\Plugin\InpatientStay\TestVisitDimension;
 use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
+use App\Tests\Support\Encounter\TestVisitFileBuilder;
 use App\User\Application\Terms\TermsVersion;
 use App\User\Domain\Entity\TermsAcceptance;
 use App\User\Domain\Entity\User;
@@ -30,7 +31,6 @@ use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Encounter uploads with the generic import form (#1048, ADR 028): who is offered the type, what an upload
@@ -52,7 +52,6 @@ final class EncounterImportUploadTest extends WebTestCase
     use ClockSensitiveTrait;
     use EncounterImportRunner;
     use EncounterTestFixtures;
-    use Factories;
 
     private KernelBrowser $client;
 
@@ -104,16 +103,24 @@ final class EncounterImportUploadTest extends WebTestCase
             ->attr('value');
         self::assertSame(json_encode([$encounterOption]), $crawler->filter('form[name="import_create"]')->attr('data-import-type-fields-types-value'));
         self::assertCount(1, $crawler->filter('select[name="import_create[hospital]"] option[value="'.$this->hospital->getId().'"]'));
-        // Every schema with a field contract and a handler, labelled by its schema (ADR 037); the test
-        // environment registers the schemas `inpatient_stay` (test bundle) and `probe` next to `ed_visit`.
-        $schemas = $crawler->filter('select[name="import_create[encounterSchema]"] option');
-        self::assertSame(['ed_visit', 'inpatient_stay', 'probe'], $schemas->each(static fn ($option): string => (string) $option->attr('value')));
-        self::assertSame(['ED visits (MTS)', 'Inpatient stays (test)', 'Probe records (test)'], $schemas->each(static fn ($option): string => trim($option->text())));
+        // Every schema with a field contract and a handler, ordered by schema and labelled by it (ADR 037). The test
+        // environment registers `inpatient_stay` and `test_visit` (test bundle) and `probe`, next to the installed plugins.
+        $labels = [];
+        $crawler->filter('select[name="import_create[encounterSchema]"] option')->each(static function ($option) use (&$labels): void {
+            $labels[(string) $option->attr('value')] = trim($option->text());
+        });
+        $sorted = array_keys($labels);
+        sort($sorted);
+        self::assertSame($sorted, array_keys($labels));
+        self::assertSame(
+            ['inpatient_stay' => 'Inpatient stays (test)', 'probe' => 'Probe records (test)', 'test_visit' => 'Visits (test)'],
+            array_intersect_key($labels, array_flip(['inpatient_stay', 'probe', 'test_visit'])),
+        );
     }
 
     public function testUploadStoresTheImportRunsItAndRedirectsToTheProcessingPage(): void
     {
-        $this->submitUpload('October visits', EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->visit('b', '2026-10-01T09:15')->build());
+        $this->submitUpload('October visits', TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->visit('b', '2026-10-01T09:15')->build());
 
         $import = $this->importNamed('October visits');
         self::assertResponseRedirects('/import/'.$import->getId().'/processing');
@@ -126,7 +133,7 @@ final class EncounterImportUploadTest extends WebTestCase
     {
         self::mockTime('2026-12-02 09:30:00');
 
-        $this->submitUpload('October visits', EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build());
+        $this->submitUpload('October visits', TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build());
 
         $encounterImport = $this->encounterImportOf((int) $this->importNamed('October visits')->getId());
         self::assertSame($this->uploader->getId(), $encounterImport->getConfirmedBy()?->getId());
@@ -146,14 +153,14 @@ final class EncounterImportUploadTest extends WebTestCase
         $this->entityManager()->persist(new TermsAcceptance($this->uploader, TermsAcceptanceKind::Terms, '2026-12', 'en', null));
         $this->entityManager()->flush();
 
-        $this->submitUpload('December visits', EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build());
+        $this->submitUpload('December visits', TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build());
 
         self::assertSame('2026-12', $this->encounterImportOf((int) $this->importNamed('December visits')->getId())->getTermsVersion());
     }
 
     public function testUploadAuditsTheConfirmation(): void
     {
-        $this->submitUpload('October visits', EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build());
+        $this->submitUpload('October visits', TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build());
 
         $audit = $this->connection()->fetchOne(
             "SELECT metadata FROM audit_log WHERE entity_class = ? AND action = 'create'",
@@ -165,7 +172,7 @@ final class EncounterImportUploadTest extends WebTestCase
 
     public function testUploadWithoutConfirmationIsRefused(): void
     {
-        $this->submitUpload('Unconfirmed', EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), confirm: false);
+        $this->submitUpload('Unconfirmed', TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), confirm: false);
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('#import_create_encounterConfirmation_error1', 'Confirm that the file comes from the data preparation tool');
@@ -179,7 +186,7 @@ final class EncounterImportUploadTest extends WebTestCase
             [$this->hospital->getId()],
         );
 
-        $this->submitUpload('During key change', EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build());
+        $this->submitUpload('During key change', TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build());
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('#import_create_hospital_error1', 'A key change is in progress for this hospital.');
@@ -231,7 +238,7 @@ final class EncounterImportUploadTest extends WebTestCase
     {
         $importOnly = $this->hospitalWithOnlyTheImportPermission();
 
-        $this->submitUpload('Wrong hospital', EdVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), hospital: $importOnly);
+        $this->submitUpload('Wrong hospital', TestVisitFileBuilder::create()->visit('a', '2026-10-01T08:15')->build(), hospital: $importOnly);
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('#import_create_hospital_error1', 'You may not upload this import type for this hospital.');
@@ -251,7 +258,7 @@ final class EncounterImportUploadTest extends WebTestCase
         $form['import_create[type]'] = $crawler->filter('select[name="import_create[type]"] option')
             ->reduce(static fn ($option): bool => str_contains($option->text(), 'Encounter data'))
             ->attr('value') ?? '';
-        $form['import_create[encounterSchema]'] = 'ed_visit';
+        $form['import_create[encounterSchema]'] = TestVisitDimension::SCHEMA;
         if ($confirm) {
             $this->checkbox($form, 'import_create[encounterConfirmation]')->tick();
         }

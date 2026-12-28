@@ -6,7 +6,6 @@ namespace Cois\Plugin\EdVisit\Tests\Unit\DataFixtures\Application;
 
 use App\DataFixtures\Generator\Infrastructure\Random\RandomStreams;
 use App\Encounter\Contract\Schema\EncounterField;
-use App\Tests\Support\Encounter\HandMadeAllocations;
 use Cois\Plugin\EdVisit\Application\Dimension\EdVisitDimension;
 use Cois\Plugin\EdVisit\DataFixtures\Application\EdVisitExport;
 use Cois\Plugin\EdVisit\DataFixtures\Application\EncounterShares;
@@ -17,6 +16,7 @@ use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticEncounterKey;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticEncounterTruth;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticVisit;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticVisitKind;
+use Cois\Plugin\EdVisit\Tests\Support\HandMadeAllocations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class SyntheticEncounterFilesTest extends TestCase
 {
-    private const string VECTORS = __DIR__.'/../../../../../../tests/Encounter/DataPrep/fixtures/fingerprint-vectors.json';
+    private const string VECTORS = __DIR__.'/../../../JavaScript/DataPrep/fixtures/fingerprint-vectors.json';
 
     public function testTheKeyCheckFollowsTheRuleOfTheTool(): void
     {
@@ -201,7 +201,7 @@ final class SyntheticEncounterFilesTest extends TestCase
 
         return new SyntheticVisit($caseNumber, SyntheticVisitKind::SelfPresenter, [
             'age' => '40',
-            'sex' => 'F',
+            'gender' => 'F',
             'arrival_mode' => 'self',
             'ed_admission_at' => $at->format(SyntheticVisit::TIMESTAMP_FORMAT),
             'first_assessment_contact_at' => $at->modify('+7 minutes')->format(SyntheticVisit::TIMESTAMP_FORMAT),

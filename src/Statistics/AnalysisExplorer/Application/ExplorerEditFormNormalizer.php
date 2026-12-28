@@ -60,8 +60,8 @@ final readonly class ExplorerEditFormNormalizer
 
         $columnAxis = null;
         if (null !== $formData->columnDimension && '' !== $formData->columnDimension) {
-            $columnDimension = AnalysisDimensionKey::tryFrom($formData->columnDimension);
-            if ($columnDimension instanceof AnalysisDimensionKey) {
+            $columnDimension = $formData->columnDimension;
+            if (\in_array($columnDimension, $capabilities->dimensions, true)) {
                 $submittedColumnGrain = \is_string($formData->columnGrain)
                     ? AnalysisDimensionGrain::tryFrom($formData->columnGrain)
                     : null;
@@ -89,7 +89,7 @@ final readonly class ExplorerEditFormNormalizer
             $formData->hospitalPopulation = ExplorerHospitalPopulationMode::Participating->value;
         }
 
-        $metric = AnalysisMetricKey::tryFrom($formData->metric) ?? $capabilities->defaultMetric;
+        $metric = $capabilities->metricForChoice($formData->metric) ?? $capabilities->defaultMetric;
         $previewConfig = $this->previewFactory->fromFormData($capabilities, $rowAxis, $columnAxis, $metric, $formData);
         $compatibleMetrics = $this->metricCapabilityPolicy->metricsForConfig($previewConfig);
         if (!\in_array($metric, $compatibleMetrics, true)) {
@@ -140,7 +140,7 @@ final readonly class ExplorerEditFormNormalizer
         }
 
         $chartRowLimit = ExplorerChartRowLimit::fromValue($formData->chartRowLimit);
-        if ($rowAxis->dimensionKey->isTemporalPrimary()) {
+        if ($rowAxis->isTemporalPrimary()) {
             $chartRowLimit = ExplorerChartRowLimit::All;
         }
 
@@ -150,11 +150,11 @@ final readonly class ExplorerEditFormNormalizer
         return new ExplorerEditFormData(
             scopePeriod: $formData->scopePeriod,
             dataSource: $dataSourceKey->value,
-            rowDimension: $rowAxis->dimensionKey->value,
+            rowDimension: $rowAxis->dimensionKey,
             rowGrain: $rowAxis->resolvedGrain()->value,
-            columnDimension: $columnAxis?->dimensionKey->value,
+            columnDimension: $columnAxis?->dimensionKey,
             columnGrain: $columnAxis?->resolvedGrain()->value,
-            metric: $metric->value,
+            metric: AnalysisMetricKey::MeasureDistribution === $metric ? $formData->metric : $metric->value,
             showPercentOfTotal: $showPercentOfTotal,
             chartType: $chartType->value,
             tableLayout: $tableLayout->value,
@@ -175,6 +175,7 @@ final readonly class ExplorerEditFormNormalizer
             filterIndicationId: $formData->filterIndicationId,
             filterSecondaryIndicationId: $formData->filterSecondaryIndicationId,
             filterIndicationGroupId: $formData->filterIndicationGroupId,
+            pluginFilters: $formData->pluginFilters,
         );
     }
 
@@ -187,7 +188,7 @@ final readonly class ExplorerEditFormNormalizer
             return false;
         }
 
-        return AnalysisDimensionKey::HospitalPopulationGroup !== $rowAxis->dimensionKey
-            && AnalysisDimensionKey::HospitalPopulationGroup !== $columnAxis->dimensionKey;
+        return AnalysisDimensionKey::HospitalPopulationGroup->value !== $rowAxis->dimensionKey
+            && AnalysisDimensionKey::HospitalPopulationGroup->value !== $columnAxis->dimensionKey;
     }
 }

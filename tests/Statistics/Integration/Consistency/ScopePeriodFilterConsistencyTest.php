@@ -98,6 +98,8 @@ final class ScopePeriodFilterConsistencyTest extends DatabaseKernelTestCase
 
     private User $owner;
 
+    private User $admin;
+
     /** @var array<string, int> */
     private array $ids = [];
 
@@ -193,7 +195,9 @@ final class ScopePeriodFilterConsistencyTest extends DatabaseKernelTestCase
             OverviewQueryCriteria::fromPeriodBounds($bounds, $scope->hospitalIds, $scope->dispatchAreaId),
         );
 
-        $explorer = $c->get(AnalysisExecution::class)->execute($this->explorerConfig($filter, $drawer), $this->owner);
+        // An administrator runs the Explorer: for S1 and the cohort the remainder "all assignments minus the scope"
+        // holds H5 only, so the remainder check (ADR 058, #2836) withholds the result from the owner.
+        $explorer = $c->get(AnalysisExecution::class)->execute($this->explorerConfig($filter, $drawer), $this->admin);
 
         $topDiagnoses = $c->get(TopListDefinitionRegistry::class)->get('top_diagnoses');
         self::assertNotNull($topDiagnoses);
@@ -266,6 +270,7 @@ final class ScopePeriodFilterConsistencyTest extends DatabaseKernelTestCase
     {
         $this->owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
         $other = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $this->admin = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
         $s1 = StateFactory::createOne(['name' => 'State S1']);
         $s2 = StateFactory::createOne(['name' => 'State S2']);
         $d1 = DispatchAreaFactory::createOne(['name' => 'Dispatch D1', 'state' => $s1]);

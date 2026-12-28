@@ -1,5 +1,5 @@
 # Demo environment (ADR 023): the dev fixture presets, with the largest preset as default.
-# Pick another preset for a quick install: make demo-install DEMO_PRESET=realistic
+# Pick another preset for a quick install: FIXTURES_PROFILE=realistic APP_ENV=demo composer setup-demo
 imports:
     - { resource: '../dev/fixtures.yaml' }
 

@@ -123,6 +123,124 @@ final class InsightValueDirectoryServiceTest extends DatabaseKernelTestCase
     }
 
     /**
+     * The small-cell rule (#3288). Hospitals A, B and C each have 10 cases in Kardio and 5 in Neuro, hospital A has 4
+     * more in Augen (49 cases). A guest does not see Augen (one hospital), and not Neuro, the smallest other value,
+     * because 49 − 30 − 15 would give Augen away. Kardio stays: 30/49 = 61.2 %.
+     */
+    public function testSmallCellsAreHiddenWithAComplement(): void
+    {
+        $this->arrangeSmallCells();
+
+        self::assertSame([
+            [1, 'Kardio', 30, '61.2%', null],
+            [2, 'Neuro', null, null, 'hidden'],
+            [3, 'Augen', null, null, '< 3 hospitals'],
+            [4, 'Zahn', 0, '0.0%', null],
+        ], $this->rowsWithLabels(null));
+    }
+
+    public function testASearchDoesNotShowTheHiddenComplement(): void
+    {
+        $this->arrangeSmallCells();
+
+        self::assertSame([[1, 'Neuro', null, null, 'hidden']], $this->rowsWithLabels('Neuro'));
+    }
+
+    /**
+     * Groups overlap, so a hidden group needs no complement: Small Group has 3 cases of one hospital, Large Group 12
+     * cases of three hospitals (12/15 = 80 %).
+     */
+    public function testSmallIndicationGroupsAreHiddenOnTheirOwn(): void
+    {
+        self::bootKernel();
+        $user = UserFactory::createOne(['username' => 'insight-directory-small-groups']);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $cases = [];
+        foreach (['Large Group' => [4, 4, 4], 'Small Group' => [3, 0, 0]] as $name => $casesByHospital) {
+            $indication = IndicationNormalizedFactory::createOne(['name' => $name.' indication']);
+            $entityManager->find(IndicationGroup::class, IndicationGroupFactory::createOne(['name' => $name, 'createdBy' => $user])->getId())?->addIndication($indication);
+            $cases[(int) $indication->getId()] = $casesByHospital;
+        }
+        $entityManager->flush();
+        $hospitals = $this->threeHospitals();
+        foreach ($cases as $indicationId => $casesByHospital) {
+            foreach ($casesByHospital as $index => $count) {
+                $this->insertCases($count, ['hospital_id' => $hospitals[$index], 'indication_normalized_id' => $indicationId]);
+            }
+        }
+
+        self::assertSame([
+            [1, 'Large Group', 12, '80.0%', null],
+            [2, 'Small Group', null, null, '< 3 hospitals'],
+        ], $this->rowsWithLabels(null, InsightDimensionKey::IndicationGroups));
+    }
+
+    /**
+     * The list as a guest sees it.
+     *
+     * @return list<array{int|null, string, int|null, string|null, string|null}>
+     */
+    private function rowsWithLabels(?string $search, InsightDimensionKey $key = InsightDimensionKey::Specialities): array
+    {
+        $request = new Request();
+        $request->setLocale('en');
+        $page = self::getContainer()->get(InsightValueDirectoryService::class)->list(
+            self::getContainer()->get(InsightDimensionRegistry::class)->get($key),
+            $this->context(null),
+            $request,
+            $search,
+            'frequency',
+            1,
+            25,
+        );
+
+        return array_map(
+            static fn (InsightValueRow $row): array => [$row->rank, $row->label, $row->count, $row->shareDisplay, $row->suppressedLabel],
+            $page->rows,
+        );
+    }
+
+    private function arrangeSmallCells(): void
+    {
+        self::bootKernel();
+        UserFactory::createOne(['username' => 'insight-directory-small-cells']);
+        $kardio = (int) SpecialityFactory::createOne(['name' => 'Kardio'])->getId();
+        $neuro = (int) SpecialityFactory::createOne(['name' => 'Neuro'])->getId();
+        $augen = (int) SpecialityFactory::createOne(['name' => 'Augen'])->getId();
+        SpecialityFactory::createOne(['name' => 'Zahn']);
+        $hospitals = $this->threeHospitals();
+        foreach ($hospitals as $hospital) {
+            $this->insertCases(10, ['hospital_id' => $hospital, 'speciality_id' => $kardio]);
+            $this->insertCases(5, ['hospital_id' => $hospital, 'speciality_id' => $neuro]);
+        }
+        $this->insertCases(4, ['hospital_id' => $hospitals[0], 'speciality_id' => $augen]);
+    }
+
+    /**
+     * @return array{int, int, int}
+     */
+    private function threeHospitals(): array
+    {
+        return [
+            (int) HospitalFactory::createOne(['name' => 'Klinikum A'])->getId(),
+            (int) HospitalFactory::createOne(['name' => 'Klinikum B'])->getId(),
+            (int) HospitalFactory::createOne(['name' => 'Klinikum C'])->getId(),
+        ];
+    }
+
+    /**
+     * @param array<string, scalar|null> $values
+     */
+    private function insertCases(int $count, array $values): void
+    {
+        for ($i = 0; $i < $count; ++$i) {
+            $this->insertProjectionRow('2025-06-10 10:00:00', $values);
+        }
+    }
+
+    /**
+     * The list as an administrator sees it, with every cell.
+     *
      * @return array{total: int, rows: list<array{int|null, string, int, string}>}
      */
     private function listSpecialities(string $sort, ?StatisticsDrawerFilter $drawer = null): array
@@ -140,7 +258,7 @@ final class InsightValueDirectoryServiceTest extends DatabaseKernelTestCase
         $request->setLocale('en');
 
         $page = self::getContainer()->get(InsightValueDirectoryService::class)
-            ->list($provider, $this->context(null, $drawer), $request, null, $sort, 1, 25);
+            ->list($provider, $this->context(UserFactory::new()->asAdmin()->create(), $drawer), $request, null, $sort, 1, 25);
 
         return [
             'total' => $page->totalAllocations,

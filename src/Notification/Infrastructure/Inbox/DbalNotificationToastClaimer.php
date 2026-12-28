@@ -20,8 +20,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
  * Concurrent polls of the same user skip rows another poll has locked, and the update only touches
  * rows that are still unclaimed, so every toast is handed out at most once. Entries that were read
  * or removed in the meantime are not toasted any more.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for NotificationToastClaimerInterface.
  */
 #[AsAlias(NotificationToastClaimerInterface::class)]
 final readonly class DbalNotificationToastClaimer implements NotificationToastClaimerInterface
@@ -60,7 +58,7 @@ final readonly class DbalNotificationToastClaimer implements NotificationToastCl
                 UPDATE notification n SET toast_claimed_at = :now
                 FROM claimable
                 WHERE n.id = claimable.id AND n.toast_claimed_at IS NULL
-                RETURNING %s, n.priority, n.type',
+                RETURNING %s, n.priority',
                 max(1, $limit),
                 $columns,
             ),

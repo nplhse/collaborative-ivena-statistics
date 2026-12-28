@@ -39,12 +39,14 @@ final class BenchmarkSelectionSideType extends AbstractType
         $locale = $options['locale'];
         /** @var StatisticsFilterScopeChoicePolicy $scopeChoicePolicy */
         $scopeChoicePolicy = $options['scope_choice_policy'];
+        /** @var HospitalPermission|null $hospitalPermission */
+        $hospitalPermission = $options['hospital_permission'];
         $user = $this->currentUser();
 
         $builder
             ->add('scopeGroup', PreTranslatedChoiceType::class, [
                 'label' => 'stats.filter.scope_label',
-                'choices' => array_flip($this->choiceProvider->scopePrimaryChoices($user, $locale, $scopeChoicePolicy)),
+                'choices' => array_flip($this->choiceProvider->scopePrimaryChoices($user, $locale, $scopeChoicePolicy, $hospitalPermission ?? HospitalPermission::Statistics)),
             ])
             ->add('period', PreTranslatedChoiceType::class, [
                 'label' => 'stats.filter.period_label',

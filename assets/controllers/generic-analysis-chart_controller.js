@@ -8,7 +8,8 @@ import {
     buildAnalysisChartOptions,
     resolveAnalysisChartFontFamily,
 } from '../lib/build-analysis-chart-options.js';
-import { downloadChartPng } from '../lib/chart-png-export.js';
+import { toggleHiddenCellLegend } from '../lib/build-heatmap-series.js';
+import { downloadChartPng, exportNoteIn } from '../lib/chart-png-export.js';
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -88,6 +89,7 @@ export default class extends Controller {
         const exportOptions = buildAnalysisChartExportOptions(spec ?? {}, exportTitle, {
             ...this.chartBuildOptions(),
             colors: LIGHT_CHART_COLORS,
+            exportNote: exportNoteIn(this.element),
         });
         if (!exportOptions) {
             return;
@@ -146,6 +148,7 @@ export default class extends Controller {
         this.instance = new ApexCharts(this.chartTarget, options);
         this.instance.render().catch((err) => console.error('[generic-analysis-chart]', err));
         registerExportableChart(this.chartTarget, this.instance);
+        toggleHiddenCellLegend(this.chartTarget, spec.matrix ?? []);
     }
 
     chartBuildOptions() {

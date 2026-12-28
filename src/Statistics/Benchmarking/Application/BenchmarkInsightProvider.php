@@ -165,8 +165,8 @@ final readonly class BenchmarkInsightProvider
                     BenchmarkInsightDirection::Neutral,
                     BenchmarkInsightSeverity::Neutral,
                     round($ratio, 1),
-                    round(100.0 * $primaryRate, 1),
-                    round(100.0 * $comparisonRate, 1),
+                    100.0 * $primaryRate,
+                    100.0 * $comparisonRate,
                     (int) round((float) $priority * 0.5),
                 );
             }
@@ -188,8 +188,8 @@ final readonly class BenchmarkInsightProvider
                 BenchmarkInsightDirection::Above,
                 $this->resolveSeverity($ratio, $medicallyCritical),
                 round($ratio, 1),
-                round(100.0 * $primaryRate, 1),
-                round(100.0 * $comparisonRate, 1),
+                100.0 * $primaryRate,
+                100.0 * $comparisonRate,
                 $this->sortScore($priority, $ratio, $primaryTotal),
             );
 
@@ -206,8 +206,8 @@ final readonly class BenchmarkInsightProvider
             BenchmarkInsightDirection::Below,
             $this->resolveLowSeverity($ratio),
             round($ratio, 1),
-            round(100.0 * $primaryRate, 1),
-            round(100.0 * $comparisonRate, 1),
+            100.0 * $primaryRate,
+            100.0 * $comparisonRate,
             $this->sortScore($priority, $inverseRatio, $primaryTotal),
         );
     }
@@ -238,8 +238,8 @@ final readonly class BenchmarkInsightProvider
                 BenchmarkInsightDirection::Neutral,
                 BenchmarkInsightSeverity::Neutral,
                 round($ratio, 1),
-                round(100.0 * $maleSharePrimary, 1),
-                round(100.0 * $maleShareComparison, 1),
+                100.0 * $maleSharePrimary,
+                100.0 * $maleShareComparison,
                 20,
             );
         }

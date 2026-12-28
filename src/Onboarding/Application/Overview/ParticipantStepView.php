@@ -9,8 +9,6 @@ use App\Onboarding\Domain\Enum\OnboardingStepKey;
 /**
  * One step on the admin detail page of a participant (#2476); $completedAt is the stored completion, also when the
  * step does not count (a stored step 1 without clinic access).
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the admin onboarding detail template.
  */
 final readonly class ParticipantStepView
 {

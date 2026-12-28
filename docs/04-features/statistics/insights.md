@@ -28,6 +28,8 @@ The overview uses a two-column layout (2/3 + 1/3): search and a tabbed Indicatio
 
 Directories keep their own card: search in a compact toolbar (Indications keep the groups tabs in the card header), sort next to page-size in the footer. The table body is [`RankingTable`](ranking-table.md) (rank, name, count, share, Explore action). Search, group tabs, and the footer stay outside that component. The Top List action lives in the page header with the standard `list-numbers` icon. Table rows keep the name as the Insight detail link and add a final icon-only action to the Explore catalog show page. The overview featured tables use the same ranking table; their empty state stays `EmptyState`. Case Flow segment tables stay custom: they have no rank column, and they already share the share bar and the delta indicator.
 
+A detail page without any case in the selection shows one note (`_empty_selection.html.twig`) instead of the cards, like the overview and the reports. A withheld result and a hidden case count (`< 10`) keep their own display. One case is enough for the cards, and zeros in single rows are then observed zeros.
+
 ## Supported dimensions (wave 1)
 
 | Dimension | Slug | Navigation | Projection filter |

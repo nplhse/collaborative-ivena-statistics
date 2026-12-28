@@ -65,7 +65,7 @@ final class StorageEmailCustomizerTest extends KernelTestCase
     {
         $parameters = StorageNotificationParameters::alert($this->measurementFor($to, $source), $this->change($from, $to));
 
-        $texts = $this->texts('storage.capacity_alert', $parameters, $locale);
+        $texts = $this->texts(StorageCapacityAlertNotification::TYPE, $parameters, $locale);
 
         $this->assertRendered($texts);
     }
@@ -100,7 +100,7 @@ final class StorageEmailCustomizerTest extends KernelTestCase
     {
         $parameters = StorageNotificationParameters::alert($this->measurementFor($to, CapacitySource::Budget), $this->change($from, $to));
 
-        $title = self::$translator->trans('storage.capacity_alert.title', $parameters, 'notification', $locale);
+        $title = self::$translator->trans('storage.capacity_alert.title', StorageCapacityAlertNotification::displayParameters($parameters, $locale), 'notification', $locale);
 
         self::assertSame($expected, $title);
     }
@@ -148,7 +148,7 @@ final class StorageEmailCustomizerTest extends KernelTestCase
     {
         $parameters = StorageNotificationParameters::report($measurement, $previous);
 
-        $texts = $this->texts('storage.daily_report', $parameters, $locale);
+        $texts = $this->texts(StorageDailyReportNotification::TYPE, $parameters, $locale);
 
         $this->assertRendered($texts);
     }
@@ -163,6 +163,21 @@ final class StorageEmailCustomizerTest extends KernelTestCase
         self::assertStringNotContainsString('{', implode(' | ', [...array_column($rows, 'label'), ...array_column($rows, 'value')]));
     }
 
+    public function testTheGermanReportShowsSizesWithADecimalComma(): void
+    {
+        $parameters = StorageNotificationParameters::report(
+            StorageMeasurementBuilder::create(usedBytes: 256 * 1024 * 1024, capacityBytes: 1024 * 1024 * 1024),
+            null,
+        );
+
+        [, $title, $message] = $this->texts(StorageDailyReportNotification::TYPE, $parameters, 'de');
+        $rows = $this->emailRows(StorageDailyReportNotification::TYPE, $parameters, 'de');
+
+        self::assertSame('Täglicher Speicherbericht: 256,0 MB belegt', $title);
+        self::assertStringStartsWith("Die Anwendung belegt 256,0 MB. Vom konfigurierten Budget von 1,00 GB verbleiben 768,0 MB (75\u{00A0}%).", $message);
+        self::assertContains(['label' => 'Von der Anwendung belegt', 'value' => '256,0 MB'], $rows);
+    }
+
     public function testAlertEmailRows(): void
     {
         $parameters = StorageNotificationParameters::alert(
@@ -175,8 +190,8 @@ final class StorageEmailCustomizerTest extends KernelTestCase
         self::assertSame([
             ['label' => 'Level', 'value' => 'notice → warning'],
             ['label' => 'Filesystem', 'value' => '4.9 KB'],
-            ['label' => 'In use', 'value' => '4.5 KB (92 %)'],
-            ['label' => 'Remaining', 'value' => '400 B (8 %)'],
+            ['label' => 'In use', 'value' => '4.5 KB (92%)'],
+            ['label' => 'Remaining', 'value' => '400 B (8%)'],
         ], $rows);
     }
 
@@ -215,7 +230,7 @@ final class StorageEmailCustomizerTest extends KernelTestCase
     }
 
     /**
-     * Title and message of a notification type.
+     * Title and message of a notification type, with the parameters it shows in that locale.
      *
      * @param array<string, scalar|null> $parameters
      *
@@ -223,6 +238,8 @@ final class StorageEmailCustomizerTest extends KernelTestCase
      */
     private function texts(string $prefix, array $parameters, string $locale): array
     {
+        $parameters = $this->displayParameters($prefix, $parameters, $locale);
+
         return [
             $prefix,
             self::$translator->trans($prefix.'.title', $parameters, 'notification', $locale),
@@ -256,7 +273,7 @@ final class StorageEmailCustomizerTest extends KernelTestCase
         $content = new NotificationEmailContent(
             type: $type,
             locale: $locale,
-            parameters: $parameters,
+            parameters: $this->displayParameters($type, $parameters, $locale),
             subject: 'Title',
             htmlTemplate: 'generic',
             context: [],
@@ -265,5 +282,19 @@ final class StorageEmailCustomizerTest extends KernelTestCase
 
         /* @var list<array{label: string, value: string}> */
         return $content->context['rows'];
+    }
+
+    /**
+     * What the email factory hands to the texts and the customizer.
+     *
+     * @param array<string, scalar|null> $parameters
+     *
+     * @return array<string, scalar|null>
+     */
+    private function displayParameters(string $type, array $parameters, string $locale): array
+    {
+        return StorageDailyReportNotification::TYPE === $type
+            ? StorageDailyReportNotification::displayParameters($parameters, $locale)
+            : StorageCapacityAlertNotification::displayParameters($parameters, $locale);
     }
 }

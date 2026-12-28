@@ -26,7 +26,6 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The cached My Hospitals snapshot follows import and projection changes without a page having to clear it.
@@ -36,8 +35,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class HospitalDataSnapshotInvalidationTest extends KernelTestCase
 {
-    use Factories;
-
     private User $owner;
 
     #[\Override]

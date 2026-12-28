@@ -18,13 +18,10 @@ use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class GenericAnalysisEntityLabelResolverTest extends KernelTestCase
 {
-    use Factories;
-
     private GenericAnalysisEntityLabelResolver $resolver;
 
     #[\Override]

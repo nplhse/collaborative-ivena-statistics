@@ -6,6 +6,7 @@ namespace App\Import\Infrastructure\Adapter;
 
 use App\Import\Application\Contracts\CsvRecordObserverInterface;
 use App\Import\Application\Contracts\RowReaderInterface;
+use App\Import\Application\Structure\TornClosureRecord;
 use App\Import\Infrastructure\Charset\EncodingDetector;
 
 /**
@@ -14,11 +15,12 @@ use App\Import\Infrastructure\Charset\EncodingDetector;
  * A streaming CSV reader built on top of PHP's SplFileObject with the following features:
  *
  *  - Streams rows without loading the entire file into memory
- *  - Converts input encoding (e.g. ISO-8859-1) to UTF-8
+ *  - Converts input encoding (ISO-8859-1 or CP850) to UTF-8
  *  - Automatically normalizes header names into snake_case, replacing German umlauts and ß
  *    with ASCII equivalents (ä→ae, ö→oe, ü→ue, ß→ss)
  *  - Provides both raw rows (numeric arrays) and associative rows with normalized headers
  *  - Skips empty lines and trims values
+ *  - Joins closure records that a multi-line remark tore apart ({@see TornClosureRecord})
  *
  * Example:
  *   CSV Header: "Ärztlich Begleitet"
@@ -35,19 +37,17 @@ final class SplCsvRowReader implements RowReaderInterface
     /** @var array<int,string>|null */
     private ?array $headerRow = null;
 
-    /** @var array<int,string>|null */
-    private ?array $rawHeaderRow = null;
-
     private readonly \SplFileObject $file;
     private readonly string $delimiter;
     private readonly string $enclosure;
     private readonly string $escape;
     private readonly IvenaQuotedCsvParser $csvParser;
     private ?int $expectedColumnCount = null;
+    private readonly ?TornClosureRecord $tornRecord;
 
     /**
-     * Physical lines read ahead for a quoted field that never closed. They are read again
-     * as records of their own.
+     * Physical lines read ahead for a quoted field that never closed, the next line last. They
+     * are read again as records of their own.
      *
      * @var list<string>
      */
@@ -69,11 +69,17 @@ final class SplCsvRowReader implements RowReaderInterface
      */
     private const int MAX_RECORD_BYTES = 65536;
 
+    /**
+     * How often a record whose quotes are not balanced yet is parsed to see whether it is complete anyway (an
+     * unescaped inner quote). Each attempt parses the whole record, so the number of attempts is limited.
+     */
+    private const int MAX_UNBALANCED_PARSES = 20;
+
     public function __construct(
         \SplFileObject $file,
-        private readonly EncodingDetector $detector,
-        private readonly SplCsvStreamFactory $streamFactory,
-        private readonly string $encodingHint = 'auto',
+        EncodingDetector $detector,
+        SplCsvStreamFactory $streamFactory,
+        string $encodingHint = 'auto',
         string $delimiter = ';',
         string $enclosure = '"',
         string $escape = '',
@@ -85,24 +91,25 @@ final class SplCsvRowReader implements RowReaderInterface
             throw new \RuntimeException('Cannot resolve CSV path.');
         }
 
-        $sourceEncoding = $this->detector->detectFromPath($path, $this->encodingHint);
-        $this->crLineEndings = $this->streamFactory->usesCrLineEndings($path);
+        $sourceEncoding = $detector->detectFromPath($path, $encodingHint);
+        $this->crLineEndings = $streamFactory->usesCrLineEndings($path);
 
-        $this->file = $this->streamFactory->openUtf8($path, $sourceEncoding, $delimiter, $enclosure, $escape, readCsv: false);
+        $this->file = $streamFactory->openUtf8($path, $sourceEncoding, $delimiter, $enclosure, $escape, readCsv: false);
         $this->delimiter = $delimiter;
         $this->enclosure = $enclosure;
         $this->escape = $escape;
         $this->csvParser = $csvParser ?? new IvenaQuotedCsvParser();
         $this->observer?->fileOpened($sourceEncoding, "\xEF\xBB\xBF" === @file_get_contents($path, false, null, 0, 3));
 
-        $this->rawHeaderRow = $this->readUtf8Row();
-        if (null === $this->rawHeaderRow) {
+        $rawHeaderRow = $this->readUtf8Row();
+        if (null === $rawHeaderRow) {
             throw new \RuntimeException('CSV appears to be empty or header row could not be read.');
         }
 
-        $normalized = \array_map($this->normalizeHeader(...), $this->rawHeaderRow);
+        $normalized = \array_map($this->normalizeHeader(...), $rawHeaderRow);
         $this->headerRow = $this->makeUniqueHeaders($normalized);
         $this->expectedColumnCount = \count($this->headerRow);
+        $this->tornRecord = TornClosureRecord::forHeader($this->headerRow);
     }
 
     #[\Override]
@@ -113,6 +120,53 @@ final class SplCsvRowReader implements RowReaderInterface
 
     #[\Override]
     public function rows(): iterable
+    {
+        /** @var list<array{cells: list<string>, raw: string, lines: int}> $group a record and the pieces after it */
+        $group = [];
+        foreach ($this->records() as $record) {
+            $isPiece = $this->tornRecord instanceof TornClosureRecord && TornClosureRecord::isPiece($record['cells']);
+            if ([] !== $group && (!$isPiece || \count($group) > TornClosureRecord::MAX_PIECES)) {
+                foreach ($this->joinTornRecord($group) as $cells) {
+                    yield $cells;
+                }
+                $group = [];
+            }
+            $group[] = $record;
+        }
+
+        foreach ($this->joinTornRecord($group) as $cells) {
+            yield $cells;
+        }
+    }
+
+    /**
+     * @param list<array{cells: list<string>, raw: string, lines: int}> $group
+     *
+     * @return iterable<list<string>> one record when the group is a torn record, otherwise the group as it is
+     */
+    private function joinTornRecord(array $group): iterable
+    {
+        $joined = \count($group) > 1 ? $this->tornRecord?->join(array_column($group, 'cells')) : null;
+        if (null !== $joined) {
+            $this->observer?->recordRead(implode('', array_column($group, 'raw')), array_sum(array_column($group, 'lines')));
+            $this->observer?->recordRepaired();
+
+            yield $joined;
+
+            return;
+        }
+
+        foreach ($group as $record) {
+            $this->observer?->recordRead($record['raw'], $record['lines']);
+
+            yield $record['cells'];
+        }
+    }
+
+    /**
+     * @return iterable<array{cells: list<string>, raw: string, lines: int}>
+     */
+    private function records(): iterable
     {
         while (false !== ($row = $this->readCsvRow())) {
             if ($row === [null]) {
@@ -133,9 +187,7 @@ final class SplCsvRowReader implements RowReaderInterface
                 continue;
             }
 
-            $this->observer?->recordRead($this->observedRaw(), $this->lastPhysicalLines);
-
-            yield $utf8;
+            yield ['cells' => $utf8, 'raw' => $this->observedRaw(), 'lines' => $this->lastPhysicalLines];
         }
     }
 
@@ -187,6 +239,7 @@ final class SplCsvRowReader implements RowReaderInterface
      * count is left intact, so an unescaped inner quote does not swallow the following row.
      * A quote that does not close before the end of the file or MAX_RECORD_BYTES keeps
      * only the first line; the lines read ahead are read again as records of their own.
+     * Only a line with a quote can end the record, so the record is not parsed after other lines.
      *
      * @return array<int,string|null>|false
      */
@@ -200,18 +253,24 @@ final class SplCsvRowReader implements RowReaderInterface
         $line = $first;
         $parsed = $this->parseRecord($line);
         $readAhead = [];
+        $unbalancedParses = 0;
         while ($this->quotedFieldContinues($line, $parsed)) {
-            $next = \strlen($line) <= self::MAX_RECORD_BYTES ? $this->nextLine() : null;
-            if (null === $next) {
-                $this->pendingLines = [...$readAhead, ...$this->pendingLines];
-                $this->lastRaw = $first;
-                $this->lastPhysicalLines = 1;
+            do {
+                $next = \strlen($line) <= self::MAX_RECORD_BYTES ? $this->nextLine() : null;
+                if (null === $next) {
+                    $this->pendingLines = [...$this->pendingLines, ...\array_reverse($readAhead)];
+                    $this->lastRaw = $first;
+                    $this->lastPhysicalLines = 1;
 
-                return $this->parseRecord($first);
-            }
+                    return $this->parseRecord($first);
+                }
 
-            $readAhead[] = $next;
-            $line .= $next;
+                $readAhead[] = $next;
+                $line .= $next;
+                $quotes = substr_count($next, $this->enclosure);
+                $balanced = 1 === $quotes % 2;
+            } while (!$balanced && (0 === $quotes || ++$unbalancedParses > self::MAX_UNBALANCED_PARSES));
+
             $parsed = $this->parseRecord($line);
         }
 
@@ -224,7 +283,7 @@ final class SplCsvRowReader implements RowReaderInterface
     private function nextLine(): ?string
     {
         if ([] !== $this->pendingLines) {
-            return \array_shift($this->pendingLines);
+            return \array_pop($this->pendingLines);
         }
 
         if ($this->file->eof()) {
@@ -284,7 +343,6 @@ final class SplCsvRowReader implements RowReaderInterface
         }
 
         if (\class_exists(\Normalizer::class)) {
-            /** @psalm-suppress InternalMethod */
             $n = \Normalizer::normalize($value, \Normalizer::FORM_C);
 
             return false !== $n ? $n : $value;

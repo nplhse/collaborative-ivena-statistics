@@ -11,6 +11,7 @@ use App\Encounter\UI\DataPrep\HideDataPrepWithoutContributionsListener;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDataPrepContribution;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDimension;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -42,21 +43,19 @@ final class HideDataPrepWithoutContributionsListenerTest extends TestCase
         }
     }
 
+    #[DoesNotPerformAssertions]
     public function testWithoutContributionsThePublicUpdateCheckStays(): void
     {
         // The public update check stays for tools already downloaded.
         $listener = new HideDataPrepWithoutContributionsListener($this->registry([]));
 
-        $this->expectNotToPerformAssertions();
-
         $listener($this->request('app_encounter_data_prep_latest'));
     }
 
+    #[DoesNotPerformAssertions]
     public function testAToolWithContributionsStaysReachable(): void
     {
         $listener = new HideDataPrepWithoutContributionsListener($this->registry([new InpatientStayDataPrepContribution()]));
-
-        $this->expectNotToPerformAssertions();
 
         $listener($this->request('app_tools_data_prep'));
     }

@@ -20,20 +20,25 @@ use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\CellSuppression\CellSuppressionReason;
 use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\Mapping\ClinicalIndicatorDefinitions;
+use App\Statistics\Application\ScopePrivacyPolicy;
 use App\User\Domain\Entity\User;
 
 /**
  * Applies the small-cell rule (#1858) to one Analysis Explorer result (#1859) for viewers who are not administrators.
  *
  * - Cells are the result's bucket × series combinations, plus the row, column and grand totals. Their cases and
- *   hospitals come from {@see ExplorerCasesPerHospitalReaderInterface::cells()}.
+ *   hospitals come from {@see ExplorerCasesPerHospitalReaderInterface::cells()}; for a transport-time box plot these are
+ *   the allocations with a valid transport time, the values the box is drawn from (#2862).
  * - Partitions (a hidden cell gets a hidden complement): all buckets of a result without series; in a matrix every row
  *   and every column with its total, and the row totals and column totals, repeated until stable. Axes where one case
  *   falls into several buckets (clinical resources and features) only hide single cells.
  * - Every metric of a hidden cell is hidden (shares, means, medians and percentiles follow their cell). A rate is also
  *   hidden when its numerator has fewer than ScopePrivacyPolicy::MIN_CASES_PER_CELL cases.
  * - Cells that count hospitals (the hospitals data source, profiles of one value per hospital) only need the hospital
- *   rule. Minimum and maximum of hospital values are never shown, and per-hospital box plots end at the quartiles.
+ *   rule. The box plot of a per-hospital allocation profile (allocations or median transport time per hospital, #2821)
+ *   and minimum and maximum of the allocations (#3198) need ScopePrivacyPolicy::MIN_HOSPITALS_FOR_LOCATION_MEASURES
+ *   hospitals in the cell; beds are master data.
+ * - The minimum and maximum of all rows are hidden when a row hides its own: they could be the hidden value.
  * - Reference hospitals of a comparison count as the viewer's own: the viewer holds Benchmarking on each of them.
  */
 final readonly class ExplorerCellSuppressor
@@ -50,7 +55,7 @@ final readonly class ExplorerCellSuppressor
         AnalysisMetricKey::InfectionRate,
     ];
 
-    private const array SINGLE_HOSPITAL_METRICS = [
+    private const array EXTREMES = [
         AnalysisMetricKey::MinBeds,
         AnalysisMetricKey::MaxBeds,
         AnalysisMetricKey::MinAllocations,
@@ -91,16 +96,24 @@ final readonly class ExplorerCellSuppressor
                 continue;
             }
 
+            if ($this->hasTooFewHospitalsForLocationMeasures($row, $result->visualMetricKey)) {
+                $values = $row->metricValues;
+                $values[$result->visualMetricKey->value] = null;
+                // The whole box: the profile table shows one label per cell.
+                $labels[$key][AnalysisRunResult::ALL_METRICS] = $this->label->label(CellSuppressionReason::LocationMeasures);
+                $rows[] = new AnalysisResultRow($row->bucket, $row->bucketLabel, $row->seriesKey, $row->seriesLabel, $values);
+                continue;
+            }
             $values = $row->metricValues;
             foreach ($this->hiddenMetrics($row, $cells[$key] ?? null, $own) as $metricKey => $reason) {
                 $values[$metricKey] = null;
                 $labels[$key][$metricKey] = $this->label->label($reason);
             }
 
-            $rows[] = new AnalysisResultRow($row->bucket, $row->bucketLabel, $row->seriesKey, $row->seriesLabel, $values, $this->boxPlotFor($row, $result->visualMetricKey));
+            $rows[] = new AnalysisResultRow($row->bucket, $row->bucketLabel, $row->seriesKey, $row->seriesLabel, $values, $row->boxPlot);
         }
 
-        return $result->withSuppression($rows, $this->totals($result->totals, $labels), $labels);
+        return $result->withSuppression($rows, $this->totals($result, $labels), $labels);
     }
 
     /**
@@ -130,16 +143,18 @@ final readonly class ExplorerCellSuppressor
             $cells[$key] = ['cases' => $sum['cases'], 'hospitalIds' => array_keys($sum['hospitals'])];
         }
 
-        // A box plot of single cases is judged by the values it is drawn from.
+        // A row without a known cell is empty. When it still has a value, its hospitals are unknown and it is hidden (#3286).
         foreach ($result->rows as $row) {
-            $key = AnalysisRunResult::cellKey($row->bucket, $row->seriesKey);
-            $cells[$key] ??= ['cases' => 0, 'hospitalIds' => []];
-            if ($row->boxPlot instanceof BoxPlotStats && !$this->isPerHospitalProfile($result->visualMetricKey)) {
-                $cells[$key]['cases'] = $row->boxPlot->count;
-            }
+            $cells[AnalysisRunResult::cellKey($row->bucket, $row->seriesKey)] ??= ['cases' => $this->hasValue($row) ? 1 : 0, 'hospitalIds' => []];
         }
 
         return $cells;
+    }
+
+    private function hasValue(AnalysisResultRow $row): bool
+    {
+        return $row->boxPlot instanceof BoxPlotStats
+            || array_any($row->metricValues, static fn (int|float|null $value): bool => null !== $value && 0.0 !== (float) $value);
     }
 
     /**
@@ -200,8 +215,11 @@ final readonly class ExplorerCellSuppressor
         $hidden = [];
         foreach ($row->metricValues as $metricKey => $value) {
             $metric = AnalysisMetricKey::tryFrom($metricKey);
-            if (\in_array($metric, self::SINGLE_HOSPITAL_METRICS, true) && null !== $value) {
-                $hidden[$metricKey] = CellSuppressionReason::Hospitals;
+            if (\in_array($metric, self::EXTREMES, true)
+                && $metric->isHospitalAllocationFigure()
+                && null !== $value
+                && \count($cell['hospitalIds'] ?? []) < ScopePrivacyPolicy::MIN_HOSPITALS_FOR_LOCATION_MEASURES) {
+                $hidden[$metricKey] = CellSuppressionReason::LocationMeasures;
                 continue;
             }
 
@@ -220,47 +238,58 @@ final readonly class ExplorerCellSuppressor
         return $hidden;
     }
 
-    /**
-     * Whiskers of a per-hospital profile are single hospitals' values: they end at the quartiles.
-     */
-    private function boxPlotFor(AnalysisResultRow $row, AnalysisMetricKey $visualMetricKey): ?BoxPlotStats
+    private function hasTooFewHospitalsForLocationMeasures(AnalysisResultRow $row, AnalysisMetricKey $visualMetricKey): bool
     {
-        if (!$row->boxPlot instanceof BoxPlotStats || !$this->isPerHospitalProfile($visualMetricKey)) {
-            return $row->boxPlot;
-        }
-
-        return new BoxPlotStats($row->boxPlot->count, null, $row->boxPlot->p25, $row->boxPlot->median, $row->boxPlot->p75, null);
+        return $row->boxPlot instanceof BoxPlotStats
+            && $visualMetricKey->isDistributionProfile()
+            && $visualMetricKey->isHospitalAllocationFigure()
+            && $row->boxPlot->count < ScopePrivacyPolicy::MIN_HOSPITALS_FOR_LOCATION_MEASURES;
     }
 
     /**
-     * Totals of hidden totals and of metrics hidden everywhere (minimum and maximum) are null.
+     * Hidden totals are null, and so are the minimum and maximum of all rows when a row hides its own.
      *
      * @param array<string, array<string, string>> $labels
      */
-    private function totals(AnalysisTotals $totals, array &$labels): AnalysisTotals
+    private function totals(AnalysisRunResult $result, array &$labels): AnalysisTotals
     {
         $total = AnalysisRunResult::TOTAL;
-        $hideMetrics = function (array $values, string $key) use (&$labels): array {
-            foreach ($values as $metricKey => $value) {
-                if (null !== $value && \in_array(AnalysisMetricKey::tryFrom((string) $metricKey), self::SINGLE_HOSPITAL_METRICS, true)) {
-                    $values[$metricKey] = null;
-                    $labels[$key][(string) $metricKey] = $this->label->label(CellSuppressionReason::Hospitals);
-                }
+        $grandKey = AnalysisRunResult::cellKey($total, $total);
+        $grand = $result->totals->grand;
+        foreach (self::EXTREMES as $metric) {
+            if (null !== ($grand[$metric->value] ?? null) && $this->isHiddenInARow($metric, $result->rows, $labels)) {
+                $grand[$metric->value] = null;
+                $labels[$grandKey][$metric->value] = $this->label->label(CellSuppressionReason::Complementary);
             }
+        }
 
-            return isset($labels[$key][AnalysisRunResult::ALL_METRICS]) ? array_fill_keys(array_keys($values), null) : $values;
-        };
+        $hide = static fn (array $values, string $key): array => isset($labels[$key][AnalysisRunResult::ALL_METRICS])
+            ? array_fill_keys(array_keys($values), null)
+            : $values;
 
         $byRow = [];
-        foreach ($totals->byRow as $bucket => $values) {
-            $byRow[$bucket] = $hideMetrics($values, AnalysisRunResult::cellKey((string) $bucket, $total));
+        foreach ($result->totals->byRow as $bucket => $values) {
+            $byRow[$bucket] = $hide($values, AnalysisRunResult::cellKey((string) $bucket, $total));
         }
         $byColumn = [];
-        foreach ($totals->byColumn as $series => $values) {
-            $byColumn[$series] = $hideMetrics($values, AnalysisRunResult::cellKey($total, (string) $series));
+        foreach ($result->totals->byColumn as $series => $values) {
+            $byColumn[$series] = $hide($values, AnalysisRunResult::cellKey($total, (string) $series));
         }
 
-        return new AnalysisTotals($hideMetrics($totals->grand, AnalysisRunResult::cellKey($total, $total)), $byRow, $byColumn);
+        return new AnalysisTotals($hide($grand, $grandKey), $byRow, $byColumn);
+    }
+
+    /**
+     * @param list<AnalysisResultRow>              $rows
+     * @param array<string, array<string, string>> $labels
+     */
+    private function isHiddenInARow(AnalysisMetricKey $metric, array $rows, array $labels): bool
+    {
+        return array_any($rows, static function (AnalysisResultRow $row) use ($metric, $labels): bool {
+            $cell = $labels[AnalysisRunResult::cellKey($row->bucket, $row->seriesKey)] ?? [];
+
+            return isset($cell[AnalysisRunResult::ALL_METRICS]) || isset($cell[$metric->value]);
+        });
     }
 
     private function overlaps(AnalysisAxisRef $axis): bool
@@ -272,6 +301,7 @@ final readonly class ExplorerCellSuppressor
     {
         $profile = $this->profileRegistry->profileFor($metricKey);
 
-        return $profile instanceof ExplorerMetricProfileDefinition && ExplorerDistributionValueSource::AllocationTransportTime !== $profile->valueSource;
+        return $profile instanceof ExplorerMetricProfileDefinition
+            && !\in_array($profile->valueSource, [ExplorerDistributionValueSource::AllocationTransportTime, ExplorerDistributionValueSource::PluginMeasure], true);
     }
 }

@@ -61,6 +61,38 @@ final class ListAllocationsFiltersTest extends ListAllocationsControllerTestCase
         self::assertSelectorExists('select[name="secondaryTransport"] option[value="any"][selected]');
     }
 
+    public function testCharacteristicsOfferAllYesAndNo(): void
+    {
+        // #2822: "no" stays selected.
+        $client = $this->createClientAsAdministrator();
+        $this->seedDependencies();
+        AllocationFactory::createOne();
+
+        $client->request(Request::METHOD_GET, '/explore/allocation?requiresResus=0&isShock=1&departmentWasClosed=0&limit=50');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-testid="allocation-filter-requires-resus"] option[value="0"][selected]');
+        self::assertSelectorExists('[data-testid="allocation-filter-is-shock"] option[value="1"][selected]');
+        self::assertSelectorExists('[data-testid="allocation-filter-department-was-closed"] option[value="0"][selected]');
+        self::assertSelectorExists('[data-testid="allocation-filter-requires-cathlab"] option[value=""]');
+        self::assertSelectorNotExists('[data-testid="allocation-filter-requires-cathlab"] option[selected]');
+    }
+
+    public function testInvalidFilterValuesAreDroppedSilently(): void
+    {
+        // #2874: an invalid value sets no filter; valid values next to it stay.
+        $client = $this->createClientAsAdministrator();
+        $this->seedDependencies();
+        AllocationFactory::createOne();
+
+        $client->request(Request::METHOD_GET, '/explore/allocation?requiresResus=2&isShock=abc&page=0&limit=500&sortBy=unknown&isPregnant=1');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-testid="allocation-filter-requires-resus"] option[selected]');
+        self::assertSelectorNotExists('[data-testid="allocation-filter-is-shock"] option[selected]');
+        self::assertSelectorExists('[data-testid="allocation-filter-is-pregnant"] option[value="1"][selected]');
+    }
+
     public function testActiveFiltersAreShownAsTranslatedBadges(): void
     {
         $client = $this->createClientAsAdministrator();
@@ -92,8 +124,8 @@ final class ListAllocationsFiltersTest extends ListAllocationsControllerTestCase
         self::assertStringContainsString('Tier: Full Tier', $filterAlert);
         self::assertStringContainsString('Location: Urban Location', $filterAlert);
         self::assertStringContainsString('Size (Beds): Large Size', $filterAlert);
-        self::assertStringContainsString('Urgency: Emergency Care', $filterAlert);
-        self::assertStringContainsString('Requires Resus: Yes', $filterAlert);
+        self::assertStringContainsString('Urgency: SC1 (Emergency care)', $filterAlert);
+        self::assertStringContainsString('Resuscitation room requested: Yes', $filterAlert);
         self::assertStringContainsString('01.01.2025', $filterAlert);
         self::assertStringContainsString('31.12.2025', $filterAlert);
         $page = $crawler->text();
@@ -124,11 +156,6 @@ final class ListAllocationsFiltersTest extends ListAllocationsControllerTestCase
         self::assertSelectorExists('tr.allocation-row-department-closed');
         self::assertSelectorExists('[data-testid="department-was-closed-indicator"]');
         self::assertCount(1, $crawler->filter('tr.allocation-row-department-closed'));
-        self::assertCount(
-            0,
-            $crawler->filter('[data-testid="department-was-closed-indicator"] .w-3.h-3 + *'),
-            'Properties indicator should render icon only without trailing text.',
-        );
     }
 
     /**

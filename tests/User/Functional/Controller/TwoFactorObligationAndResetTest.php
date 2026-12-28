@@ -6,6 +6,7 @@ namespace App\Tests\User\Functional\Controller;
 
 use App\Content\Application\Media\MediaPublicUrlResolver;
 use App\Content\Infrastructure\Factory\MediaFactory;
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Infrastructure\Security\TwoFactor\TwoFactorAvailability;
@@ -16,7 +17,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Second step of #1357 (ADR 040) over HTTP: the obligation for administrators sends them to the setup and leaves media
@@ -31,8 +31,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class TwoFactorObligationAndResetTest extends WebTestCase
 {
-    use Factories;
-
     private const string SECRET = 'JBSWY3DPEHPK3PXP';
 
     private KernelBrowser $client;
@@ -46,7 +44,7 @@ final class TwoFactorObligationAndResetTest extends WebTestCase
     public function testObligationSendsAdministratorsWithoutTwoFactorToTheSetup(): void
     {
         $this->requireTwoFactorForAdmins();
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create());
 
         $this->client->request(Request::METHOD_GET, '/admin');
         self::assertResponseRedirects('/settings/two-factor');
@@ -60,7 +58,7 @@ final class TwoFactorObligationAndResetTest extends WebTestCase
     public function testObligationLeavesMediaFilesOfSignedInAdministratorsWithoutTwoFactorAlone(): void
     {
         $this->requireTwoFactorForAdmins();
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create());
         $media = MediaFactory::createOne(['originalFilename' => 'logo.png']);
 
         $this->client->request(Request::METHOD_GET, new MediaPublicUrlResolver()->resolve($media));
@@ -83,7 +81,7 @@ final class TwoFactorObligationAndResetTest extends WebTestCase
     #[DataProvider('recommendationPages')]
     public function testAdministratorsWithoutTwoFactorSeeTheRecommendation(string $path, string $badge): void
     {
-        $this->client->loginUser(UserFactory::new(['username' => 'alice'])->asAdmin()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new(['username' => 'alice'])->asAdmin()->create());
 
         $this->client->request(Request::METHOD_GET, $path);
 
@@ -92,7 +90,7 @@ final class TwoFactorObligationAndResetTest extends WebTestCase
 
     public function testAdministratorsWithTwoFactorDoNotSeeTheRecommendation(): void
     {
-        $this->client->loginUser($this->withTwoFactor(UserFactory::new(['username' => 'alice'])->asAdmin()->create()));
+        PasswordLogin::loginUser($this->client, $this->withTwoFactor(UserFactory::new(['username' => 'alice'])->asAdmin()->create()));
 
         $this->client->request(Request::METHOD_GET, '/settings');
 

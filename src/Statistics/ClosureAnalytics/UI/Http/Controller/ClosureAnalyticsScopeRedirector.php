@@ -6,6 +6,7 @@ namespace App\Statistics\ClosureAnalytics\UI\Http\Controller;
 
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\StatisticsQueryKeys;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\ClosureAnalytics\Application\ClosureAnalyticsHospitalScope;
 use App\User\Domain\Entity\User;
 
@@ -197,12 +198,12 @@ final readonly class ClosureAnalyticsScopeRedirector
     private function hospitalScopeFromQuery(array $query): array
     {
         $scope = trim((string) ($query[StatisticsQueryKeys::SCOPE] ?? ''));
-        $hospitalId = $this->positiveInt($query[StatisticsQueryKeys::HOSPITAL] ?? null);
+        $hospitalId = StatisticsQueryValue::parsePositiveInt($query[StatisticsQueryKeys::HOSPITAL] ?? null) ?? 0;
         if (str_contains($scope, ':')) {
             [$token, $operand] = array_pad(explode(':', $scope, 2), 2, '');
             $scope = trim($token);
             if (StatisticsFilterScope::Hospital->value === $scope && $hospitalId <= 0) {
-                $hospitalId = $this->positiveInt($operand);
+                $hospitalId = StatisticsQueryValue::parsePositiveInt($operand) ?? 0;
             }
         }
 
@@ -217,24 +218,12 @@ final readonly class ClosureAnalyticsScopeRedirector
         $values = \is_array($value) ? $value : [$value];
         $ids = [];
         foreach ($values as $item) {
-            $id = $this->positiveInt($item);
-            if ($id > 0) {
+            $id = StatisticsQueryValue::parsePositiveInt($item);
+            if (null !== $id) {
                 $ids[] = $id;
             }
         }
 
         return array_values(array_unique($ids));
-    }
-
-    /**
-     * @param mixed $value query value, which may be an int or a numeric string
-     */
-    private function positiveInt(mixed $value): int
-    {
-        if ((\is_int($value) || (\is_string($value) && ctype_digit($value))) && (int) $value > 0) {
-            return (int) $value;
-        }
-
-        return 0;
     }
 }

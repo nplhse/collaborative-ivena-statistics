@@ -23,7 +23,7 @@ final class AnalysisMatrixTest extends TestCase
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
             rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             rows: [
                 new AnalysisResultRow('2024-06', 'Jun 2024', '1', 'Male', ['allocation_count' => 4]),
                 new AnalysisResultRow('2024-06', 'Jun 2024', '2', 'Female', ['allocation_count' => 6]),
@@ -39,6 +39,28 @@ final class AnalysisMatrixTest extends TestCase
         self::assertSame(['1', '2'], $matrix->orderedColumnKeys);
         self::assertSame(4.0, $matrix->valueFor('2024-06', '1', AnalysisMetricKey::AllocationCount));
         self::assertSame(6.0, $matrix->valueFor('2024-06', '2', AnalysisMetricKey::AllocationCount));
+    }
+
+    public function testTheColumnsFollowTheGivenOrderWhicheverRowNamesThemFirst(): void
+    {
+        $result = new AnalysisRunResult(
+            title: 'Test',
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
+            rows: [
+                new AnalysisResultRow('1', 'Emergency', '2', 'Female', ['allocation_count' => 6]),
+                new AnalysisResultRow('2', 'Inpatient', '1', 'Male', ['allocation_count' => 4]),
+            ],
+            totals: new AnalysisTotals(grand: ['allocation_count' => 10.0]),
+            columnKeys: ['1', '2'],
+        );
+
+        $matrix = AnalysisMatrix::fromRunResult($result);
+
+        self::assertSame(['1', '2'], $matrix->orderedColumnKeys);
+        self::assertSame(['Male', 'Female'], array_column($matrix->chartSeries(AnalysisMetricKey::AllocationCount), 'name'));
     }
 
     public function testChartSeriesWithoutColumnAxis(): void

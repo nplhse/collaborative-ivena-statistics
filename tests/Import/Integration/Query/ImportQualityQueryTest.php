@@ -23,7 +23,6 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Hand-checkable fixture for the import quality page (#2113).
@@ -44,8 +43,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ImportQualityQueryTest extends KernelTestCase
 {
-    use Factories;
-
     private const string DEPARTMENT = 'REF_NOT_FOUND | Reference not found for "department" | field=department | value="%s"';
 
     private const string DEPARTMENT_REASON = 'REF_NOT_FOUND | Reference not found for "department"';

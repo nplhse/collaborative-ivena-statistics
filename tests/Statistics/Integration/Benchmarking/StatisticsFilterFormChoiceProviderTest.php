@@ -14,13 +14,11 @@ use App\Tests\Statistics\Support\Benchmarking\EligibleBenchmarkScopeTrait;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class StatisticsFilterFormChoiceProviderTest extends KernelTestCase
 {
     use EligibleBenchmarkScopeTrait;
-    use Factories;
 
     private StatisticsFilterFormChoiceProvider $provider;
 

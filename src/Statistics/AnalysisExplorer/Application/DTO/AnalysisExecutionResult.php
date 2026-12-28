@@ -12,6 +12,7 @@ final readonly class AnalysisExecutionResult
     /**
      * @param array<string, mixed>            $chartSpecs
      * @param array<string, string|int|float> $warningParameters
+     * @param bool                            $importsMissing    {@see \App\Statistics\Application\TimeSeries\TimeSeriesDataLevels::isIncomplete()}
      */
     public function __construct(
         public AnalysisViewConfig $config,
@@ -24,6 +25,8 @@ final readonly class AnalysisExecutionResult
         public bool $configRewritten,
         public ?string $warningKey = null,
         public array $warningParameters = [],
+        public ?ExplorerDataBasis $dataBasis = null,
+        public bool $importsMissing = false,
     ) {
     }
 }

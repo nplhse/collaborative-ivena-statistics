@@ -16,8 +16,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * Limits the export role of data extract requests to the allowlist with column privileges (#1636, ADR 049). Deployer
  * runs it after the migrations; locally `make db-readonly-role` runs it for app_ro. The role is the user of
  * RESEARCH_DATABASE_URL; the command runs as the application user, which owns the tables.
- *
- * @psalm-suppress UnusedClass Registered through #[AsCommand].
  */
 #[AsCommand(
     name: 'app:research:grant-export-access',
@@ -25,7 +23,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 )]
 final readonly class GrantExportAccessCommand
 {
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private ExportConnection $exportConnection,
         private ExportGrants $exportGrants,

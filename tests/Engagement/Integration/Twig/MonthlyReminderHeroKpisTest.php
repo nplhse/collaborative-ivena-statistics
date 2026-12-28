@@ -22,7 +22,7 @@ final class MonthlyReminderHeroKpisTest extends KernelTestCase
         $html = $this->render('de', ['withPhysicianBaselineDeltaPp' => 5.0, 'meanTransportBaselineDeltaMinutes' => -2.5]);
 
         self::assertStringContainsString('>1.234<', $html);
-        self::assertStringContainsString('25,0%', $html);
+        self::assertStringContainsString("25,0\u{00A0}%", $html);
         self::assertStringContainsString('12,5 min', $html);
         self::assertStringContainsString('+5,0 %-Punkte', $html);
         self::assertStringContainsString('-2,5', $html);
@@ -40,12 +40,31 @@ final class MonthlyReminderHeroKpisTest extends KernelTestCase
         self::assertStringContainsString('-2.5', $html);
     }
 
+    /**
+     * 1 of 3000 (0.03 %) and 2999 of 3000 (99.97 %): rounding must not turn them into none or all.
+     */
+    #[DataProvider('provideSharesNearTheLimits')]
+    public function testShareNearTheLimitIsNotRoundedToNoneOrAll(string $locale, float $percent, string $expected): void
+    {
+        self::assertStringContainsString($expected, $this->render($locale, ['withPhysicianPercent' => $percent]));
+    }
+
+    /**
+     * @return iterable<string, array{string, float, string}>
+     */
+    public static function provideSharesNearTheLimits(): iterable
+    {
+        yield 'German, almost none' => ['de', 0.03, "unter 0,1\u{00A0}%"];
+        yield 'German, almost all' => ['de', 99.97, "über 99,9\u{00A0}%"];
+        yield 'English, almost none' => ['en', 0.03, 'less than 0.1%'];
+    }
+
     public function testNegativePercentagePointDeltaKeepsUnit(): void
     {
         $html = $this->render('de', ['withPhysicianBaselineDeltaPp' => -2.5]);
 
         self::assertStringContainsString('-2,5 %-Punkte', $html);
-        self::assertStringNotContainsString('-2,5%', $html);
+        self::assertStringNotContainsString("-2,5\u{00A0}%<", $html);
     }
 
     public function testAllocationIncreaseIsGreenWithUpArrow(): void
@@ -56,7 +75,7 @@ final class MonthlyReminderHeroKpisTest extends KernelTestCase
         $mom = $this->mom($html);
         self::assertSame('up', $mom->attr('data-mom'));
         self::assertStringContainsString('#2fb344', (string) $mom->attr('style'));
-        self::assertSame('▲ 10%', $this->squash($mom->text()));
+        self::assertSame('▲ 10 %', $this->squash($mom->text()));
     }
 
     public function testAllocationDecreaseIsRedWithDownArrow(): void
@@ -81,7 +100,7 @@ final class MonthlyReminderHeroKpisTest extends KernelTestCase
         $mom = $this->mom($html);
         self::assertSame('flat', $mom->attr('data-mom'));
         self::assertStringContainsString('#667382', (string) $mom->attr('style'));
-        self::assertSame('0%', $this->squash($mom->text()));
+        self::assertSame('0 %', $this->squash($mom->text()));
     }
 
     /**
@@ -133,7 +152,7 @@ final class MonthlyReminderHeroKpisTest extends KernelTestCase
         $html = $this->render('de', ['meanTransportMinutes' => 12.25, 'withPhysicianPercent' => 20.05]);
 
         self::assertStringContainsString('12,3 min', $html);
-        self::assertStringContainsString('20,1%', $html);
+        self::assertStringContainsString("20,1\u{00A0}%", $html);
     }
 
     /**

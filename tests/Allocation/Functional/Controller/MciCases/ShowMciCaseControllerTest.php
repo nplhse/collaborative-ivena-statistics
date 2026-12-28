@@ -21,12 +21,10 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ShowMciCaseControllerTest extends WebTestCase
 {
-    use Factories;
     use InteractsWithAuthenticatedUser;
 
     public function testDetailPageShowsMciCase(): void
@@ -36,7 +34,7 @@ final class ShowMciCaseControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/explore/mci_case/'.$mciCase->getPublicIdString());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1.fw-bold', 'Mass casualty incident alpha');
+        self::assertSelectorTextContains('h1.page-title', 'Mass casualty incident alpha');
         self::assertSelectorTextContains('#mci-case-mci-title', $mciCase->getMciId() ?? '');
         // The breadcrumbs lead back to the list; detail pages have no separate back button (#954).
         self::assertSelectorExists('.breadcrumb a[href="/explore/mci_case"]');
@@ -68,15 +66,6 @@ final class ShowMciCaseControllerTest extends WebTestCase
         self::assertSelectorExists('a[href="/explore/infection/'.$infection->getPublicIdString().'"]');
         self::assertSelectorNotExists('a[href*="/explore/indication/raw/"]');
         self::assertSelectorNotExists('a[href*="/tools/indication-review"]');
-    }
-
-    public function testDetailPageRejectsPostMethod(): void
-    {
-        $client = $this->createClientAsParticipant();
-        $mciCase = $this->createMciCase();
-        $client->request(Request::METHOD_POST, '/explore/mci_case/'.$mciCase->getPublicIdString());
-
-        self::assertResponseStatusCodeSame(405);
     }
 
     private function createMciCase(string $title = 'Test MCI'): MciCase

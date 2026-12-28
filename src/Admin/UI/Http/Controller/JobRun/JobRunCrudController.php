@@ -132,7 +132,8 @@ final class JobRunCrudController extends AbstractCrudController
             ->add(NullFilter::new('thresholdsExceeded', $this->t('field.thresholds_exceeded'))
                 ->setChoiceLabels($this->t('filter.thresholds.none'), $this->t('filter.thresholds.some')))
             ->add(NumericFilter::new('importId', $this->t('field.import')))
-            ->add(TextFilter::new('importRunId', $this->t('field.import_run')));
+            ->add(TextFilter::new('importRunId', $this->t('field.import_run')))
+            ->add(TextFilter::new('correlationId', $this->t('field.correlation_id')));
 
         return $filters;
     }
@@ -167,6 +168,8 @@ final class JobRunCrudController extends AbstractCrudController
             ->formatValue(fn (?int $id): ?string => null === $id ? null : $this->importDetailUrl($id))
             ->onlyOnDetail();
         yield TextField::new('importRunId', $this->t('field.import_run'))
+            ->onlyOnDetail();
+        yield TextField::new('correlationId', $this->t('field.correlation_id'))
             ->onlyOnDetail();
 
         yield FormField::addFieldset($this->t('fieldset.timing'));

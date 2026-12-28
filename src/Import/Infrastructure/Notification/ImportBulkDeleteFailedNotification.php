@@ -12,8 +12,6 @@ use App\Notification\Domain\Enum\NotificationPriority;
 
 /**
  * A bulk deletion from the import list finished and at least one import could not be deleted (#720).
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: 'import.bulk_delete_failed',

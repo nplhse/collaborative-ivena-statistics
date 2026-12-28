@@ -14,8 +14,6 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
 /**
  * Schedules the refresh of a target's grouped notification (#973). The delay absorbs a quick misclick; a failure here
  * must not turn a saved reaction into an error page.
- *
- * @psalm-suppress UnusedClass Registered as an event listener.
  */
 final readonly class ReactionNotificationSubscriber
 {

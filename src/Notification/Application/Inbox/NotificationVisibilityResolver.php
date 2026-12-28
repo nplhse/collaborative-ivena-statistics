@@ -15,7 +15,6 @@ use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
  */
 final readonly class NotificationVisibilityResolver
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private NotificationHospitalAccessInterface $hospitalAccess,
         private RoleHierarchyInterface $roleHierarchy,

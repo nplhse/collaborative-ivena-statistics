@@ -5,10 +5,7 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit\Application\Overview;
 
 /**
- * One bucket of the visits time series: visits per arrival route and in total, each with
- * small-cell suppression. Shares are of the bucket's visits.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the overview templates.
+ * One bucket of the visits time series: visits per arrival route and in total. Shares are of the bucket's visits.
  */
 final readonly class TimeBucket
 {

@@ -12,6 +12,7 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
+use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerDimensionCategory;
 use App\Statistics\AnalysisExplorer\Domain\Exception\InvalidExplorerConfigException;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Tests\Statistics\Support\AnalysisExplorerTestSupport;
@@ -46,7 +47,7 @@ final class AnalysisAxisResolverTest extends TestCase
             StatisticsFilterPeriod::Year,
         );
 
-        self::assertSame(AnalysisDimensionGrain::Month, $resolved->resolvedGrain());
+        self::assertSame(AnalysisDimensionGrain::CalendarMonth, $resolved->resolvedGrain());
     }
 
     public function testClampsQuarterGrainToMonthWhenPeriodIsQuarter(): void
@@ -97,7 +98,7 @@ final class AnalysisAxisResolverTest extends TestCase
         $resolver = new AnalysisAxisResolver();
 
         $resolved = $resolver->resolve(
-            new AnalysisAxisRef(AnalysisDimensionKey::Gender, AnalysisDimensionGrain::Month),
+            new AnalysisAxisRef(AnalysisDimensionKey::Gender->value, AnalysisDimensionGrain::Month),
             $capabilities,
             StatisticsFilterPeriod::Month,
         );
@@ -138,7 +139,7 @@ final class AnalysisAxisResolverTest extends TestCase
     {
         $capabilities = new DataSourceCapabilities(
             dataSourceKey: AnalysisDataSourceKey::Allocations,
-            dimensions: [AnalysisDimensionKey::Time],
+            dimensions: [AnalysisDimensionKey::Time->value],
             primaryMetrics: [AnalysisMetricKey::AllocationCount],
             metrics: [AnalysisMetricKey::AllocationCount],
             timeGrains: [
@@ -148,10 +149,11 @@ final class AnalysisAxisResolverTest extends TestCase
                 AnalysisDimensionGrain::Week,
             ],
             chartTypes: [ChartPresentationType::Bar],
-            defaultDimension: AnalysisDimensionKey::Time,
+            defaultDimension: AnalysisDimensionKey::Time->value,
             defaultMetric: AnalysisMetricKey::AllocationCount,
             defaultTimeGrain: AnalysisDimensionGrain::Month,
             defaultChartType: ChartPresentationType::Bar,
+            dimensionCategories: [AnalysisDimensionKey::Time->value => ExplorerDimensionCategory::TimeAndCalendar],
         );
         $resolver = new AnalysisAxisResolver();
 
@@ -171,8 +173,8 @@ final class AnalysisAxisResolverTest extends TestCase
 
         $resolved = $resolver->resolveFromStrings('', null, $capabilities);
 
-        self::assertSame(AnalysisDimensionKey::Time, $resolved->dimensionKey);
-        self::assertSame(AnalysisDimensionGrain::Month, $resolved->resolvedGrain());
+        self::assertSame(AnalysisDimensionKey::Time->value, $resolved->dimensionKey);
+        self::assertSame(AnalysisDimensionGrain::CalendarMonth, $resolved->resolvedGrain());
 
         try {
             $resolver->resolveFromStrings('not_a_dimension', 'month', $capabilities);

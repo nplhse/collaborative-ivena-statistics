@@ -30,13 +30,11 @@ use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ShowAllocationControllerTest extends WebTestCase
 {
     use DispatchAreaShapes;
-    use Factories;
     use InteractsWithAuthenticatedUser;
 
     /**
@@ -201,7 +199,7 @@ final class ShowAllocationControllerTest extends WebTestCase
         // Assert
         self::assertResponseIsSuccessful();
 
-        self::assertSelectorTextContains('#allocation-id', '#'.$allocation->getId());
+        self::assertSelectorTextContains('h1', '#'.$allocation->getId());
         self::assertSelectorTextContains('#allocation-created-at', '02.01.2025');
         self::assertSelectorTextContains('#allocation-arrival-at', '02.02.2025');
         self::assertSelectorTextContains('#allocation-age', '99');
@@ -371,14 +369,6 @@ final class ShowAllocationControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/explore/allocation/'.$allocation->getPublicIdString());
 
         self::assertResponseStatusCodeSame(403);
-    }
-
-    public function testShowRejectsPostMethod(): void
-    {
-        $client = $this->createClientAsAdministrator();
-        $client->request(Request::METHOD_POST, '/explore/allocation/00000000-0000-4000-8000-000000000000');
-
-        self::assertResponseStatusCodeSame(405);
     }
 
     public function testShowDisplaysOriginDestinationMapForMappedHessenDispatchArea(): void

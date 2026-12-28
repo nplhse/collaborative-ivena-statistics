@@ -15,6 +15,15 @@
     --app-chart-surface: var(--tblr-bg-surface, var(--bs-body-bg));
 }
 
+/*
+ * Since ApexCharts 8.6 the chart reserves its height on .apexcharts-canvas instead of setting min-height on the
+ * element it is drawn into (#2466). Hosts with a Tabler height class keep that height until the chart is drawn and
+ * then grow with it, as they did before.
+ */
+:is(.chart-sm, .chart-lg):has(> .apexcharts-canvas) {
+    height: auto;
+}
+
 .apexcharts-canvas .apexcharts-xaxis-label,
 .apexcharts-canvas .apexcharts-yaxis-label,
 .apexcharts-canvas .apexcharts-xaxis-title-text,
@@ -36,8 +45,18 @@
 
 /* Gaps between heatmap cells and the ring around line markers take the card colour. */
 .apexcharts-canvas .apexcharts-heatmap-rect,
-.apexcharts-canvas .apexcharts-marker {
+.apexcharts-canvas .apexcharts-marker:not([fill='#ffffff']) {
     stroke: var(--app-chart-surface);
+}
+
+/* A hollow marker (an incomplete point, #2997) keeps the ring in its series colour and takes the card colour inside. */
+.apexcharts-canvas .apexcharts-marker[fill='#ffffff'] {
+    fill: var(--app-chart-surface);
+}
+
+/* Box plots draw the box border, the median line and the whiskers with one stroke (#2937). */
+.apexcharts-canvas .apexcharts-boxPlot-area {
+    stroke: var(--app-chart-text);
 }
 
 /* Two classes, so these win over the tooltip defaults ApexCharts injects at runtime. */
@@ -53,4 +72,53 @@
     --apx-axt-bg: var(--tblr-bg-surface, var(--bs-body-bg));
     --apx-axt-border: var(--tblr-border-color, var(--bs-border-color));
     --apx-axt-color: var(--tblr-body-color, var(--bs-body-color));
+}
+
+/* Heatmap cells without a value that may be shown (#2996): `hiddenCell` in assets/lib/chart-colors.js. */
+.heatmap-hidden-swatch {
+    display: inline-block;
+    width: 1.5rem;
+    height: 0.75rem;
+    background: light-dark(#bfc5cb, #6b6b6b);
+}
+
+/* The line at the place of a hidden bar (#3311), as drawn by assets/lib/build-analysis-chart-options.js. */
+.hidden-value-swatch {
+    display: inline-block;
+    width: 1rem;
+    border-top: 4px solid #8a94a3;
+    vertical-align: middle;
+}
+
+/* ApexCharts repeats a hidden value in the tooltip, once for the bar and once for the line at its place. */
+.apexcharts-tooltip-goals-group {
+    display: none !important;
+}
+
+/* Marks of incomplete periods in bar and line charts (#3303), as drawn by assets/lib/build-analysis-chart-options.js. */
+.incomplete-period-swatch {
+    display: inline-block;
+    border: 2px solid currentcolor;
+    vertical-align: middle;
+}
+
+.incomplete-period-swatch-bar {
+    width: 1rem;
+    height: 0.75rem;
+    background: color-mix(in srgb, currentcolor 15%, transparent);
+}
+
+.incomplete-period-swatch-line {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+}
+
+/*
+ * Several charts of a page can have only hidden values (#3090). They share the filters, the period and the scope, so
+ * only the first one in the document keeps its buttons. The rule hides the buttons in every element that follows a
+ * sibling with such buttons, at any depth, so it also covers cards that a lazy frame adds later.
+ */
+:has(.hidden-chart-actions) ~ * .hidden-chart-actions {
+    display: none;
 }

@@ -62,6 +62,9 @@ enum CatalogLookupType: string
         return match ($this) {
             self::Department => ['table' => 'department_alias', 'foreignKey' => 'department_id'],
             self::Speciality => ['table' => 'speciality_alias', 'foreignKey' => 'speciality_id'],
+            self::Assignment => ['table' => 'assignment_alias', 'foreignKey' => 'assignment_id'],
+            self::Occasion => ['table' => 'occasion_alias', 'foreignKey' => 'occasion_id'],
+            self::Infection => ['table' => 'infection_alias', 'foreignKey' => 'infection_id'],
             default => null,
         };
     }

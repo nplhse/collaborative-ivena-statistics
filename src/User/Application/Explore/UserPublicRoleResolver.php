@@ -14,7 +14,6 @@ use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
  */
 final readonly class UserPublicRoleResolver
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by Symfony DI. */
     public function __construct(
         private RoleHierarchyInterface $roleHierarchy,
     ) {

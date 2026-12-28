@@ -30,11 +30,11 @@ final class PendingRecordDetailsRegistryTest extends TestCase
         self::assertNull($registry->detailsFor('lab', '7'));
     }
 
-    public function testTheSexMustBeOneOfTheEncounterValues(): void
+    public function testTheGenderMustBeOneOfTheEncounterValues(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
-        new PendingRecordDetails(sex: 'female');
+        new PendingRecordDetails(gender: 'female');
     }
 
     private function provider(string $schema, ?PendingRecordDetails $details): PendingRecordDetailsProviderInterface

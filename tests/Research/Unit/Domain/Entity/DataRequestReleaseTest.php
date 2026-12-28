@@ -160,7 +160,7 @@ final class DataRequestReleaseTest extends TestCase
         $this->addCheckedQuery($request, 'cases', QueryKind::SingleCases);
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage($message);
+        $this->expectExceptionMessageIsOrContains($message);
 
         $request->release($queryNames, $singleCasesConfirmed, null, new \DateTimeImmutable(self::AT));
     }
@@ -181,7 +181,7 @@ final class DataRequestReleaseTest extends TestCase
         $request->release(null, false, null, new \DateTimeImmutable(self::AT));
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('Another release of this request is still open.');
+        $this->expectExceptionMessageIsOrContains('Another release of this request is still open.');
 
         $request->release(null, false, null, new \DateTimeImmutable(self::AT));
     }
@@ -191,7 +191,7 @@ final class DataRequestReleaseTest extends TestCase
         $draft = new DataRequest($this->user(1), $this->content(), new \DateTimeImmutable(self::AT));
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('Only an approved request with an applicant is released.');
+        $this->expectExceptionMessageIsOrContains('Only an approved request with an applicant is released.');
 
         $draft->release(null, false, null, new \DateTimeImmutable(self::AT));
     }
@@ -201,7 +201,7 @@ final class DataRequestReleaseTest extends TestCase
         [$request] = $this->approvedWithoutQueries();
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('A release needs at least one query.');
+        $this->expectExceptionMessageIsOrContains('A release needs at least one query.');
 
         $request->release(null, false, null, new \DateTimeImmutable(self::AT));
     }
@@ -212,7 +212,7 @@ final class DataRequestReleaseTest extends TestCase
         $request->addQuery('q', 'Description', QueryKind::Aggregated, 'SELECT 1', null, new \DateTimeImmutable(self::AT));
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('No query of this request passes the allowlist check.');
+        $this->expectExceptionMessageIsOrContains('No query of this request passes the allowlist check.');
 
         $request->release(null, false, null, new \DateTimeImmutable(self::AT));
     }
@@ -268,7 +268,7 @@ final class DataRequestReleaseTest extends TestCase
         $release = $request->release(null, false, null, new \DateTimeImmutable(self::AT));
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('Only the recipient starts the export of an active release.');
+        $this->expectExceptionMessageIsOrContains('Only the recipient starts the export of an active release.');
 
         $release->startExport($this->user(3), new \DateTimeImmutable('2026-12-02 09:00'), 'de');
     }
@@ -300,7 +300,7 @@ final class DataRequestReleaseTest extends TestCase
         [$run] = $this->queuedRun();
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage($message);
+        $this->expectExceptionMessageIsOrContains($message);
 
         $step($run);
     }
@@ -321,7 +321,7 @@ final class DataRequestReleaseTest extends TestCase
         $run = $this->runningRun();
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('Only a queued export starts.');
+        $this->expectExceptionMessageIsOrContains('Only a queued export starts.');
 
         $run->start(new \DateTimeImmutable('2026-12-01 09:02'));
     }
@@ -422,7 +422,7 @@ final class DataRequestReleaseTest extends TestCase
         $run = $this->availableRun();
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('Only an available export whose download period ended expires.');
+        $this->expectExceptionMessageIsOrContains('Only an available export whose download period ended expires.');
 
         $run->expire(new \DateTimeImmutable('2026-12-08 08:59'));
     }
@@ -444,7 +444,7 @@ final class DataRequestReleaseTest extends TestCase
         $run->expire(new \DateTimeImmutable('2026-12-08 09:00'));
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('Only an available export whose download period ended expires.');
+        $this->expectExceptionMessageIsOrContains('Only an available export whose download period ended expires.');
 
         $run->expire(new \DateTimeImmutable('2026-12-09 00:00'));
     }
@@ -485,7 +485,7 @@ final class DataRequestReleaseTest extends TestCase
         $release = $request->release(null, false, null, new \DateTimeImmutable(self::AT), 'Purpose only.');
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('The recipient accepts the conditions before the export starts.');
+        $this->expectExceptionMessageIsOrContains('The recipient accepts the conditions before the export starts.');
 
         $release->startExport($applicant, new \DateTimeImmutable('2026-12-02 09:00'), 'de');
     }
@@ -507,7 +507,7 @@ final class DataRequestReleaseTest extends TestCase
         $release = $request->release(null, false, null, new \DateTimeImmutable(self::AT));
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('Only an active release is revoked, with a reason.');
+        $this->expectExceptionMessageIsOrContains('Only an active release is revoked, with a reason.');
 
         $release->revoke('  ', new \DateTimeImmutable(self::AT));
     }
@@ -553,7 +553,7 @@ final class DataRequestReleaseTest extends TestCase
         $release->revoke('Wrong query version.', new \DateTimeImmutable('2026-12-03 09:00'));
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('Only an active release is revoked, with a reason.');
+        $this->expectExceptionMessageIsOrContains('Only an active release is revoked, with a reason.');
 
         $release->revoke('Again.', new \DateTimeImmutable('2026-12-04 00:00'));
     }
@@ -564,7 +564,7 @@ final class DataRequestReleaseTest extends TestCase
         $release = $request->release(null, false, null, new \DateTimeImmutable(self::AT));
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('Only an active release whose three months passed expires.');
+        $this->expectExceptionMessageIsOrContains('Only an active release whose three months passed expires.');
 
         $release->expire(new \DateTimeImmutable('2027-03-01 08:59'));
     }
@@ -588,7 +588,7 @@ final class DataRequestReleaseTest extends TestCase
         $release->expire(new \DateTimeImmutable('2027-03-01 09:00'));
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('Only an active release whose three months passed expires.');
+        $this->expectExceptionMessageIsOrContains('Only an active release whose three months passed expires.');
 
         $release->expire(new \DateTimeImmutable('2027-03-02 00:00'));
     }

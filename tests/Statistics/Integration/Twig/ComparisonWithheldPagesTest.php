@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Integration\Twig;
 
+use App\Statistics\Benchmarking\Application\DTO\BenchmarkMetricKey;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -45,7 +46,7 @@ final class ComparisonWithheldPagesTest extends KernelTestCase
             [
                 array_map(static fn (string $id): int => $crawler->filter(\sprintf('[data-testid="%s"] [data-testid="chart-card-withheld"]', $id))->count(), $chartCards),
                 $crawler->filter('[data-controller], turbo-frame, [data-indication-dashboard-charts-target], [data-benchmarking-charts-target]')->count(),
-                substr_count($crawler->html(), (string) self::SENTINEL),
+                substr_count(str_replace([',', '.'], '', $crawler->html()), (string) self::SENTINEL),
                 $crawler->filter('.withheld-placeholder')->count() > \count($chartCards),
             ],
         );
@@ -59,10 +60,10 @@ final class ComparisonWithheldPagesTest extends KernelTestCase
         $segments = [['labelTranslationKey' => 'Female', 'label' => 'Female', 'barClass' => 'bg-primary', 'count' => $s, 'percent' => 100]];
         $distribution = ['buckets' => [['key' => 'a', 'label' => 'A', 'primaryShare' => $s, 'comparisonShare' => $s]]];
         $metric = [
-            'key' => ['value' => 'volume'], 'format' => ['value' => 'count'], 'absoluteDelta' => $s,
+            'key' => BenchmarkMetricKey::Total, 'format' => ['value' => 'count'], 'absoluteDelta' => $s,
             'primaryValue' => $s, 'comparisonValue' => $s, 'ratio' => $s, 'hasRatio' => true,
         ];
-        $base = ['comparisonWithheld' => true, 'chartPayload' => ['values' => [$s]]];
+        $base = ['comparisonWithheld' => true, 'comparePeriods' => ['a' => 'year', 'b' => 'year'], 'chartPayload' => ['values' => [$s]]];
 
         return $base + match ($page) {
             'insights' => ['dashboard' => [
@@ -74,6 +75,7 @@ final class ComparisonWithheldPagesTest extends KernelTestCase
                 'resourcesDistribution' => $rows,
                 'clinicalFeatures' => $rows,
                 'transportDistribution' => $rows,
+                'transportTypeCases' => $s,
                 'insights' => [['id' => 'x', 'ratio' => $s]],
             ]],
             'compare' => [

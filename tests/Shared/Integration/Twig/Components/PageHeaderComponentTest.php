@@ -48,6 +48,20 @@ final class PageHeaderComponentTest extends KernelTestCase
         self::assertStringContainsString('data-testid="page-header-action"', $html);
     }
 
+    public function testRendersTheDescriptionBelowTheTitleAndBeforeTheContext(): void
+    {
+        $html = (string) $this->renderTwigComponent(
+            'PageHeader',
+            ['title' => 'Data catalog', 'description' => 'Every stored field.'],
+            null,
+            ['context' => '<span>12 variables</span>'],
+        );
+
+        $heading = new Crawler($html)->filter('.page-header__heading');
+        self::assertSame('Every stored field.', $heading->filter('[data-testid="page-header-description"]')->text());
+        self::assertSame(['page-title mb-0', 'page-header__description text-secondary mt-1', 'page-header__context'], $heading->children()->each(static fn (Crawler $node): string => (string) $node->attr('class')));
+    }
+
     /**
      * The context block gets one wrapper (#2425): a badge placed directly in it is not its own child of the heading,
      * which on phones is laid out with `contain: inline-size` and would cut the badge down to a few letters.
@@ -173,22 +187,26 @@ final class PageHeaderComponentTest extends KernelTestCase
         self::assertStringNotContainsString('page-pretitle', $html);
     }
 
-    public function testTitleBlockReplacesTheDefaultHeading(): void
+    public function testWritesTheTitleAsTheOnlyH1(): void
     {
-        $html = (string) $this->renderTwigComponent(
-            'PageHeader',
-            [
-                'title' => 'Ignored',
-            ],
-            null,
-            [
-                'title' => '<h2 class="page-title mb-0" data-testid="custom-title">Kept <span data-testid="lock">lock</span></h2>',
-            ],
-        );
+        $crawler = $this->renderTwigComponent('PageHeader', ['title' => 'Imports & more', 'titleTestId' => 'heading'])->crawler();
 
-        self::assertStringContainsString('data-testid="custom-title"', $html);
-        self::assertStringContainsString('data-testid="lock"', $html);
-        self::assertStringNotContainsString('Ignored', $html);
+        self::assertCount(1, $crawler->filter('h1'));
+        self::assertSame('Imports & more', $crawler->filter('h1.page-title[data-testid="heading"]')->text());
+        self::assertCount(0, $crawler->filter('h2'));
+    }
+
+    public function testTheTitleBlockIsTheContentOfTheH1(): void
+    {
+        $crawler = $this->renderTwigComponent(
+            'PageHeader',
+            ['title' => 'Ignored', 'titleTestId' => 'heading'],
+            null,
+            ['title' => 'Kept <span data-testid="lock">lock</span>'],
+        )->crawler();
+
+        self::assertSame('Kept lock', $crawler->filter('h1.page-title[data-testid="heading"]')->text());
+        self::assertCount(1, $crawler->filter('h1 [data-testid="lock"]'));
     }
 
     public function testUsesCustomActionsClass(): void

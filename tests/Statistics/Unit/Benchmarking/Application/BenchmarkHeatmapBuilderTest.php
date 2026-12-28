@@ -68,6 +68,36 @@ final class BenchmarkHeatmapBuilderTest extends TestCase
         self::assertSame(10.0, $heatmap->comparisonShareMatrix[2][0]);
     }
 
+    public function testTheSharesStayUnroundedButTheDifferenceUsesTheRoundedShares(): void
+    {
+        // #2998: 617 and 613 of 5,000 are 12.34 % and 12.26 %; both are shown as 12.3 %, so the difference stays 0.0.
+        $result = new BenchmarkAggregationResult(
+            new BenchmarkSideCounts(
+                5000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, null, null, null,
+            ),
+            new BenchmarkSideCounts(
+                5000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, null, null, null,
+            ),
+            [
+                new BenchmarkDistributionRow(
+                    'day_time_heatmap',
+                    '3',
+                    (string) AllocationStatsDayTimeBucketProjectionCode::Morning->value,
+                    617,
+                    613,
+                ),
+            ],
+        );
+
+        $heatmap = $this->builder->buildDayTimeCaseDistribution($result);
+
+        self::assertSame(12.34, $heatmap->primaryShareMatrix[2][0]);
+        self::assertSame(12.26, $heatmap->comparisonShareMatrix[2][0]);
+        self::assertSame(0.0, $heatmap->deltaMatrix[2][0]);
+    }
+
     public function testEmptySideHasNoSharesAndNoDifference(): void
     {
         // #1788: 20 of 100 cases on Wednesday morning against an empty comparison side.

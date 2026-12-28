@@ -20,13 +20,6 @@ interface MedicalSpecialityFakerMethods
     public function medicalDepartment(): string;
 
     /**
-     * Returns a random medical speciality name.
-     *
-     * @return non-empty-string
-     */
-    public function medicalSpeciality(): string;
-
-    /**
      * Returns a random medical department name.
      *
      * @return array<string>

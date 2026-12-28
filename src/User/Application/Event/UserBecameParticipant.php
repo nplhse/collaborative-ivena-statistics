@@ -14,7 +14,6 @@ final readonly class UserBecameParticipant
 {
     public string $activationId;
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         public int $userId,
     ) {

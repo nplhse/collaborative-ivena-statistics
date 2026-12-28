@@ -16,7 +16,7 @@
                 shareHeader="{{ p.headerTranslationKeys[3]|trans({}, statistics_label_domain(p.headerTranslationKeys[3])) }}"
                 :rows="ranking_table_widget_rows(p)"
                 :showShareBar="true"
-                emptyMessage="{{ 'stats.overview.table.placeholder'|trans({}, 'statistics') }}"
+                emptyMessage="{{ 'stats.data_state.empty'|trans({}, 'statistics') }}"
             />
         {% else %}
             {{ include('@Statistics/dashboard/_analysis_table_inner.html.twig', {

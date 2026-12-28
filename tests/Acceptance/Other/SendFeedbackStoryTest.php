@@ -29,7 +29,8 @@ final class SendFeedbackStoryTest extends AcceptanceTestCase
             // form falls back to the start page.
             ->click('Submit')
             ->assertSeeElement('.alert-success')
-            ->visit('/logout')
+            ->visit('/')
+            ->click('[data-testid="user-menu-logout"]')
         ;
 
         $this->loginWithConsent($browser, 'admin')

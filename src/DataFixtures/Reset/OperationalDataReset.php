@@ -77,10 +77,10 @@ final readonly class OperationalDataReset
         $steps = $this->connection->transactional(function (): array {
             $steps = [];
             foreach ($this->existingSteps() as $step) {
-                $rows = $this->connection->executeStatement(sprintf('DELETE FROM %s%s', $step['table'], $this->where($step['condition'])));
+                $rows = (int) $this->connection->executeStatement(sprintf('DELETE FROM %s%s', $step['table'], $this->where($step['condition'])));
                 $steps[] = new ResetStep($step['table'], $step['kind'], 'delete', $rows);
             }
-            $owners = $this->connection->executeStatement('UPDATE hospital SET owner_id = NULL WHERE owner_id IS NOT NULL');
+            $owners = (int) $this->connection->executeStatement('UPDATE hospital SET owner_id = NULL WHERE owner_id IS NOT NULL');
             $steps[] = new ResetStep('hospital', 'permissions', 'clear owner', $owners);
 
             return $steps;

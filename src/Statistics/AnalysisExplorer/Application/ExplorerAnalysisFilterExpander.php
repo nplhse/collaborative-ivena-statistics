@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\AnalysisExplorer\Application;
 
 use App\Allocation\Infrastructure\Repository\IndicationGroupRepository;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisFilter;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisFilterOperator;
 
@@ -65,10 +66,6 @@ final readonly class ExplorerAnalysisFilterExpander
             return $value;
         }
 
-        if ('' === $value || !ctype_digit($value)) {
-            return null;
-        }
-
-        return (int) $value;
+        return '0' === $value ? 0 : StatisticsQueryValue::parsePositiveInt($value);
     }
 }

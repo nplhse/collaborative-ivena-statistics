@@ -69,6 +69,11 @@ final class CookieConsentController extends AbstractController
         return $this->redirectToRoute('app_cookie_preferences');
     }
 
+    /**
+     * @psalm-taint-escape redirect
+     * @psalm-taint-escape url_component
+     * @psalm-taint-escape url_path
+     */
     private function resolveSafeLocalPath(string $target): string
     {
         $target = trim($target);

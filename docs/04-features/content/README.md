@@ -5,6 +5,7 @@
 | Document | Description |
 |----------|-------------|
 | [page-translations.md](page-translations.md) | Multilingual CMS pages |
+| [homepage.md](homepage.md) | Public homepage as an editorial page: how it is found, addresses, layout |
 | [page-navigation.md](page-navigation.md) | `Content:PageNavigation` component: page tree and subtrees |
 | [dashboard-overview.md](dashboard-overview.md) | Authenticated home dashboard KPIs and activity timeline |
 | [media-storage.md](media-storage.md) | Media library: storage layout, URLs, moving old files, integrity check |

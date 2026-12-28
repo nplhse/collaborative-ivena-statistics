@@ -25,9 +25,9 @@ final readonly class ReferenceCatalogPackage
      * @param list<DispatchAreaEntry>         $dispatchAreas
      * @param list<AliasedEntry>              $departments
      * @param list<AliasedEntry>              $specialities
-     * @param list<NamedEntry>                $assignments
-     * @param list<NamedEntry>                $occasions
-     * @param list<NamedEntry>                $infections
+     * @param list<AliasedEntry>              $assignments
+     * @param list<AliasedEntry>              $occasions
+     * @param list<AliasedEntry>              $infections
      * @param list<NamedEntry>                $secondaryTransports
      * @param list<NormalizedIndicationEntry> $indicationsNormalized
      * @param list<RawIndicationEntry>        $indicationsRaw

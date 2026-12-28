@@ -27,13 +27,11 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     public function testPageShowsKpisAndLazyFramesWithoutDetailCards(): void
     {
@@ -47,8 +45,8 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/statistics/closed-department-assignments?scope=public&period=last_12_months');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('[data-testid="stats-closed-department-heading-subtitle"]', 'Assignments despite a closed department');
-        $this->assertSelectorTextContains('[data-testid="stats-closed-department-heading-title"]', 'Forced assignments');
+        $this->assertSelectorTextContains('[data-testid="stats-closed-department-heading-subtitle"]', 'Allocations despite a closed department');
+        $this->assertSelectorTextContains('[data-testid="stats-closed-department-heading-title"]', 'Forced allocations');
         $this->assertSelectorTextContains('[data-testid="stats-closed-department-kpis"]', '4');
         $this->assertSelectorTextContains('[data-testid="stats-closed-department-kpi-share"]', '%');
         $this->assertSelectorExists('[data-testid="stats-closed-department-kpi-mean-transport"]');
@@ -137,7 +135,9 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
         self::assertStringNotContainsString('percentile_cont', $sqlBlob);
         self::assertStringNotContainsString('gender_code', $sqlBlob);
         self::assertStringContainsString('grouping sets', $sqlBlob);
-        self::assertStringNotContainsString('select distinct hospital_id', $sqlBlob);
+        // The data levels of the time series (#2997) read the hospitals of the scope with one indexed
+        // `SELECT DISTINCT hospital_id`; the per-hospital queries of the detail cards stay out of the summary.
+        self::assertSame(1, substr_count($sqlBlob, 'select distinct hospital_id'));
         self::assertStringNotContainsString('group by hospital_id', $sqlBlob);
         $this->assertSelectorExists('[data-controller="data-quality-indicator"]');
         $this->assertSelectorExists('[data-testid="stats-data-quality-indicator-badge"]');
@@ -260,7 +260,7 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-closed-department-inline-compare-hint"]');
         $this->assertSelectorTextContains('[data-testid="stats-closed-department-urgency"]', '+100.0 pp');
         // Share differences are descriptive, so they carry no assessment colour (#1230).
-        $this->assertSelectorExists('[data-testid="stats-closed-department-urgency"] span.text-secondary[aria-label]');
+        $this->assertSelectorExists('[data-testid="stats-closed-department-urgency"] span.text-secondary > .visually-hidden');
         $this->assertSelectorNotExists('[data-testid="stats-closed-department-urgency"] .text-green');
         $this->assertSelectorNotExists('[data-testid="stats-closed-department-urgency"] .text-red');
 

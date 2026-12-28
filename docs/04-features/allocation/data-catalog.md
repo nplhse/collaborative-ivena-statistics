@@ -35,7 +35,7 @@ the catalog, as a small code line per variable, because they describe structure,
 Left out on purpose: owners, the users who created or changed a record (created/updated by), the import reference, the encounter case key
 and key generation (pseudonyms for matching), the user who set an encounter assignment, the ED visit uid and
 fingerprint. For the reference objects also the editorial description and display order of indication groups,
-the mapping tables (department and speciality aliases, raw indications) and the many-to-many link between
+the mapping tables (aliases of departments, specialities, assignments, occasions and infections, raw indications) and the many-to-many link between
 indications and indication groups, which is no to-one reference; the descriptions of both objects mention it.
 With them, every reference of `allocation`, `mci_case` and `hospital` links to a catalog entry, except the raw
 indications.
@@ -90,9 +90,8 @@ both in the object's domain. Type, column and status labels (`data_catalog.type.
 
 Implement `DataCatalogContributorInterface` (tag `allocation.data_catalog_object`, autoconfigured) in the
 owning context or plugin, in its `Application/DataCatalog/` directory, and return `DataObjectDefinition`s.
-Contributors are wired only through the tag, which Psalm cannot see; `psalm.xml` exempts
-`src/*/Application/DataCatalog/` from `UnusedClass` for that reason (a plugin adds its own directory
-there). `PluginBoundaryTest::ALLOWED` lets a plugin use the extension point and `ValueRange`. Set `contributedByPlugin: true` for a plugin and a `grantedAttribute` when its data area is
+Contributors are wired only through the tag, which Psalm cannot see; Psalm counts every public class as an
+entry point, so a contributor needs no suppression. `PluginBoundaryTest::ALLOWED` lets a plugin use the extension point and `ValueRange`. Set `contributedByPlugin: true` for a plugin and a `grantedAttribute` when its data area is
 restricted. See
 [extension-points.md](../../02-architecture/extension-points.md#explore-data-catalog).
 

@@ -45,7 +45,7 @@ final class NotificationReconciliationTest extends TestCase
         $reconciliation = $this->reconciliation([]);
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('must be before its end');
+        $this->expectExceptionMessageIsOrContains('must be before its end');
 
         $reconciliation->reconcile($this->utc('2026-10-22 10:00:00'), $this->utc('2026-10-22 10:00:00'));
     }
@@ -73,7 +73,7 @@ final class NotificationReconciliationTest extends TestCase
         $reconciliation = $this->reconciliation([new RecordingReconciler(0)]);
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('may not start before 2026-10-15 12:00:00');
+        $this->expectExceptionMessageIsOrContains('may not start before 2026-10-15 12:00:00');
 
         $reconciliation->reconcile($this->utc('2026-10-15 11:59:59'), $this->utc('2026-10-16 12:00:00'));
     }

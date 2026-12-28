@@ -13,8 +13,6 @@ final readonly class ExploreEntryRegistry
 {
     /**
      * @param iterable<ExploreEntryProviderInterface> $providers
-     *
-     * @psalm-suppress PossiblyUnusedMethod Autowired.
      */
     public function __construct(
         #[AutowireIterator(ExploreEntryProviderInterface::TAG)]

@@ -44,7 +44,7 @@ final class DataQualityExplanationBuilderTest extends TestCase
             new RepresentativenessResult(DataQualityLevel::Medium, 0.15, []),
             new SubgroupSupportResult(
                 DataQualityLevel::Low,
-                24,
+                0.33,
                 3,
                 1,
                 0.40,
@@ -65,7 +65,7 @@ final class DataQualityExplanationBuilderTest extends TestCase
 
     private function subgroup(DataQualityLevel $level): SubgroupSupportResult
     {
-        return new SubgroupSupportResult($level, 24, 10, 10, 0.85, 0.85, [], []);
+        return new SubgroupSupportResult($level, 0.85, 10, 10, 0.85, 0.85, [], []);
     }
 
     private function allocation(DataQualityLevel $level): AllocationVolumeResult

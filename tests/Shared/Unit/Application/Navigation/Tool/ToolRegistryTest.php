@@ -136,7 +136,7 @@ final class ToolRegistryTest extends TestCase
         ], $this->translator());
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Tool key "review" is registered more than once.');
+        $this->expectExceptionMessageIsOrContains('Tool key "review" is registered more than once.');
 
         $registry->availableTools();
     }

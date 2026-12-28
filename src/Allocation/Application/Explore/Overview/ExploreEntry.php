@@ -10,8 +10,6 @@ use Symfony\Contracts\Translation\TranslatableInterface;
  * A tile another context adds to a group of the Explore overview: title, description, Tabler icon and the
  * target route. Explore shows it only to users for whom `is_granted($grantedAttribute)` holds (decided without
  * a subject); the target page checks its access itself. Tiles of a group follow the fixed ones by weight.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the Explore overview template.
  */
 final readonly class ExploreEntry
 {

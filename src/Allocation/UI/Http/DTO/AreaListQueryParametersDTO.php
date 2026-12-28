@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Allocation\UI\Http\DTO;
 
+use App\Shared\Domain\Validation\Constraints\DatabaseIdRange;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class AreaListQueryParametersDTO
@@ -23,6 +24,7 @@ final readonly class AreaListQueryParametersDTO
 
         public ?string $search = null,
 
+        #[DatabaseIdRange]
         public ?int $state = null,
     ) {
     }

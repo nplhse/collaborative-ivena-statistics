@@ -13,9 +13,7 @@ use App\Import\Application\Service\ImportDeletionService;
 use App\Import\Application\Service\ImportPreviousRunCleanupService;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
-use App\Tests\Support\Encounter\EffectiveAssignments;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
@@ -26,6 +24,8 @@ use Cois\Plugin\EdVisit\Domain\Enum\ValidationStratum;
 use Cois\Plugin\EdVisit\Domain\Enum\ValidationVerdict;
 use Cois\Plugin\EdVisit\Infrastructure\Matching\CarryOver\MatchDecisionRestorer;
 use Cois\Plugin\EdVisit\Infrastructure\Query\MatchCarryOverReportQuery;
+use Cois\Plugin\EdVisit\Tests\Support\EffectiveAssignments;
+use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Cois\Plugin\EdVisit\UI\Import\MatchCarryOverImportSection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -33,7 +33,6 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Carry-over of manual match decisions when an allocation import is reprocessed (ADR 050, #2108).
@@ -55,7 +54,6 @@ final class MatchCarryOverTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
     use EncounterDataFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     private const string DECIDED_AT = '2026-11-12 09:30:00';
@@ -101,7 +99,7 @@ final class MatchCarryOverTest extends KernelTestCase
 
         self::assertSame(['restored' => 1, 'dropped' => 1, 'ambiguous' => 0], $this->counts($ivena));
         [$a1, $a2] = $this->allocationIds($ivena);
-        // A1' with age 71: time +4, sex +2, age +1, route +1 = 8 points alone, 256 / 272 = 0.9412, linked again
+        // A1' with age 71: time +4, gender +2, age +1, route +1 = 8 points alone, 256 / 272 = 0.9412, linked again
         // automatically, but no longer as a confirmed decision.
         $rows = $this->matchRows($this->hospitalOf($ivena));
         self::assertContains(sprintf('%d-%d auto_accepted 0.9412', $a1, $v1), $rows);
@@ -371,15 +369,11 @@ final class MatchCarryOverTest extends KernelTestCase
     public function testTheImportPageShowsTheCountsToReviewersOnly(): void
     {
         ['ivena' => $ivena] = $this->arrange();
-        $import = $this->encounterEntityManager()->find(Import::class, $ivena->getId());
-        self::assertInstanceOf(Import::class, $import);
-        self::assertNull($this->section(true)->section($import), 'No carry-over yet.');
+        self::assertNull($this->section(true)->section((int) $ivena->getId()), 'No carry-over yet.');
 
         $this->rerun($ivena);
-        $import = $this->encounterEntityManager()->find(Import::class, $ivena->getId());
-        self::assertInstanceOf(Import::class, $import);
 
-        $section = $this->section(true)->section($import);
+        $section = $this->section(true)->section((int) $ivena->getId());
         self::assertNotNull($section);
         self::assertSame('@EdVisit/import/_match_carry_over.html.twig', $section->template);
         self::assertEquals([
@@ -392,7 +386,7 @@ final class MatchCarryOverTest extends KernelTestCase
             'validationAmbiguous' => 0,
             'replacedVisits' => 0,
         ], $section->context['carry_over']);
-        self::assertNull($this->section(false)->section($import));
+        self::assertNull($this->section(false)->section((int) $ivena->getId()));
 
         $twig = self::getContainer()->get('twig');
         self::assertInstanceOf(\Twig\Environment::class, $twig);
@@ -412,10 +406,8 @@ final class MatchCarryOverTest extends KernelTestCase
              VALUES (?, ?, '[]', '2026-11-20 08:00:00', '2026-11-20 08:00:00', 1, 1, 1, 2)",
             [$ed->getId(), $hospital->getId()],
         );
-        $import = $this->encounterEntityManager()->find(Import::class, $ed->getId());
-        self::assertInstanceOf(Import::class, $import);
 
-        $section = $this->section(true)->section($import);
+        $section = $this->section(true)->section((int) $ed->getId());
         self::assertNotNull($section);
         self::assertTrue($section->context['ed_visit']);
         $twig = self::getContainer()->get('twig');
@@ -704,7 +696,7 @@ final class MatchCarryOverTest extends KernelTestCase
         $query = self::getContainer()->get(MatchCarryOverReportQuery::class);
         self::assertInstanceOf(MatchCarryOverReportQuery::class, $query);
 
-        return new MatchCarryOverImportSection($query, $authorization);
+        return new MatchCarryOverImportSection($query, $authorization, $this->encounterEntityManager());
     }
 
     private function deletionService(): ImportDeletionService

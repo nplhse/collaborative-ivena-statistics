@@ -5,7 +5,7 @@
  * the Node tests load it as a side-effect module. Everything is published as
  * `globalThis.EncounterDataPrep`. No DOM access and no network access here.
  *
- * Rules: docs/04-features/encounter/exchange-format.md and data-preparation-tool.md.
+ * Rules: ADR 026 and docs/04-features/encounter/data-preparation-tool.md.
  */
 (function (root) {
     'use strict';
@@ -33,7 +33,15 @@
         localMapFields: [],
         columnPlan: () => {},
         internalColumns: () => [],
+        // Sections of the hospital's local map: { name, valid(target), catalog?, values?, editor? }. The map editor
+        // offers the section's name list, its `values` or a text field; `editor` replaces that input (#2743).
         localMap: { sections: [], reportSections: () => ({}) },
+        // Report lines of the module (#2743): [message id, value] for the summary and [message id, field → reason
+        // → count] for emptied values; the texts come from the schema's contribution (config.schemaMessages).
+        reportLines: () => [],
+        reportEmptied: () => [],
+        // [message id, placeholder values] summing up a catalog of the module's catalogFormat.
+        catalogSummary: () => null,
     });
 
     function registerSchema(id, module) {
@@ -516,6 +524,13 @@
         return localMapData({ hospital }, profile);
     }
 
+    /** Whether one of the profiles has a schema with local map sections; else step 2 is not needed (#2743). */
+    function localMapNeeded(profiles) {
+        return profiles.some(
+            (profile) => schemaModule(profile.schema).localMap.sections.length > 0,
+        );
+    }
+
     /** Report fields (`report.unmapped`) whose values the local map assigns, with the map section. */
     function localMapSections(profile) {
         return schemaModule(profile.schema).localMap.reportSections(profile);
@@ -989,6 +1004,16 @@
         throw new Error('Not a catalog of a supported format.');
     }
 
+    /** The module that declares the catalog format, or null (name lists belong to the core). */
+    function catalogModule(format) {
+        for (const module of schemaModules.values()) {
+            if (module.catalogFormat !== undefined && format === module.catalogFormat) {
+                return module;
+            }
+        }
+        return null;
+    }
+
     /** A name list as written by the server (`id`, `names`: distinct strings), see NAME_LIST_FORMAT. */
     function parseNameList(payload) {
         const { id, names } = payload;
@@ -1075,9 +1100,9 @@
      * 'unsaved'), `source` ('none', 'error', 'loaded'), `check` ('none', 'running', 'failed', 'done'),
      * `rows` (rows written), `unmapped` (unmapped values), `contentPassed`, `acknowledged` (content
      * findings confirmed), `saved` (exchange file of this result saved), `remembered` (key from browser
-     * storage).
+     * storage), `mapNeeded` (a profile has local map sections).
      *
-     * Returns `steps` (step → 'done', 'active', 'open', 'optional', 'warning'), `active` (step id or
+     * Returns `steps` (step → 'done', 'active', 'open', 'optional', 'notNeeded', 'warning'), `active` (step id or
      * null), `next` ({ message, action, secondary }: message suffix and the actions of the "What now?"
      * box) and `missing` ({ run, save }: why the button is disabled, or null).
      */
@@ -1094,6 +1119,7 @@
             acknowledged: false,
             saved: false,
             remembered: false,
+            mapNeeded: true,
             ...snapshot,
         };
         const checked = s.check === 'done';
@@ -1179,7 +1205,10 @@
                 if (done[step]) {
                     return [step, 'done'];
                 }
-                return [step, step === 'map' ? 'optional' : 'open'];
+                if (step === 'map') {
+                    return [step, s.mapNeeded ? 'optional' : 'notNeeded'];
+                }
+                return [step, 'open'];
             }),
         );
 
@@ -1224,6 +1253,7 @@
         roundHalfUp,
         catalogCode,
         parseCatalog,
+        catalogModule,
         contentFindings,
         caseNumberOf,
         keyInput,
@@ -1236,6 +1266,7 @@
         exportFields,
         loadLocalMap,
         localMapNames,
+        localMapNeeded,
         emptyLocalMap,
         newLocalMapData,
         localMapSections,

@@ -37,7 +37,7 @@ final class ReferenceCatalogPackageData
         $data = [
             'meta' => [
                 'format' => 'ivena-reference-catalog',
-                'version' => 2,
+                'version' => 3,
                 'exported_at' => '2026-10-26T10:00:00+01:00',
                 'complete' => true,
                 'types' => ReferenceCatalogType::values(),
@@ -66,9 +66,9 @@ final class ReferenceCatalogPackageData
             'specialities' => [
                 ['id' => self::SPECIALITY, 'name' => 'Innere Medizin', 'aliases' => []],
             ],
-            'assignments' => [['id' => '0192d6a1-0000-7000-8000-000000000081', 'name' => 'Patient']],
-            'occasions' => [['id' => '0192d6a1-0000-7000-8000-000000000082', 'name' => 'aus Klinik']],
-            'infections' => [['id' => '0192d6a1-0000-7000-8000-000000000083', 'name' => 'MRSA']],
+            'assignments' => [['id' => '0192d6a1-0000-7000-8000-000000000081', 'name' => 'Patient', 'aliases' => [['name' => 'Selbsteinweiser', 'classification' => 'unambiguous_alias', 'source' => 'test']]]],
+            'occasions' => [['id' => '0192d6a1-0000-7000-8000-000000000082', 'name' => 'aus Klinik', 'aliases' => [['name' => 'aus Krankenhaus', 'classification' => 'unambiguous_alias', 'source' => 'test']]]],
+            'infections' => [['id' => '0192d6a1-0000-7000-8000-000000000083', 'name' => 'MRSA', 'aliases' => [['name' => 'ITK A', 'classification' => 'unambiguous_alias', 'source' => 'test']]]],
             'secondary_transports' => [['id' => '0192d6a1-0000-7000-8000-000000000084', 'name' => 'Diagnostik']],
             'indications_normalized' => [
                 ['id' => self::NORMALIZED, 'code' => '143', 'name' => 'vaECMO Abholung', 'note' => null],
@@ -125,11 +125,25 @@ final class ReferenceCatalogPackageData
     public static function completeVersion1(): array
     {
         $data = self::complete();
-        unset($data['districts']);
+        unset($data['districts'], $data['assignments'][0]['aliases'], $data['occasions'][0]['aliases'], $data['infections'][0]['aliases']);
         $data['meta']['version'] = 1;
         $data['meta']['types'] = array_values(array_diff($data['meta']['types'], [ReferenceCatalogType::District->value]));
 
         return self::withCounts($data);
+    }
+
+    /**
+     * The same catalog in format version 2, which has aliases of departments and specialities only.
+     *
+     * @return array<string, mixed>
+     */
+    public static function completeVersion2(): array
+    {
+        $data = self::complete();
+        unset($data['assignments'][0]['aliases'], $data['occasions'][0]['aliases'], $data['infections'][0]['aliases']);
+        $data['meta']['version'] = 2;
+
+        return $data;
     }
 
     /**

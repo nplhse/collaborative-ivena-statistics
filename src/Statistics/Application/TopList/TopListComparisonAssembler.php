@@ -62,11 +62,12 @@ final readonly class TopListComparisonAssembler
         $hidden = $rowA?->suppression instanceof CellSuppressionReason || $rowB?->suppression instanceof CellSuppressionReason;
         if ($rowA instanceof TopListRankedRow && $rowB instanceof TopListRankedRow) {
             $deltaCount = $hidden ? null : $rowB->count - $rowA->count;
-            $deltaShare = $hidden ? null : round($rowB->share - $rowA->share, 1);
+            // #2998: shares are unrounded; the change is taken between the rounded shares, as they are shown.
+            $deltaShare = $hidden ? null : round(round($rowB->share, 1) - round($rowA->share, 1), 1);
             $rankMovement = $rowA->rank - $rowB->rank;
         } elseif ($rowB instanceof TopListRankedRow && !$hidden) {
             $deltaCount = $rowB->count;
-            $deltaShare = $rowB->share;
+            $deltaShare = round($rowB->share, 1);
         }
 
         return new TopListComparisonRow(

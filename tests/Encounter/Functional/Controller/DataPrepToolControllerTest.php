@@ -9,7 +9,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The update check, the download and the entry points of the offline data preparation tool (ADR 026).
@@ -24,7 +23,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class DataPrepToolControllerTest extends WebTestCase
 {
     use EncounterTestFixtures;
-    use Factories;
 
     public function testLatestVersionIsPublicWithoutCookies(): void
     {
@@ -37,9 +35,9 @@ final class DataPrepToolControllerTest extends WebTestCase
         self::assertSame([], $response->headers->getCookies(), 'The update check must not set cookies.');
         self::assertFalse($response->headers->has('Set-Cookie'));
         self::assertSame([
-            'version' => '1.6.0',
+            'version' => '1.7.0',
             'minVersion' => '1.0.0',
-            'releasedAt' => '2026-12-12',
+            'releasedAt' => '2026-12-17',
             'downloadUrl' => 'http://localhost/tools/data-prep/download',
         ], json_decode((string) $response->getContent(), true, 512, \JSON_THROW_ON_ERROR));
     }
@@ -71,7 +69,7 @@ final class DataPrepToolControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/tools/data-prep/download');
 
         self::assertResponseIsSuccessful();
-        self::assertSame('attachment; filename=encounter-data-prep-1.6.0.html', $client->getResponse()->headers->get('Content-Disposition'));
+        self::assertSame('attachment; filename=encounter-data-prep-1.7.0.html', $client->getResponse()->headers->get('Content-Disposition'));
         self::assertStringContainsString('globalThis.EncounterDataPrep', (string) $client->getResponse()->getContent());
     }
 

@@ -12,6 +12,8 @@ use App\Import\Application\Contracts\RowTypeDetectorInterface;
 use App\Import\Application\DTO\ImportSummary;
 use App\Import\Application\Exception\ImportRunSupersededException;
 use App\Import\Application\Exception\RowRejectException;
+use App\Import\Application\ShortName\ShortNameFindingsLog;
+use App\Import\Application\ShortName\ShortNameRowCheck;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\AllocationRowType;
 use Psr\Log\LoggerInterface;
@@ -25,6 +27,7 @@ final readonly class AllocationImporter implements AllocationImporterInterface
         private AllocationPersisterInterface $persister,
         private RejectWriterInterface $rejectWriter,
         private LoggerInterface $logger,
+        private ShortNameRowCheck $shortNames,
     ) {
     }
 
@@ -43,8 +46,13 @@ final readonly class AllocationImporter implements AllocationImporterInterface
             $lineNo = 1;
 
             foreach ($this->reader->rowsAssoc() as $row) {
-                ++$total;
                 ++$lineNo;
+                // #2647, #3404: a row of another hospital or with an unknown short name is not imported and not counted as a
+                // row of the import; the report names it.
+                if ($this->shortNames->skips($row)) {
+                    continue;
+                }
+                ++$total;
 
                 try {
                     $type = $this->rowTypeDetector->detect($row);
@@ -85,7 +93,10 @@ final readonly class AllocationImporter implements AllocationImporterInterface
 
             $this->logger->info('import.summary', ['total' => $total, 'ok' => $ok, 'rejected' => $rejected]);
 
-            return new ImportSummary($total, $ok, $rejected, $rejectReasons);
+            $report = $this->shortNames->report();
+            ShortNameFindingsLog::write($this->logger, $import, $report);
+
+            return new ImportSummary($total, $ok, $rejected, $rejectReasons, $report);
         } catch (ImportRunSupersededException $e) {
             // A newer run owns the import now: drop the pending chunk and commit nothing more.
             $this->persister->clear();

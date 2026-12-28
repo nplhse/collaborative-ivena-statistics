@@ -38,7 +38,7 @@ final class DemoEnvironmentGuardTest extends TestCase
         $guard = new DemoEnvironmentGuard(self::DEV_URL);
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('The demo environment refuses this database: database name "app" does not end in "_demo".');
+        $this->expectExceptionMessageIsOrContains('The demo environment refuses this database: database name "app" does not end in "_demo".');
 
         $guard->onConsoleCommand();
     }
@@ -48,7 +48,7 @@ final class DemoEnvironmentGuardTest extends TestCase
         $guard = new DemoEnvironmentGuard('postgresql://app:password@db.example.org:5432/app_demo?serverVersion=18');
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('database host "db.example.org" is not local');
+        $this->expectExceptionMessageIsOrContains('database host "db.example.org" is not local');
 
         $guard->onKernelRequest($this->requestEvent(HttpKernelInterface::MAIN_REQUEST));
     }

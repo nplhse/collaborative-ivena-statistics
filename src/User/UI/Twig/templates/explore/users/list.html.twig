@@ -109,6 +109,8 @@
             <twig:block name="empty_actions">
                 {% if listIsFiltered %}
                     <a class="btn btn-primary" href="{{ path('app_explore_user_list', {sortBy: sortBy, orderBy: orderBy}) }}">{{ 'empty.filtered.cta'|trans({}, 'shared') }}</a>
+                {% else %}
+                    <a class="btn" href="{{ path('app_explore_index') }}" target="_top">{{ 'empty.explore.cta'|trans({}, 'shared') }}</a>
                 {% endif %}
             </twig:block>
         </twig:DataTable>

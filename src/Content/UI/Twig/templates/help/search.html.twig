@@ -28,7 +28,11 @@
                                     title="{{ 'help.search.no_results'|trans({query: help_query}, 'content') }}"
                                     description="{{ 'help.search.no_results_hint'|trans({}, 'content') }}"
                                     icon="tabler:search"
-                                />
+                                >
+                                    <twig:block name="actions">
+                                        <a class="btn btn-primary" href="{{ help_root.url }}">{{ 'help.search.show_all'|trans({}, 'content') }}</a>
+                                    </twig:block>
+                                </twig:EmptyState>
                             </div>
                         {% else %}
                             <div class="card-header">

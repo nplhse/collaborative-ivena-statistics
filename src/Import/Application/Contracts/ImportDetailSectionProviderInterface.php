@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Import\Application\Contracts;
 
 use App\Import\Application\DTO\ImportDetailSection;
-use App\Import\Domain\Entity\Import;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 /**
@@ -23,5 +22,5 @@ interface ImportDetailSectionProviderInterface
     /**
      * The section for this import, or null when there is nothing to show or the current user may not see it.
      */
-    public function section(Import $import): ?ImportDetailSection;
+    public function section(int $importId): ?ImportDetailSection;
 }

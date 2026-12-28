@@ -34,7 +34,19 @@ The maintainer decides; agents prepare and implement. These rules come first.
   and the ADRs of this project. No clever shortcuts, hidden fallbacks or code for cases nobody asked for.
   If the simple way does not work, explain why before you choose a more complicated one.
 - **Testable code, tested as it is written**, following the test pyramid: many unit tests, few
-  integration and functional tests. See [Tests for new code](docs/03-development/testing.md#tests-for-new-code).
+  integration and functional tests. Test the core and domain logic in small steps. Each test protects a behaviour on
+  the lowest level that can check it, and you can name the wrong behaviour it would find. Not every edge case needs a
+  test. No tests that loop over every page or route, only check that something is declared (for example that an
+  attribute exists), test the framework or only raise the coverage. If it is not clear what to test, ask. See
+  [Tests for new code](docs/03-development/testing.md#tests-for-new-code) and
+  [What a test must not do](docs/03-development/testing.md#what-a-test-must-not-do).
+- **No tests that load or go through routes without permission.** Call exactly the route the test is about. Before you
+  write a test that loads the route collection or tries many routes, ask the maintainer, every single time, and wait for
+  explicit permission. It needs a compelling reason. See
+  [Tests that load the routes](docs/03-development/testing.md#tests-that-load-the-routes).
+- **Check the run time of new and changed tests before you commit.** Review a test above its budget critically, and tell
+  the maintainer before the commit when it stays above the budget or existing tests become much slower. A single test
+  above 5 s needs explicit agreement. Limits and steps: [Time budget](docs/03-development/testing.md#time-budget).
 
 ## Before you change anything
 
@@ -56,12 +68,31 @@ The maintainer decides; agents prepare and implement. These rules come first.
   [Side findings](#side-findings).
 - Dependencies: all Symfony framework packages (`symfony/*` components and bundles with the
   framework's version number) use the same minor version as `symfony/framework-bundle`. Add a new
-  package with that constraint (for example `composer require symfony/foo:8.1.*`), not the newest
+  package with that constraint (for example `composer require symfony/foo:8.2.*`), not the newest
   release. Upgrading Symfony or any other dependency to a new minor or major version is a task of its
-  own, never a side effect. Details and the current exception:
+  own, never a side effect. Details:
   [development-workflow.md](docs/03-development/development-workflow.md#dependencies-and-platform-versions).
 - Respect context boundaries and use the existing extension points
   ([extension-points.md](docs/02-architecture/extension-points.md)) instead of new mechanisms.
+- A change to a part of the plugin API ([plugin-api.md](docs/02-architecture/plugin-api.md)) adds an entry under
+  "Unreleased" to the changelog on that page and states whether it is major (incompatible) or minor (an addition).
+  It does not raise the version: `Kernel::PLUGIN_API_VERSION` and `provide` in `composer.json` are raised once per
+  release, on the release branch ([Change the API](docs/02-architecture/plugin-api.md#change-the-api), ADR 057).
+  No test reliably finds a renamed or removed template, Twig function, parameter or route of the API. Look at the
+  [integration surface](docs/02-architecture/plugin-api.md#integration-surface) before you rename, move or remove one,
+  and ask the maintainer before an incompatible change.
+- Prefer attributes to configuration files: `#[Route]`, `#[IsGranted]`, `#[AsCommand]`,
+  `#[AsEventListener]`, `#[AsMessageHandler]`, `#[Autowire]`, `#[Target]`. Services are autowired and
+  autoconfigured, so a service definition in YAML is the last resort.
+- Do not set an option to its default value. `config/reference.php` shows the defaults.
+- Write a comment only for what the code cannot say: a reason, a reference to a spec or an issue, a
+  constraint that is not obvious. Do not narrate the code.
+- Makers (`bin/console make:*`) ask for missing arguments, and a non-interactive shell then waits
+  forever. Pass all arguments, with `--no-interaction`.
+- Symfony's APIs change between versions, and what you remember may be outdated. Look up what exists
+  (`debug:*` commands, `vendor/symfony/<package>/CHANGELOG.md`, the docs for the installed version), and
+  when something fails, read `var/log/dev.log` and the profiler before you change code
+  ([development-workflow.md](docs/03-development/development-workflow.md#debug-and-look-things-up)).
 - Project rules that differ from Symfony defaults:
   - Twig templates live next to their context in `src/{Context}/UI/Twig/templates/` and are
     referenced as `@Context/...`; root `templates/` only holds bundle overrides (ADR 004).
@@ -79,8 +110,27 @@ The maintainer decides; agents prepare and implement. These rules come first.
   discard it: commit it on its own as `chore(config): regenerate config/reference.php`. Regenerate it
   in the same change when you touch `composer.lock` or `config/bundles.php`; never edit it by hand
   ([development-workflow.md](docs/03-development/development-workflow.md#keep-configreferencephp-current)).
+  Read it, or `config/schema.json`, to look up an option instead of guessing.
 - Migrations: never edit one that is already on `develop` or `main`; new ones follow
-  [development-workflow.md](docs/03-development/development-workflow.md#migrations).
+  [development-workflow.md](docs/03-development/development-workflow.md#migrations). Generate core migrations only
+  in a core-only environment and plugin migrations only with the plugin linked; never against a database that
+  holds tables of plugins the target state does not include (ADR 057). A generated core migration must not drop a
+  plugin table.
+
+## When a package gets in the way
+
+This applies to bugs, missing features, slow code paths and awkward APIs, in Symfony or in any other
+package.
+
+- Before you write a workaround, check that the problem is real: reproduce it in a few lines, compare
+  the installed version with the latest release, and search the project's issues and pull requests. For
+  a performance problem, measure it first (profiler or benchmark) and keep the numbers.
+- Keep the workaround small and link it in a comment to the upstream issue or pull request, so it can
+  be removed once the fix is released.
+- Offer to report it upstream and draft the issue or pull request with the reproduction or the numbers.
+  Ask before you post anything: it is published under the maintainer's name.
+- Report security problems only privately, as the package's security policy says, never in a public
+  issue (Symfony: https://symfony.com/doc/current/contributing/code/security.html).
 
 ## Changes to statistics
 
@@ -94,6 +144,24 @@ boundaries, and comparison groups. Definitions:
 - Projection and materialized views: follow
   [projection-and-materialized-views.md](docs/04-features/statistics/projection-and-materialized-views.md)
   for refresh rules and the test trait; MV tests run with `make test SUITE=materialized-view`.
+
+## Changes to the user interface
+
+The [design guidelines](docs/03-development/design-guidelines.md) are binding for the core and for plugins. Use them to
+decide, not only to check. A MUST rule has no exception in a pull request; a different SHOULD decision needs a reason.
+
+- **Plan:** answer the questions in [Planning a page](docs/03-development/design-guidelines.md#planning-a-page): task of the
+  page, order of the information, reference page, components, interaction, states. For a small change, one sentence is enough.
+- **Implement:** shared Twig component, then Tabler pattern, then Bootstrap utility, then own CSS. Before you colour a
+  clinical category, read [domain-colours.md](docs/03-development/domain-colours.md).
+- **Check:** look at the rendered page. The scope depends on the change, see the table in the
+  [UI review checklist](docs/03-development/ui-review-checklist.md#how-to-use-it). The change is done when the
+  [definition of done](docs/03-development/development-workflow.md#definition-of-done-for-user-interface-changes) is met.
+- **Report:** in the pull request, name the reference page, the deviations with their reasons, and what you did not check.
+  Refer to the areas as UI-01 to UI-30. Screenshots contain synthetic data only.
+- **Existing pages:** a small change does not oblige you to migrate the page. Do not add new deviations, and do not copy
+  existing ones: where a reference page differs from the guidelines, the guidelines apply.
+- If no rule fits, decide with the principles of the guidelines and mention the gap. Do not add a rule on your own.
 
 ## Checks
 
@@ -134,6 +202,15 @@ Details and the single check targets: [development-workflow.md](docs/03-developm
   - Breaking changes get `!` after the type/scope and a `BREAKING CHANGE:` footer.
 - One logical change per commit; the pull request title summarises the whole change in the same
   format.
+- Write plain, factual English, because many readers are not native speakers. This applies to
+  comments, commit messages, docs, issues and pull requests:
+  - One idea per sentence, verbs in their everyday sense. Repeat the noun instead of a pronoun that
+    makes the reader look back.
+  - State facts, not how good they are: no "robust", "seamless", "powerful" or "simply", no
+    exclamation marks, no emoji.
+  - Start with what changes for the reader, then explain why. Do not repeat what the code or the
+    diff already shows.
+  - Use commas, colons and parentheses, not em-dashes.
 
 ## Classifying issues and pull requests
 
@@ -207,7 +284,7 @@ then ask that question instead of opening an issue.
   `bin/worktree-cleanup`, which also drops their test databases.
 - These commands drop data or remove installed files and are never routine setup for an existing
   environment:
-  `make install`, `make install-dev`, `make purge`, `make reset`, `make fixtures`, `make clear`,
-  `make backup-restore`, `make demo-install`, `make demo-uninstall`, `composer setup-database`, `composer setup-env`.
+  `make purge`, `make reset`, `make fixtures`, `make clear`, `make backup-restore`, `make demo-uninstall`,
+  `composer setup-database`, `composer load-fixtures`, `composer setup-dev`, `composer setup-demo`.
   Use `make upgrade-dev` to bring an existing environment up to date, and ask before anything else.
 - Do not commit secrets or `.env.local` files.

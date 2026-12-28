@@ -13,8 +13,6 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
  * Counts shown on the key change page (ADR 027): whether a key change is in progress and what a key
  * change with "delete" would remove: the hospital's encounters and imports (#1053), plus the links and
  * decisions the schemas report (KeyChangeFiguresProviderInterface, the `ed_visit` match review, #1375).
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of EncounterKeyChangeSummaryReaderInterface.
  */
 final readonly class EncounterKeyChangeSummaryQuery implements EncounterKeyChangeSummaryReaderInterface
 {

@@ -6,8 +6,6 @@ namespace App\Content\Application\Help;
 
 /**
  * One help article that matches a search (#596), in the language version the viewer sees.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the help search template.
  */
 final readonly class HelpSearchHit
 {
@@ -33,8 +31,6 @@ final readonly class HelpSearchHit
     /**
      * Whether the excerpt shows a match in the text. A match only in the title or short description yields the start
      * of the text without marks, which tells the reader nothing about the hit.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Read by the help search template.
      */
     public function excerptHasMatch(): bool
     {
@@ -46,8 +42,6 @@ final readonly class HelpSearchHit
      * ends inside the text, so the page can show "[…]" there. Without the text both are unknown and false.
      *
      * @return list<array{html: string, cutBefore: bool, cutAfter: bool}>
-     *
-     * @psalm-suppress PossiblyUnusedMethod Read by the help search template.
      */
     public function passages(): array
     {

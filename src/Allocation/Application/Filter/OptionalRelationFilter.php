@@ -42,7 +42,8 @@ final readonly class OptionalRelationFilter
                 : self::unset();
         }
 
-        if (ctype_digit($trimmed) && (int) $trimmed > 0) {
+        // Ten or more digits can exceed the integer range of PostgreSQL.
+        if (1 === preg_match('/^\d{1,9}$/', $trimmed) && (int) $trimmed > 0) {
             return new self(OptionalRelationFilterState::Equals, (int) $trimmed);
         }
 

@@ -5,7 +5,7 @@
 {% block page_body %}
     <div class="container container-tight py-4">
         <twig:Card size="md">
-            <h2 class="text-center mb-3">{{ 'title.terms.accept'|trans({}, 'user') }}</h2>
+            <h1 class="h2 text-center mb-3">{{ 'title.terms.accept'|trans({}, 'user') }}</h1>
             <p class="text-secondary mb-3">
                 {{ 'text.terms.accept_intro'|trans({version: version}, 'user') }}
             </p>
@@ -26,7 +26,7 @@
             {{ form_end(form) }}
             <p class="text-secondary text-center mt-3 mb-0">
                 {{ 'text.terms.decline'|trans({}, 'user') }}
-                <a href="{{ path('app_logout') }}">{{ 'label.logout'|trans({}, 'messages') }}</a>
+                {{ logout_button('label.logout'|trans({}, 'messages'), attr: {class: 'btn btn-link p-0 align-baseline'}, formAttr: {class: 'd-inline', 'data-turbo': 'false'}) }}
             </p>
         </twig:Card>
     </div>

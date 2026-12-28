@@ -32,7 +32,7 @@ final class LearnPlausibilitySnapshotController extends AbstractController
     public function __invoke(Request $request): RedirectResponse
     {
         if (!$this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token'))) {
-            $this->addFlash('danger', new TranslatableMessage('encounter.plausibility.flash.invalid_token', domain: 'encounter'));
+            $this->addFlash('danger', new TranslatableMessage('encounter.plausibility.flash.invalid_token', domain: 'EdVisit'));
 
             return $this->redirectToRoute('app_tools_encounter_plausibility');
         }
@@ -40,12 +40,12 @@ final class LearnPlausibilitySnapshotController extends AbstractController
         try {
             $snapshot = $this->learner->learn();
         } catch (PlausibilityException $exception) {
-            $this->addFlash('warning', new TranslatableMessage($exception->translationKey(), $exception->parameters(), 'encounter'));
+            $this->addFlash('warning', new TranslatableMessage($exception->translationKey(), $exception->parameters(), 'EdVisit'));
 
             return $this->redirectToRoute('app_tools_encounter_plausibility');
         }
 
-        $this->addFlash('success', new TranslatableMessage('encounter.plausibility.flash.snapshot_learned', ['id' => (int) $snapshot->getId()], 'encounter'));
+        $this->addFlash('success', new TranslatableMessage('encounter.plausibility.flash.snapshot_learned', ['id' => (int) $snapshot->getId()], 'EdVisit'));
 
         return $this->redirectToRoute('app_tools_encounter_plausibility_snapshot', ['id' => $snapshot->getId()]);
     }

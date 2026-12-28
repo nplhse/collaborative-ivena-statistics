@@ -189,6 +189,11 @@ Two rules hold for all of them:
 - Shipped plugins live in `plugins/<name>/` as Composer path repositories, so that one can move to its
   own repository later. Test-only bundles live under `tests/` and are enabled in the `test` environment
   only.
+- **Amendment (ADR 057):** shipped plugins move to their own repositories and are installed from Packagist;
+  the parts of the application a plugin may use are the plugin API listed in
+  [extension points](../extension-points.md). Plugins are not limited to encounter schemas: the marker
+  `EncounterPluginBundleInterface` extends the general `PluginBundleInterface` of the plugin context, which
+  is the one dependency of the encounter contract, and routes are imported through the route type `plugins`.
 
 ### Data preparation tool
 
@@ -238,6 +243,21 @@ The decision is implemented in steps:
 Before step 1 of #1300, `ed_visit` was the only schema in production and its records were the encounters;
 deleting an `ed_visit` import whose visits carried records of another schema was refused. Since then an
 ED import deletion removes the visits only.
+
+## Amendment (December 2026, #2889): plugin API list and review of the shared assignment
+
+- Plugins use the plugin API listed in [plugin-api.md](../plugin-api.md), not only `App\Encounter\Contract\…`. The
+  list replaces `PluginBoundaryTest::ALLOWED` named in [Contract layer](#contract-layer): `PluginBoundaryTest` and
+  `PluginIntegrationSurfaceTest` read it from `plugin-api.md`.
+- The contract is stable from plugin API 1.0.0 (ADR 057). This replaces "the contract may change during the beta".
+- **Review of the shared assignment (with per-plugin grants, ADR 028, ADR 059).** The effective assignment
+  (`encounter.allocation_id`) is one shared assignment of the encounter, owned by the core. A conflict or an
+  assignment is reviewed with the `REVIEW` grant for the plugin whose schema proposed it (this replaces "the `REVIEW`
+  grant of the hospital" in [Finding the encounter](#finding-the-encounter)). This reviewer may confirm, correct or
+  remove the assignment, also when this changes indirectly how clinical records of other plugins at the encounter are
+  assigned; a `REVIEW` grant for every plugin at the encounter is not needed. The change applies to the whole
+  encounter. The grant gives no access to the protected clinical content of other plugins. Every change is audited as
+  before.
 
 ## Open questions
 

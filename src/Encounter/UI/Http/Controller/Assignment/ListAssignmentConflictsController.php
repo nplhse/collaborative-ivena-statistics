@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Encounter\UI\Http\Controller\Assignment;
 
 use App\Allocation\Domain\Entity\Hospital;
+use App\Encounter\Application\Assignment\AssignmentReviewScope;
 use App\Encounter\Application\Contract\AssignmentConflictReaderInterface;
 use App\Encounter\Application\Dimension\EncounterDimensionRegistry;
 use App\Encounter\Application\Security\EncounterAttribute;
@@ -40,6 +41,7 @@ final class ListAssignmentConflictsController extends AbstractController
 
     public function __construct(
         private readonly AssignmentConflictReaderInterface $conflicts,
+        private readonly AssignmentReviewScope $reviewScope,
         private readonly EncounterDimensionRegistry $dimensions,
         private readonly PaginatorInterface $paginator,
         private readonly TranslatorInterface $translator,
@@ -52,12 +54,13 @@ final class ListAssignmentConflictsController extends AbstractController
         $this->denyAccessUnlessGranted(EncounterAttribute::REVIEW, $hospital);
 
         $hospitalId = (int) $hospital->getId();
+        $schemas = $this->reviewScope->schemasFor($hospital);
         $segment = self::SEGMENT_DEFERRED === $request->query->getString('segment') ? self::SEGMENT_DEFERRED : self::SEGMENT_OPEN;
-        $total = $this->conflicts->countOf($hospitalId);
-        $deferredTotal = $this->conflicts->countDeferredOf($hospitalId);
+        $total = $this->conflicts->countOf($hospitalId, $schemas);
+        $deferredTotal = $this->conflicts->countDeferredOf($hospitalId, $schemas);
         $records = self::SEGMENT_OPEN === $segment
-            ? $this->conflicts->conflictsOf($hospitalId, self::LIST_LIMIT)
-            : $this->conflicts->deferredOf($hospitalId, self::LIST_LIMIT);
+            ? $this->conflicts->conflictsOf($hospitalId, self::LIST_LIMIT, $schemas)
+            : $this->conflicts->deferredOf($hospitalId, self::LIST_LIMIT, $schemas);
         $labels = [];
         foreach ($records as $record) {
             $labels[$record->schema] ??= $this->schemaLabel($record->schema);
@@ -83,7 +86,7 @@ final class ListAssignmentConflictsController extends AbstractController
             'shown' => \count($records),
             'total' => self::SEGMENT_OPEN === $segment ? $total : $deferredTotal,
             'schema_labels' => $labels,
-            'progress' => $this->conflicts->progressOf($hospitalId),
+            'progress' => $this->conflicts->progressOf($hospitalId, $schemas),
         ]);
     }
 

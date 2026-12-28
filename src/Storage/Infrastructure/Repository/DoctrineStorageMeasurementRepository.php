@@ -7,14 +7,10 @@ namespace App\Storage\Infrastructure\Repository;
 use App\Storage\Application\Contract\StorageMeasurementRepositoryInterface;
 use App\Storage\Domain\Entity\StorageMeasurement;
 use Doctrine\Common\Collections\Criteria;
-use Doctrine\Common\Collections\Order;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
-/**
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for StorageMeasurementRepositoryInterface.
- */
 #[AsAlias(StorageMeasurementRepositoryInterface::class)]
 final readonly class DoctrineStorageMeasurementRepository implements StorageMeasurementRepositoryInterface
 {
@@ -57,7 +53,7 @@ final readonly class DoctrineStorageMeasurementRepository implements StorageMeas
     {
         $criteria = Criteria::create()
             ->where(Criteria::expr()->gte('measuredOn', $day->setTime(0, 0)))
-            ->orderBy(['measuredOn' => Order::Ascending]);
+            ->orderBy(['measuredOn' => \SortDirection::Ascending]);
 
         return array_values($this->entities()->matching($criteria)->toArray());
     }

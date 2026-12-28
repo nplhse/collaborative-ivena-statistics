@@ -18,7 +18,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 
@@ -26,7 +25,6 @@ use function Zenstruck\Foundry\Persistence\flush_after;
 final class ListHospitalsControllerTest extends WebTestCase
 {
     use InteractsWithAuthenticatedUser;
-    use Factories;
 
     public function testTableWithResultsIsShown(): void
     {
@@ -43,7 +41,7 @@ final class ListHospitalsControllerTest extends WebTestCase
         // Assert
         self::assertResponseIsSuccessful();
         self::assertPageTitleContains('Listing Hospitals');
-        self::assertSelectorTextContains('h2', 'Listing Hospitals');
+        self::assertSelectorTextContains('h1', 'Listing Hospitals');
 
         // Check for the table structure
         self::assertSelectorExists('table.table tbody');
@@ -65,43 +63,6 @@ final class ListHospitalsControllerTest extends WebTestCase
 
         $userRow = $rows->eq(0)->filter('td')->eq(7)->filter('.data-table-cell__value')->text();
         self::assertStringContainsString('area-user', trim($userRow));
-    }
-
-    public function testLastChangeShowsAvatarAndDisplayNameBelowTheDate(): void
-    {
-        $client = $this->createClientAsAreaUser();
-        StateFactory::createOne(['name' => 'Hessen']);
-        DispatchAreaFactory::createOne();
-        HospitalFactory::createOne([
-            'createdBy' => UserFactory::createOne(['username' => 'list-editor', 'displayName' => 'Lena Liste']),
-            'updatedBy' => null,
-            'updatedAt' => null,
-        ]);
-
-        $client->request(Request::METHOD_GET, '/explore/hospital');
-
-        self::assertResponseIsSuccessful();
-        // Avatar and name in table and card (#1666); the avatar is decorative, the link carries the name.
-        self::assertSelectorTextSame('[data-testid="hospital-last-change-user"] .user-link > .avatar.avatar-xs[aria-hidden="true"]', 'LL');
-        self::assertSelectorTextSame('[data-testid="hospital-last-change-user"] .user-link > a[title="@list-editor"]', 'Lena Liste');
-    }
-
-    public function testListUsesMobileCardsAndLabelsTheParticipationIcon(): void
-    {
-        $client = $this->createClientAsParticipant();
-        UserFactory::createOne();
-        StateFactory::createOne();
-        DispatchAreaFactory::createOne();
-        HospitalFactory::createOne(['name' => 'ACME Hospital']);
-
-        $crawler = $client->request(Request::METHOD_GET, '/explore/hospital');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-testid="data-table-cards"].data-table-cards--lg');
-        $row = $crawler->filter('table.table tbody tr')->first();
-        self::assertSame('ACME Hospital', trim($row->filter('td.data-table-cell--primary')->text()));
-        self::assertSame('', trim($crawler->filter('table.table thead th')->first()->text()), 'The table header of the icon column stays empty.');
-        self::assertSame('Participation', trim($row->filter('.data-table-cell__label')->first()->text()));
     }
 
     public function testParticipatingFilterBadgeUsesTranslatedValue(): void

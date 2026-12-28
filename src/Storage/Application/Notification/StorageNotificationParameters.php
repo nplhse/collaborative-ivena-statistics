@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Storage\Application\Notification;
 
+use App\Shared\Application\Locale\LocaleNumberFormat;
 use App\Storage\Application\ByteFormatter;
 use App\Storage\Application\Measurement\StorageBreakdown;
 use App\Storage\Application\Measurement\StorageTotal;
@@ -15,7 +16,9 @@ use App\Storage\Domain\Enum\StorageLocation;
 
 /**
  * Translation parameters of the storage notifications (ADR 017, "Notifications"), built from the stored
- * measurement only. Sizes are passed formatted, codes (level, source, category) as select keys.
+ * measurement only. Values are stored raw (#2742): sizes in bytes, the day of the measurement as a Unix timestamp,
+ * percentages as numbers, codes (level, source, category) as select keys. {@see self::forDisplay()} formats the sizes
+ * and percentages in the reader's locale. ICU has no format for a byte size with its unit.
  *
  * `reference` is budget or filesystem when the remaining capacity is known, `unavailable` when there is a
  * reference but no usage to compare, and `none` without a reference. It is never called a quota.
@@ -24,6 +27,9 @@ final class StorageNotificationParameters
 {
     /** Largest categories in the daily report. */
     public const int TOP_CATEGORIES = 3;
+
+    /** Parameters that hold a size in bytes, besides the "category{N}Size" of the largest categories. */
+    private const array SIZE_KEYS = ['used', 'database', 'capacity', 'comparedUsed', 'remaining', 'change', 'previousReleasesSize', 'shared'];
 
     /**
      * @return array<string, scalar|null>
@@ -34,7 +40,7 @@ final class StorageNotificationParameters
             'direction' => $change->direction()->value,
             'from' => $change->from->value,
             'to' => $change->to->value,
-            'measuredOn' => $measurement->getMeasuredOn()->format('Y-m-d'),
+            'measuredOn' => $measurement->getMeasuredOn()->getTimestamp(),
         ] + self::capacity($measurement);
     }
 
@@ -50,21 +56,45 @@ final class StorageNotificationParameters
         $breakdown = new StorageBreakdown($measurement->getItems());
 
         $parameters = [
-            'measuredOn' => $measurement->getMeasuredOn()->format('Y-m-d'),
+            'measuredOn' => $measurement->getMeasuredOn()->getTimestamp(),
             'level' => $measurement->getLevel()->value,
             'usage' => null === $usedBytes ? 'unavailable' : 'measured',
-            'used' => null === $usedBytes ? null : ByteFormatter::format($usedBytes),
-            'database' => null === $databaseBytes ? null : ByteFormatter::format($databaseBytes),
+            'used' => $usedBytes,
+            'database' => $databaseBytes,
         ] + self::capacity($measurement) + self::change($usedBytes, $measurement, $previous);
 
         $categories = $breakdown->byCategory();
         usort($categories, static fn (StorageTotal $a, StorageTotal $b): int => $b->bytes <=> $a->bytes);
         foreach (\array_slice($categories, 0, self::TOP_CATEGORIES) as $index => $total) {
             $parameters['category'.($index + 1)] = $total->key;
-            $parameters['category'.($index + 1).'Size'] = ByteFormatter::format($total->bytes);
+            $parameters['category'.($index + 1).'Size'] = $total->bytes;
         }
 
         return $parameters + self::deployment($measurement, $breakdown);
+    }
+
+    /**
+     * The parameters with every size and percentage formatted in the locale, e.g. "256,0 MB" and "25,5 %" in German.
+     *
+     * @param array<string, scalar|null> $parameters
+     *
+     * @return array<string, scalar|null>
+     */
+    public static function forDisplay(array $parameters, string $locale): array
+    {
+        $categoryKeys = array_map(static fn (int $index): string => 'category'.$index.'Size', range(1, self::TOP_CATEGORIES));
+        foreach ([...self::SIZE_KEYS, ...$categoryKeys] as $key) {
+            if (\is_int($parameters[$key] ?? null)) {
+                $parameters[$key] = ByteFormatter::format($parameters[$key], $locale);
+            }
+        }
+        foreach (['usedPercent', 'remainingPercent'] as $key) {
+            if (is_numeric($parameters[$key] ?? null)) {
+                $parameters[$key] = LocaleNumberFormat::share((float) $parameters[$key], $locale, dropZeroFraction: true);
+            }
+        }
+
+        return $parameters;
     }
 
     /**
@@ -79,10 +109,10 @@ final class StorageNotificationParameters
         return [
             'capacitySource' => $source->value,
             'reference' => $usage?->source->value ?? (CapacitySource::None === $source ? 'none' : 'unavailable'),
-            'capacity' => null === $capacityBytes ? null : ByteFormatter::format($capacityBytes),
-            'comparedUsed' => $usage instanceof StorageUsage ? ByteFormatter::format($usage->usedBytes) : null,
+            'capacity' => $capacityBytes,
+            'comparedUsed' => $usage?->usedBytes,
             'usedPercent' => $usage?->usedPercent(),
-            'remaining' => $usage instanceof StorageUsage ? ByteFormatter::format($usage->remainingBytes()) : null,
+            'remaining' => $usage?->remainingBytes(),
             'remainingPercent' => $usage?->remainingPercent(),
         ];
     }
@@ -109,7 +139,7 @@ final class StorageNotificationParameters
                 $delta < 0 => 'down',
                 default => 'none',
             },
-            'change' => ByteFormatter::format(abs($delta)),
+            'change' => abs($delta),
             'daysSincePrevious' => (int) $previous->getMeasuredOn()->diff($measurement->getMeasuredOn())->days,
         ];
     }
@@ -148,8 +178,8 @@ final class StorageNotificationParameters
         return [
             'mode' => MeasurementMode::Deployer->value,
             'previousReleases' => $releases,
-            'previousReleasesSize' => ByteFormatter::format($releaseBytes),
-            'shared' => ByteFormatter::format($sharedBytes),
+            'previousReleasesSize' => $releaseBytes,
+            'shared' => $sharedBytes,
         ];
     }
 }

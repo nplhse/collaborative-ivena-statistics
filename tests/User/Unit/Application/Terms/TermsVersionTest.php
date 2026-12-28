@@ -27,7 +27,7 @@ final class TermsVersionTest extends TestCase
     public function testAnInvalidVersionIsRejected(string $version): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('APP_TERMS_VERSION');
+        $this->expectExceptionMessageIsOrContains('APP_TERMS_VERSION');
 
         new TermsVersion($version);
     }

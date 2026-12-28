@@ -16,7 +16,6 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  */
 final readonly class NotificationDeliveryAnnouncer
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
         private EventDispatcherInterface $dispatcher,

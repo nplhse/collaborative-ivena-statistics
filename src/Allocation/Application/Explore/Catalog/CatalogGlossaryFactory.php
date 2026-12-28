@@ -47,7 +47,7 @@ final readonly class CatalogGlossaryFactory
         $terms = [];
         foreach (AllocationUrgency::cases() as $urgency) {
             $terms[] = new CatalogGlossaryTerm(
-                code: $urgency->skLabel(),
+                code: (string) $urgency->value,
                 labelKey: $urgency->label(),
                 labelDomain: 'messages',
                 descriptionKey: 'catalog.glossary.urgency.'.strtolower($urgency->name).'.description',

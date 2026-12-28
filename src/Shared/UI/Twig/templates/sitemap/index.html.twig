@@ -7,14 +7,11 @@
 {% block title %}{{ 'sitemap.title'|trans({}, 'shared') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="'sitemap.title'|trans({}, 'shared')">
+    <twig:PageHeader :title="'sitemap.title'|trans({}, 'shared')" :description="'sitemap.intro'|trans({}, 'shared')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('sitemap.title', {}, 'shared') }
             ]" />
-        </twig:block>
-        <twig:block name="context">
-            <div class="text-secondary mt-1">{{ 'sitemap.intro'|trans({}, 'shared') }}</div>
         </twig:block>
     </twig:PageHeader>
 {% endblock %}

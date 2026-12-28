@@ -30,8 +30,6 @@ final readonly class AliasEntry
     }
 
     /**
-     * @psalm-suppress PossiblyUnusedReturnValue Choice constraint callback
-     *
      * @return list<string>
      */
     public static function classifications(): array

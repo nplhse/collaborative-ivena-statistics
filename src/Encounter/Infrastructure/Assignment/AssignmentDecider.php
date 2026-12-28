@@ -33,12 +33,9 @@ use Psr\Clock\ClockInterface;
  *
  * Import write, reprocessing and the matcher do not take the hospital lock before #1300, so a candidate can
  * be deleted in parallel: the foreign key then rolls the whole decision back.
- *
- * @psalm-suppress UnusedClass Wired as AssignmentDeciderInterface.
  */
 final readonly class AssignmentDecider implements AssignmentDeciderInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private Connection $connection,
         private EncounterHospitalLockInterface $lock,

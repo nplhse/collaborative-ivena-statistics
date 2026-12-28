@@ -1,0 +1,40 @@
+{# Short names with where they were found and one action per row (assign or release). Needs hospital, names, sightings, csrfPrefix, action, testId. #}
+<div class="table-responsive">
+    <table class="table table-vcenter card-table" data-test="{{ testId }}">
+        <thead>
+            <tr>
+                <th>{{ 'hospital_short_names.column.name'|trans({}, 'allocation') }}</th>
+                <th class="d-none d-md-table-cell">{{ 'hospital_short_names.column.found_in'|trans({}, 'allocation') }}</th>
+                <th class="w-1"><span class="visually-hidden">{{ 'hospital_short_names.column.actions'|trans({}, 'allocation') }}</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for name in names %}
+                <tr data-short-name="{{ name.name }}">
+                    <td>
+                        <div class="fw-medium">{{ name.name }}</div>
+                        {# On small screens the places it was found are shown below the name instead of in their own column. #}
+                        <div class="d-md-none text-secondary small">{{ _self.found_in(sightings[name.id] ?? []) }}</div>
+                    </td>
+                    <td class="d-none d-md-table-cell text-secondary small">{{ _self.found_in(sightings[name.id] ?? []) }}</td>
+                    <td class="text-end">
+                        <form method="post" action="{{ path('app_hospitals_edit_short_names_' ~ action, {id: hospital.id, shortName: name.id}) }}" class="d-inline">
+                            <input type="hidden" name="_token" value="{{ csrf_token(csrfPrefix ~ name.id) }}">
+                            <button type="submit" class="btn btn-sm{{ action == 'assign' ? ' btn-primary' : '' }} text-nowrap">
+                                {{ ('hospital_short_names.action.' ~ action)|trans({}, 'allocation') }}
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% macro found_in(sightings) %}
+    {% for sighting in sightings %}
+        <div>{{ 'hospital_short_names.found_in.rows'|trans({hospital: sighting.hospital.name, rows: sighting.rowCount}, 'allocation') }}</div>
+    {% else %}
+        –
+    {% endfor %}
+{% endmacro %}

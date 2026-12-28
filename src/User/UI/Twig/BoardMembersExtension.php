@@ -11,7 +11,6 @@ use Twig\Attribute\AsTwigFunction;
 /** Board members for the board members block of the CMS pages. */
 final readonly class BoardMembersExtension
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private BoardMembersQuery $boardMembersQuery,
     ) {

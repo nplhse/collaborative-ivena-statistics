@@ -22,8 +22,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
  * transaction; the publisher joins it as a savepoint. A failed run therefore reports nothing and marks
  * nothing, and the next run picks the same entries up; a finished run never reports them again. The
  * deduplication key names exactly the reported entries. Without new entries nothing is published.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for FeedbackQuarantineSummaryInterface.
  */
 #[AsAlias(FeedbackQuarantineSummaryInterface::class)]
 final readonly class FeedbackQuarantineSummary implements FeedbackQuarantineSummaryInterface

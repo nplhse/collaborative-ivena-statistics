@@ -9,12 +9,16 @@ use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
+use App\Tests\Statistics\Support\ExplorerDimensionLabelTestSupport;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ExplorerDescriptionFactoryTest extends TestCase
 {
+    use ExplorerDimensionLabelTestSupport;
+
     public function testDescriptionForGenderTotal(): void
     {
         $factory = $this->factory([
@@ -27,9 +31,11 @@ final class ExplorerDescriptionFactoryTest extends TestCase
         self::assertSame(
             'Allocation counts grouped by gender.',
             $factory->descriptionForAxes(
-                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 null,
                 ChartPresentationType::Bar,
+                AnalysisDataSourceKey::Allocations,
+                AnalysisMetricKey::AllocationCount,
             ),
         );
     }
@@ -46,10 +52,11 @@ final class ExplorerDescriptionFactoryTest extends TestCase
         self::assertSame(
             'Hospitals grouped by care tier.',
             $factory->descriptionForAxes(
-                AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
                 null,
                 ChartPresentationType::Bar,
                 AnalysisDataSourceKey::Hospitals,
+                AnalysisMetricKey::HospitalCount,
             ),
         );
     }
@@ -69,8 +76,10 @@ final class ExplorerDescriptionFactoryTest extends TestCase
             'Monthly allocation counts split by gender, shown as grouped bar chart.',
             $factory->descriptionForAxes(
                 AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 ChartPresentationType::GroupedBar,
+                AnalysisDataSourceKey::Allocations,
+                AnalysisMetricKey::AllocationCount,
             ),
         );
     }
@@ -89,9 +98,11 @@ final class ExplorerDescriptionFactoryTest extends TestCase
         self::assertSame(
             'Allocation counts by urgency, grouped by quarter.',
             $factory->descriptionForAxes(
-                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+                AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
                 AnalysisAxisRef::time(AnalysisDimensionGrain::Quarter),
                 ChartPresentationType::GroupedBar,
+                AnalysisDataSourceKey::Allocations,
+                AnalysisMetricKey::AllocationCount,
             ),
         );
     }
@@ -109,6 +120,8 @@ final class ExplorerDescriptionFactoryTest extends TestCase
                 AnalysisAxisRef::time(AnalysisDimensionGrain::Year),
                 null,
                 ChartPresentationType::Line,
+                AnalysisDataSourceKey::Allocations,
+                AnalysisMetricKey::AllocationCount,
             ),
         );
     }
@@ -126,6 +139,8 @@ final class ExplorerDescriptionFactoryTest extends TestCase
                 AnalysisAxisRef::time(AnalysisDimensionGrain::Day),
                 null,
                 ChartPresentationType::Line,
+                AnalysisDataSourceKey::Allocations,
+                AnalysisMetricKey::AllocationCount,
             ),
         );
     }
@@ -147,6 +162,6 @@ final class ExplorerDescriptionFactoryTest extends TestCase
             },
         );
 
-        return new ExplorerDescriptionFactory($translator);
+        return new ExplorerDescriptionFactory($this->explorerDimensionLabels($translator), $this->explorerMetricLabels($translator), $translator);
     }
 }

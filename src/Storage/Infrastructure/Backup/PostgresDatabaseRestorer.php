@@ -19,8 +19,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
  * transaction. pg_restore then restores the dump's entries without PostGIS objects and without the entry that
  * creates schema public. A rollback drops the new schema and renames the old
  * one back; after success the old schema is dropped.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for DatabaseRestorerInterface.
  */
 #[AsAlias(DatabaseRestorerInterface::class)]
 final readonly class PostgresDatabaseRestorer implements DatabaseRestorerInterface

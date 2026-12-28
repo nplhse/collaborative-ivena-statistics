@@ -9,13 +9,11 @@ use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ShowSecondaryTransportControllerTest extends WebTestCase
 {
     use InteractsWithAuthenticatedUser;
-    use Factories;
 
     public function testDetailPageShowsSecondaryTransport(): void
     {
@@ -24,7 +22,7 @@ final class ShowSecondaryTransportControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/explore/secondary_transport/'.$st->getPublicIdString());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#secondary-transport-name', 'Kapazitätsengpass');
+        self::assertSelectorTextContains('h1', 'Kapazitätsengpass');
         // The breadcrumbs lead back to the list; detail pages have no separate back button (#954).
         self::assertSelectorExists('.breadcrumb a[href="/explore/secondary_transport"]');
         self::assertSelectorTextNotContains('.page-header', 'Back to list');

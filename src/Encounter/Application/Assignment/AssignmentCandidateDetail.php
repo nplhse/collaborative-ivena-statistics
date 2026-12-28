@@ -9,8 +9,6 @@ use App\Encounter\Contract\Assignment\CandidateReason;
 /**
  * A candidate encounter of an open conflict with the core data to compare (#1402). Everything but id and reason is
  * null when the encounter is gone.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the conflict detail page.
  */
 final readonly class AssignmentCandidateDetail
 {
@@ -20,7 +18,7 @@ final readonly class AssignmentCandidateDetail
         public ?string $link,
         public ?\DateTimeImmutable $anchorAt,
         public ?int $age,
-        public ?string $sex,
+        public ?string $gender,
         public ?string $caseKey,
         public ?ConflictAllocation $allocation,
     ) {

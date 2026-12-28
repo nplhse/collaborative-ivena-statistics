@@ -74,8 +74,6 @@ final readonly class ReviewPeriod
     }
 
     /**
-     * @psalm-suppress PossiblyUnusedMethod Used by the review templates.
-     *
      * @return array{from: string, to: string}
      */
     public function query(): array

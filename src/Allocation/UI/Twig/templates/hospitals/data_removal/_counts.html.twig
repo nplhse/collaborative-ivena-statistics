@@ -1,8 +1,18 @@
-{# Rows per item of one step: a translated label where there is one, the item key otherwise (plugin items). #}
+{# Rows per item of one step. Items without a label in the application come from plugins and share one line (#2464). #}
+{% set plugin_items = false %}
+{% set plugin_rows = 0 %}
 <ul class="list-unstyled small text-secondary mb-0">
     {% for item, count in counts %}
         {% set labelKey = 'hospital_data_removal.item.' ~ item %}
         {% set label = labelKey|trans({}, 'allocation') %}
-        <li>{{ label == labelKey ? item|replace({_: ' '}) : label }}: {{ count|format_number }}</li>
+        {% if label == labelKey %}
+            {% set plugin_items = true %}
+            {% set plugin_rows = plugin_rows + count %}
+        {% else %}
+            <li>{{ label }}: {{ count|format_number }}</li>
+        {% endif %}
     {% endfor %}
+    {% if plugin_items %}
+        <li>{{ 'hospital_data_removal.item.plugins'|trans({}, 'allocation') }}: {{ plugin_rows|format_number }}</li>
+    {% endif %}
 </ul>

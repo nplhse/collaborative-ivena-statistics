@@ -7,18 +7,25 @@ namespace App\Tests\Statistics\Unit\GenericAnalysis\Infrastructure\Query;
 use App\Statistics\Application\Cohort\HospitalCohortKey;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
+use App\Statistics\Application\FactSource\EncounterFactSourceRegistry;
 use App\Statistics\Application\Mapping\AllocationStatsHospitalLocationProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsHospitalTierProjectionCode;
+use App\Statistics\Contract\FactSource\EncounterFactSource;
+use App\Statistics\Contract\FactSource\EncounterFactSourceProviderInterface;
+use App\Statistics\Contract\FactSource\FactMeasure;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery;
 use App\Statistics\GenericAnalysis\Domain\Exception\InvalidAnalysisConfigurationException;
 use App\Statistics\GenericAnalysis\Domain\Exception\UnknownAnalysisDimensionException;
 use App\Statistics\GenericAnalysis\Domain\ReferenceComparison;
+use App\Statistics\GenericAnalysis\Infrastructure\Query\AllocationPopulationSqlBuilder;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationAnalysisSqlBuilder;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAnalysisScopeSqlFilter;
 use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
+use App\Statistics\GenericAnalysis\Registry\MeasureRegistry;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
 use Doctrine\DBAL\ArrayParameterType;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\TranslatableMessage;
 
 final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
 {
@@ -27,9 +34,8 @@ final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
     protected function setUp(): void
     {
         $this->builder = new GenericAllocationAnalysisSqlBuilder(
-            new DimensionRegistry(),
+            new AllocationPopulationSqlBuilder(new DimensionRegistry(), new GenericAnalysisScopeSqlFilter(), new MeasureRegistry()),
             new MetricRegistry(),
-            new GenericAnalysisScopeSqlFilter(),
         );
     }
 
@@ -102,7 +108,7 @@ final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
             referenceHospitalIds: [7, 3],
         ));
 
-        self::assertStringContainsString("CASE WHEN hospital_id IN (:reference_hospitals) THEN hospital_id::text ELSE 'others' END AS series", $sql);
+        self::assertStringContainsString("CASE WHEN a.hospital_id IN (:reference_hospitals) THEN a.hospital_id::text ELSE 'others' END AS series", $sql);
         self::assertStringNotContainsString('7', $sql, 'The ids are bound, never part of the SQL text.');
         self::assertSame([7, 3], $params['reference_hospitals']);
         self::assertSame(ArrayParameterType::INTEGER, $types['reference_hospitals']);
@@ -122,11 +128,62 @@ final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
 
         self::assertStringContainsString('hospital_id AS hospital_id', $sql);
         self::assertStringContainsString('COUNT(*)::INT AS cases', $sql);
-        self::assertStringContainsString('GROUP BY bucket, series, hospital_id', $sql);
+        self::assertStringContainsString('GROUP BY bucket, series, a.hospital_id', $sql);
         self::assertStringContainsString('hospital_id NOT IN (:excluded_hospital_ids)', $sql);
         self::assertStringNotContainsString('transport_time', $sql, 'Metrics do not change who contributes.');
         self::assertSame([4, 5], $params['excluded_hospital_ids']);
         self::assertSame(ArrayParameterType::INTEGER, $types['excluded_hospital_ids']);
+    }
+
+    public function testCasesPerHospitalOfTransportTimeBoxPlotsCountValidValuesOnly(): void
+    {
+        // #2862: the population of a transport-time box plot.
+        $query = new AnalysisQuery(
+            primaryDimensionKey: 'urgency',
+            scopeCriteria: StatisticsScopeCriteria::public(),
+            periodBounds: new StatisticsPeriodBounds(null),
+        );
+
+        [$sql] = $this->builder->buildCasesPerHospital($query->withValidTransportTimeOnly());
+        [$withAll] = $this->builder->buildCasesPerHospitalWithAllAssignments($query->withValidTransportTimeOnly());
+        [$plain] = $this->builder->buildCasesPerHospital($query);
+
+        self::assertStringContainsString('a.arrival_at >= a.created_at', $sql);
+        self::assertSame(2, substr_count($withAll, 'a.arrival_at >= a.created_at'), 'Scope and all assignments');
+        self::assertStringNotContainsString('arrival_at', $plain);
+    }
+
+    public function testCasesInAllAssignmentsCountValidValuesOfTheMeasureOnly(): void
+    {
+        $factSources = new EncounterFactSourceRegistry([new class implements EncounterFactSourceProviderInterface {
+            #[\Override]
+            public static function factSources(): array
+            {
+                return [new EncounterFactSource(
+                    pluginKey: 'stay',
+                    key: 'stay.stay',
+                    table: 'stay_facts',
+                    label: new TranslatableMessage('stay'),
+                    dimensions: [],
+                    measures: [new FactMeasure('stay.minutes', 'minutes', new TranslatableMessage('minutes'))],
+                    pluginRecord: true,
+                )];
+            }
+        }]);
+        $builder = new GenericAllocationAnalysisSqlBuilder(
+            new AllocationPopulationSqlBuilder(new DimensionRegistry($factSources), new GenericAnalysisScopeSqlFilter(), new MeasureRegistry($factSources)),
+            new MetricRegistry(),
+        );
+        $query = new AnalysisQuery(
+            primaryDimensionKey: 'urgency',
+            scopeCriteria: new StatisticsScopeCriteria([1]),
+            periodBounds: new StatisticsPeriodBounds(null),
+            measureKey: 'stay.minutes',
+        );
+
+        [$sql] = $builder->buildCasesPerHospitalWithAllAssignments($query);
+
+        self::assertSame(2, substr_count($sql, 'fs1.minutes IS NOT NULL'), 'Scope and all assignments');
     }
 
     public function testCasesPerHospitalOfTheClinicalUnpivotQualifiesTheHospital(): void
@@ -141,6 +198,20 @@ final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
         self::assertStringContainsString('a.hospital_id AS hospital_id', $sql);
         self::assertStringContainsString(' AS cases', $sql);
         self::assertStringContainsString('a.hospital_id NOT IN (:excluded_hospital_ids)', $sql);
+    }
+
+    public function testCasesByHospitalOfTheClinicalUnpivotCountsEveryAllocationOnce(): void
+    {
+        // #2905: one allocation with several indicators is one case of its hospital.
+        [$sql] = $this->builder->buildCasesByHospital(new AnalysisQuery(
+            primaryDimensionKey: 'clinical_resources',
+            scopeCriteria: StatisticsScopeCriteria::public(),
+            periodBounds: new StatisticsPeriodBounds(null),
+        ));
+
+        self::assertStringContainsString('COUNT(DISTINCT a.id) FILTER (WHERE', $sql);
+        self::assertStringContainsString('GROUP BY a.hospital_id', $sql);
+        self::assertStringNotContainsString('AS bucket', $sql);
     }
 
     public function testReferenceComparisonSeriesWithoutReferencesIsInvalid(): void
@@ -222,8 +293,8 @@ final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
         ));
 
         self::assertStringContainsString('COUNT(*)::INT AS count', $sql);
-        self::assertStringContainsString('PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY CASE WHEN arrival_at >= created_at THEN EXTRACT(EPOCH FROM (arrival_at - created_at))', $sql);
-        self::assertStringContainsString('PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY CASE WHEN arrival_at >= created_at THEN EXTRACT(EPOCH FROM (arrival_at - created_at))', $sql);
+        self::assertStringContainsString('PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY CASE WHEN a.arrival_at >= a.created_at THEN EXTRACT(EPOCH FROM (a.arrival_at - a.created_at))', $sql);
+        self::assertStringContainsString('PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY CASE WHEN a.arrival_at >= a.created_at THEN EXTRACT(EPOCH FROM (a.arrival_at - a.created_at))', $sql);
         self::assertStringNotContainsString('age IS NOT NULL', $sql);
     }
 
@@ -236,7 +307,7 @@ final class GenericAllocationAnalysisSqlBuilderTest extends TestCase
             metricKeys: ['count', 'resus_rate'],
         ));
 
-        self::assertStringContainsString('COUNT(*) FILTER (WHERE requires_resus IS TRUE)', $sql);
+        self::assertStringContainsString('COUNT(*) FILTER (WHERE a.requires_resus IS TRUE)', $sql);
         self::assertStringContainsString('NULLIF(COUNT(*), 0)', $sql);
         self::assertStringContainsString('AS resus_rate', $sql);
     }

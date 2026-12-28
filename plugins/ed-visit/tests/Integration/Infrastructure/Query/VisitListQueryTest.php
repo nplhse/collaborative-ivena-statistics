@@ -7,14 +7,11 @@ namespace Cois\Plugin\EdVisit\Tests\Integration\Infrastructure\Query;
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Entity\Encounter;
-use App\Encounter\Domain\Enum\AnchorSource;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportType;
-use App\Tests\Support\Encounter\EffectiveAssignments;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Review\ReviewPeriod;
 use Cois\Plugin\EdVisit\Application\VisitList\VisitLinkState;
@@ -23,14 +20,17 @@ use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Cois\Plugin\EdVisit\Domain\Entity\Triage;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalRoute;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
 use Cois\Plugin\EdVisit\Infrastructure\Query\VisitListQuery;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitDataFixtures;
+use Cois\Plugin\EdVisit\Tests\Support\EffectiveAssignments;
+use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Visit list (#1178) of hospital A on 12 October 2026:
@@ -46,9 +46,9 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class VisitListQueryTest extends KernelTestCase
 {
+    use EdVisitDataFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     private Hospital $hospital;
@@ -180,7 +180,7 @@ final class VisitListQueryTest extends KernelTestCase
             visitFingerprint: hash('sha256', 'list|'.$key),
             caseKey: hash('sha256', 'list-case|'.$key),
             age: 60,
-            sex: Sex::Male,
+            gender: Gender::Male,
             times: new EncounterTimes(edAdmissionAt: new \DateTimeImmutable($admission)),
             arrivalMode: ArrivalMode::Ambulance,
             triage: new Triage($category),

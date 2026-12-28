@@ -6,6 +6,7 @@ namespace App\Encounter\UI\Http\Controller\Grant;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Contract\EncounterAccessGrantRepositoryInterface;
+use App\Encounter\Application\Plugin\EncounterPluginLabels;
 use App\Encounter\Application\Security\EncounterAttribute;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,6 +18,7 @@ final class ListEncounterAccessGrantsController extends AbstractController
 {
     public function __construct(
         private readonly EncounterAccessGrantRepositoryInterface $grantRepository,
+        private readonly EncounterPluginLabels $plugins,
     ) {
     }
 
@@ -28,6 +30,7 @@ final class ListEncounterAccessGrantsController extends AbstractController
         return $this->render('@Encounter/grants/index.html.twig', [
             'hospital' => $hospital,
             'grants' => $this->grantRepository->findForHospital($hospital),
+            'plugin_labels' => $this->plugins->installed(),
         ]);
     }
 }

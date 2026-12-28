@@ -28,10 +28,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * with the current password, a code of the second factor when it is switched on, and the typed username. The owner of
  * a hospital and the last administrator are refused, with nothing changed. After the removal the session ends.
  */
-#[IsGranted('IS_AUTHENTICATED_FULLY')]
+#[IsGranted('IS_AUTHENTICATED_RECENTLY')]
 final class AccountDeletionController extends AbstractController
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private readonly AccountRemover $accountRemover,
         private readonly CurrentCredentialCheck $credentialCheck,
@@ -85,7 +84,7 @@ final class AccountDeletionController extends AbstractController
      * Within the rate limit, the password, the code (when the second factor is on) and the username are right. A wrong
      * value adds an error to its field.
      *
-     * @param FormInterface<array<string, mixed>|null> $form
+     * @param FormInterface<array<string, mixed>> $form
      */
     private function confirmed(FormInterface $form, User $user): bool
     {

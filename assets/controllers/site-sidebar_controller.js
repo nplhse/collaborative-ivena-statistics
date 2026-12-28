@@ -8,8 +8,6 @@ import { filterTree } from '../lib/navigation-filter.js';
  * controller adds what Tabler does not:
  * - the fold toggle: pinned open -> rail at once (no hover preview until the pointer has left the rail),
  *   folded -> pinned open; same <html data-bs-sidebar>, localStorage key and event as Tabler's own button;
- * - a click on a group while the sidebar is folded (in the rail or in the hover preview) pins the sidebar
- *   open and opens that group instead of toggling it;
  * - the top offset of the sidebar below the sticky top navbar;
  * - a window resize after folding, so charts and maps take the new content width;
  * - the search field (#1248): filters the tree with lib/navigation-filter.js and keeps the path to every
@@ -38,11 +36,6 @@ export default class extends Controller {
         }
         this.syncFoldToggle();
 
-        // Bootstrap handles collapse toggles with a delegated listener in the capture phase on document, so a
-        // click in the rail is caught earlier, on window, before it would toggle the group.
-        this.onRailClick = (event) => this.railClick(event);
-        window.addEventListener('click', this.onRailClick, true);
-
         this.onShortcut = (event) => this.shortcut(event);
         document.addEventListener('keydown', this.onShortcut);
         // Turbo keeps a snapshot of the page for the back button; it should show the menu unfiltered.
@@ -53,7 +46,6 @@ export default class extends Controller {
     disconnect() {
         this.resizeObserver?.disconnect();
         this.releaseHover();
-        window.removeEventListener('click', this.onRailClick, true);
         window.clearTimeout(this.resizeTimer);
         document.removeEventListener('keydown', this.onShortcut);
         document.removeEventListener('turbo:before-cache', this.onBeforeCache);
@@ -70,31 +62,10 @@ export default class extends Controller {
         this.suppressHoverUntilLeave();
     }
 
-    railClick(event) {
-        const toggle =
-            event.target instanceof Element ? event.target.closest('.site-sidebar__group') : null;
-        if (!toggle || !this.element.contains(toggle) || !this.isFoldedOnDesktop()) {
-            return;
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-        this.setFold('default');
-
-        const target = document.querySelector(toggle.dataset.bsTarget);
-        if (target) {
-            Collapse.getOrCreateInstance(target, { toggle: false }).show();
-        }
-    }
-
     isFolded() {
         return (document.documentElement.getAttribute('data-bs-sidebar') ?? '').startsWith(
             'folded',
         );
-    }
-
-    isFoldedOnDesktop() {
-        return this.isFolded() && window.matchMedia(RAIL_MEDIA).matches;
     }
 
     setFold(value) {

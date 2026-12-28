@@ -87,7 +87,7 @@ class DataRequestExportRun
 
     /** @var Collection<int, DataRequestExportDownload> */
     #[ORM\OneToMany(targetEntity: DataRequestExportDownload::class, mappedBy: 'run', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['downloadedAt' => 'ASC', 'id' => 'ASC'])]
+    #[ORM\OrderBy(['downloadedAt' => \SortDirection::Ascending, 'id' => \SortDirection::Ascending])]
     private Collection $downloads;
 
     public function __construct(DataRequestRelease $release, \DateTimeImmutable $at, string $locale)

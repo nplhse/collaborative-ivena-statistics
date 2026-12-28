@@ -111,7 +111,7 @@ When an import is processed again (`runCount > 0`), or a run is redelivered afte
 > import's allocations and restores them after the next successful run for the new allocation with the same key
 > (hospital, IVENA case id hash, event data); the matcher recreates the automatic links
 > ([ADR 050](../../02-architecture/decisions/050-carry-over-of-match-decisions-on-reprocess.md),
-> [encounter README](../encounter/README.md#carry-over-on-reprocess)). Decisions of allocations whose key changed
+> [encounter README](../../../plugins/ed-visit/docs/matching.md#carry-over-on-reprocess)). Decisions of allocations whose key changed
 > are dropped; the import page shows how many were restored, dropped or ambiguous to people who may review the
 > hospital's matches. Deleting an import still removes everything.
 

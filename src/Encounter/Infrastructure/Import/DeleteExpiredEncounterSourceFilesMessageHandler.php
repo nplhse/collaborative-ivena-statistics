@@ -11,13 +11,10 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * Daily retention job for encounter upload files (#1049); the counters go to its job run (ADR 019).
- *
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
  */
 #[AsMessageHandler]
 final readonly class DeleteExpiredEncounterSourceFilesMessageHandler
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EncounterSourceFileRetention $retention,
         private CurrentJobRunInterface $jobRun,

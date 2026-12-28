@@ -21,8 +21,6 @@ use Symfony\Contracts\Service\ResetInterface;
  * whoever triggers them. Progress updates while an import runs change none of these fields and are ignored.
  *
  * Hospitals are collected in onFlush and handed over in postFlush, after the changes were written.
- *
- * @psalm-suppress UnusedClass
  */
 #[AsDoctrineListener(event: Events::onFlush, connection: 'default')]
 #[AsDoctrineListener(event: Events::postFlush, connection: 'default')]

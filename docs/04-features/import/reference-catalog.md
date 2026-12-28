@@ -2,7 +2,7 @@
 
 **Audience:** Operators and developers who move allocation master data between environments.
 
-The reference catalog is the master data that imports resolve against: states and dispatch areas, hospitals, departments and specialities with their aliases, assignments, occasions, infections, secondary transports, normalized and raw indications, and indication groups. The production database is its source of truth; it is curated there through the admin pages ([ADR 020](../../02-architecture/decisions/020-portable-reference-catalog.md)).
+The reference catalog is the master data that imports resolve against: states and dispatch areas, hospitals, departments, specialities, assignments, occasions and infections with their aliases, secondary transports, normalized and raw indications, and indication groups. The production database is its source of truth; it is curated there through the admin pages ([ADR 020](../../02-architecture/decisions/020-portable-reference-catalog.md)).
 
 The catalog moves between environments as **one JSON package**. The package format and its validation are described in [reference-catalog-format.md](reference-catalog-format.md).
 
@@ -18,7 +18,7 @@ No real reference data is stored in this repository.
 
 A package holds the catalog only. It holds no users, permissions, hospital owners or participation, allocations, imports, rejects, closures or projections. Use the [database backup](../../05-operations/backup-restore.md) for those.
 
-Since format version 2 a package also holds districts (`districts`: AGS, name, kind, state key, dispatch area), **never their boundaries**. Geometries move through the database backup or the admin action "fetch boundary" ([ADR 041](../../02-architecture/decisions/041-dispatch-area-geography-as-master-data.md)). Exports always use version 2; version 1 packages can still be validated and imported.
+Since format version 2 a package also holds districts (`districts`: AGS, name, kind, state key, dispatch area), **never their boundaries**. Geometries move through the database backup or the admin action "fetch boundary" ([ADR 041](../../02-architecture/decisions/041-dispatch-area-geography-as-master-data.md)). Exports always use version 3; packages in version 1 and 2 can still be validated and imported.
 
 Public ids are stable across environments; database ids are not. After a restore, rows get new local ids. Bookmarked statistics URLs with ids, saved Explorer views and hospital notifications refer to local ids; that is why the restore refuses while they exist (see below and the [inventory](reference-catalog-inventory.md)).
 
@@ -28,7 +28,7 @@ Public ids are stable across environments; database ids are not. After a restore
 |---|---|
 | `app:reference:export` | Write the database catalog as a package (default `var/reference/catalog-<timestamp>.json`; `--types=` for a partial package, `--notes=`) |
 | `app:reference:validate` | Check a package without importing it (default `var/reference/catalog.json`) |
-| `app:reference:import` | Add a package to a database (`--mode=add`, default) or replace the whole catalog (`--mode=replace`); default `var/reference/catalog.json`; preview unless `--apply`; `--user=<user id>` (default: the user `admin`) |
+| `app:reference:import` | Add a package to a database (`--mode=add`, default) or replace the whole catalog (`--mode=replace`); default `var/reference/catalog.json`; preview unless `--apply`; `--user=<user id>` (default: the active administrator with the lowest ID) |
 | `app:dev:reset-operational-data` | dev/test only: delete the data that blocks a restore |
 | `app:reference:propose-from-rejects` | Report catalog values that import rejects miss |
 
@@ -46,11 +46,11 @@ The import validates the whole package first, then plans every row:
 - Same id and same natural key: the row is skipped. Existing rows are never changed or deleted.
 - Same id with another natural key, or same natural key with another id: **conflict**.
 - Districts are matched by **AGS**, whatever their id, because each installation's takeover gave them an id of its own. An existing district keeps its name, assignment and geometry. An id that already belongs to another AGS is a conflict.
-- A new row may only refer to rows in the package or in the database. Aliases conflict when they belong to another department or speciality, or match another one's name.
+- A new row may only refer to rows in the package or in the database. Aliases conflict when they belong to another entry of the same type, or match another one's name.
 
 One conflict stops the import before anything is written; every conflict is listed with its path in the file. Without `--apply` the command prints the plan only. With `--apply` all rows are written in one transaction with the ids from the package, and the reference data cache is cleared.
 
-New rows get `createdBy` from `--user=<user id>` (default: the user `admin`); reviewed raw indications also get it as `reviewedBy`. Imported hospitals do not participate and have no owner. Imported districts have no geometry, and the import never starts a boundary fetch. An additive import is not a restore: it never removes or renames anything.
+New rows get `createdBy` from `--user=<user id>` (default: the active administrator with the lowest ID); reviewed raw indications also get it as `reviewedBy`. Imported hospitals do not participate and have no owner. Imported districts have no geometry, and the import never starts a boundary fetch. An additive import is not a restore: it never removes or renames anything.
 
 ## Restore (`--mode=replace`)
 
@@ -67,7 +67,7 @@ A restore replaces the whole catalog with a **complete** package (`meta.complete
 
    Several of these foreign keys cascade; the restore never lets them delete rows silently. Access grants are a blocker, never deleted.
 4. Without blockers it deletes the catalog (including aliases and the group join table) and inserts the package in **one transaction**, keeping the package ids. A failure rolls back and leaves the old catalog in place.
-5. District rows and their geometries are **not** deleted. A version 2 package sets name, kind and assignment of the districts it lists and adds missing ones; districts it does not list stay without an area. A version 1 package keeps each assignment whose dispatch area is still in the package.
+5. District rows and their geometries are **not** deleted. A package in version 2 or later sets name, kind and assignment of the districts it lists and adds missing ones; districts it does not list stay without an area. A version 1 package keeps each assignment whose dispatch area is still in the package.
 6. Afterwards it refreshes the materialized views and clears the reference data cache.
 
 Without `--apply` the restore shows rows to delete and create per type and the blockers, and writes nothing.
@@ -162,7 +162,14 @@ city and the district of Offenbach have separate Leitstellen, so a name that say
 `Leitstelle Offenbach`, so rows that take their area from it go to the city. Kassel is one Leitstelle for city and
 district and stays one area. Lookup stays name-based. The maps join by dispatch area id, so a name no longer decides whether an area has a shape; an area needs assigned districts with boundaries ([ADR 041](../../02-architecture/decisions/041-dispatch-area-geography-as-master-data.md)).
 
-Department and speciality aliases live in the `department_alias` and `speciality_alias` tables and travel with the package. The explore department page lists the known spellings.
+Aliases of departments, specialities, assignments, occasions and infections live in the `department_alias`,
+`speciality_alias`, `assignment_alias`, `occasion_alias` and `infection_alias` tables and travel with the package. Administrators add, change and delete them in the admin area
+(*Manage aliases* in the list of the catalog, or *Add as alias* on the
+[import quality page](import-quality-page.md#actions-per-reason-and-value)). An alias added there has the
+classification `unambiguous_alias` and the source `admin`. `ReferenceNameAvailable` refuses an alias that is already
+the name or an alias of an entry of the same type, a catalog name that is already an alias, and an alias whose
+isolation or ventilation variant differs from its entry. A changed alias applies to new and reprocessed imports; it does not
+change allocations that are already imported. The explore department page lists the known spellings.
 
 ## Related
 

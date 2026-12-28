@@ -30,7 +30,6 @@ use Symfony\Component\DomCrawler\Field\FileFormField;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Allocation and closure imports with the ED visit plugin disabled (#1300 step 5), through the upload form.
@@ -40,8 +39,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AllocationAndClosureImportWithoutEdVisitTest extends WebTestCase
 {
-    use Factories;
-
     private KernelBrowser $client;
 
     /** @var list<string> */

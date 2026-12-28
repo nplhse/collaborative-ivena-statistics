@@ -26,7 +26,7 @@ final class ExporterRegistryTest extends TestCase
         $registry = new ExporterRegistry([$this->exporter('first')]);
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Unknown exporter key: missing');
+        $this->expectExceptionMessageIsOrContains('Unknown exporter key: missing');
 
         $registry->get('missing');
     }

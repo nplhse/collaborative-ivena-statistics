@@ -23,7 +23,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Users without an acceptance of the configured version of the terms of use accept it before they continue (#1564,
@@ -38,7 +37,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class TermsAcceptanceAtLoginTest extends WebTestCase
 {
     use AssertsNoMissingTranslations;
-    use Factories;
 
     private KernelBrowser $client;
 
@@ -60,7 +58,7 @@ final class TermsAcceptanceAtLoginTest extends WebTestCase
 
         $this->client->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h2', 'Accept the terms of use');
+        self::assertSelectorTextContains('h1', 'Accept the terms of use');
         self::assertSelectorTextContains('body', 'Please read version 2026-12 and accept it');
 
         $this->client->submitForm('Accept and continue', ['terms_acceptance[accept]' => true]);
@@ -124,7 +122,7 @@ final class TermsAcceptanceAtLoginTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, '/terms/accept', server: ['HTTP_Accept-Language' => 'de-DE,de;q=0.9']);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h2', 'Nutzungsbedingungen zustimmen');
+        self::assertSelectorTextContains('h1', 'Nutzungsbedingungen zustimmen');
         $profile = $this->client->getProfile();
         self::assertNotFalse($profile);
         $this->assertNoMissingTranslations($profile);
@@ -159,7 +157,8 @@ final class TermsAcceptanceAtLoginTest extends WebTestCase
         $this->configureVersion('2026-12');
         $this->client->loginUser(UserFactory::createOne());
 
-        $this->client->request(Request::METHOD_GET, '/logout');
+        $crawler = $this->client->request(Request::METHOD_GET, '/terms/accept');
+        $this->client->submit($crawler->filter('form[action="/logout"] button')->form());
 
         self::assertResponseRedirects();
         self::assertStringNotContainsString('/terms/accept', (string) $this->client->getResponse()->headers->get('Location'));

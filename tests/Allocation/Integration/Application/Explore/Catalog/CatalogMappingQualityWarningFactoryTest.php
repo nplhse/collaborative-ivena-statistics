@@ -12,13 +12,10 @@ use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class CatalogMappingQualityWarningFactoryTest extends KernelTestCase
 {
-    use Factories;
-
     public function testABrokenMappingBecomesOneWarningPerFailedCheck(): void
     {
         self::bootKernel();

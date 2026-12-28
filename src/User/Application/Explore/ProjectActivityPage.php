@@ -6,7 +6,6 @@ namespace App\User\Application\Explore;
 
 use App\User\Domain\Enum\UserActivityType;
 
-/** @psalm-suppress PossiblyUnusedProperty Consumed by Twig dashboard templates. */
 final readonly class ProjectActivityPage
 {
     public const int PAGE_SIZE = 10;
@@ -57,13 +56,11 @@ final readonly class ProjectActivityPage
     ) {
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Consumed by Twig dashboard templates. */
     public function hasMore(): bool
     {
         return null !== $this->nextCursor;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Consumed by Twig dashboard templates. */
     public function nextFrameId(string $prefix = ProjectActivityCursor::FRAME_PREFIX_DASHBOARD): ?string
     {
         if (null === $this->nextCursor) {

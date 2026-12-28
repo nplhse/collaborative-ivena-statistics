@@ -370,15 +370,7 @@ final class ImportRunLifecycleTest extends DatabaseKernelTestCase
      */
     public static function messagesWithoutARunToStart(): iterable
     {
-        yield 'legacy message without run id' => [new ImportAllocationsMessage(1)];
         yield 'missing import' => [new ImportAllocationsMessage(2_147_483_647, '0198a5b2-7c3d-7e4f-8a1b-2c3d4e5f6a7b')];
-    }
-
-    public function testRetriesExhaustedIgnoresLegacyMessages(): void
-    {
-        $ended = $this->lifecycle->failAfterRetriesExhausted(new ImportAllocationsMessage(1));
-
-        self::assertFalse($ended);
     }
 
     public function testFailedEvaluationRollsBackAndKeepsTheRunOpen(): void

@@ -12,8 +12,6 @@ final class CaseFlowPrivacyPolicy
 
     public const int MIN_CASES_PER_CELL = ScopePrivacyPolicy::MIN_CASES_PER_CELL;
 
-    public const int MIN_CASES_PER_ORIGIN_BAR = 10;
-
     public const int MAX_VISIBLE_ORIGINS = 8;
 
     public const int MIN_SYSTEM_INSIGHT_CASES = 100;

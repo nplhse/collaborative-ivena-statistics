@@ -13,7 +13,7 @@ final class ConsoleConstraintViolationsTest extends TestCase
     public function testFirstMessageThrowsWhenThereAreNoViolations(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Expected at least one constraint violation.');
+        $this->expectExceptionMessageIsOrContains('Expected at least one constraint violation.');
 
         ConsoleConstraintViolations::firstMessage(new ConstraintViolationList());
     }

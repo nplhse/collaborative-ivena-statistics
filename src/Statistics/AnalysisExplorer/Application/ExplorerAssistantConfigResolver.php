@@ -8,6 +8,7 @@ use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerAssistantReadiness;
 use App\Statistics\AnalysisExplorer\Domain\Exception\InvalidExplorerConfigException;
 use App\Statistics\Application\DTO\StatisticsFilter;
+use App\User\Domain\Entity\User;
 
 final readonly class ExplorerAssistantConfigResolver
 {
@@ -18,7 +19,7 @@ final readonly class ExplorerAssistantConfigResolver
     ) {
     }
 
-    public function resolve(ExplorerAssistantQuery $query, StatisticsFilter $filter): ?AnalysisViewConfig
+    public function resolve(ExplorerAssistantQuery $query, StatisticsFilter $filter, ?User $viewer): ?AnalysisViewConfig
     {
         if (ExplorerAssistantReadiness::Ready !== $this->configFactory->status($query)) {
             return null;
@@ -29,10 +30,10 @@ final readonly class ExplorerAssistantConfigResolver
             return null;
         }
 
-        $normalized = $this->configNormalizer->normalize($draft);
+        $normalized = $this->configNormalizer->normalize($draft, $viewer);
 
         try {
-            $this->configValidator->validate($normalized);
+            $this->configValidator->validate($normalized, $viewer);
         } catch (InvalidExplorerConfigException) {
             return null;
         }

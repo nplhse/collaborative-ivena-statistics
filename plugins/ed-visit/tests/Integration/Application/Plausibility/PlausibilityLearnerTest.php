@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Tests\Integration\Application\Plausibility;
 
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Enum\ImportType;
-use App\Shared\Infrastructure\Audit\AuditContext;
+use App\Shared\Application\Audit\PluginAuditInterface;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalog;
 use Cois\Plugin\EdVisit\Application\Contract\MatchCandidateReaderInterface;
 use Cois\Plugin\EdVisit\Application\Contract\MatchValidationReaderInterface;
@@ -27,13 +26,13 @@ use Cois\Plugin\EdVisit\Application\Plausibility\PlausibilitySnapshots;
 use Cois\Plugin\EdVisit\Domain\Entity\PlausibilitySnapshot;
 use Cois\Plugin\EdVisit\Domain\Enum\PlausibilitySnapshotOrigin;
 use Cois\Plugin\EdVisit\Domain\Enum\PlausibilitySnapshotStatus;
+use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The learning job against the database (ADR 033, #1155), with a minimum of 1 observation so that a tiny fixture
@@ -59,7 +58,6 @@ final class PlausibilityLearnerTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
     use EncounterDataFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     private const string U = 'urologisches_problem';
@@ -156,8 +154,8 @@ final class PlausibilityLearnerTest extends KernelTestCase
         $a3 = $this->allocationAt($hospital, $ivena, '16:00', pzc: 711);
         $this->visitAt($hospital, $ed, '10:05', diagram: self::U);
         $this->visitAt($hospital, $ed, '11:00', age: 72, diagram: 'kopfschmerz');
-        $this->visitAt($hospital, $ed, '14:07', sex: Sex::Male, diagram: self::U);
-        $this->visitAt($hospital, $ed, '16:07', sex: Sex::Male, diagram: self::U);
+        $this->visitAt($hospital, $ed, '14:07', gender: Gender::Male, diagram: self::U);
+        $this->visitAt($hospital, $ed, '16:07', gender: Gender::Male, diagram: self::U);
 
         $result = $this->matchDay($hospital);
         self::assertSame([3, 2], [$result->autoAccepted, $result->plausibilityDecisive]);
@@ -182,7 +180,7 @@ final class PlausibilityLearnerTest extends KernelTestCase
             new PlausibilityEstimator($settings),
             $settings,
             $container->get(MatchingSettings::class),
-            $container->get(AuditContext::class),
+            $container->get(PluginAuditInterface::class),
             $container->get(ClockInterface::class),
         );
     }

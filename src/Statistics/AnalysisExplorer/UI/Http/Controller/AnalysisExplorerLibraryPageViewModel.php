@@ -38,6 +38,7 @@ final readonly class AnalysisExplorerLibraryPageViewModel
         public array $grainFilters = [],
         public bool $hasActiveFilters = false,
         public string $resetUrl = '',
+        public string $overviewUrl = '',
         /** @var list<array{label: string, value: string}> */
         public array $activeFilterBadges = [],
         public string $assistantUrl = '',

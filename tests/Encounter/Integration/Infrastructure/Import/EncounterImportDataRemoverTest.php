@@ -12,7 +12,6 @@ use App\Encounter\Contract\Assignment\AssignmentKind;
 use App\Encounter\Contract\Assignment\AssignmentRequest;
 use App\Encounter\Contract\Assignment\EncounterAssignmentsInterface;
 use App\Encounter\Contract\Import\SchemaWriteContext;
-use App\Encounter\Domain\Enum\Sex;
 use App\Import\Application\Service\ImportDeletionService;
 use App\Import\Domain\Entity\Import;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDimension;
@@ -20,12 +19,9 @@ use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterFileBuilder;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\User\Domain\Entity\User;
-use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
-use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * EncounterImportDataRemover through the deletion of an import (#1307): the pending records of the import's
@@ -37,7 +33,6 @@ final class EncounterImportDataRemoverTest extends KernelTestCase
 {
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
 
     private Hospital $hospital;
 
@@ -54,7 +49,7 @@ final class EncounterImportDataRemoverTest extends KernelTestCase
         self::bootKernel();
         $this->hospital = $this->encounterHospital();
         $this->reviewer = $this->user();
-        $this->visitImport = $this->encounterImport($this->hospital, 'ed visits');
+        $this->visitImport = $this->encounterImport($this->hospital, 'visits');
         $this->candidates = [$this->encounter('B'), $this->encounter('C')];
     }
 
@@ -71,19 +66,7 @@ final class EncounterImportDataRemoverTest extends KernelTestCase
 
     private function encounter(string $label): int
     {
-        $id = $this->encounterRepository()->insertIfNewReturningId(new EdVisit(
-            hospital: $this->hospital,
-            import: $this->visitImport,
-            keyGeneration: 1,
-            visitFingerprint: hash('sha256', 'visit|'.$label),
-            caseKey: EncounterFileBuilder::caseKey('BC'),
-            age: 54,
-            sex: Sex::Female,
-            times: new EncounterTimes(firstAssessmentContactAt: new \DateTimeImmutable('2026-10-12 08:15')),
-        ));
-        self::assertIsInt($id);
-
-        return $id;
+        return $this->insertTestVisit($this->hospital, $this->visitImport, $label, 'BC', '2026-10-12 08:15');
     }
 
     /** A stay import with one stay of case BC, its pending record and R's decision to leave it unassigned. */

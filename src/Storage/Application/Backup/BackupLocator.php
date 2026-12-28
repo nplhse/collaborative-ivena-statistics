@@ -16,7 +16,6 @@ final readonly class BackupLocator
 {
     private const string NAME = '/^ivena-stats-[a-z]+-(\d{8}T\d{6}Z)$/';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         #[Autowire(param: 'app.backup.directory')]
         private string $backupDirectory,

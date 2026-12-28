@@ -1,0 +1,58 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Fail when a translation file holds the same key (resname) twice (#2671).
+ *
+ * The translator keeps only one of two units with the same key, so a second unit silently replaces the first
+ * (PR #2670 replaced the "Rejection Rate" label this way). `lint:xliff` does not catch it. The check reads every
+ * translations/*.xlf and plugins/{plugin}/translations/*.xlf.
+ *
+ * Usage: make lint-trans-keys
+ */
+
+$root = dirname(__DIR__);
+$files = array_merge(
+    glob($root.'/translations/*.xlf') ?: [],
+    glob($root.'/plugins/*/translations/*.xlf') ?: [],
+);
+sort($files);
+
+$errors = [];
+
+foreach ($files as $file) {
+    $dom = new DOMDocument();
+    if (!$dom->load($file)) {
+        fwrite(STDERR, "Failed to parse {$file}\n");
+        exit(1);
+    }
+
+    $lines = [];
+    foreach ($dom->getElementsByTagName('trans-unit') as $unit) {
+        $resname = $unit->getAttribute('resname');
+        if ('' !== $resname) {
+            $lines[$resname][] = $unit->getLineNo();
+        }
+    }
+
+    $relative = substr($file, strlen($root) + 1);
+    foreach ($lines as $resname => $found) {
+        if (count($found) > 1) {
+            $errors[] = sprintf('%s: "%s" on lines %s', $relative, $resname, implode(', ', $found));
+        }
+    }
+}
+
+if ([] !== $errors) {
+    fwrite(STDERR, "Translation key check failed, keys defined more than once:\n");
+    foreach ($errors as $error) {
+        fwrite(STDERR, '  - '.$error."\n");
+    }
+    fwrite(STDERR, "\nKeep one unit per key; see docs/03-development/translations.md.\n");
+    exit(1);
+}
+
+fwrite(STDOUT, sprintf("Every translation key is defined once per file (%d files checked).\n", count($files)));
+exit(0);

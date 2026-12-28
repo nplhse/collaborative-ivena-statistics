@@ -20,12 +20,9 @@ use Twig\Attribute\AsTwigFunction;
  *
  * Nothing in it identifies a request beyond the numeric user id that the consent covers; the route name replaces the
  * URL as the name of the page load.
- *
- * @psalm-suppress UnusedClass Registered through #[AsTwigFunction].
  */
 final readonly class SentryBrowserExtension
 {
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private RequestStack $requestStack,
         private Security $security,
@@ -42,8 +39,6 @@ final readonly class SentryBrowserExtension
 
     /**
      * @return array{dsn: string, tunnel: string, environment: string, release: string, tracesSampleRate: float, userId: int, route: string|null}|null
-     *
-     * @psalm-suppress PossiblyUnusedMethod Called from Twig.
      */
     #[AsTwigFunction('sentry_browser_config')]
     public function config(): ?array

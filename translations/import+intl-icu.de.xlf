@@ -109,9 +109,17 @@
         <source>import.field.rowsPassed</source>
         <target>Erfolgreiche Zeilen</target>
       </trans-unit>
+      <trans-unit id="impFieldRepairedRecords" resname="import.field.repairedRecords">
+        <source>import.field.repairedRecords</source>
+        <target>Reparierte Datensätze</target>
+      </trans-unit>
       <trans-unit id="De45972b58" resname="import.field.rowsRejected">
         <source>import.field.rowsRejected</source>
         <target>Zurückgewiesene Zeilen</target>
+      </trans-unit>
+      <trans-unit id="ImpRejRate2661" resname="import.field.rejectionRateShort">
+        <source>import.field.rejectionRateShort</source>
+        <target>Quote</target>
       </trans-unit>
       <trans-unit id="Ded3dbf6f0" resname="import.field.runCount">
         <source>import.field.runCount</source>
@@ -133,9 +141,17 @@
         <source>import.processing.error</source>
         <target>Status konnte nicht aktualisiert werden. Erneuter Versuch …</target>
       </trans-unit>
+      <trans-unit id="impProcDurExp" resname="import.processing.duration.expected">
+        <source>import.processing.duration.expected</source>
+        <target>{minutes, plural, =0 {Die Verarbeitung dauert voraussichtlich weniger als eine Minute.} one {Die Verarbeitung dauert voraussichtlich etwa eine Minute.} other {Die Verarbeitung dauert voraussichtlich etwa # Minuten.}}</target>
+      </trans-unit>
+      <trans-unit id="impProcDurLate" resname="import.processing.duration.late">
+        <source>import.processing.duration.late</source>
+        <target>Das dauert länger als üblich. Ihre Daten sind sicher gespeichert, Sie müssen nichts tun.</target>
+      </trans-unit>
       <trans-unit id="De606971f3" resname="import.processing.hint">
         <source>import.processing.hint</source>
-        <target>Ihre Datei wird im Hintergrund verarbeitet. Diese Seite aktualisiert sich automatisch.</target>
+        <target>Die Verarbeitung läuft im Hintergrund. Sie können diese Seite verlassen. Solange sie offen ist, aktualisiert sie sich automatisch.</target>
       </trans-unit>
       <trans-unit id="De521b5fb5" resname="import.processing.step.processing">
         <source>import.processing.step.processing</source>
@@ -143,11 +159,15 @@
       </trans-unit>
       <trans-unit id="De85273798" resname="import.processing.step.processing_desc">
         <source>import.processing.step.processing_desc</source>
-        <target>Zuweisungen werden validiert und importiert.</target>
+        <target>Die Zeilen werden geprüft und importiert.</target>
       </trans-unit>
       <trans-unit id="Dec33238e0" resname="import.processing.step.result">
         <source>import.processing.step.result</source>
         <target>Ergebnis</target>
+      </trans-unit>
+      <trans-unit id="impProcStResPend" resname="import.processing.step.result_pending_desc">
+        <source>import.processing.step.result_pending_desc</source>
+        <target>Das Ergebnis erscheint hier nach der Verarbeitung.</target>
       </trans-unit>
       <trans-unit id="De35f40ad1" resname="import.processing.step.result.cancelled">
         <source>import.processing.step.result.cancelled</source>
@@ -172,6 +192,14 @@
       <trans-unit id="De7a1b381f" resname="import.processing.step.uploaded_desc">
         <source>import.processing.step.uploaded_desc</source>
         <target>Ihre CSV-Datei wurde empfangen und zur Verarbeitung eingeplant.</target>
+      </trans-unit>
+      <trans-unit id="impProcStWait" resname="import.processing.step.waiting">
+        <source>import.processing.step.waiting</source>
+        <target>Wartet auf die Verarbeitung</target>
+      </trans-unit>
+      <trans-unit id="impProcStWaitDesc" resname="import.processing.step.waiting_desc">
+        <source>import.processing.step.waiting_desc</source>
+        <target>Startet automatisch, sobald der Import an der Reihe ist.</target>
       </trans-unit>
       <trans-unit id="De1d83f2fc" resname="import.processing.view_detail">
         <source>import.processing.view_detail</source>
@@ -219,7 +247,7 @@
       </trans-unit>
       <trans-unit id="Debe5155e6" resname="import.status.message.pending">
         <source>import.status.message.pending</source>
-        <target>Der Import ist eingeplant und startet in Kürze.</target>
+        <target>Ihr Import ist gespeichert und wartet auf die Verarbeitung.</target>
       </trans-unit>
       <trans-unit id="De45a5a630" resname="import.status.message.running">
         <source>import.status.message.running</source>
@@ -283,7 +311,7 @@
       </trans-unit>
       <trans-unit id="impUploadDeIng" resname="label.import.upload.uploading">
         <source>label.import.upload.uploading</source>
-        <target>Wird hochgeladen … {percent} %</target>
+        <target>Wird hochgeladen … {percent}</target>
       </trans-unit>
       <trans-unit id="impUploadDeEd" resname="label.import.upload.uploaded">
         <source>label.import.upload.uploaded</source>
@@ -625,10 +653,6 @@
         <source>import.coverage.days_of_period</source>
         <target>{covered, number} von {total, plural, one {# Tag} other {# Tagen}}</target>
       </trans-unit>
-      <trans-unit id="impCov54b7214aDe" resname="import.coverage.gaps.title">
-        <source>import.coverage.gaps.title</source>
-        <target>Mögliche Lücken</target>
-      </trans-unit>
       <trans-unit id="impCov870df330De" resname="import.coverage.gaps.hint">
         <source>import.coverage.gaps.hint</source>
         <target>Tage ohne Datensätze können je nach Datensatz legitim sein und sind kein bestätigter Fehler.</target>
@@ -653,18 +677,6 @@
         <source>import.coverage.heatmap.cell.closure</source>
         <target>{day}: {count, plural, =0 {keine aktive Schließung} one {# aktive Schließung} other {# aktive Schließungen}}</target>
       </trans-unit>
-      <trans-unit id="impCovLessDe" resname="import.coverage.heatmap.legend.less">
-        <source>import.coverage.heatmap.legend.less</source>
-        <target>Weniger</target>
-      </trans-unit>
-      <trans-unit id="impCovMoreDe" resname="import.coverage.heatmap.legend.more">
-        <source>import.coverage.heatmap.legend.more</source>
-        <target>Mehr</target>
-      </trans-unit>
-      <trans-unit id="impCov25f89027De" resname="import.coverage.heatmap.legend.gap">
-        <source>import.coverage.heatmap.legend.gap</source>
-        <target>Mögliche Lücke</target>
-      </trans-unit>
       <trans-unit id="impCovd9364461De" resname="import.coverage.heatmap.legend.none">
         <source>import.coverage.heatmap.legend.none</source>
         <target>Ohne aktive Schließung</target>
@@ -672,30 +684,6 @@
       <trans-unit id="impCov129480dbDe" resname="import.coverage.heatmap.omitted">
         <source>import.coverage.heatmap.omitted</source>
         <target>Der Zeitraum ist für die Tagesansicht zu lang.</target>
-      </trans-unit>
-      <trans-unit id="impCovG0De" resname="import.coverage.gaps.summary">
-        <source>import.coverage.gaps.summary</source>
-        <target>{count, plural, one {# Lücke} other {# Lücken}} · {days, plural, one {# Tag} other {# Tage}} ohne Daten</target>
-      </trans-unit>
-      <trans-unit id="impCovG1De" resname="import.coverage.gaps.show_all">
-        <source>import.coverage.gaps.show_all</source>
-        <target>Alle {count} Lücken anzeigen</target>
-      </trans-unit>
-      <trans-unit id="impCovG2De" resname="import.coverage.gaps.show_less">
-        <source>import.coverage.gaps.show_less</source>
-        <target>Weniger anzeigen</target>
-      </trans-unit>
-      <trans-unit id="impCovG3De" resname="import.coverage.gaps.column.from">
-        <source>import.coverage.gaps.column.from</source>
-        <target>Von</target>
-      </trans-unit>
-      <trans-unit id="impCovG4De" resname="import.coverage.gaps.column.to">
-        <source>import.coverage.gaps.column.to</source>
-        <target>Bis</target>
-      </trans-unit>
-      <trans-unit id="impCovG5De" resname="import.coverage.gaps.column.days">
-        <source>import.coverage.gaps.column.days</source>
-        <target>Dauer</target>
       </trans-unit>
       <trans-unit id="imp8A59819E" resname="import.delete.modal.body.encounter">
         <source>import.delete.modal.body.encounter</source>
@@ -784,6 +772,138 @@
       <trans-unit id="importRawDataRemoved01De" resname="import.raw_data.removed">
         <source>import.raw_data.removed</source>
         <target>Quelldatei und abgelehnte Zeilen am {date} entfernt (Aufbewahrung {unit, select, D {{amount, plural, one {# Tag} other {# Tage}}} W {{amount, plural, one {# Woche} other {# Wochen}}} Y {{amount, plural, one {# Jahr} other {# Jahre}}} other {{amount, plural, one {# Monat} other {# Monate}}}}).</target>
+      </trans-unit>
+      <trans-unit id="impForOtherHospTitleDe" resname="title.import.for_other_hospital">
+        <source>title.import.for_other_hospital</source>
+        <target>Import für {hospital} anlegen</target>
+      </trans-unit>
+      <trans-unit id="impForOtherHospIntroDe" resname="import.for_other_hospital.intro">
+        <source>import.for_other_hospital.intro</source>
+        <target>Die Datei enthält {count, plural, one {# Zeile} other {# Zeilen}} von {hospital}. Beide Imports verwenden dieselbe gespeicherte Datei.</target>
+      </trans-unit>
+      <trans-unit id="impForOtherHospFileDe" resname="import.for_other_hospital.file">
+        <source>import.for_other_hospital.file</source>
+        <target>Gespeicherte Datei von „{source}“</target>
+      </trans-unit>
+      <trans-unit id="impForOtherHospMissingDe" resname="flash.import.for_other_hospital.file_missing">
+        <source>flash.import.for_other_hospital.file_missing</source>
+        <target>Die gespeicherte Datei dieses Imports ist nicht mehr vorhanden.</target>
+      </trans-unit>
+      <trans-unit id="impAssignedShortNameNoticeDe" resname="import.assigned_short_name.notice">
+        <source>import.assigned_short_name.notice</source>
+        <target>Der IVENA-Alias „{name}“ wurde diesem Krankenhaus zugeordnet.</target>
+      </trans-unit>
+      <trans-unit id="impAssignedShortNameChangeDe" resname="import.assigned_short_name.change">
+        <source>import.assigned_short_name.change</source>
+        <target>Ändern</target>
+      </trans-unit>
+      <trans-unit id="impAssignedShortNameDismissDe" resname="import.assigned_short_name.dismiss">
+        <source>import.assigned_short_name.dismiss</source>
+        <target>Hinweis schließen</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsTitleDe" resname="import.not_imported_rows.title">
+        <source>import.not_imported_rows.title</source>
+        <target>{count, plural, one {# Zeile wurde nicht importiert} other {# Zeilen wurden nicht importiert}}</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsColumnSourceDe" resname="import.not_imported_rows.column.source">
+        <source>import.not_imported_rows.column.source</source>
+        <target>In der Datei</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsColumnRowsDe" resname="import.not_imported_rows.column.rows">
+        <source>import.not_imported_rows.column.rows</source>
+        <target>Zeilen</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsColumnActionDe" resname="import.not_imported_rows.column.action">
+        <source>import.not_imported_rows.column.action</source>
+        <target>Aktion</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsOtherHospitalDe" resname="import.not_imported_rows.other_hospital">
+        <source>import.not_imported_rows.other_hospital</source>
+        <target>Anderes Krankenhaus</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsOtherHospitalWithoutImportDe" resname="import.not_imported_rows.other_hospital_without_import">
+        <source>import.not_imported_rows.other_hospital_without_import</source>
+        <target>Anderes Krankenhaus, kein Import durch Sie möglich</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsUnknownAliasDe" resname="import.not_imported_rows.unknown_alias">
+        <source>import.not_imported_rows.unknown_alias</source>
+        <target>Unbekannter IVENA-Alias</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsAliasDe" resname="import.not_imported_rows.alias">
+        <source>import.not_imported_rows.alias</source>
+        <target>„{name}“</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsCreateDe" resname="import.not_imported_rows.create">
+        <source>import.not_imported_rows.create</source>
+        <target>Import anlegen</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsShowExistingDe" resname="import.not_imported_rows.show_existing">
+        <source>import.not_imported_rows.show_existing</source>
+        <target>Import ansehen</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsAlreadyImportedDe" resname="import.not_imported_rows.already_imported">
+        <source>import.not_imported_rows.already_imported</source>
+        <target>Zuweisungen bereits importiert</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsShowImportsDe" resname="import.not_imported_rows.show_imports">
+        <source>import.not_imported_rows.show_imports</source>
+        <target>Importe ansehen</target>
+      </trans-unit>
+      <trans-unit id="impOtherRowsImportedTitleDe" resname="import.other_rows_imported.title">
+        <source>import.other_rows_imported.title</source>
+        <target>Nichts zu tun:</target>
+      </trans-unit>
+      <trans-unit id="impOtherRowsImportedHintDe" resname="import.other_rows_imported.hint">
+        <source>import.other_rows_imported.hint</source>
+        <target>{count, plural, one {Die Datei enthält auch # Zeile eines anderen Krankenhauses. Sie ist dort bereits importiert.} other {Die Datei enthält auch # Zeilen anderer Krankenhäuser. Sie sind dort bereits importiert.}}</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsAssignDe" resname="import.not_imported_rows.assign">
+        <source>import.not_imported_rows.assign</source>
+        <target>Alias zuordnen</target>
+      </trans-unit>
+      <trans-unit id="impNothingImportedTitleDe" resname="import.nothing_imported.title">
+        <source>import.nothing_imported.title</source>
+        <target>Noch nichts importiert:</target>
+      </trans-unit>
+      <trans-unit id="impNothingImportedHintDe" resname="import.nothing_imported.hint">
+        <source>import.nothing_imported.hint</source>
+        <target>Am IVENA-Alias erkennen wir die Einsätze Ihres Krankenhauses. {count, plural, one {Dieser Alias ist noch unbekannt, bitte ordnen Sie ihn zu, wenn er zu Ihrem Krankenhaus gehört.} other {Diese Aliase sind noch unbekannt, bitte ordnen Sie die passenden zu.}}</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsAliasAssignedDe" resname="import.not_imported_rows.alias_assigned">
+        <source>import.not_imported_rows.alias_assigned</source>
+        <target>Diesem Krankenhaus zugeordnet</target>
+      </trans-unit>
+      <trans-unit id="impNotImportedRowsAliasAssignedElsewhereDe" resname="import.not_imported_rows.alias_assigned_elsewhere">
+        <source>import.not_imported_rows.alias_assigned_elsewhere</source>
+        <target>Einem anderen Krankenhaus zugeordnet</target>
+      </trans-unit>
+      <trans-unit id="impAliasesAssignedTitleDe" resname="import.aliases_assigned.title">
+        <source>import.aliases_assigned.title</source>
+        <target>{count, plural, one {Der Alias ist zugeordnet:} other {Alle Aliase sind zugeordnet:}}</target>
+      </trans-unit>
+      <trans-unit id="impAliasesAssignedHintDe" resname="import.aliases_assigned.hint">
+        <source>import.aliases_assigned.hint</source>
+        <target>Verarbeiten Sie den Import erneut.</target>
+      </trans-unit>
+      <trans-unit id="impSourceFileSharedDe" resname="import.source_file.shared">
+        <source>import.source_file.shared</source>
+        <target>Diese Datei wird auch von {count, plural, one {einem weiteren Import} other {# weiteren Imports}} verwendet</target>
+      </trans-unit>
+      <trans-unit id="impDeleteSharedFileDe" resname="import.delete.modal.shared_file">
+        <source>import.delete.modal.shared_file</source>
+        <target>Die Datei bleibt erhalten, solange andere Imports sie verwenden.</target>
+      </trans-unit>
+      <trans-unit id="descf9f6d1b83f" resname="import.index.description">
+        <source>import.index.description</source>
+        <target>Hochgeladene IVENA-Exporte und der Stand ihrer Verarbeitung.</target>
+      </trans-unit>
+      <trans-unit id="coverageQuantity1" resname="import.coverage.heatmap.quantity.allocation">
+        <source>import.coverage.heatmap.quantity.allocation</source>
+        <target>Zuweisungen</target>
+      </trans-unit>
+      <trans-unit id="coverageQuantity2" resname="import.coverage.heatmap.quantity.closure">
+        <source>import.coverage.heatmap.quantity.closure</source>
+        <target>Aktive Schließungen</target>
       </trans-unit>
     </body>
   </file>

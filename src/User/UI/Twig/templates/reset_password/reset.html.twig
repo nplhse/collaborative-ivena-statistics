@@ -5,7 +5,7 @@
 {% block page_body %}
     <div class="container container-tight py-4">
         <twig:Card size="md">
-            <h2 class="text-center mb-4">{{ 'title.set_new_password'|trans({}, 'messages') }}</h2>
+            <h1 class="h2 text-center mb-4">{{ 'title.set_new_password'|trans({}, 'messages') }}</h1>
             {{ form_start(resetForm) }}
                 {{ form_row(resetForm.plainPassword.first) }}
                 {{ form_row(resetForm.plainPassword.second) }}

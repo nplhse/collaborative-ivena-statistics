@@ -1,0 +1,111 @@
+{% extends '@Shared/_layout_vertical.html.twig' %}
+
+{% block title %}{{ 'title.vehicle.show'|trans({}, 'allocation') }}: {{ (vehicle.regionCode ~ ' ' ~ vehicle.callSign)|trim }} - {{ parent() }}{% endblock %}
+
+{% block page_header %}
+    {% set spelling = (vehicle.regionCode ~ ' ' ~ vehicle.callSign)|trim %}
+    <twig:PageHeader :title="spelling">
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs :items="[
+                { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
+                { label: t('title.vehicle.review_worklist', {}, 'allocation'), path: path('app_tools_vehicle_review', worklist_query) },
+                { label: spelling }
+            ]" />
+        </twig:block>
+        <twig:block name="leading">
+            <span class="avatar avatar-lg rounded">
+                <twig:ux:icon name="tabler:ambulance" width="36px" height="36px" />
+            </span>
+        </twig:block>
+        <twig:block name="context">
+            <div class="list-inline list-inline-dots text-secondary mt-1">
+                <twig:AdminObjectId :id="vehicle.id" />
+                <div class="list-inline-item">{{ 'title.vehicle.show'|trans({}, 'allocation') }}</div>
+                <div class="list-inline-item">{{ include('@Allocation/vehicles/_review_status_badge.html.twig', {status: vehicle.aliasOf ? 'alias' : vehicle.status.value}) }}</div>
+            </div>
+        </twig:block>
+    </twig:PageHeader>
+{% endblock %}
+
+{% block page_content %}
+    {% embed '@Allocation/review_details/_detail.html.twig' with {
+        review_url: can_decide ? path('app_tools_vehicle_review_item', {id: vehicle.id}|merge(worklist_query)) : null,
+        review_label: 'btn.vehicle.review'|trans({}, 'allocation'),
+        created_at: vehicle.createdAt,
+        updated_at: vehicle.updatedAt,
+    } %}
+        {% block properties %}
+            {% if vehicle.aliasOf %}
+                {% set canonical = (vehicle.aliasOf.regionCode ~ ' ' ~ vehicle.aliasOf.callSign)|trim %}
+                <div class="datagrid-item">
+                    <div class="datagrid-title">{{ 'label.vehicle.canonical'|trans({}, 'allocation') }}</div>
+                    <div class="datagrid-content" data-testid="vehicle-canonical">
+                        <a href="{{ path('app_tools_vehicle_review_show', {id: vehicle.aliasOf.id}) }}">{{ canonical }}</a>
+                    </div>
+                </div>
+            {% endif %}
+            <div class="datagrid-item">
+                <div class="datagrid-title">{{ 'label.vehicle.region_code'|trans({}, 'allocation') }}</div>
+                <div class="datagrid-content">{{ vehicle.regionCode ?? 'vehicle.review.no_code'|trans({}, 'allocation') }}</div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">{{ 'label.vehicle.call_sign'|trans({}, 'allocation') }}</div>
+                <div class="datagrid-content">{{ vehicle.callSign }}</div>
+            </div>
+            {# The type and the dispatch centre of an alias come from its main spelling. #}
+            {% if not vehicle.aliasOf %}
+                <div class="datagrid-item">
+                    <div class="datagrid-title">{{ 'label.vehicle.type'|trans({}, 'allocation') }}</div>
+                    <div class="datagrid-content">{{ ('vehicle.type.' ~ vehicle.type.value)|trans({}, 'allocation') }}</div>
+                </div>
+                <div class="datagrid-item">
+                    <div class="datagrid-title">{{ 'label.vehicle.dispatch_area'|trans({}, 'allocation') }}</div>
+                    <div class="datagrid-content">
+                        {{ include('@Allocation/vehicles/_cell_dispatch_area.html.twig', {row: {
+                            dispatch_area_name: vehicle.dispatchArea ? vehicle.dispatchArea.name : null,
+                            dispatch_area_basis: vehicle.dispatchAreaBasis ? vehicle.dispatchAreaBasis.value : null,
+                            status: vehicle.status.value,
+                        }}) }}
+                    </div>
+                </div>
+            {% endif %}
+            <div class="datagrid-item">
+                <div class="datagrid-title">{{ 'label.vehicle.occurrences'|trans({}, 'allocation') }}</div>
+                <div class="datagrid-content" data-testid="vehicle-occurrences">{{ occurrences|format_count }}</div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">{{ 'label.vehicle.written_as'|trans({}, 'allocation') }}</div>
+                <div class="datagrid-content" data-testid="vehicle-prefixes">
+                    {% for prefix, count in prefix_counts %}
+                        <div>{{ prefix == '' ? 'vehicle.review.without_prefix'|trans({}, 'allocation') : ('vehicle.prefix.' ~ prefix)|trans({}, 'allocation') }}: {{ count|format_count }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">{{ 'label.vehicle.allocation_dispatch_areas'|trans({}, 'allocation') }}</div>
+                <div class="datagrid-content text-wrap">
+                    {% for area in allocation_areas %}
+                        <div>{{ area.name }}: {{ area.occurrences|format_count }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endblock %}
+        {% block extra %}
+            {% if aliases is not empty %}
+                <div class="card mb-3" data-testid="vehicle-aliases">
+                    <div class="card-header">
+                        <h2 class="card-title">{{ 'title.vehicle.aliases'|trans({}, 'allocation') }}</h2>
+                    </div>
+                    <div class="list-group list-group-flush">
+                        {% for alias in aliases %}
+                            <a class="list-group-item list-group-item-action d-flex align-items-start gap-2" href="{{ path('app_tools_vehicle_review_show', {id: alias.id}) }}">
+                                <span class="flex-fill">{{ alias.label }}</span>
+                                <span class="text-secondary text-nowrap">{{ 'label.vehicle.candidate_from_allocations'|trans({count: alias.occurrences}, 'allocation') }}</span>
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

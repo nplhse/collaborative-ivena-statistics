@@ -20,20 +20,25 @@ final class LoginType extends AbstractType
     #[\Override]
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $builder
+        // A re-authentication (#2455) takes the account from the session: only the password is asked.
+        if (!$options['re_authentication']) {
             // Username or email (#1355); the field keeps its name so existing clients and the failure log still work.
-            ->add('username', TextType::class, [
+            $builder->add('username', TextType::class, [
                 'label' => 'label.login.identifier',
                 'help' => 'message.login.email_switch_hint',
-            ])
-            ->add('password', PasswordType::class, [
-                'label' => 'label.password',
-            ])
-            ->add('_remember_me', CheckboxType::class, [
+            ]);
+        }
+
+        $builder->add('password', PasswordType::class, [
+            'label' => 'label.password',
+        ]);
+
+        if (!$options['re_authentication']) {
+            $builder->add('_remember_me', CheckboxType::class, [
                 'label' => 'label.login.remember_me',
                 'required' => false,
-            ])
-        ;
+            ]);
+        }
     }
 
     #[\Override]
@@ -42,6 +47,8 @@ final class LoginType extends AbstractType
         $resolver->setDefaults([
             'data_class' => LoginTypeDTO::class,
             'translation_domain' => 'user',
+            're_authentication' => false,
         ]);
+        $resolver->setAllowedTypes('re_authentication', 'bool');
     }
 }

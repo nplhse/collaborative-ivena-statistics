@@ -17,9 +17,6 @@ final readonly class AssignmentCounts
     ) {
     }
 
-    /**
-     * @psalm-suppress PossiblyUnusedMethod Contract for encounter schema plugins (ADR 037); plugins and tests call it.
-     */
     public function with(AssignmentResult $result): self
     {
         return match (true) {

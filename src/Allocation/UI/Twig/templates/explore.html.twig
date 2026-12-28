@@ -11,34 +11,22 @@
 {% endblock %}
 
 {% block page_header %}
-    <div class="container-xl">
-        <twig:Breadcrumbs :items="[
-            { label: t('link.explore', {}, 'shared') }
-        ]" />
-
-        <div class="page-header d-print-none">
-            <div class="row align-items-center">
-                <div class="col">
-                    {% block page_intro %}
-                        <h2 class="page-title">
-                            {% block page_title %}{{ 'title.explore.index'|trans({}, 'allocation') }}{% endblock %}
-                        </h2>
-                    {% endblock %}
-                    {% block page_subtitle %}
-                        <div id="result-count" class="text-body-secondary mt-1">
-                            {{ 'label.explore.index.subtitle'|trans({}, 'messages') }}
-                        </div>
-                    {% endblock %}
-                </div>
-            </div>
-        </div>
-    </div>
+    <twig:PageHeader
+        :title="'title.explore.index'|trans({}, 'allocation')"
+        :description="'label.explore.index.subtitle'|trans({}, 'messages')"
+    >
+        <twig:block name="breadcrumbs">
+            <twig:Breadcrumbs :items="[
+                { label: t('link.explore', {}, 'shared') }
+            ]" />
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}
     <div data-testid="explore-index">
         <section class="mb-4" data-testid="explore-group-cases">
-            <h3 class="mb-3">{{ 'link.explore.group.cases'|trans({}, 'shared') }}</h3>
+            <h2 class="h3 mb-3">{{ 'link.explore.group.cases'|trans({}, 'shared') }}</h2>
             <div class="row g-3">
                 <div class="col-12 col-sm-6 col-md-4">
                     <a href="{{ path('app_explore_allocation_list') }}">
@@ -71,7 +59,7 @@
         </section>
 
         <section class="mb-4" data-testid="explore-group-organisation">
-            <h3 class="mb-3">{{ 'link.explore.group.organisation'|trans({}, 'shared') }}</h3>
+            <h2 class="h3 mb-3">{{ 'link.explore.group.organisation'|trans({}, 'shared') }}</h2>
             <div class="row g-3">
                 <div class="col-12 col-sm-6 col-md-4">
                     <a href="{{ path('app_explore_hospital_list') }}">
@@ -130,7 +118,7 @@
         </section>
 
         <section class="mb-4" data-testid="explore-group-structure">
-            <h3 class="mb-3">{{ 'link.explore.group.structure'|trans({}, 'shared') }}</h3>
+            <h2 class="h3 mb-3">{{ 'link.explore.group.structure'|trans({}, 'shared') }}</h2>
             <div class="row g-3">
                 <div class="col-12 col-sm-6 col-md-4">
                     <a href="{{ path('app_explore_speciality_list') }}">
@@ -163,7 +151,7 @@
         </section>
 
         <section class="mb-4" data-testid="explore-group-features">
-            <h3 class="mb-3">{{ 'link.explore.group.features'|trans({}, 'shared') }}</h3>
+            <h2 class="h3 mb-3">{{ 'link.explore.group.features'|trans({}, 'shared') }}</h2>
             <div class="row g-3">
                 <div class="col-12 col-sm-6 col-md-4">
                     <a href="{{ path('app_explore_indication_list') }}">

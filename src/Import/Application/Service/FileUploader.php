@@ -13,10 +13,8 @@ use Symfony\Component\Filesystem\Path;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
-/** @psalm-suppress ClassMustBeFinal */
 final readonly class FileUploader
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         #[Autowire(param: 'app.imports_base_dir')] private string $baseDir,
         private ImportFileStorage $fileStorage,

@@ -40,6 +40,7 @@
                     <div class="case-flow-map-container"
                          data-catalog-orientation-map-target="mapContainer"></div>
                 </div>
+                {{ include('@Shared/_includes/map_error.html.twig', {controller: 'catalog-orientation-map'}, with_context: false) }}
                 {% if orientationMap.showRoute or orientationMap.hasContextMarkers %}
                     <ul class="catalog-orientation-map-legend list-unstyled small text-secondary mb-0 mt-2 row g-2">
                         <li class="col-sm-6 d-flex align-items-center gap-2">

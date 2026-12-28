@@ -7,21 +7,24 @@ namespace App\Tests\Import\Functional\Controller;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Import\Domain\Entity\Import;
+use App\Import\Domain\Entity\ImportRun;
+use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Uid\Uuid;
 use Zenstruck\Browser\Test\HasBrowser;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ProcessingImportControllerTest extends WebTestCase
 {
     use HasBrowser;
-    use Factories;
 
     public function testProcessingPageShowsStepsForPendingImport(): void
     {
@@ -50,6 +53,29 @@ final class ProcessingImportControllerTest extends WebTestCase
             ->assertSeeElement('[data-import-status-start-polling-value="false"]')
             ->assertSeeElement('[data-step-key="result"].step-item.active')
             ->assertSeeElement('[data-import-status-target="detailLink"]:not(.d-none)');
+    }
+
+    public function testAQueuedRunIsShownInsteadOfThePreviousResult(): void
+    {
+        [$owner, $importId] = $this->createImportForOwner(ImportStatus::FAILED);
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $import = $em->find(Import::class, $importId);
+        self::assertNotNull($import);
+        $run = new ImportRun(Uuid::v7(), $import, ImportRunTrigger::Reprocess, createdAt: new \DateTimeImmutable('-10 minutes'));
+        $em->persist($run);
+        $import->setCurrentRunId($run->getId());
+        $em->flush();
+
+        $this->browser()
+            ->actingAs($owner)
+            ->visit(\sprintf('/import/%d/processing', $importId))
+            ->assertSuccessful()
+            ->assertSeeElement('[data-import-status-start-polling-value="true"]')
+            ->assertSeeElement('[data-status-key="pending"]:not(.d-none)')
+            ->assertSeeElement('[data-status-key="failed"].d-none')
+            ->assertSeeElement('[data-import-status-target="activityBlock"]:not(.d-none)')
+            ->assertSeeIn('[data-test="import-duration-note"]', 'longer than usual')
+            ->assertSeeElement('[data-import-status-target="detailLink"].d-none');
     }
 
     public function testForeignImportProcessingIsNotAccessible(): void

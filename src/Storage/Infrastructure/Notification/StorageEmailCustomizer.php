@@ -12,9 +12,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The emails of the storage alert and the daily storage report: the translated title and message plus the
- * values of the measurement as a table, in the recipient's locale. Built from the stored parameters only.
- *
- * @psalm-suppress UnusedClass Tagged via NotificationEmailCustomizerInterface.
+ * values of the measurement as a table, in the recipient's locale. Built from the parameters only; the email factory
+ * hands them over with the sizes formatted in the recipient's locale (StorageNotificationParameters::forDisplay()).
  */
 final readonly class StorageEmailCustomizer implements NotificationEmailCustomizerInterface
 {

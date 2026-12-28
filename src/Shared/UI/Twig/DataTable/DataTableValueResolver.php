@@ -14,7 +14,6 @@ final readonly class DataTableValueResolver
 {
     private PropertyAccessorInterface $accessor;
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by Symfony DI and unit tests. */
     public function __construct(?PropertyAccessorInterface $accessor = null)
     {
         $this->accessor = $accessor ?? PropertyAccess::createPropertyAccessor();

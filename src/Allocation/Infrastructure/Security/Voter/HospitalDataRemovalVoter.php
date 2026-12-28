@@ -19,12 +19,9 @@ use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
  * Who may remove a hospital's data and follow the removal (#1539); see HospitalDataRemovalAttribute.
  *
  * @extends Voter<string, Hospital|HospitalDataRemovalRun>
- *
- * @psalm-suppress UnusedClass Registered as a security voter; callers use HospitalDataRemovalAttribute.
  */
 final class HospitalDataRemovalVoter extends Voter
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private readonly HospitalPermissionAccess $hospitalPermissionAccess,
         private readonly RoleHierarchyInterface $roleHierarchy,

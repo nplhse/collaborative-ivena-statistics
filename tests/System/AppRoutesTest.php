@@ -32,15 +32,13 @@ final class AppRoutesTest extends SystemWebTestCase
         );
     }
 
-    public function testLogoutUrlRedirects(): void
+    public function testLogoutAcceptsOnlyPost(): void
     {
         $client = self::createClient();
         $client->request(Request::METHOD_GET, '/logout');
 
-        self::assertResponseRedirects(
-            '/',
-            Response::HTTP_FOUND
-        );
+        // The logout route takes only POST; a GET falls through to the CMS page route and finds no page.
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
     }
 
     public function testFeaturesRouteIsNotAvailable(): void
@@ -53,7 +51,6 @@ final class AppRoutesTest extends SystemWebTestCase
 
     public static function getPublicUrls(): \Generator
     {
-        yield 'app_default' => ['/'];
         yield 'app_login' => ['/login'];
         yield 'app_register' => ['/register'];
         yield 'app_register_check_email' => ['/register/check-email'];
@@ -70,7 +67,6 @@ final class AppRoutesTest extends SystemWebTestCase
     public static function getSecureUrls(): \Generator
     {
         yield 'app_admin_dashboard' => ['/admin/'];
-        yield 'app_confirm_password' => ['/login/confirm'];
         yield 'app_settings_index' => ['/settings'];
         yield 'app_settings_account' => ['/settings/account'];
         yield 'app_settings_email' => ['/settings/email'];

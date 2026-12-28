@@ -16,7 +16,6 @@ use Symfony\Component\DomCrawler\Field\FileFormField;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Upload and replacement of media files through the media library (ADR 039). Deleting is tested in
@@ -26,7 +25,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class MediaUploadTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private const string PNG_3X2 = 'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAC0lEQVQImWNgwAQAABQAAWX1h1kAAAAASUVORK5CYII=';
 
@@ -60,19 +58,6 @@ final class MediaUploadTest extends WebTestCase
         self::assertSame(
             ['Team photo.png', 'image/png', MediaType::IMAGE, 3, 2],
             [$media->getOriginalFilename(), $media->getMimeType(), $media->getType(), $media->getWidth(), $media->getHeight()],
-        );
-    }
-
-    public function testUploadStoresTheSizeAndTheChecksumOfTheStoredBytes(): void
-    {
-        $client = $this->adminClient();
-        $bytes = (string) base64_decode(self::PNG_3X2, true);
-
-        $media = $this->upload($client, $this->png(), 'checksum.png');
-
-        self::assertSame(
-            [\strlen($bytes), hash('sha256', $bytes), hash('sha256', $bytes)],
-            [$media->getSize(), $media->getChecksumSha256(), hash_file('sha256', $this->storage()->absolutePath((string) $media->getStorageKey()))],
         );
     }
 

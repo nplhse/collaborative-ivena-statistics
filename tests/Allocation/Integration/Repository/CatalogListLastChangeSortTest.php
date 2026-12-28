@@ -44,7 +44,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Covers the `lastChange` branch of the catalog list queries (#1149).
@@ -65,7 +64,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class CatalogListLastChangeSortTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private const array ROWS = [
         ['name' => 'Recently updated', 'createdAt' => '2026-01-01 08:00:00', 'updatedAt' => '2026-03-01 08:00:00'],

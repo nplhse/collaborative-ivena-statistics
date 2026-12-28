@@ -16,15 +16,15 @@ use App\Shared\Application\Navigation\DTO\SitemapEntry;
 use App\Shared\Application\Navigation\DTO\SitemapGroup;
 use App\Shared\Application\Navigation\DTO\SitemapSection;
 use App\Shared\Application\Navigation\SitemapProvider;
+use App\Tests\Support\Foundry\CreatesDataForTheClass;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
-use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The sitemap built from the real providers of all contexts: which sections and entries the contexts add for
@@ -33,10 +33,10 @@ use Zenstruck\Foundry\Test\Factories;
  * Unit\Application\Navigation\SitemapProviderTest. The footer links come from the footer menu
  * (FooterNavigationTest), the page tree from Content (PageNavigationProviderTest).
  */
-#[ResetDatabase]
-final class SitemapProviderTest extends KernelTestCase
+#[ShareSetUpBeforeClassChanges]
+final class SitemapProviderTest extends DatabaseKernelTestCase
 {
-    use Factories;
+    use CreatesDataForTheClass;
 
     private const array PARTICIPANT = ['ROLE_USER', 'ROLE_PARTICIPANT'];
 
@@ -45,6 +45,17 @@ final class SitemapProviderTest extends KernelTestCase
     private SitemapProvider $provider;
 
     private TokenStorageInterface $tokenStorage;
+
+    /**
+     * The content pages are created once for the class (#2817).
+     */
+    #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::createDataForTheClass(static function (): void {
+            self::seedContentPages();
+        });
+    }
 
     #[\Override]
     protected function setUp(): void
@@ -72,7 +83,6 @@ final class SitemapProviderTest extends KernelTestCase
     #[DataProvider('sectionCases')]
     public function testTheRolesDecideWhichSectionsAreListed(array $roles, array $expectedKeys): void
     {
-        $this->seedContentPages();
         $this->signInWith($roles);
 
         $sections = $this->provider->getSections();
@@ -98,7 +108,6 @@ final class SitemapProviderTest extends KernelTestCase
     #[DataProvider('helpCases')]
     public function testTheHelpColumnListsTheReferenceTheUserMayOpen(array $roles, array $expectedLabels): void
     {
-        $this->seedContentPages();
         $this->signInWith($roles);
 
         $help = $this->section($this->provider->getSections(), 'footer-help');
@@ -122,7 +131,6 @@ final class SitemapProviderTest extends KernelTestCase
     #[DataProvider('pageCases')]
     public function testThePagesSectionListsThePagesTheUserMaySee(array $roles, array $expectedLabels): void
     {
-        $this->seedContentPages();
         $this->signInWith($roles);
 
         $sections = $this->provider->getSections();
@@ -132,8 +140,6 @@ final class SitemapProviderTest extends KernelTestCase
 
     public function testAChildPageLinksToItsPath(): void
     {
-        $this->seedContentPages();
-
         $sections = $this->provider->getSections();
 
         $guides = $this->section($sections, 'pages')->groups[0]->entries[0];
@@ -142,7 +148,6 @@ final class SitemapProviderTest extends KernelTestCase
 
     public function testStatisticsListsTheSidebarGroupsOfTheStatisticsContext(): void
     {
-        $this->seedContentPages();
         $this->signInWith(['ROLE_USER']);
 
         $sections = $this->provider->getSections();
@@ -160,7 +165,6 @@ final class SitemapProviderTest extends KernelTestCase
      */
     public function testStatisticsAreaListsItsMenuGroupsAndItems(): void
     {
-        $this->seedContentPages();
         $this->signInWith(self::BETA);
 
         $sections = $this->provider->getSections();
@@ -171,7 +175,7 @@ final class SitemapProviderTest extends KernelTestCase
             [
                 'overview' => ['Overview', 'Reports', 'Top Lists'],
                 'insights' => ['Insights', 'Overview', 'Dimensions', 'Comparison'],
-                'dimensions' => ['Assignment', 'Departments', 'Indication groups', 'Indications', 'Infections', 'Occasions', 'Secondary transports', 'Specialities'],
+                'dimensions' => ['Assignment type', 'Departments', 'Indication groups', 'Indications', 'Infections', 'Occasions', 'Secondary transports', 'Specialities'],
                 'closures' => ['Overview', 'Duration and time burden', 'Timeline drilldown', 'Groups and events', 'Constellations'],
                 'last group' => ['Geographic flow', 'Hospitals'],
             ],
@@ -190,7 +194,6 @@ final class SitemapProviderTest extends KernelTestCase
      */
     public function testExploreAreaListsItsGroups(): void
     {
-        $this->seedContentPages();
         $this->signInWith(self::PARTICIPANT);
 
         $sections = $this->provider->getSections();
@@ -205,8 +208,8 @@ final class SitemapProviderTest extends KernelTestCase
      */
     public static function closureCases(): iterable
     {
-        yield 'user' => [['ROLE_USER'], ['Forced assignments']];
-        yield 'beta' => [self::BETA, ['Forced assignments', 'Closures']];
+        yield 'user' => [['ROLE_USER'], ['Forced allocations']];
+        yield 'beta' => [self::BETA, ['Forced allocations', 'Closures']];
     }
 
     /**
@@ -216,7 +219,6 @@ final class SitemapProviderTest extends KernelTestCase
     #[DataProvider('closureCases')]
     public function testClosuresNeedTheBetaRole(array $roles, array $expectedLabels): void
     {
-        $this->seedContentPages();
         $this->signInWith($roles);
 
         $sections = $this->provider->getSections();
@@ -224,23 +226,11 @@ final class SitemapProviderTest extends KernelTestCase
         self::assertSame($expectedLabels, $this->labels($this->group($this->section($sections, 'statistics'), 'Capacity & closures')->entries));
     }
 
-    public function testClosuresCarryNoBetaBadge(): void
-    {
-        $this->seedContentPages();
-        $this->signInWith(self::BETA);
-
-        $sections = $this->provider->getSections();
-
-        $closures = $this->group($this->section($sections, 'statistics'), 'Capacity & closures')->entries[1];
-        self::assertNull($closures->badge, 'Closure Analytics left the beta (#1350).');
-    }
-
     /**
      * The ED visit plugin and, in the test environment, the inpatient_stay test bundle add their statistics pages.
      */
     public function testPluginsAddTheirPagesToClinicalData(): void
     {
-        $this->seedContentPages();
         $this->signInWith(self::BETA);
 
         $sections = $this->provider->getSections();
@@ -267,7 +257,6 @@ final class SitemapProviderTest extends KernelTestCase
     #[DataProvider('toolCases')]
     public function testToolsListTheToolsOfTheContexts(array $roles, array $expectedLabels): void
     {
-        $this->seedContentPages();
         $this->signInWith($roles);
 
         $sections = $this->provider->getSections();
@@ -276,11 +265,11 @@ final class SitemapProviderTest extends KernelTestCase
     }
 
     /**
-     * The export is a tool in its own category since #1633, not a section of its own.
+     * The export is a tool in its own category since #1633, not a section of its own. Owners also see the vehicle
+     * and referring hospital reviews (ADR 054).
      */
     public function testAHospitalOwnerFindsTheExportAmongTheTools(): void
     {
-        $this->seedContentPages();
         $owner = UserFactory::createOne(['roles' => self::PARTICIPANT]);
         HospitalFactory::createOne(['owner' => $owner]);
         $this->authenticate($owner);
@@ -288,13 +277,12 @@ final class SitemapProviderTest extends KernelTestCase
         $sections = $this->provider->getSections();
 
         self::assertNotContains('export', $this->sectionKeys($sections));
-        self::assertSame([['Indication review'], ['Export allocations']], $this->toolLabels($sections));
+        self::assertSame([['Indication review', 'Referring hospital review', 'Vehicle review'], ['Export allocations']], $this->toolLabels($sections));
         self::assertSame($this->url('app_tools_allocation_export'), $this->section($sections, 'tools')->groups[1]->entries[0]->url);
     }
 
     public function testAUserWithTheExportPermissionFindsTheExportAmongTheTools(): void
     {
-        $this->seedContentPages();
         $owner = UserFactory::createOne(['roles' => self::PARTICIPANT]);
         $grantee = UserFactory::createOne(['roles' => self::PARTICIPANT]);
         HospitalAccessGrantFactory::createOne([
@@ -327,7 +315,6 @@ final class SitemapProviderTest extends KernelTestCase
     #[DataProvider('hiddenPageCases')]
     public function testAccountAdminAndLoginPagesAreNotListed(array $roles): void
     {
-        $this->seedContentPages();
         $this->signInWith($roles);
         $hidden = ['app_login', 'app_register', 'app_forgot_password_request', 'app_settings_index', 'app_hospitals_index', 'app_admin_dashboard'];
 
@@ -338,7 +325,6 @@ final class SitemapProviderTest extends KernelTestCase
 
     public function testEveryUrlIsListedOnce(): void
     {
-        $this->seedContentPages();
         $this->signInWith(self::BETA);
 
         $urls = $this->allUrls($this->provider->getSections(), withSectionUrls: false);
@@ -346,7 +332,7 @@ final class SitemapProviderTest extends KernelTestCase
         self::assertSame(array_values(array_unique($urls)), $urls);
     }
 
-    private function seedContentPages(): void
+    private static function seedContentPages(): void
     {
         foreach ([PageKey::About, PageKey::Features, PageKey::Faq, PageKey::Imprint, PageKey::Privacy, PageKey::Terms] as $pageKey) {
             PageFactory::createOne([

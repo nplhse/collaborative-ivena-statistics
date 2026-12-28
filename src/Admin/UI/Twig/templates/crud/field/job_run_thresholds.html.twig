@@ -3,6 +3,6 @@
     <span class="text-body-secondary">—</span>
 {% else %}
     {% for label in field.formattedValue %}
-        <twig:ea:Badge variant="warning">{{ label|trans }}</twig:ea:Badge>
+        <twig:ea:Badge color="warning">{{ label|trans }}</twig:ea:Badge>
     {% endfor %}
 {% endif %}

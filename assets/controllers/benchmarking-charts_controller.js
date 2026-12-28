@@ -1,8 +1,12 @@
 import { Controller } from '@hotwired/stimulus';
+import { withHiddenBarMarks } from '../lib/build-analysis-chart-options.js';
+import { buildDifferenceHeatmapColorScale } from '../lib/build-analysis-heatmap-options.js';
 import {
     buildHeatmapSeries,
     heatmapColumnIndexFromSeriesIndex,
+    toggleHiddenCellLegend,
 } from '../lib/build-heatmap-series.js';
+import { buildHeatmapTooltipContent } from '../lib/benchmark-heatmap-tooltip.js';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
 import {
@@ -10,15 +14,8 @@ import {
     unregisterExportableChart,
 } from '../lib/chart-export-registry.js';
 import { groupedBarPlotOptions } from '../lib/grouped-bar-plot-options.js';
+import { formatShare, formatShareChange } from '../lib/format-number.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
-
-function escapeHtml(value) {
-    if (!value) {
-        return '';
-    }
-
-    return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-}
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -26,6 +23,8 @@ export default class extends Controller {
         payload: Object,
         primaryLabel: String,
         comparisonLabel: String,
+        notApplicableLabel: String,
+        hiddenLabel: String,
         heatmapMode: { type: String, default: 'dayTime' },
     };
 
@@ -105,56 +104,13 @@ export default class extends Controller {
         tooltip.style.top = `${Math.max(8, top)}px`;
     }
 
-    buildHeatmapTooltipContent({
-        weekday,
-        bucket,
-        primaryLabel,
-        comparisonLabel,
-        primaryShare,
-        comparisonShare,
-        delta,
-        primarySuppressed = null,
-        comparisonSuppressed = null,
-    }) {
-        const formatPercent = (value) => this.formatPercent(value);
-        const formatDelta = (value) => this.formatDelta(value);
-        const deltaClass =
-            delta > 0 ? 'text-danger' : delta < 0 ? 'text-success' : 'text-secondary';
-        // #1858: a hidden side shows its text, and the difference is left out.
-        // #1788: a side without cases has no share (null) and shows a dash.
-        const shareText = (value) => (value === null ? '—' : `${formatPercent(value)}%`);
-        const primaryText = escapeHtml(primarySuppressed) || shareText(primaryShare);
-        const comparisonText = escapeHtml(comparisonSuppressed) || shareText(comparisonShare);
-        const deltaLine =
-            primarySuppressed || comparisonSuppressed || delta === null
-                ? `<div class="fw-bold mt-1 text-secondary">Δ —</div>`
-                : `<div class="fw-bold mt-1 ${deltaClass}">Δ ${formatDelta(delta)}%</div>`;
-
-        return (
-            '' +
-            `<div class="fw-medium mb-1">${weekday} · ${bucket}</div>` +
-            `<div class="small text-secondary">${primaryLabel}: ${primaryText}</div>` +
-            `<div class="small text-secondary">${comparisonLabel}: ${comparisonText}</div>` +
-            deltaLine
-        );
-    }
-
-    buildDeltaHeatmapColorScale(maxAbsDelta) {
-        const neutral = chartColors(this.element).emptyCell;
-        const max = Math.max(maxAbsDelta, 0.1);
-        const neutralBand = 0.05;
-
-        return {
-            min: -max,
-            max,
-            ranges: [
-                { from: -max, to: -max * 0.5, color: '#2fb344' },
-                { from: -max * 0.5, to: -neutralBand, color: '#74b816' },
-                { from: -neutralBand, to: neutralBand, color: neutral },
-                { from: neutralBand, to: max * 0.5, color: '#f76707' },
-                { from: max * 0.5, to: max, color: '#d63939' },
-            ],
-        };
+    buildHeatmapTooltipContent(cell) {
+        return buildHeatmapTooltipContent(cell, {
+            formatPercent: (value) => this.formatPercent(value),
+            formatDelta: (value) => this.formatDelta(value),
+            notApplicableLabel: this.notApplicableLabelValue,
+            hiddenLabel: this.hiddenLabelValue,
+        });
     }
 
     setHeatmapMode(event) {
@@ -258,22 +214,11 @@ export default class extends Controller {
     }
 
     formatPercent(value) {
-        const rounded = Math.round(value * 10) / 10;
-
-        return rounded.toFixed(1).replace('.', ',');
+        return formatShare(value);
     }
 
     formatDelta(value) {
-        const rounded = Math.round(value * 10) / 10;
-        const formatted = Math.abs(rounded).toFixed(1).replace('.', ',');
-        if (rounded > 0) {
-            return `+${formatted}`;
-        }
-        if (rounded < 0) {
-            return `-${formatted}`;
-        }
-
-        return formatted;
+        return formatShareChange(value);
     }
 
     renderDeltaHeatmap(ApexCharts, heatmap, generation) {
@@ -298,6 +243,7 @@ export default class extends Controller {
         const primarySuppressedLabels = heatmap.primarySuppressedLabels ?? [];
         const comparisonSuppressedLabels = heatmap.comparisonSuppressedLabels ?? [];
 
+        const colors = chartColors(this.element);
         const container = this.caseDistributionHeatmapTarget;
         container.replaceChildren();
 
@@ -305,11 +251,12 @@ export default class extends Controller {
             return;
         }
 
-        const colorScale = this.buildDeltaHeatmapColorScale(heatmap.maxAbsDelta ?? 0);
+        const colorScale = buildDifferenceHeatmapColorScale(heatmap.maxAbsDelta ?? 0, colors);
         const primaryLabel = this.primaryLabelValue || 'Primary';
         const comparisonLabel = this.comparisonLabelValue || 'Comparison';
 
         const series = buildHeatmapSeries(columnLabels, rowLabels, matrix);
+        toggleHiddenCellLegend(container, matrix);
 
         const controller = this;
         const columnCount = columnLabels.length;
@@ -358,7 +305,7 @@ export default class extends Controller {
                     },
                 },
             },
-            colors: ['#2fb344'],
+            colors: [colors.hiddenCell],
             plotOptions: {
                 heatmap: {
                     radius: 2,
@@ -388,7 +335,8 @@ export default class extends Controller {
         }
 
         const horizontal = options.horizontal ?? false;
-        const percentFormatter = (value) => `${Math.round(value * 10) / 10}%`;
+        const percentFormatter = (value) => formatShare(value);
+        const axisFormatter = (value) => formatShare(value, undefined, { dropZeroFraction: true });
 
         const chart = new ApexCharts(element, {
             chart: {
@@ -402,13 +350,15 @@ export default class extends Controller {
             },
             dataLabels: { enabled: false },
             stroke: { show: true, width: 1, colors: ['transparent'] },
-            series,
+            series: withHiddenBarMarks(series, categories, horizontal, (seriesIndex, index) =>
+                Boolean(options.suppressed?.[seriesIndex]?.[index]),
+            ),
             xaxis: {
                 categories,
-                labels: horizontal ? { formatter: percentFormatter } : { trim: true },
+                labels: horizontal ? { formatter: axisFormatter } : { trim: true },
             },
             yaxis: {
-                labels: horizontal ? { trim: true } : { formatter: percentFormatter },
+                labels: horizontal ? { trim: true } : { formatter: axisFormatter },
             },
             tooltip: {
                 y: {

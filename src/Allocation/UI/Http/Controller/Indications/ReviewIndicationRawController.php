@@ -9,21 +9,20 @@ use App\Allocation\Application\Indication\IndicationRawReviewActivities;
 use App\Allocation\Application\Indication\IndicationRawReviewNavigator;
 use App\Allocation\Application\Indication\IndicationRawReviewRefused;
 use App\Allocation\Application\Indication\IndicationRawReviewService;
-use App\Allocation\Application\Service\HospitalPermissionAccess;
 use App\Allocation\Domain\Entity\IndicationNormalized;
 use App\Allocation\Domain\Entity\IndicationRaw;
-use App\Allocation\Domain\Enum\HospitalPermission;
+use App\Allocation\Domain\Enum\IndicationRawReviewStatus;
 use App\Allocation\Domain\Enum\IndicationRawReviewWorklistSegment;
 use App\Allocation\Infrastructure\Query\IndicationRawOccurrenceQuery;
 use App\Allocation\Infrastructure\Repository\IndicationNormalizedRepository;
 use App\Allocation\Infrastructure\Security\Voter\IndicationRawReviewVoter;
 use App\Allocation\UI\Form\IndicationRawReviewType;
+use App\Allocation\UI\Http\Controller\Review\AbstractReviewController;
 use App\Allocation\UI\Http\DTO\IndicationRawReviewWorklistQueryDTO;
+use App\Shared\Domain\DatabaseId;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\ClickableInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,7 +33,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[IsGranted(IndicationRawReviewVoter::VIEW)]
-final class ReviewIndicationRawController extends AbstractController
+final class ReviewIndicationRawController extends AbstractReviewController
 {
     public function __construct(
         private readonly IndicationNormalizedRepository $normalizedRepository,
@@ -43,7 +42,7 @@ final class ReviewIndicationRawController extends AbstractController
         private readonly IndicationRawOccurrenceQuery $occurrenceQuery,
         private readonly IndicationMatchSuggestionService $suggestionService,
         private readonly TranslatorInterface $translator,
-        private readonly HospitalPermissionAccess $hospitalPermissionAccess,
+        private readonly IndicationRawReviewScope $scope,
     ) {
     }
 
@@ -93,6 +92,7 @@ final class ReviewIndicationRawController extends AbstractController
         }
 
         $user = $this->getUser();
+        $canEditMatch = $this->isGranted(IndicationRawReviewVoter::EDIT_MATCH);
 
         return $this->render('@Allocation/indications/review_raw.html.twig', [
             'raw' => $raw,
@@ -100,11 +100,12 @@ final class ReviewIndicationRawController extends AbstractController
             'datalist' => $datalist,
             'initial_label' => $initialLabel,
             'context' => $context,
-            'occurrence_count' => $this->occurrenceQuery->fetchOccurrenceCount((int) $raw->getId()),
-            'sample_allocations' => $this->occurrenceQuery->fetchSampleAllocations((int) $raw->getId(), $user instanceof User ? $this->sampleHospitalIds($user) : []),
+            // Counts the allocations of all hospitals, so only reviewers and administrators see it (#3292).
+            'occurrence_count' => $canEditMatch ? $this->occurrenceQuery->fetchOccurrenceCount((int) $raw->getId()) : null,
+            'sample_allocations' => $this->occurrenceQuery->fetchSampleAllocations((int) $raw->getId(), $user instanceof User ? $this->scope->sampleHospitalIds($user) : []),
             'suggestions' => $this->suggestionService->suggest($raw),
             'other_user_activities' => IndicationRawReviewActivities::byOtherUsers($raw, $user instanceof User ? $user : null),
-            'can_edit_match' => $this->isGranted(IndicationRawReviewVoter::EDIT_MATCH),
+            'can_edit_match' => $canEditMatch,
             'can_review' => $this->isGranted(IndicationRawReviewVoter::REVIEW, $raw),
             'is_admin' => $this->isGranted(UserRole::ADMIN),
         ]);
@@ -169,7 +170,9 @@ final class ReviewIndicationRawController extends AbstractController
     }
 
     /**
-     * @param FormInterface<mixed> $form
+     * @template TData
+     *
+     * @param FormInterface<TData> $form
      */
     private function handleSubmit(
         FormInterface $form,
@@ -181,7 +184,7 @@ final class ReviewIndicationRawController extends AbstractController
         $postedTarget = $form->get('target')->getData();
         $postedTarget = $postedTarget instanceof IndicationNormalized ? $postedTarget : null;
 
-        if ($this->isButtonClicked($form, 'propose')) {
+        if ($this->isClicked($form, 'propose')) {
             $target = $postedTarget;
             if (!$target instanceof IndicationNormalized) {
                 throw new \InvalidArgumentException($this->translator->trans('flash.indication.review.target_required', [], 'allocation'));
@@ -192,7 +195,7 @@ final class ReviewIndicationRawController extends AbstractController
             return $this->redirectToNext($raw, $context);
         }
 
-        if ($this->isButtonClicked($form, 'matchAndApprove')) {
+        if ($this->isClicked($form, 'matchAndApprove')) {
             $target = $postedTarget;
             if (!$target instanceof IndicationNormalized) {
                 throw new \InvalidArgumentException($this->translator->trans('flash.indication.review.target_required', [], 'allocation'));
@@ -203,35 +206,52 @@ final class ReviewIndicationRawController extends AbstractController
             return $this->redirectToNext($raw, $context);
         }
 
-        if ($this->isButtonClicked($form, 'approve')) {
+        if ($this->isClicked($form, 'correct')) {
+            if (!$postedTarget instanceof IndicationNormalized) {
+                throw new \InvalidArgumentException($this->translator->trans('flash.indication.review.target_required', [], 'allocation'));
+            }
+            $this->reviewService->correctMatch($raw, $postedTarget, $user, $comment);
+            $this->addFlash('success', $this->translator->trans(
+                IndicationRawReviewStatus::Matched === $raw->getReviewStatus() ? 'flash.indication.review.corrected' : 'flash.indication.review.correction_proposed',
+                [],
+                'allocation',
+            ));
+
+            return $this->redirectToRoute('app_tools_indication_review_item', [
+                'publicId' => $raw->getPublicIdString(),
+                ...$this->contextQueryParams($context),
+            ]);
+        }
+
+        if ($this->isClicked($form, 'approve')) {
             $this->reviewService->approveMatch($raw, $user, $comment, $postedTarget);
             $this->addFlash('success', $this->translator->trans('flash.indication.review.approved', [], 'allocation'));
 
             return $this->redirectToNext($raw, $context);
         }
 
-        if ($this->isButtonClicked($form, 'reject')) {
+        if ($this->isClicked($form, 'reject')) {
             $this->reviewService->rejectMatch($raw, $user, $comment);
             $this->addFlash('success', $this->translator->trans('flash.indication.review.rejected', [], 'allocation'));
 
             return $this->redirectToNext($raw, $context);
         }
 
-        if ($this->isButtonClicked($form, 'notMatchable')) {
+        if ($this->isClicked($form, 'notMatchable')) {
             $this->reviewService->reviewNotMatchable($raw, $user, $comment);
             $this->addFlash('success', $this->translator->trans('flash.indication.review.not_matchable', [], 'allocation'));
 
             return $this->redirectToNext($raw, $context);
         }
 
-        if ($this->isButtonClicked($form, 'ignore')) {
+        if ($this->isClicked($form, 'ignore')) {
             $this->reviewService->reviewIgnore($raw, $user, $comment);
             $this->addFlash('success', $this->translator->trans('flash.indication.review.ignored', [], 'allocation'));
 
             return $this->redirectToNext($raw, $context);
         }
 
-        if ($this->isButtonClicked($form, 'reopen')) {
+        if ($this->isClicked($form, 'reopen')) {
             $this->reviewService->reopenForReview($raw, $user, $comment);
             $this->addFlash('success', $this->translator->trans('flash.indication.review.reopened', [], 'allocation'));
 
@@ -241,7 +261,7 @@ final class ReviewIndicationRawController extends AbstractController
             ]);
         }
 
-        if ($this->isButtonClicked($form, 'saveComment')) {
+        if ($this->isClicked($form, 'saveComment')) {
             $this->reviewService->saveComment($raw, $comment);
             $this->addFlash('success', $this->translator->trans('flash.indication.review.comment_saved', [], 'allocation'));
 
@@ -304,8 +324,9 @@ final class ReviewIndicationRawController extends AbstractController
 
     private function resolveInitialLabel(mixed $initialId): ?string
     {
-        if (is_string($initialId) && '' !== $initialId && ctype_digit($initialId)) {
-            return $this->normalizedRepository->getDatalistLabelById((int) $initialId);
+        $submittedId = DatabaseId::fromInput($initialId);
+        if (null !== $submittedId) {
+            return $this->normalizedRepository->getDatalistLabelById($submittedId);
         }
 
         if ($initialId instanceof IndicationNormalized) {
@@ -316,29 +337,5 @@ final class ReviewIndicationRawController extends AbstractController
         }
 
         return null;
-    }
-
-    /**
-     * @param FormInterface<mixed> $form
-     */
-    private function isButtonClicked(FormInterface $form, string $name): bool
-    {
-        $button = $form->get($name);
-
-        return $button instanceof ClickableInterface && $button->isClicked();
-    }
-
-    /**
-     * Sample allocations link to Explore, which shows only the viewer's own hospitals (#1566).
-     *
-     * @return list<int>|null null = all hospitals
-     */
-    private function sampleHospitalIds(User $user): ?array
-    {
-        if ($this->hospitalPermissionAccess->isAdministrator($user)) {
-            return null;
-        }
-
-        return $this->hospitalPermissionAccess->resolveHospitalIdsWithPermission($user, HospitalPermission::View);
     }
 }

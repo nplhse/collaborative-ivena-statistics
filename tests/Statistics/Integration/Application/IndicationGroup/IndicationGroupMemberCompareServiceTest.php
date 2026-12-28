@@ -27,13 +27,10 @@ use App\Statistics\Application\IndicationGroup\IndicationGroupMemberCompareServi
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class IndicationGroupMemberCompareServiceTest extends KernelTestCase
 {
-    use Factories;
-
     /**
      * Delta has 2 allocations, Charlie, Bravo and Alpha 1 each. The members are created in the order
      * Charlie, Bravo, Alpha, Delta, so neither id nor insert order matches the expected order:

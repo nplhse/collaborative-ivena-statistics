@@ -13,7 +13,6 @@ use App\User\Domain\Entity\User;
  */
 final readonly class ReactionTargetVisibility
 {
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private ReactionTargetRegistry $targets,
     ) {

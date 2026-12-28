@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Statistics\CaseFlow\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Insights\InsightPopulationFilter;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowOriginRow;
+use App\Statistics\Infrastructure\Query\Privacy\HospitalIdList;
 use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -45,8 +47,8 @@ final readonly class CaseFlowOriginDistributionQuery
 
         return $this->cache->get(
             'case_flow_origin_distribution',
-            [$this->cache->periodKey($from, $toExclusive), $scope, $originStateId, $drawerFilter, $dispatchAreaMatch, $population],
-            fn (): array => $this->compute($from, $toExclusive, $scope, $originStateId, $drawerFilter, $dispatchAreaMatch, $population),
+            $this->compute(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $scope, $originStateId, $drawerFilter, $dispatchAreaMatch, $population],
             ['hospital', 'dispatch_area'],
         );
     }
@@ -55,8 +57,7 @@ final readonly class CaseFlowOriginDistributionQuery
      * @return list<CaseFlowOriginRow>
      */
     private function compute(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
         StatisticsScopeCriteria $scope,
         ?int $originStateId,
         ?StatisticsDrawerFilter $drawerFilter,
@@ -64,8 +65,8 @@ final readonly class CaseFlowOriginDistributionQuery
         ?InsightPopulationFilter $population,
     ): array {
         [$where, $params, $types] = CaseFlowSqlFilter::buildScopePeriodWhere(
-            $from,
-            $toExclusive,
+            $period->from,
+            $period->toExclusive,
             $scope,
             'asp',
             $originStateId,
@@ -79,17 +80,28 @@ final readonly class CaseFlowOriginDistributionQuery
             $types['subject_ids'] = ArrayParameterType::INTEGER;
         }
 
+        // Grouped by hospital first, so the hospitals behind each origin (#3292) cost no DISTINCT sort.
         $sql = <<<SQL
 SELECT
-    asp.dispatch_area_id,
+    g.dispatch_area_id,
     da.name AS origin_name,
-    COUNT(*) AS case_count,
-    COUNT(*) FILTER (WHERE asp.urgency_code = 1) AS emergency_count
-FROM allocation_stats_projection asp
-INNER JOIN dispatch_area da ON da.id = asp.dispatch_area_id
-WHERE {$where}
-GROUP BY asp.dispatch_area_id, da.name
-ORDER BY case_count DESC
+    SUM(g.case_count)::int AS case_count,
+    SUM(g.emergency_count)::int AS emergency_count,
+    STRING_AGG(g.hospital_id::text, ',') AS hospitals,
+    STRING_AGG(g.hospital_id::text, ',') FILTER (WHERE g.emergency_count > 0) AS emergency_hospitals
+FROM (
+    SELECT
+        asp.dispatch_area_id,
+        asp.hospital_id,
+        COUNT(*) AS case_count,
+        COUNT(*) FILTER (WHERE asp.urgency_code = 1) AS emergency_count
+    FROM allocation_stats_projection asp
+    WHERE {$where}
+    GROUP BY asp.dispatch_area_id, asp.hospital_id
+) g
+INNER JOIN dispatch_area da ON da.id = g.dispatch_area_id
+GROUP BY g.dispatch_area_id, da.name
+ORDER BY case_count DESC, da.name, g.dispatch_area_id
 SQL;
 
         $rows = $this->connection->fetchAllAssociative($sql, $params, $types);
@@ -100,6 +112,8 @@ SQL;
                 (string) $row['origin_name'],
                 (int) $row['case_count'],
                 (int) $row['emergency_count'],
+                HospitalIdList::parse($row['hospitals']),
+                HospitalIdList::parse($row['emergency_hospitals']),
             ),
             $rows,
         );

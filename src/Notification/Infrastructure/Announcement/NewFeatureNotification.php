@@ -13,8 +13,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
  * Introduces a new feature to every user. The parameter `feature` selects the text, so later features
  * can be announced with the same type; users switch these announcements off like any other type.
  * The introduction of the notification system itself is published by a migration at deploy time.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: NewFeatureNotification::TYPE,

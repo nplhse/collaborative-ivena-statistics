@@ -29,7 +29,6 @@ final readonly class StorageDiskUsageBuilder
     /** How many days before the comparison day a measurement may be, when the day itself has none. */
     private const int COMPARISON_TOLERANCE_DAYS = 3;
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private StorageSummaryBuilder $summaryBuilder,
         private StorageSettings $settings,
@@ -309,6 +308,6 @@ final readonly class StorageDiskUsageBuilder
 
     private function share(int $bytes, int $total): ?float
     {
-        return $total > 0 ? round((float) $bytes / (float) $total * 100.0, 1) : null;
+        return $total > 0 ? (float) $bytes / (float) $total * 100.0 : null;
     }
 }

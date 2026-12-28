@@ -12,8 +12,8 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
  * removers ran); the encounters of the hospital are removed after it. clearAuditChangesForHospital() is called first,
  * before any import of the hospital is deleted.
  *
- * Every plugin bundle provides one (`HospitalDataRemovalPluginTest`); a plugin without hospital data returns an empty
- * array. Running it again for the same hospital changes nothing more.
+ * Every plugin bundle provides one (`app:plugin:status --strict` checks it, #2893); a plugin without hospital data
+ * returns an empty array. Running it again for the same hospital changes nothing more.
  */
 #[AutoconfigureTag(self::TAG)]
 interface EncounterHospitalDataRemoverInterface

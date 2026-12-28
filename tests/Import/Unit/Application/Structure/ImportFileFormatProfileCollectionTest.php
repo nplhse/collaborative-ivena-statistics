@@ -185,9 +185,20 @@ final class ImportFileFormatProfileCollectionTest extends TestCase
         self::assertSame([3, 1], [$profile->records, $profile->recordsWithOtherColumnCount]);
     }
 
+    public function testKnownIgnoredAllocationColumnsAreNotUnknown(): void
+    {
+        // One column of each group of known IVENA columns (#2331): calendar, practice, identifier, process field.
+        $header = $this->allocationHeader().';wochentag_eintreffzeit;praxis_typ;funkrufname;transportprioritaet;wochentag';
+        $record = self::RECORD.';Mo;A;B;C;D';
+
+        $profile = $this->profile($header."\n".$record."\n", ImportType::ALLOCATION);
+
+        self::assertSame(['wochentag'], $profile->unknownColumns);
+    }
+
     public function testKnownIgnoredClosureColumnsAreNotUnknown(): void
     {
-        $file = $this->write('krankenhaus_kurzname;krankenhaus;art_der_einrichtung;eingetragen_von;geaendert_von;wochentag'."\n".'KH;X;Klinik;a;b;Mo'."\n");
+        $file = $this->write('krankenhaus_kurzname;krankenhaus;art_der_einrichtung;eingetragen_von;geaendert_von;wochentag_schliessungs_beginn;praxis_typ;barrierefreiheit;wochentag'."\n".'KH;X;Klinik;a;b;Mo;P;B;Mo'."\n");
 
         $result = $this->check->inspect($file, ImportType::CLOSURE);
 
@@ -223,6 +234,18 @@ final class ImportFileFormatProfileCollectionTest extends TestCase
             'UTF-8 with BOM | line endings CRLF | quoting partial | multi-line records | flat | 14 columns | unknown: extra',
             $profile->variant(),
         );
+    }
+
+    /**
+     * The second record is torn after its remark: three records in the file, two after the repair (#3492).
+     */
+    public function testATornRecordCountsAsOneRepairedRecord(): void
+    {
+        $header = 'krankenhaus_kurzname;datum_schliessungs_beginn;bemerkung;eingetragen_am;geaendert_am;typ';
+
+        $profile = $this->profile($header."\nKH;A;B;01.01.2026 10:00;01.01.2026 10:00;Klinik\nKH;A;B;;;\n<br />C;01.01.2026 10:00;01.01.2026 10:00;Klinik;;\n");
+
+        self::assertSame([2, 1], [$profile->records, $profile->repairedRecords]);
     }
 
     private function allocationHeader(): string

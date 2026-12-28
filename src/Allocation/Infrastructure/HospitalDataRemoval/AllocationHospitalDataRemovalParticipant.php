@@ -15,14 +15,14 @@ use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInt
 use App\Shared\Infrastructure\Audit\AuditPersonalValueEraser;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Removes the Allocation context's data of a hospital (#1539, ADR 052 section 9) after its imports went: allocations
  * with their assessments, MCI cases and closures left after that (in imports of other hospitals, for example from
  * fixtures), the hospital access grants and the hospital assignment requests about it. The hospital row itself stays.
  * The audit entries of the deleted rows lose their `changes`.
- *
- * @psalm-suppress UnusedClass Tagged via HospitalDataRemovalParticipantInterface.
  */
 #[AsTaggedItem(priority: 50)]
 final readonly class AllocationHospitalDataRemovalParticipant implements HospitalDataRemovalParticipantInterface
@@ -33,6 +33,8 @@ final readonly class AllocationHospitalDataRemovalParticipant implements Hospita
         'closures' => 'closure_interval',
         'access_grants' => 'hospital_access_grant',
         'assignment_requests' => 'hospital_assignment_request',
+        // Counts of the short names found in the hospital's files (#2646); the names themselves stay with the hospital.
+        'short_name_sightings' => 'hospital_short_name_sighting',
     ];
 
     /** Audited rows whose audit entries are cleared before the deletion, and the query that selects their ids. */
@@ -46,7 +48,6 @@ final readonly class AllocationHospitalDataRemovalParticipant implements Hospita
     /** Assessments deleted per statement. */
     private const int ASSESSMENT_CHUNK_SIZE = 1000;
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
         private AuditPersonalValueEraser $auditEraser,
@@ -58,6 +59,12 @@ final readonly class AllocationHospitalDataRemovalParticipant implements Hospita
     public function key(): string
     {
         return 'allocation';
+    }
+
+    #[\Override]
+    public function label(): TranslatableInterface
+    {
+        return new TranslatableMessage('hospital_data_removal.step.allocation', [], 'allocation');
     }
 
     #[\Override]
@@ -80,7 +87,7 @@ final readonly class AllocationHospitalDataRemovalParticipant implements Hospita
 
         $removed = $this->removeAllocationsWithAssessments($hospitalId);
         foreach (self::TABLES as $item => $table) {
-            $removed[$item] = $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE hospital_id = :hospital', $table), ['hospital' => $hospitalId]);
+            $removed[$item] = (int) $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE hospital_id = :hospital', $table), ['hospital' => $hospitalId]);
         }
 
         $this->auditEraser->clearChangesOfEntities(HospitalAccessGrant::class, $grantIds);
@@ -108,11 +115,11 @@ final readonly class AllocationHospitalDataRemovalParticipant implements Hospita
     {
         /** @var list<int|string> $assessmentIds */
         $assessmentIds = $connection->fetchFirstColumn('SELECT assessment_id FROM allocation WHERE hospital_id = :hospital AND assessment_id IS NOT NULL', ['hospital' => $hospitalId]);
-        $allocations = $connection->executeStatement('DELETE FROM allocation WHERE hospital_id = :hospital', ['hospital' => $hospitalId]);
+        $allocations = (int) $connection->executeStatement('DELETE FROM allocation WHERE hospital_id = :hospital', ['hospital' => $hospitalId]);
 
         $assessments = 0;
         foreach (array_chunk($assessmentIds, self::ASSESSMENT_CHUNK_SIZE) as $chunk) {
-            $assessments += $connection->executeStatement(\sprintf('DELETE FROM assessment WHERE id IN (%s)', implode(', ', array_fill(0, \count($chunk), '?'))), $chunk);
+            $assessments += (int) $connection->executeStatement(\sprintf('DELETE FROM assessment WHERE id IN (%s)', implode(', ', array_fill(0, \count($chunk), '?'))), $chunk);
         }
 
         return ['allocations' => $allocations, 'assessments' => $assessments];

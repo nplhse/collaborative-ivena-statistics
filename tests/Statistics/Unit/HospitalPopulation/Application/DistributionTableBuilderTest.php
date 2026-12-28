@@ -84,16 +84,18 @@ final class DistributionTableBuilderTest extends TestCase
             static fn (HospitalPopulationSnapshot $snapshot): string => $snapshot->size->value,
             ['Basic', 'Extended', 'Full'],
             ['Small', 'Medium', 'Large'],
-            static fn (string $key): string => $key,
+            static fn (string $key): string => 'Tier '.$key,
+            static fn (string $key): string => 'Size '.$key,
         );
 
         self::assertCount(3, $crossTable->columns);
         self::assertCount(3, $crossTable->rows);
-        self::assertSame('Basic', $crossTable->rows[0]->label);
+        self::assertSame('Tier Basic', $crossTable->rows[0]->label);
+        self::assertSame('Size Small', $crossTable->columns[0]->label);
         self::assertSame(2, $crossTable->rows[0]->cells[0]->population);
         self::assertSame(1, $crossTable->rows[0]->cells[0]->participants);
         self::assertSame(0.5, $crossTable->rows[0]->cells[0]->coverage);
-        self::assertSame('Full', $crossTable->rows[2]->label);
+        self::assertSame('Tier Full', $crossTable->rows[2]->label);
         self::assertSame(1, $crossTable->rows[2]->cells[2]->population);
         self::assertSame(1.0, $crossTable->rows[2]->cells[2]->coverage);
     }
@@ -110,7 +112,8 @@ final class DistributionTableBuilderTest extends TestCase
             static fn (HospitalPopulationSnapshot $snapshot): string => $snapshot->size->value,
             ['Basic', 'Extended', 'Full'],
             ['Small', 'Medium', 'Large'],
-            static fn (string $key): string => $key,
+            static fn (string $key): string => 'Tier '.$key,
+            static fn (string $key): string => 'Size '.$key,
         );
 
         self::assertSame(0, $crossTable->rows[0]->cells[0]->population);

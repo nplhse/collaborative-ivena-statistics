@@ -56,9 +56,35 @@ Legacy URLs `?isInfectious=1` / `?isInfectious=0` still work (any / none). Speci
 
 Labels: `label.all_allocations` (empty infection option), `label.all_secondary_indications`, `label.no_secondary_indication`, `label.no_secondary_transport`, `label.any_secondary_transport`, `label.no_occasion`, `label.no_infection`, `label.any_infection`. The infection and secondary-indication selects separate those special options from the catalog list with a disabled divider.
 
+## Clinical characteristics
+
+The clinical flags (`requiresResus`, `requiresCathlab`, `isVentilated`, `isShock`, `isCPR`, `isPregnant`,
+`isWorkAccident`) and `departmentWasClosed` are selects with three states (#2822): empty is all allocations, `1` only
+allocations with the characteristic, `0` only allocations without it. Other values are invalid and are dropped (see
+[Invalid query values](#invalid-query-values)). Badges show "Yes" or "No".
+
+## Invalid query values
+
+An invalid or unknown value in the query string is dropped silently, as on the statistics pages (#1796, #2874): the
+filter, sort or page parameter falls back to its default, valid values next to it stay, and the page renders normally.
+There is no error, no 404 and nothing in the response that tells which values exist. Examples: `requiresResus=2`,
+`isShock=abc`, `page=0`, `limit=500`, an unknown `sortBy`, an id above the integer range of the database
+([Ids in requests](../../02-architecture/overview.md#ids-in-requests)).
+
+This applies to every list page that maps its query with `#[MapFilterQuery]`
+(`src/Shared/UI/Http/Query/`): the Explore lists, the user list, the import list and the review worklists of the
+tools. `FilterQueryValueResolver` maps the query like `#[MapQueryString]`, removes each top-level key with a type error
+or a constraint violation of the DTO, and maps the rest again. The controllers hand the cleaned page number to
+`paginate()`, because UX Pagination would otherwise read `page` from the request and answer 400 for `page=0`. An invalid
+`cursor` of the allocation list already starts at the first page.
+
 ## Closed according to closure data
 
 `closureAtAssignment` (`closed`, `open`, `unknown`) filters by the imported closure intervals, not by the IVENA flag `departmentWasClosed`; both filters can be combined. The rule is described in [closure-architecture.md](../statistics/closure-architecture.md#closed-at-assignment). Empty select = no filter, and the three values add up to all allocations. The allocation detail page shows the same value under the department. The help text says that only hospitals and periods with imported closure data can be `closed` or `open`.
+
+## Vehicle from the free text
+
+`vehicle` filters by the vehicles named in the free text ([ADR 054](../../02-architecture/decisions/054-free-text-extraction.md)): `any` keeps allocations with at least one confirmed vehicle, a vehicle type (`rtw`, `nef`, `ktw`, `itw`, `naw`, `rth`) those with a confirmed vehicle of that type. An alias counts with the type and status of the spelling it points to; open and rejected spellings never count, and allocations without extraction never match. The type `unknown` is not offered, and an unknown value is dropped like a missing one. The own-hospital export offers the same filter.
 
 ## Pagination
 
@@ -88,7 +114,7 @@ The list counts its rows with `COUNT(*)` over the same Doctrine query as the pag
 
 ## Columns
 
-`AllocationListColumns` defines the columns and the preference schema `explore.allocations` (column picker, column order, page size; default 50 rows). Users can show gender, transport type, speciality, department, assignment, occasion and secondary transport in addition to the default columns. Timestamps are required; the row action stays fixed at the end.
+`AllocationListColumns` defines the columns and the preference schema `explore.allocations` (column picker, column order, page size; default 50 rows). Users can show gender, transport type, speciality, department, assignment, occasion and secondary transport in addition to the default columns. Timestamps and indication are required: the indication is the title of an allocation and links to its detail page (#3034). The whole row opens this page (`rowLink`); the links to the hospital and to the hospital course keep their target.
 
 Sorting stays on `arrivalAt` and `age`, the two keyset keys. Speciality, department, assignment and occasion need a join: `ListAllocationsQuery` reads their names for the ids of the current page only, after the keyset query. Joining them into the keyset query took 113 ms instead of 43 ms per page on the demo database; the page lookup adds about 5 ms. Filters, the filter reset and paging keep the chosen columns.
 
@@ -114,6 +140,8 @@ An active encounter filter keeps only allocations of hospitals with `VIEW_CASES`
 | Created-at range | `src/Allocation/Application/Allocations/AllocationCreatedAtRangeParser.php` |
 | SQL filter | `src/Allocation/Application/Export/AllocationListFilterApplicator.php` |
 | Closed at assignment | `src/Allocation/Application/Filter/ClosureAtAssignmentRule.php`, `src/Allocation/Application/Allocations/ClosureAtAssignmentResolver.php` |
+| Vehicle from the free text | `src/Allocation/Application/Filter/VehicleFilterRule.php` |
 | Keyset query | `src/Allocation/Infrastructure/Query/ListAllocationsQuery.php`, `src/Shared/Infrastructure/Pagination/` |
 | Columns | `src/Allocation/UI/Twig/AllocationListColumns.php` |
+| Query mapping | `src/Shared/UI/Http/Query/MapFilterQuery.php`, `src/Shared/UI/Http/Query/FilterQueryValueResolver.php` |
 | UI | Shared `FilterDrawer` / `FilterDrawerTrigger` Twig components (`src/Shared/UI/Twig/Components/`); allocation-specific fields in `src/Allocation/UI/Twig/templates/allocations/_allocation_filter_drawer.html.twig` |

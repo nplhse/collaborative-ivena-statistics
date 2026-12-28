@@ -19,8 +19,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * or its worker.
  *
  * Without Sentry nothing is sent; a failing check-in is logged and never fails the scheduler.
- *
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
  */
 #[AsMessageHandler]
 final readonly class SchedulerHeartbeatMessageHandler
@@ -33,7 +31,6 @@ final readonly class SchedulerHeartbeatMessageHandler
     private const int MAX_RUNTIME_MINUTES = 5;
     private const int FAILURE_ISSUE_THRESHOLD = 2;
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private HubInterface $hub,
         private SentryMonitoringSettings $monitoring,

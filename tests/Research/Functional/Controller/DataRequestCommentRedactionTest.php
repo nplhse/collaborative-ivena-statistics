@@ -11,6 +11,7 @@ use App\Research\Domain\Entity\DataRequest;
 use App\Research\Domain\Entity\DataRequestComment;
 use App\Research\Domain\Enum\Visibility;
 use App\Research\Infrastructure\Repository\DataRequestRepository;
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
@@ -18,7 +19,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * "Redact" on a comment of a data extract request (ADR 052, section 6): only administrators see and use it, the
@@ -28,8 +28,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DataRequestCommentRedactionTest extends WebTestCase
 {
-    use Factories;
-
     private const string PHONE = '0171 5550123';
 
     private KernelBrowser $client;
@@ -44,11 +42,11 @@ final class DataRequestCommentRedactionTest extends WebTestCase
     {
         [$request] = $this->requestWithComment();
 
-        $this->client->loginUser(UserFactory::new()->asBoardMember()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asBoardMember()->create());
         $this->client->request(Request::METHOD_GET, $this->url($request));
         self::assertSelectorNotExists('[data-testid="data-request-comment-redact"]');
 
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create());
         $this->client->request(Request::METHOD_GET, $this->url($request));
         self::assertSelectorExists('[data-testid="data-request-comment-redact"]');
     }
@@ -58,7 +56,7 @@ final class DataRequestCommentRedactionTest extends WebTestCase
         [$request, $comment] = $this->requestWithComment();
         $connection = self::getContainer()->get(Connection::class);
         self::assertSame(1, $this->auditEntriesContaining($connection, self::PHONE));
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create());
         $this->client->request(Request::METHOD_GET, $this->redactUrl($request, $comment));
 
         $this->client->submitForm('Redact comment', [
@@ -79,7 +77,7 @@ final class DataRequestCommentRedactionTest extends WebTestCase
     public function testATooLongTextIsRefused(): void
     {
         [$request, $comment] = $this->requestWithComment();
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create());
         $this->client->request(Request::METHOD_GET, $this->redactUrl($request, $comment));
 
         $this->client->submitForm('Redact comment', [
@@ -94,7 +92,7 @@ final class DataRequestCommentRedactionTest extends WebTestCase
     public function testATextOfOnlySpacesIsRefused(): void
     {
         [$request, $comment] = $this->requestWithComment();
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create());
         $this->client->request(Request::METHOD_GET, $this->redactUrl($request, $comment));
 
         $this->client->submitForm('Redact comment', [
@@ -112,11 +110,11 @@ final class DataRequestCommentRedactionTest extends WebTestCase
         [$request, $comment] = $this->requestWithComment();
         [$otherRequest] = $this->requestWithComment();
 
-        $this->client->loginUser(UserFactory::new()->asBoardMember()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asBoardMember()->create());
         $this->client->request(Request::METHOD_GET, $this->redactUrl($request, $comment));
         self::assertResponseStatusCodeSame(403);
 
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create());
         $this->client->request(Request::METHOD_GET, $this->redactUrl($otherRequest, $comment));
         self::assertResponseStatusCodeSame(404);
     }

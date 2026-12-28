@@ -17,13 +17,11 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\UX\Pagination\NumberedPaginationInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class IndicationRawReviewWorklistRepositoryTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
     use PaginatesQueries;
 
     private IndicationRawRepository $repository;

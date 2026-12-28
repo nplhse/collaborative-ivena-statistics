@@ -24,13 +24,10 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class InsightsOverviewControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testOverviewRendersSearchFeaturedAndTeasersWithoutOpeningADetail(): void
     {
         $client = self::createClient();

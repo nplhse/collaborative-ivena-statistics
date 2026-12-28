@@ -9,9 +9,7 @@ use App\Allocation\Infrastructure\Factory\DepartmentFactory;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
-use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
-use App\Tests\Support\Encounter\HandMadeAllocations;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\DataFixtures\Application\EdVisitExport;
 use Cois\Plugin\EdVisit\DataFixtures\Application\EncounterShares;
@@ -22,9 +20,10 @@ use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticEncounterGenerator;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticEncounterKey;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticVisit;
 use Cois\Plugin\EdVisit\DataFixtures\Infrastructure\SyntheticEncounterWriter;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitImportRunner;
+use Cois\Plugin\EdVisit\Tests\Support\HandMadeAllocations;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Generated encounter data through the #1048 import and the direct writer (#1052).
@@ -37,10 +36,8 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class SyntheticEncounterImportTest extends KernelTestCase
 {
-    use EncounterImportRunner;
+    use EdVisitImportRunner;
     use EncounterTestFixtures;
-    use Factories;
-
     private const int SEED = 740;
 
     private Hospital $hospital;
@@ -88,7 +85,7 @@ final class SyntheticEncounterImportTest extends KernelTestCase
     /**
      * One synthetic import of the month. Arrival routes by group: linked visits and EMS arrivals without
      * allocation are EMS, self-presenters and repeat visits self. The truth maps stored encounters to
-     * allocations: same age, sex and ED admission as generated.
+     * allocations: same age, gender and ED admission as generated.
      */
     public function testTheWriterStoresEveryVisitWithItsTruth(): void
     {
@@ -110,10 +107,10 @@ final class SyntheticEncounterImportTest extends KernelTestCase
         );
 
         foreach ($persisted as $visit) {
-            $row = $this->connection()->fetchAssociative('SELECT e.age, e.sex, v.ed_admission_at FROM encounter e JOIN ed_visit v ON v.encounter_id = e.id WHERE e.id = ?', [$visit->encounterId]);
+            $row = $this->connection()->fetchAssociative('SELECT e.age, e.gender, v.ed_admission_at FROM encounter e JOIN ed_visit v ON v.encounter_id = e.id WHERE e.id = ?', [$visit->encounterId]);
             self::assertIsArray($row);
             self::assertSame((int) $visit->visit->cells['age'], (int) $row['age']);
-            self::assertSame($visit->visit->cells['sex'], $row['sex']);
+            self::assertSame($visit->visit->cells['gender'], $row['gender']);
             self::assertSame($visit->visit->edAdmissionAt()?->format('Y-m-d H:i:s'), $row['ed_admission_at']);
         }
         self::assertCount(85, array_filter($persisted, static fn (PersistedVisit $visit): bool => null !== $visit->trueAllocationId()));
@@ -136,7 +133,7 @@ final class SyntheticEncounterImportTest extends KernelTestCase
         );
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('another key');
+        $this->expectExceptionMessageIsOrContains('another key');
         $this->write($this->generate());
     }
 

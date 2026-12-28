@@ -26,7 +26,6 @@ final readonly class ValidationSampleQuery
 {
     private const string VISIT_ANCHOR = 'COALESCE(v.ed_admission_at, v.first_assessment_contact_at)';
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private Connection $connection,
     ) {

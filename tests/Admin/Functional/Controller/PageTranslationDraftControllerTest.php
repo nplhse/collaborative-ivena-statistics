@@ -17,7 +17,6 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Draft autosave, discard and the explicit save of the page block editor (#967, ADR 036).
@@ -29,8 +28,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class PageTranslationDraftControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testAutosaveStoresIncompleteInputAsDraft(): void
     {
         $client = $this->createAdminClient();

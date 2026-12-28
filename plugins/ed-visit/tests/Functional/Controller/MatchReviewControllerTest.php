@@ -12,11 +12,13 @@ use App\Import\Domain\Enum\ImportType;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Infrastructure\Matching\MatchDecider;
+use Cois\Plugin\EdVisit\Tests\Support\CsrfTokens;
+use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -25,7 +27,6 @@ use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Match review (ADR 030, #1054): access per hospital, each decision with its audit entry, stickiness
@@ -33,15 +34,15 @@ use Zenstruck\Foundry\Test\Factories;
  *
  * All data on 12 October 2026 (MatchingDataFixtures): allocations female, 70 years, without physician
  * or work accident; visits by ambulance unless stated. A visit 0–15 minutes after the arrival scores
- * time +4, sex +2, age +2, route +1 = 9 points; alone 512 / (16 + 512) = 0.9697, an automatic link.
+ * time +4, gender +2, age +2, route +1 = 9 points; alone 512 / (16 + 512) = 0.9697, an automatic link.
  */
 #[ResetDatabase]
 final class MatchReviewControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
+    use CsrfTokens;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     private KernelBrowser $client;
@@ -59,7 +60,7 @@ final class MatchReviewControllerTest extends WebTestCase
     {
         $this->client = self::createClient();
         self::mockTime('2026-11-12 09:00:00');
-        $this->hospital = $this->hospital($this->user());
+        $this->hospital = $this->hospital($this->user(), 'Klinikum Nord');
         $this->reviewer = $this->user();
         $this->hospitalGrant($this->hospital, $this->reviewer);
         $this->encounterGrant($this->hospital, $this->reviewer, [EncounterGrantAction::ViewCases, EncounterGrantAction::Review]);
@@ -74,7 +75,7 @@ final class MatchReviewControllerTest extends WebTestCase
         self::assertResponseIsSuccessful('One reviewable hospital also gets the table, no redirect (#1402).');
         self::assertSame([$this->hospitalUrl().'/validation'], $this->poolLinks($crawler));
 
-        $second = $this->hospital($this->user());
+        $second = $this->hospital($this->user(), 'Kreiskrankenhaus Süd');
         $this->hospitalGrant($second, $this->reviewer);
         $this->encounterGrant($second, $this->reviewer, [EncounterGrantAction::Review]);
 
@@ -115,7 +116,7 @@ final class MatchReviewControllerTest extends WebTestCase
         // 128 / 144 = 0.89, a proposal. 14:00: no visit. One self-presenter at 18:00 stays unlinked.
         $linked = $this->allocationAt($this->hospital, $this->ivena, '10:00');
         $proposed = $this->allocationAt($this->hospital, $this->ivena, '12:00');
-        $this->allocationAt($this->hospital, $this->ivena, '14:00');
+        $unmatched = $this->allocationAt($this->hospital, $this->ivena, '14:00');
         $this->visitAt($this->hospital, $this->ed, '10:05');
         $this->visitAt($this->hospital, $this->ed, '12:20', age: 71);
         $this->visitAt($this->hospital, $this->ed, '18:00', mode: ArrivalMode::Self);
@@ -170,6 +171,7 @@ final class MatchReviewControllerTest extends WebTestCase
 
         $crawler = $this->client->request(Request::METHOD_GET, $this->hospitalUrl().'?from=2026-10-01&to=2026-10-31&segment=no_proposal');
         self::assertSelectorTextContains('[data-test="encounter-review-list"] tbody', '12.10.2026 14:00');
+        self::assertStringContainsString('/allocations/'.$unmatched->getId(), (string) $crawler->filter('[data-testid="data-table-row-action-review"]')->attr('href'));
 
         // Unlinked visits have their own page, reached from the overview.
         $crawler = $this->client->request(Request::METHOD_GET, $this->hospitalUrl().'/overview?from=2026-10-01&to=2026-10-31');
@@ -210,7 +212,7 @@ final class MatchReviewControllerTest extends WebTestCase
     public function testAllocationPageExplainsEveryCandidate(): void
     {
         // Visit A at 10:05 (9 points) and visit B with only a first assessment contact at 10:30, age 72, by
-        // physician vehicle without IVENA physician (time +3, sex +2, age 0, route +1, physician −1 = 5):
+        // physician vehicle without IVENA physician (time +3, gender +2, age 0, route +1, physician −1 = 5):
         // 512 / (16 + 512 + 32) = 0.9143 and 32 / 560 = 0.0571.
         $allocation = $this->allocationAt($this->hospital, $this->ivena, '10:00');
         $best = $this->visitAt($this->hospital, $this->ed, '10:05');
@@ -373,7 +375,7 @@ final class MatchReviewControllerTest extends WebTestCase
             sprintf('%d-%d confirmed 0.0571', $allocation->getId(), $other),
         ], $this->matchRows($this->hospital));
         // Created from its review-window scoring as in pass 2: the plausibility bonus is recorded, 0 without snapshot.
-        self::assertSame(['time' => 3, 'sex' => 2, 'age' => 0, 'arrival_route' => 1, 'physician' => -1, 'work_accident' => 0, 'plausibility' => 0], $this->match($allocation, $other)->getContributions());
+        self::assertSame(['time' => 3, 'gender' => 2, 'age' => 0, 'arrival_route' => 1, 'physician' => -1, 'work_accident' => 0, 'plausibility' => 0], $this->match($allocation, $other)->getContributions());
         self::assertSame(['decision' => 'change', 'replaced_encounter_id' => $linked], array_intersect_key($this->auditMetadata(MatchDecider::INTENT_DECIDED), ['decision' => 1, 'replaced_encounter_id' => 1]));
 
         $this->matchDay($this->hospital);
@@ -538,6 +540,7 @@ final class MatchReviewControllerTest extends WebTestCase
         self::assertResponseRedirects($this->hospitalUrl().'?from=2026-10-01&to=2026-10-31&segment=open&kind=conflicts');
         $this->client->followRedirect();
         self::assertSelectorTextContains('body', 'There is nothing to review in this list.');
+        self::assertSelectorExists('.empty-action a[href^="'.$this->hospitalUrl().'/overview"]');
     }
 
     public function testRejectingAPairThatIsNotStoredIsRefused(): void
@@ -565,9 +568,7 @@ final class MatchReviewControllerTest extends WebTestCase
         $other = $this->hospital($this->user());
         $otherAllocation = $this->allocationAt($other, $this->encounterImport($other, 'IVENA other', ImportType::ALLOCATION), '10:00');
 
-        $viewer = $this->user();
-        $this->hospitalGrant($this->hospital, $viewer);
-        $this->encounterGrant($this->hospital, $viewer, [EncounterGrantAction::ViewCases]);
+        $viewer = $this->caseViewer();
         $noBeta = $this->user(['ROLE_USER', 'ROLE_PARTICIPANT']);
         $this->hospitalGrant($this->hospital, $noBeta);
         $this->encounterGrant($this->hospital, $noBeta, [EncounterGrantAction::ViewCases, EncounterGrantAction::Review]);
@@ -608,6 +609,40 @@ final class MatchReviewControllerTest extends WebTestCase
         self::assertSame(1, $this->auditCount());
     }
 
+    /**
+     * The start and skip routes are left out: they only redirect to pages that check the grant themselves.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function hospitalPages(): iterable
+    {
+        yield 'overview' => ['/overview'];
+        yield 'visits without link' => ['/visits'];
+    }
+
+    #[DataProvider('hospitalPages')]
+    public function testCaseAccessWithoutReviewDoesNotOpenTheHospitalPages(string $page): void
+    {
+        $this->client->loginUser($this->caseViewer());
+
+        $this->client->request(Request::METHOD_GET, $this->hospitalUrl().$page);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+    }
+
+    public function testCaseAccessWithoutReviewDoesNotApplyASwap(): void
+    {
+        $allocation = $this->allocationAt($this->hospital, $this->ivena, '10:00');
+        $this->client->loginUser($this->caseViewer());
+        $this->client->request(Request::METHOD_GET, '/tools/encounter-review');
+
+        $this->client->request(Request::METHOD_POST, $this->allocationUrl($allocation).'/swap', [
+            '_token' => $this->csrfToken($this->client, 'encounter_review_swap'),
+        ]);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+    }
+
     public function testDecisionsNeedAValidToken(): void
     {
         $allocation = $this->allocationAt($this->hospital, $this->ivena, '10:00');
@@ -619,6 +654,15 @@ final class MatchReviewControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         self::assertSame([sprintf('%d-%d auto_accepted 0.9697', $allocation->getId(), $visit)], $this->matchRows($this->hospital));
+    }
+
+    private function caseViewer(): User
+    {
+        $viewer = $this->user();
+        $this->hospitalGrant($this->hospital, $viewer);
+        $this->encounterGrant($this->hospital, $viewer, [EncounterGrantAction::ViewCases]);
+
+        return $viewer;
     }
 
     /**

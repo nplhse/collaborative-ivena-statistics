@@ -1,0 +1,45 @@
+/* Icon select of page content (#2569): a preview box left of the select with the border and background of EasyAdmin's form controls. */
+.content-icon-field {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.content-icon-field .form-select {
+    max-width: 30rem;
+}
+
+.content-icon-preview {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: var(--form-control-height);
+    height: var(--form-control-height);
+    padding: 0;
+    background-color: var(--form-control-bg);
+    border: var(--border-width) solid var(--form-input-border-color);
+    border-radius: var(--form-control-border-radius);
+}
+
+.content-icon-glyph {
+    display: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    background-color: currentcolor;
+    mask: var(--content-icon) center / contain no-repeat;
+}
+
+.content-icon-unknown {
+    display: none;
+    font-weight: 700;
+    color: var(--bs-warning);
+}
+
+.content-icon-preview.is-unknown .content-icon-unknown {
+    display: inline;
+}
+
+.content-icon-preview.has-icon .content-icon-glyph {
+    display: inline-block;
+}

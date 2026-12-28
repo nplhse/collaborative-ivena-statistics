@@ -50,8 +50,8 @@ final class DataRequestRepository extends ServiceEntityRepository
             ->join('r.versions', 'v')
             ->where('r.submittedAt IS NOT NULL OR r.requester = :viewer')
             ->setParameter('viewer', $viewer->getId(), Types::INTEGER)
-            ->orderBy('sortAt', 'DESC')
-            ->addOrderBy('r.id', 'DESC')
+            ->orderBy('sortAt', \SortDirection::Descending)
+            ->addOrderBy('r.id', \SortDirection::Descending)
             ->getQuery()
             ->getResult();
 
@@ -69,8 +69,8 @@ final class DataRequestRepository extends ServiceEntityRepository
             ->join('r.versions', 'v')
             ->where('r.requester = :requester')
             ->setParameter('requester', $requester->getId(), Types::INTEGER)
-            ->orderBy('r.createdAt', 'DESC')
-            ->addOrderBy('r.id', 'DESC')
+            ->orderBy('r.createdAt', \SortDirection::Descending)
+            ->addOrderBy('r.id', \SortDirection::Descending)
             ->getQuery()
             ->getResult();
 
@@ -92,7 +92,7 @@ final class DataRequestRepository extends ServiceEntityRepository
             ->andWhere('round.deadline <= :now')
             ->setParameter('status', DataRequestStatus::InReview->value)
             ->setParameter('now', $now, Types::DATETIME_IMMUTABLE)
-            ->orderBy('r.id', 'ASC')
+            ->orderBy('r.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
@@ -112,7 +112,7 @@ final class DataRequestRepository extends ServiceEntityRepository
             ->andWhere('r.revisionDeadline <= :now')
             ->setParameter('status', DataRequestStatus::RevisionRequested->value)
             ->setParameter('now', $now, Types::DATETIME_IMMUTABLE)
-            ->orderBy('r.id', 'ASC')
+            ->orderBy('r.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
@@ -134,7 +134,7 @@ final class DataRequestRepository extends ServiceEntityRepository
             ->andWhere('run.availableUntil <= :now')
             ->setParameter('status', ExportRunStatus::Available->value)
             ->setParameter('now', $now, Types::DATETIME_IMMUTABLE)
-            ->orderBy('run.id', 'ASC')
+            ->orderBy('run.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
@@ -174,7 +174,7 @@ final class DataRequestRepository extends ServiceEntityRepository
             ->andWhere('release.validUntil <= :now')
             ->setParameter('status', ReleaseStatus::Active->value)
             ->setParameter('now', $now, Types::DATETIME_IMMUTABLE)
-            ->orderBy('release.id', 'ASC')
+            ->orderBy('release.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 

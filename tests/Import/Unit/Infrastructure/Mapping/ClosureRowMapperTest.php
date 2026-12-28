@@ -150,7 +150,7 @@ final class ClosureRowMapperTest extends TestCase
     public function testSplitRejectsListsOfDifferentLength(): void
     {
         $this->expectException(ImportException::class);
-        $this->expectExceptionMessage('Grouped closure lists differ in length: speciality 2, department 2, care level 1');
+        $this->expectExceptionMessageIsOrContains('Grouped closure lists differ in length: speciality 2, department 2, care level 1');
 
         new ClosureRowMapper()->split([
             'fachgebiet' => "Chirurgie\nInnere Medizin",

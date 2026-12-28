@@ -8,13 +8,15 @@ use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionGrain;
-use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
+use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class ExplorerDescriptionFactory
 {
     public function __construct(
+        private ExplorerDimensionLabel $dimensionLabels,
+        private ExplorerMetricLabel $metricLabels,
         private TranslatorInterface $translator,
     ) {
     }
@@ -26,6 +28,8 @@ final readonly class ExplorerDescriptionFactory
             $config->columnAxis,
             $config->presentation->chartType,
             $config->dataSourceKey,
+            $config->visualMetricKey,
+            $config->measureKey,
         );
     }
 
@@ -33,8 +37,14 @@ final readonly class ExplorerDescriptionFactory
         AnalysisAxisRef $rowAxis,
         ?AnalysisAxisRef $columnAxis,
         ChartPresentationType $chartType,
-        AnalysisDataSourceKey $dataSource = AnalysisDataSourceKey::Allocations,
+        AnalysisDataSourceKey $dataSource,
+        AnalysisMetricKey $metricKey,
+        ?string $measureKey = null,
     ): string {
+        if (!$metricKey->isCaseCount()) {
+            return $this->metricDescription($rowAxis, $columnAxis, $chartType, $this->metricLabels->label($metricKey, $measureKey));
+        }
+
         // The hospitals catalog has no temporal dimension, so its analyses are always a breakdown (#2153).
         if (AnalysisDataSourceKey::Hospitals === $dataSource) {
             return $this->translator->trans('stats.analysis_explorer.description.hospitals_breakdown_total', [
@@ -42,13 +52,13 @@ final readonly class ExplorerDescriptionFactory
             ], 'statistics');
         }
 
-        if (!$columnAxis instanceof AnalysisAxisRef && $rowAxis->dimensionKey->isTemporalPrimary()) {
+        if (!$columnAxis instanceof AnalysisAxisRef && $rowAxis->isTemporalPrimary()) {
             return $this->translator->trans('stats.analysis_explorer.description.temporal_primary', [
                 'grain' => $this->grainLabel($rowAxis->resolvedGrain()),
             ], 'statistics');
         }
 
-        if ($columnAxis instanceof AnalysisAxisRef && $rowAxis->dimensionKey->isTemporalPrimary()) {
+        if ($columnAxis instanceof AnalysisAxisRef && $rowAxis->isTemporalPrimary()) {
             return $this->translator->trans('stats.analysis_explorer.description.breakdown_over_time', [
                 'dimension' => $this->dimensionLabel($columnAxis->dimensionKey),
                 'grain' => $this->grainLabel($rowAxis->resolvedGrain()),
@@ -56,10 +66,10 @@ final readonly class ExplorerDescriptionFactory
             ], 'statistics');
         }
 
-        if ($columnAxis instanceof AnalysisAxisRef && $columnAxis->dimensionKey->isTemporalPrimary()) {
+        if ($columnAxis instanceof AnalysisAxisRef && $columnAxis->isTemporalPrimary()) {
             return $this->translator->trans('stats.analysis_explorer.description.breakdown_by_temporal', [
                 'dimension' => $this->dimensionLabel($rowAxis->dimensionKey),
-                'temporal' => $this->grainLabel($columnAxis->resolvedGrain()),
+                'temporal' => $this->grainNoun($columnAxis->resolvedGrain()),
             ], 'statistics');
         }
 
@@ -68,21 +78,64 @@ final readonly class ExplorerDescriptionFactory
         ], 'statistics');
     }
 
-    private function dimensionLabel(AnalysisDimensionKey $dimensionKey): string
-    {
-        return $this->translator->trans('stats.analysis_explorer.dimension_inline.'.$dimensionKey->value, [], 'statistics');
+    private function metricDescription(
+        AnalysisAxisRef $rowAxis,
+        ?AnalysisAxisRef $columnAxis,
+        ChartPresentationType $chartType,
+        string $metric,
+    ): string {
+        if ($rowAxis->isTemporalPrimary()) {
+            $grain = $this->grainAdverb($rowAxis->resolvedGrain());
+            if (!$columnAxis instanceof AnalysisAxisRef) {
+                return $this->translator->trans('stats.analysis_explorer.description.'.($rowAxis->resolvedGrain()->isSeasonal() ? 'metric_seasonal' : 'metric_temporal_primary'), [
+                    'metric' => $metric,
+                    'grain' => $grain,
+                ], 'statistics');
+            }
+
+            return $this->translator->trans('stats.analysis_explorer.description.metric_breakdown_over_time', [
+                'metric' => $metric,
+                'dimension' => $this->dimensionLabel($columnAxis->dimensionKey),
+                'grain' => $grain,
+                'chart' => $this->chartLabel($chartType),
+            ], 'statistics');
+        }
+
+        if ($columnAxis instanceof AnalysisAxisRef && $columnAxis->isTemporalPrimary()) {
+            return $this->translator->trans('stats.analysis_explorer.description.metric_breakdown_by_temporal', [
+                'metric' => $metric,
+                'dimension' => $this->dimensionLabel($rowAxis->dimensionKey),
+                'grain' => $this->grainAdverb($columnAxis->resolvedGrain()),
+            ], 'statistics');
+        }
+
+        return $this->translator->trans('stats.analysis_explorer.description.metric_breakdown_total', [
+            'metric' => $metric,
+            'dimension' => $this->dimensionLabel($rowAxis->dimensionKey),
+        ], 'statistics');
     }
 
+    private function dimensionLabel(string $dimensionKey): string
+    {
+        return $this->dimensionLabels->inlineLabel($dimensionKey);
+    }
+
+    /**
+     * The adjective before the counts ("Monthly allocation counts").
+     */
     private function grainLabel(AnalysisDimensionGrain $grain): string
     {
-        return match ($grain) {
-            AnalysisDimensionGrain::Month => $this->translator->trans('stats.analysis_explorer.description.grain.month', [], 'statistics'),
-            AnalysisDimensionGrain::Year => $this->translator->trans('stats.analysis_explorer.description.grain.year', [], 'statistics'),
-            AnalysisDimensionGrain::Quarter => $this->translator->trans('stats.analysis_explorer.dimension.quarter', [], 'statistics'),
-            AnalysisDimensionGrain::Week => $this->translator->trans('stats.analysis_explorer.dimension.week', [], 'statistics'),
-            AnalysisDimensionGrain::Day => $this->translator->trans('stats.analysis_explorer.description.grain.day', [], 'statistics'),
-            AnalysisDimensionGrain::Total => $this->translator->trans('stats.analysis_explorer.grain.total', [], 'statistics'),
-        };
+        return $this->translator->trans('stats.analysis_explorer.description.grain.'.$grain->value, [], 'statistics');
+    }
+
+    private function grainNoun(AnalysisDimensionGrain $grain): string
+    {
+        return $this->translator->trans($grain->labelTranslationKey(), [], 'statistics');
+    }
+
+    private function grainAdverb(AnalysisDimensionGrain $grain): string
+    {
+        return $this->translator->trans('stats.analysis_explorer.summary.grain.'.$grain->value, [], 'statistics');
     }
 
     private function chartLabel(ChartPresentationType $chartType): string

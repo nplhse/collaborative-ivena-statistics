@@ -18,8 +18,6 @@ use Symfony\Component\Translation\TranslatableMessage;
  * Weights of the primary entries, kept in steps of ten across contexts: Explore 10, Statistics 20,
  * Import 30, Tools 50 (40 was Export, now a tool, #1633), Blog 60, content pages from 70. Footer columns: project 10, help 20,
  * legal 30, more 40.
- *
- * @psalm-suppress UnusedClass Tagged via NavigationProviderInterface.
  */
 final readonly class SharedNavigationProvider implements NavigationProviderInterface
 {

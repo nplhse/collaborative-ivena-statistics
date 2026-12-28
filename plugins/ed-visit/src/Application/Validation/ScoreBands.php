@@ -20,7 +20,7 @@ final readonly class ScoreBands
      * @param list<float|int> $lowerBounds strictly ascending, within 0 … 1
      */
     public function __construct(
-        #[Autowire(param: 'app.encounter.validation.score_bands')]
+        #[Autowire(param: 'ed_visit.validation.score_bands')]
         array $lowerBounds = [0.50, 0.70, 0.90, 0.99],
     ) {
         $bounds = array_map(static fn (int|float $bound): float => (float) $bound, $lowerBounds);

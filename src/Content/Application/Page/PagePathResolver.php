@@ -10,7 +10,6 @@ use App\Content\Domain\Entity\PageTranslation;
 
 final readonly class PagePathResolver
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private SlugGenerator $slugGenerator,
     ) {

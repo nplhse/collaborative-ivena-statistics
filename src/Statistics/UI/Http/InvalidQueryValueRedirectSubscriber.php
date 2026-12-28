@@ -19,8 +19,6 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * {@see BadRequestException} ("400 Bad Request"). On statistics pages the request is sent again without its non-scalar
  * values, so the page shows its defaults instead. Requests that already hold only scalar values keep the error, so
  * this cannot loop; numeric values are read with `StatisticsQueryValue` instead.
- *
- * @psalm-suppress UnusedClass
  */
 final readonly class InvalidQueryValueRedirectSubscriber
 {

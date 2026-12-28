@@ -12,12 +12,14 @@ use App\Allocation\Application\Hospital\DTO\HospitalGeocodeMatch;
 use App\Allocation\Application\Hospital\DTO\HospitalGeocodeOutcome;
 use App\Allocation\Application\Hospital\HospitalGeocodeService;
 use App\Allocation\Application\Hospital\HospitalGeoScopeResolver;
+use App\Allocation\Application\Hospital\OpenRouteServiceCallPacer;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\State;
 use App\Allocation\UI\Console\Command\GeocodeHospitalCoordinatesCommand;
 use App\Tests\Allocation\Doubles\InMemoryHospitalLocationWriter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -156,6 +158,7 @@ final class GeocodeHospitalCoordinatesCommandTest extends TestCase
             new HospitalGeoScopeResolver($lookup, $this->createStub(DispatchAreaLookupInterface::class), $states),
             $client,
             $this->writer,
+            new OpenRouteServiceCallPacer(new MockClock()),
         )));
     }
 

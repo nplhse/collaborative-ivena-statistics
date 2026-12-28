@@ -10,7 +10,6 @@ use App\User\UI\Console\Command\DeleteUserCommand;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * `app:user:delete` with the real service and database. Every answer and refusal (not interactive, invalid or unknown
@@ -20,8 +19,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DeleteUserCommandTest extends KernelTestCase
 {
-    use Factories;
-
     #[\Override]
     protected function setUp(): void
     {

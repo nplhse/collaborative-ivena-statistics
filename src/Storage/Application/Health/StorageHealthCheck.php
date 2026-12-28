@@ -16,8 +16,6 @@ use Psr\Clock\ClockInterface;
 /**
  * Storage capacity in Application Health (ADR 017). Reads only the latest stored measurement (one indexed query,
  * never a filesystem scan). Public: `/health` shows only the state string.
- *
- * @psalm-suppress UnusedClass Tagged via HealthCheckContributorInterface.
  */
 final readonly class StorageHealthCheck implements HealthCheckContributorInterface
 {

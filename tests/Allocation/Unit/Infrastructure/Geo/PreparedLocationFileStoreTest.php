@@ -85,7 +85,7 @@ final class PreparedLocationFileStoreTest extends TestCase
 
         try {
             $this->expectException(\RuntimeException::class);
-            $this->expectExceptionMessage('Unable to create prepared location directory');
+            $this->expectExceptionMessageIsOrContains('Unable to create prepared location directory');
             $this->withoutWarnings(fn () => $this->store->save($this->location('musterstadt')));
         } finally {
             unlink($this->baseDirectory);
@@ -99,7 +99,7 @@ final class PreparedLocationFileStoreTest extends TestCase
 
         try {
             $this->expectException(\RuntimeException::class);
-            $this->expectExceptionMessage('Unable to write prepared location "musterstadt"');
+            $this->expectExceptionMessageIsOrContains('Unable to write prepared location "musterstadt"');
             $this->withoutWarnings(fn () => $this->store->save($this->location('musterstadt')));
         } finally {
             rmdir($this->baseDirectory.'/musterstadt.json');

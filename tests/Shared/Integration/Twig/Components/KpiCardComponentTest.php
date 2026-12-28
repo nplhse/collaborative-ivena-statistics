@@ -44,6 +44,35 @@ final class KpiCardComponentTest extends KernelTestCase
         self::assertSame('1,240', $this->text($crawler, '.h1'));
     }
 
+    public function testAValueHalfwayBetweenTwoDigitsIsRoundedUp(): void
+    {
+        // ICU rounds half to even by default and would show 12.2; Statistics rounds half up (#1228).
+        $crawler = $this->render(['label' => 'Share', 'value' => 12.25, 'unit' => '%', 'fractionDigits' => 1], 'en');
+
+        self::assertSame('12.3 %', $this->text($crawler, '.h1'));
+    }
+
+    /**
+     * @return iterable<string, array{float, string, string}>
+     */
+    public static function shares(): iterable
+    {
+        yield 'German' => [12.25, 'de', "12,3\u{00A0}%"];
+        yield 'English' => [12.25, 'en', '12.3%'];
+        yield 'A share above 0' => [0.02, 'de', "unter 0,1\u{00A0}%"];
+        yield 'A whole share has no decimal' => [100.0, 'en', '100%'];
+        yield 'A share rounded to a whole number has no decimal' => [24.96, 'de', "25\u{00A0}%"];
+    }
+
+    #[DataProvider('shares')]
+    public function testAShareFollowsTheShareRules(float $value, string $locale, string $expected): void
+    {
+        // #2998: the card formats the share with its percent sign and without a zero decimal; a unit given as well is not added.
+        $crawler = $this->render(['label' => 'Share', 'value' => $value, 'format' => 'share', 'unit' => '%'], $locale);
+
+        self::assertSame($expected, trim($crawler->filter('.h1')->text(null, false)));
+    }
+
     public function testMissingValueShowsPlaceholderAndHiddenText(): void
     {
         $crawler = $this->render(['label' => 'Allocations', 'value' => null], 'en');
@@ -256,7 +285,7 @@ final class KpiCardComponentTest extends KernelTestCase
     public function testMissingLabelFailsWhenMountedAndNamesTheProp(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('has a required $label parameter');
+        $this->expectExceptionMessageIsOrContains('has a required $label parameter');
 
         $this->mountTwigComponent('KpiCard', ['value' => 1]);
     }
@@ -315,6 +344,20 @@ final class KpiCardComponentTest extends KernelTestCase
             ],
         );
         self::assertDoesNotMatchRegularExpression('/\d/', $crawler->filter('.card')->text());
+    }
+
+    public function testTheInterquartileRangeIsABadgeBelowTheValueAndHiddenWithIt(): void
+    {
+        $props = ['label' => 'Medianalter', 'value' => 67.4, 'unit' => 'Jahre', 'interquartileRange' => [51.6, 78.5]];
+
+        $crawler = $this->render($props, 'de');
+        self::assertSame('67 Jahre', $this->text($crawler, '.h1'));
+        self::assertSame(
+            'IQR 52 – 79: Interquartilsabstand: Die mittlere Hälfte aller Werte liegt in diesem Bereich.',
+            $this->text($crawler, '.h1 + div [data-testid="kpi-interquartile-range"]'),
+        );
+
+        self::assertCount(0, $this->render([...$props, 'withheld' => true], 'de')->filter('[data-testid="kpi-interquartile-range"]'));
     }
 
     /**

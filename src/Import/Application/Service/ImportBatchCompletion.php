@@ -24,7 +24,6 @@ use Symfony\Component\DependencyInjection\Attribute\Target;
  */
 final readonly class ImportBatchCompletion
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
         private ImportBatchSummaryPublisherInterface $summaryPublisher,

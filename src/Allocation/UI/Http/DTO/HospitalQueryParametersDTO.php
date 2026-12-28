@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Allocation\UI\Http\DTO;
 
 use App\Allocation\UI\Twig\HospitalListColumns;
+use App\Shared\Domain\Validation\Constraints\DatabaseIdRange;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class HospitalQueryParametersDTO
@@ -30,8 +31,10 @@ final readonly class HospitalQueryParametersDTO
 
         public ?string $size = null,
 
+        #[DatabaseIdRange]
         public ?int $dispatchArea = null,
 
+        #[DatabaseIdRange]
         public ?int $state = null,
 
         public ?string $participating = null,

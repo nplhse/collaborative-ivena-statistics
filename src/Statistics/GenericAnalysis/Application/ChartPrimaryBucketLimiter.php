@@ -14,11 +14,11 @@ final readonly class ChartPrimaryBucketLimiter
     }
 
     /**
-     * @param list<string>                                     $labels
-     * @param list<int|float>                                  $values
-     * @param list<array{name: string, data: list<int|float>}> $series
+     * @param list<string>                                          $labels
+     * @param list<int|float|null>                                  $values
+     * @param list<array{name: string, data: list<int|float|null>}> $series
      *
-     * @return array{0: list<string>, 1: list<int|float>, 2: list<array{name: string, data: list<int|float>}>}
+     * @return array{0: list<string>, 1: list<int|float|null>, 2: list<array{name: string, data: list<int|float|null>}>}
      */
     public function limit(
         array $labels,
@@ -48,11 +48,12 @@ final readonly class ChartPrimaryBucketLimiter
         }
 
         arsort($bucketTotals);
-        $topLabels = array_slice(array_keys($bucketTotals), 0, $cap);
+        // PHP turns a label such as "8" (an hour) into an int key.
+        $topLabels = array_map(strval(...), array_slice(array_keys($bucketTotals), 0, $cap));
 
         $restTotal = 0.0;
         foreach ($bucketTotals as $label => $total) {
-            if (!\in_array($label, $topLabels, true)) {
+            if (!\in_array((string) $label, $topLabels, true)) {
                 $restTotal += (float) $total;
             }
         }
@@ -65,7 +66,9 @@ final readonly class ChartPrimaryBucketLimiter
         $newValues = [];
         if ([] === $series) {
             foreach ($topLabels as $label) {
-                $newValues[] = $bucketTotals[$label];
+                // A bucket without a value stays without one (#2996); it only counts as 0 for the order.
+                $labelIndex = array_search($label, $labels, true);
+                $newValues[] = false === $labelIndex ? null : ($values[$labelIndex] ?? null);
             }
             if ($includeRemainderBucket && $restTotal > 0) {
                 $newValues[] = $restTotal;
@@ -79,15 +82,15 @@ final readonly class ChartPrimaryBucketLimiter
             $newData = [];
             foreach ($topLabels as $label) {
                 $labelIndex = array_search($label, $labels, true);
-                $newData[] = false !== $labelIndex ? ($item['data'][$labelIndex] ?? 0) : 0;
+                $newData[] = false !== $labelIndex ? ($item['data'][$labelIndex] ?? null) : 0;
             }
             if ($includeRemainderBucket && $restTotal > 0) {
                 $restForSeries = 0.0;
                 foreach (array_keys($bucketTotals) as $label) {
-                    if (\in_array($label, $topLabels, true)) {
+                    if (\in_array((string) $label, $topLabels, true)) {
                         continue;
                     }
-                    $labelIndex = array_search($label, $labels, true);
+                    $labelIndex = array_search((string) $label, $labels, true);
                     if (false !== $labelIndex) {
                         $restForSeries += (float) ($item['data'][$labelIndex] ?? 0);
                     }

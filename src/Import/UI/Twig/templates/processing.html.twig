@@ -50,7 +50,7 @@
                             {% endfor %}
                         </span>
                         <div class="flex-fill">
-                            <h2 class="import-processing-name fw-bold mb-2">{{ import.name ?? ('#' ~ import.id) }}</h2>
+                            <h1 class="h2 import-processing-name fw-bold mb-2">{{ import.name ?? ('#' ~ import.id) }}</h1>
                             <div class="list-inline list-inline-dots text-secondary mb-2">
                                 <span class="list-inline-item">
                                     <twig:ux:icon name="tabler:building-hospital" width="1em" height="1em" />
@@ -64,16 +64,22 @@
                                 {% endif %}
                             </div>
                             <p data-import-status-target="hint" class="text-secondary mb-3">
-                                {{ import.isFinalStatus ? statusView.message : 'import.processing.hint'|trans({}, 'import') }}
+                                {{ statusView.isFinal ? statusView.message : 'import.processing.hint'|trans({}, 'import') }}
                             </p>
                             <div
                                 data-import-status-target="activityBlock"
-                                class="import-processing-activity mb-3{{ import.isFinalStatus ? ' d-none' : '' }}"
+                                class="import-processing-activity mb-3{{ statusView.isFinal ? ' d-none' : '' }}"
                             >
                                 <div data-import-status-target="activitySpinner" class="import-processing-spinner mb-2">
                                     <twig:ux:icon name="tabler:loader-2" class="icon text-lime import-processing-spinner-icon" />
                                 </div>
                                 <p data-import-status-target="message" class="import-processing-status-message mb-0">{{ statusView.message }}</p>
+                                <p
+                                    data-import-status-target="durationNote"
+                                    data-test="import-duration-note"
+                                    role="status"
+                                    class="text-secondary mt-1 mb-0"
+                                >{{ statusView.durationNote }}</p>
                             </div>
 
                             <div

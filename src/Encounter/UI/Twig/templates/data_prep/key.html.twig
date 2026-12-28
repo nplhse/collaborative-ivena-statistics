@@ -14,14 +14,14 @@
         <div class="col-lg-8">
             <div class="card" data-test="data-prep-key">
                 <div class="card-body">
-                    <h4>{{ (g ~ 'key.purpose_title')|trans({}, 'encounter') }}</h4>
+                    <h2 class="h4">{{ (g ~ 'key.purpose_title')|trans({}, 'encounter') }}</h2>
                     <p>{{ (g ~ 'key.purpose')|trans({}, 'encounter') }}</p>
                     <p>{{ (g ~ 'key.keep')|trans({}, 'encounter') }}</p>
 
-                    <h4>{{ (g ~ 'key.handling_title')|trans({}, 'encounter') }}</h4>
+                    <h2 class="h4">{{ (g ~ 'key.handling_title')|trans({}, 'encounter') }}</h2>
                     <p>{{ (g ~ 'steps.key.text')|trans({}, 'encounter') }}</p>
 
-                    <h4>{{ (g ~ 'key.generations_title')|trans({}, 'encounter') }}</h4>
+                    <h2 class="h4">{{ (g ~ 'key.generations_title')|trans({}, 'encounter') }}</h2>
                     <p>{{ (g ~ 'key.generations')|trans({}, 'encounter') }}</p>
                     <p class="mb-0">{{ (g ~ 'key.lost')|trans({}, 'encounter') }}</p>
                 </div>
@@ -30,7 +30,7 @@
         <div class="col-lg-4">
             <div class="card" data-test="data-prep-key-change-card">
                 <div class="card-header">
-                    <h3 class="card-title">{{ (g ~ 'key.change_title')|trans({}, 'encounter') }}</h3>
+                    <h2 class="card-title">{{ (g ~ 'key.change_title')|trans({}, 'encounter') }}</h2>
                 </div>
                 <div class="card-body">
                     {% if key_rows is not empty %}

@@ -27,7 +27,7 @@ use Cois\Plugin\EdVisit\Domain\Enum\IsolationCode;
  */
 final readonly class EdVisitDataCatalogContributor implements DataCatalogContributorInterface
 {
-    private const string DOMAIN = 'encounter';
+    private const string DOMAIN = 'EdVisit';
 
     public function __construct(private EdVisitDimension $dimension)
     {

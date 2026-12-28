@@ -20,6 +20,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Asset;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Assets;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Config\KeyValueStore;
 use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
@@ -32,6 +33,10 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextEditorField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\BooleanFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\ChoiceFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\DateTimeFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use EasyCorp\Bundle\EasyAdminBundle\Twig\Component\Option\BadgeVariant;
 use Psr\Clock\ClockInterface;
@@ -138,6 +143,16 @@ final class PostCrudController extends AbstractCrudController
     }
 
     #[\Override]
+    public function configureFilters(Filters $filters): Filters
+    {
+        return $filters
+            ->add(ChoiceFilter::new('status', new TranslatableMessage('label.status', domain: 'messages'))->setTranslatableChoices([PostStatus::DRAFT->value => new TranslatableMessage('label.draft', domain: 'messages'), PostStatus::PUBLISHED->value => new TranslatableMessage('label.published', domain: 'messages')]))
+            ->add(EntityFilter::new('category', new TranslatableMessage('label.category', domain: 'messages')))
+            ->add(BooleanFilter::new('pinned', new TranslatableMessage('admin.post.field.pinned', domain: 'content')))
+            ->add(DateTimeFilter::new('publishedAt', new TranslatableMessage('label.published_at', domain: 'messages')));
+    }
+
+    #[\Override]
     public function configureFields(string $pageName): iterable
     {
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.identity', domain: 'admin'));
@@ -192,7 +207,6 @@ final class PostCrudController extends AbstractCrudController
     #[\Override]
     public function createNewFormBuilder(EntityDto $entityDto, KeyValueStore $formOptions, AdminContext $context): FormBuilderInterface
     {
-        /** @psalm-suppress ArgumentTypeCoercion */
         $builder = parent::createNewFormBuilder($entityDto, $formOptions, $context);
         $this->addSlugResolutionListener($builder);
 
@@ -205,7 +219,6 @@ final class PostCrudController extends AbstractCrudController
     #[\Override]
     public function createEditFormBuilder(EntityDto $entityDto, KeyValueStore $formOptions, AdminContext $context): FormBuilderInterface
     {
-        /** @psalm-suppress ArgumentTypeCoercion */
         $builder = parent::createEditFormBuilder($entityDto, $formOptions, $context);
         $this->addSlugResolutionListener($builder);
 

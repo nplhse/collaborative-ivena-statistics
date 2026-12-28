@@ -13,7 +13,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Every list of activities shows the time and the reaction bar in one row below the entry.
@@ -21,8 +20,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ActivityReactionBarsTest extends WebTestCase
 {
-    use Factories;
-
     private const string HOSPITAL = '2ff031a9-3e94-5ece-8ecd-43ca1881d81f';
 
     #[DataProvider('activityLists')]

@@ -38,8 +38,6 @@ final readonly class VisitListFilter
 
     /**
      * Number of active filters besides hospital and period, the import included.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Called by the template.
      */
     public function activeCount(): int
     {

@@ -14,6 +14,7 @@ final readonly class BedsBoxPlotBuilder
 {
     public function __construct(
         private DescriptiveStatisticsCalculator $descriptiveStatisticsCalculator,
+        private HospitalCategoryLabels $labels,
     ) {
     }
 
@@ -54,7 +55,7 @@ final readonly class BedsBoxPlotBuilder
 
             $rows[] = new BedsCategoryBoxPlotRow(
                 key: $careLevel->value,
-                label: $careLevel->value,
+                label: $this->labels->tier($careLevel->value),
                 population: $this->descriptiveStatisticsCalculator->calculate($populationBeds),
                 participants: $this->descriptiveStatisticsCalculator->calculate($participantBeds),
             );
@@ -89,7 +90,7 @@ final readonly class BedsBoxPlotBuilder
 
             $rows[] = new BedsCategoryBoxPlotRow(
                 key: $location->value,
-                label: $location->value,
+                label: $this->labels->location($location->value),
                 population: $this->descriptiveStatisticsCalculator->calculate($populationBeds),
                 participants: $this->descriptiveStatisticsCalculator->calculate($participantBeds),
             );

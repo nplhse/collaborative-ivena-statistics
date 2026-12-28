@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\CaseFlow\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Mapping\AllocationStatsHospitalTierProjectionCode;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
@@ -37,22 +38,21 @@ final readonly class CaseFlowRegionalMetricsQuery
 
         return $this->cache->get(
             'case_flow_regional_metrics',
-            [$this->cache->periodKey($from, $toExclusive), $scope, $originStateId, $drawerFilter],
-            fn (): CaseFlowRegionalMetricsRow => $this->compute($from, $toExclusive, $scope, $originStateId, $drawerFilter),
+            $this->compute(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $scope, $originStateId, $drawerFilter],
             ['hospital'],
         );
     }
 
     private function compute(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
         StatisticsScopeCriteria $scope,
         ?int $originStateId,
         ?StatisticsDrawerFilter $drawerFilter,
     ): CaseFlowRegionalMetricsRow {
         [$where, $params, $types] = CaseFlowSqlFilter::buildScopePeriodWhere(
-            $from,
-            $toExclusive,
+            $period->from,
+            $period->toExclusive,
             $scope,
             'asp',
             $originStateId,

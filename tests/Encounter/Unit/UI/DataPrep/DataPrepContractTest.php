@@ -8,19 +8,19 @@ use App\Encounter\Contract\Schema\EncounterDimensionInterface;
 use App\Encounter\Contract\Schema\EncounterField;
 use App\Encounter\Contract\Schema\EncounterKeyRules;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayDimension;
-use Cois\Plugin\EdVisit\Application\Dimension\EdVisitDimension;
+use App\Tests\Fixtures\Plugin\InpatientStay\TestVisitDimension;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Keeps the browser tool (#1051) in line with the server: the field contract of each schema file and the
- * fingerprint vectors the JavaScript tests use, with ed_visit and the `inpatient_stay` test bundle as samples.
- * Codes of the bundled ed_visit profiles: plugins/ed-visit/tests/Unit/UI/DataPrep/EdVisitDataPrepProfileTest.php.
+ * fingerprint vectors the JavaScript tests use, with the schemas `test_visit` and `inpatient_stay` of the test bundle
+ * as samples (#2731). The ed_visit contribution: EdVisitDataPrepContractTest in the ED visit plugin.
  */
 final class DataPrepContractTest extends TestCase
 {
-    /** The ed_visit contribution's files in the plugin (step 4h of #1300). */
-    private const string SOURCE = __DIR__.'/../../../../../plugins/ed-visit/data-prep';
+    /** The data preparation files of the test bundle. */
+    private const string SOURCE = __DIR__.'/../../../../Fixtures/Plugin/InpatientStay/data-prep';
     private const string FIXTURES = __DIR__.'/../../../DataPrep/fixtures';
 
     /** Anchor of a vector as the source writes it, `DD.MM.YYYY HH:MM[:SS]`. */
@@ -31,8 +31,8 @@ final class DataPrepContractTest extends TestCase
      */
     public static function schemaFiles(): iterable
     {
-        yield 'ed_visit' => [self::SOURCE.'/schema/ed_visit.v1.json', new EdVisitDimension()];
-        yield 'inpatient_stay (test bundle)' => [__DIR__.'/../../../../Fixtures/Plugin/InpatientStay/data-prep/inpatient_stay.v1.json', new InpatientStayDimension()];
+        yield 'test_visit' => [self::SOURCE.'/test_visit.v1.json', new TestVisitDimension()];
+        yield 'inpatient_stay' => [self::SOURCE.'/inpatient_stay.v1.json', new InpatientStayDimension()];
     }
 
     #[DataProvider('schemaFiles')]
@@ -87,7 +87,7 @@ final class DataPrepContractTest extends TestCase
 
         $keys = $this->rules()->toArray();
 
-        // The JS tests read the keys block from the vectors; it is what the renderer writes for ed_visit v1.
+        // The JS tests read the keys block from the vectors; it is what the renderer writes for test_visit v1.
         self::assertSame($keys, $data['keys']);
     }
 
@@ -197,7 +197,7 @@ final class DataPrepContractTest extends TestCase
 
     private function rules(): EncounterKeyRules
     {
-        return new EdVisitDimension()->keyRules(1);
+        return new TestVisitDimension()->keyRules(1);
     }
 
     private function vectorKey(): string

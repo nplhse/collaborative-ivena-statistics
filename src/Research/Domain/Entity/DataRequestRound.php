@@ -69,7 +69,7 @@ class DataRequestRound
 
     /** @var Collection<int, DataRequestVote> */
     #[ORM\OneToMany(targetEntity: DataRequestVote::class, mappedBy: 'round', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['id' => 'ASC'])]
+    #[ORM\OrderBy(['id' => \SortDirection::Ascending])]
     private Collection $votes;
 
     /**

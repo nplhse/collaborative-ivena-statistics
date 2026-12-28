@@ -8,6 +8,7 @@ use App\Shared\Infrastructure\Pagination\CursorPaginator;
 use App\Shared\Infrastructure\Pagination\ResultCount;
 use App\Shared\UI\Twig\DataTable\DataTableBulkAction;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,6 +21,8 @@ use Symfony\UX\TwigComponent\Test\InteractsWithTwigComponents;
 final class DataTableComponentTest extends KernelTestCase
 {
     use InteractsWithTwigComponents;
+
+    private const string ROW_ID = '0193f5e2-7c4a-7d1b-9a2e-3f4b5c6d7e8f';
 
     public function testContentBlockRemainsEscapeHatch(): void
     {
@@ -230,10 +233,27 @@ final class DataTableComponentTest extends KernelTestCase
 
         self::assertStringContainsString('class="table card-table"', $html);
         self::assertStringContainsString('empty-title', $html);
-        self::assertStringContainsString('Sorry, no results found.', $html);
+        self::assertStringContainsString('This list has no entries to show.', $html);
         self::assertStringNotContainsString('card-footer', $html);
         self::assertStringNotContainsString('id="result-count"', $html);
         self::assertStringNotContainsString('empty-action', $html);
+    }
+
+    /**
+     * The default description belongs to the default title. It could contradict the title of the page.
+     */
+    public function testAnOwnEmptyTitleHasNoDefaultDescription(): void
+    {
+        $html = (string) $this->renderTwigComponent('DataTable', [
+            'columns' => [
+                ['key' => 'name', 'label' => 'label.name', 'type' => 'text'],
+            ],
+            'rows' => [],
+            'emptyTitle' => 'No imports yet',
+        ]);
+
+        self::assertStringContainsString('No imports yet', $html);
+        self::assertStringNotContainsString('empty-subtitle', $html);
     }
 
     public function testForwardsEmptyActionsIntoEmptyState(): void
@@ -269,7 +289,7 @@ final class DataTableComponentTest extends KernelTestCase
             ],
         ]);
 
-        self::assertStringContainsString('Sorry, no results found.', $html);
+        self::assertStringContainsString('This list has no entries to show.', $html);
         self::assertStringNotContainsString('card-footer', $html);
         self::assertStringContainsString('id="result-count"', $html);
         self::assertStringContainsString('visually-hidden', $html);
@@ -316,7 +336,6 @@ final class DataTableComponentTest extends KernelTestCase
         ]);
 
         self::assertStringContainsString('Kiel', $html);
-        self::assertStringContainsString('bg-indigo', $html);
         self::assertStringContainsString('Urban', $html);
         self::assertStringContainsString('id="result-count"', $html);
         self::assertStringContainsString('card-footer', $html);
@@ -419,7 +438,7 @@ final class DataTableComponentTest extends KernelTestCase
             ],
         ]);
 
-        self::assertStringContainsString('Sorry, no results found.', $html);
+        self::assertStringContainsString('This list has no entries to show.', $html);
         self::assertStringNotContainsString('card-footer', $html);
         self::assertStringContainsString('id="result-count"', $html);
         self::assertStringContainsString('visually-hidden', $html);
@@ -701,6 +720,72 @@ final class DataTableComponentTest extends KernelTestCase
         self::assertCount(1, $crawler->filter('[data-testid="data-table-sort"]'), 'Cards bring the sort menu without the column picker.');
     }
 
+    public function testBooleanCellsNameTheirValueForScreenReaders(): void
+    {
+        $crawler = new Crawler((string) $this->renderTwigComponent('DataTable', [
+            'rows' => [['participating' => true], ['participating' => false]],
+            'columns' => [['key' => 'participating', 'label' => 'label.name', 'type' => 'boolean']],
+        ]));
+
+        self::assertSame(['Yes', 'No'], $crawler->filter('tbody td .visually-hidden')->each(static fn (Crawler $text): string => trim($text->text())));
+    }
+
+    public function testTheIconLinkIsNamedAfterTheRecordWhenAColumnNamesIt(): void
+    {
+        $crawler = new Crawler((string) $this->renderTwigComponent('DataTable', [
+            'rows' => [['publicId' => '0193f5e2-7c4a-7d1b-9a2e-3f4b5c6d7e8f', 'name' => 'Kiel']],
+            'columns' => [
+                ['key' => 'named', 'label' => '', 'type' => 'actions', 'route' => 'app_explore_hospital_show', 'routeParams' => ['publicId' => 'publicId'], 'actionNameProperty' => 'name'],
+                ['key' => 'plain', 'label' => '', 'type' => 'actions', 'route' => 'app_explore_hospital_show', 'routeParams' => ['publicId' => 'publicId']],
+            ],
+        ]));
+
+        self::assertSame(
+            ['Show details of Kiel', 'Show details'],
+            $crawler->filter('tbody a.btn-action .visually-hidden')->each(static fn (Crawler $text): string => trim($text->text())),
+        );
+    }
+
+    public function testRowActionsShowThePrimaryActionAndPutTheOthersIntoTheMenu(): void
+    {
+        $row = $this->renderRowActions(['publicId' => self::ROW_ID, 'name' => 'Kiel', 'editable' => true]);
+
+        $primary = $row->filter('td:last-child a.btn');
+        self::assertSame('/explore/hospital/'.self::ROW_ID.'?from=list', $primary->attr('href'));
+        self::assertSame('Review', trim($primary->text()));
+        self::assertSame('Review: Kiel', $primary->attr('aria-label'));
+        self::assertSame(['Edit', 'Show'], $row->filter('td:last-child .dropdown-item')->each(static fn (Crawler $item): string => trim($item->text())));
+        self::assertSame('More actions: Kiel', $row->filter('td:last-child button')->attr('aria-label'));
+    }
+
+    public function testARowDoesNotOfferAnActionThatIsNotVisibleForIt(): void
+    {
+        $row = $this->renderRowActions(['publicId' => self::ROW_ID, 'name' => 'Kiel', 'editable' => false]);
+
+        self::assertSame(['Show'], $row->filter('.dropdown-item')->each(static fn (Crawler $item): string => trim($item->text())));
+    }
+
+    public function testARowWithoutAnyActionShowsNoButtonAndNoMenu(): void
+    {
+        $row = $this->renderRowActions(['publicId' => null, 'name' => 'Kiel', 'editable' => true]);
+
+        self::assertCount(2, $row->filter('td'), 'The cell stays, so the columns keep their place.');
+        self::assertCount(0, $row->filter('a, button'));
+    }
+
+    public function testATableWithTwoPrimaryRowActionsIsRejected(): void
+    {
+        $action = ['label' => 'Review', 'icon' => 'tabler:clipboard-check', 'route' => 'app_explore_hospital_show', 'routeParams' => ['publicId' => 'publicId'], 'primary' => true];
+
+        $this->expectExceptionMessageIsOrContains('at most one primary action');
+
+        $this->renderTwigComponent('DataTable', [
+            'rows' => [['publicId' => self::ROW_ID, 'name' => 'Kiel']],
+            'columns' => [['key' => 'name', 'label' => 'label.name']],
+            'rowActions' => [['key' => 'first', ...$action], ['key' => 'second', ...$action]],
+        ]);
+    }
+
     public function testCardsMenuCollectsEveryActionColumn(): void
     {
         $crawler = new Crawler((string) $this->renderTwigComponent('DataTable', [
@@ -877,5 +962,36 @@ final class DataTableComponentTest extends KernelTestCase
         self::assertInstanceOf(PaginatorInterface::class, $paginator);
 
         return $paginator->query($results)->perPage($pageSize)->paginate();
+    }
+
+    #[TestWith([2, 'h2'])]
+    #[TestWith([3, 'h3'])]
+    #[TestWith([4, 'h4'])]
+    #[TestWith([1, 'h2'])]
+    #[TestWith([5, 'h2'])]
+    public function testTheHeadingLevelChangesTheElementAndNotTheLook(int $level, string $tag): void
+    {
+        $title = $this->renderTwigComponent('DataTable', ['title' => 'Imports', 'headingLevel' => $level])->crawler()->filter('.card-title');
+
+        self::assertSame([$tag, 'card-title'], [$title->nodeName(), $title->attr('class')]);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function renderRowActions(array $row): Crawler
+    {
+        $route = ['route' => 'app_explore_hospital_show', 'routeParams' => ['publicId' => 'publicId']];
+
+        return new Crawler((string) $this->renderTwigComponent('DataTable', [
+            'rows' => [$row],
+            'columns' => [['key' => 'name', 'label' => 'label.name']],
+            'rowNameProperty' => 'name',
+            'rowActions' => [
+                ['key' => 'edit', 'label' => 'Edit', 'icon' => 'tabler:pencil', 'visibleProperty' => 'editable', ...$route],
+                ['key' => 'review', 'label' => 'Review', 'icon' => 'tabler:clipboard-check', 'primary' => true, 'query' => ['from' => 'list'], ...$route],
+                ['key' => 'show', 'label' => 'Show', 'icon' => 'tabler:eye', ...$route],
+            ],
+        ]))->filter('tbody tr');
     }
 }

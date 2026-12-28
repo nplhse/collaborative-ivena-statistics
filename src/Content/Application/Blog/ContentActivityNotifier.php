@@ -13,7 +13,6 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 final readonly class ContentActivityNotifier
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by Symfony DI. */
     public function __construct(
         private EventDispatcherInterface $eventDispatcher,
     ) {

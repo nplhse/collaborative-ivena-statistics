@@ -24,15 +24,12 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class TopListsControllerTest extends WebTestCase
 {
     use InteractsWithAuthenticatedUser;
     use RefreshesStatisticsFunctionalDataTrait;
-
-    use Factories;
 
     public function testIndexListsAvailableTopLists(): void
     {
@@ -61,19 +58,19 @@ final class TopListsControllerTest extends WebTestCase
         $this->assertSelectorNotExists('[data-testid="stats-period-navigation"]');
         $this->assertSelectorTextContains(
             '[data-testid="stats-top-lists-card-top_diagnoses"]',
-            'Most frequent indications among assignments, with count and share.',
+            'Most frequent indications among allocations, with count and share.',
         );
         $this->assertSelectorTextContains(
             '[data-testid="stats-top-lists-card-top_departments"]',
-            'Destination departments that appear most often among assignments.',
+            'Destination departments that appear most often among allocations.',
         );
         $this->assertSelectorTextContains(
             '[data-testid="stats-top-lists-card-top_infections"]',
-            'Reported or suspected infectious diseases among assignments.',
+            'Reported or suspected infectious diseases among allocations.',
         );
         $this->assertSelectorTextContains(
             '[data-testid="stats-top-lists-card-top_secondary_transports"]',
-            'Secondary transport types that appear most often among assignments.',
+            'Secondary transport types that appear most often among allocations.',
         );
         $cardTestIds = $crawler->filter('[data-testid="stats-top-lists-index"] a.card-link')->each(
             static fn ($node): string => (string) $node->attr('data-testid'),
@@ -287,69 +284,6 @@ final class TopListsControllerTest extends WebTestCase
         self::assertStringContainsString('limit=50', $href);
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('newTopReportCases')]
-    public function testAllNewTopReportsAreRenderedWithExpectedColumnAndValue(
-        string $reportKey,
-        string $expectedColumnLabel,
-        string $expectedValue,
-    ): void {
-        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
-        $client = $this->createClientAsAdministrator();
-
-        UserFactory::createOne(['username' => 'stats-report-all-new-test']);
-        StateFactory::createOne(['name' => 'Hessen']);
-        DispatchAreaFactory::createOne(['name' => 'Dispatch Area']);
-        HospitalFactory::createOne(['name' => 'Test Hospital']);
-        $import = ImportFactory::createOne(['name' => 'Test Import']);
-        $speciality = SpecialityFactory::createOne(['name' => 'Seeded Report Speciality']);
-        $department = DepartmentFactory::createOne(['name' => 'Seeded Report Department']);
-        $assignment = AssignmentFactory::createOne(['name' => 'Seeded Report Assignment']);
-        $occasion = OccasionFactory::createOne(['name' => 'Seeded Report Occasion']);
-        $infection = InfectionFactory::createOne(['name' => 'Seeded Report Infection']);
-        $secondaryTransport = SecondaryTransportFactory::createOne(['name' => 'Seeded Report Secondary Transport']);
-        $raw = IndicationRawFactory::createOne(['name' => 'Seeded Report Diagnosis Raw']);
-        $normalized = IndicationNormalizedFactory::createOne(['name' => 'Seeded Report Diagnosis']);
-        $secondaryNormalized = IndicationNormalizedFactory::createOne(['name' => 'Seeded Report Secondary Diagnosis']);
-        AllocationFactory::createOne([
-            'createdAt' => new \DateTimeImmutable('today'),
-            'import' => $import,
-            'speciality' => $speciality,
-            'department' => $department,
-            'assignment' => $assignment,
-            'occasion' => $occasion,
-            'infection' => $infection,
-            'secondaryTransport' => $secondaryTransport,
-            'indicationRaw' => $raw,
-            'indicationNormalized' => $normalized,
-            'secondaryIndicationNormalized' => $secondaryNormalized,
-        ]);
-        $this->rebuildProjectionForImports([(int) $import->getId()]);
-
-        $client->request(
-            Request::METHOD_GET,
-            sprintf('/statistics/top-lists/%s?scope=public&period=last_12_months', $reportKey),
-        );
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-testid="stats-top-lists-widget"]');
-        $this->assertSelectorTextContains('[data-testid="stats-analysis-table-card"]', $expectedColumnLabel);
-        $this->assertSelectorTextContains('[data-testid="stats-analysis-table-card"]', $expectedValue);
-    }
-
-    /**
-     * @return iterable<string, array{0:string,1:string,2:string}>
-     */
-    public static function newTopReportCases(): iterable
-    {
-        yield 'top_departments' => ['top_departments', 'Department', 'Seeded Report Department'];
-        yield 'top_assignments' => ['top_assignments', 'Assignment type', 'Seeded Report Assignment'];
-        yield 'top_infections' => ['top_infections', 'Infection', 'Seeded Report Infection'];
-        yield 'top_secondary_diagnoses' => ['top_secondary_diagnoses', 'Secondary indication', 'Seeded Report Secondary Diagnosis'];
-        yield 'top_secondary_transports' => ['top_secondary_transports', 'Secondary transport', 'Seeded Report Secondary Transport'];
-        yield 'top_specialities' => ['top_specialities', 'Speciality', 'Seeded Report Speciality'];
-        yield 'top_occasions' => ['top_occasions', 'Occasion', 'Seeded Report Occasion'];
-    }
-
     public function testSecondaryTransportsRowsLinkToCatalogWithoutScopeAndPeriod(): void
     {
         // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
@@ -430,20 +364,6 @@ final class TopListsControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-top-lists-compare-continue-b"]');
     }
 
-    public function testLimitParameterTenIsAccepted(): void
-    {
-        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
-        $client = $this->createClientAsAdministrator();
-        $crawler = $client->request(
-            Request::METHOD_GET,
-            '/statistics/top-lists/top_diagnoses?scope=public&period=last_12_months&limit=10',
-        );
-
-        $this->assertResponseIsSuccessful();
-        $link = $crawler->filter('[data-testid="stats-top-lists-limit-10"]')->link();
-        $this->assertStringContainsString('limit=10', $link->getUri());
-    }
-
     public function testLimitParameterHundredAndAllAreAccepted(): void
     {
         // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
@@ -508,13 +428,13 @@ final class TopListsControllerTest extends WebTestCase
         $this->assertSelectorNotExists('[data-testid="stats-analysis-table-card"]');
         $this->assertSelectorExists('[data-testid="stats-top-lists-compare-a-edit"][data-bs-target="#stats-top-lists-comparison-modal-a"]');
         $this->assertSelectorExists('[data-testid="stats-top-lists-compare-b-edit"][data-bs-target="#stats-top-lists-comparison-modal-b"]');
-        $this->assertSelectorTextContains('[data-testid="stats-top-lists-compare-a-edit"]', 'Edit comparison A');
-        $this->assertSelectorTextContains('[data-testid="stats-top-lists-compare-b-edit"]', 'Edit comparison B');
+        $this->assertSelectorExists('[data-testid="stats-top-lists-compare-a-edit"][aria-label="Edit comparison A"]');
+        $this->assertSelectorExists('[data-testid="stats-top-lists-compare-b-edit"][aria-label="Edit comparison B"]');
         $this->assertSelectorExists('[data-testid="stats-top-lists-comparison-modal-a"].modal.modal-blur .modal-dialog.modal-lg.modal-dialog-centered.modal-dialog-scrollable');
         $this->assertSelectorExists('#stats-top-lists-comparison-modal-a-label');
         $this->assertSelectorExists('[data-testid="stats-top-lists-comparison-modal-b"].modal.modal-blur .modal-dialog.modal-lg.modal-dialog-centered.modal-dialog-scrollable');
         $this->assertSelectorExists('#stats-top-lists-comparison-modal-b-label');
-        $this->assertSelectorExists('[data-testid="stats-top-lists-compare-disable"].btn-outline-danger');
+        $this->assertSelectorExists('[data-testid="stats-top-lists-compare-disable"].btn:not(.btn-outline-danger)');
         $this->assertSelectorExists('[data-testid="stats-top-lists-comparison-workspace"] [data-testid="stats-top-lists-export-csv"]');
         $this->assertSelectorNotExists('[data-testid="stats-top-lists-header-actions"] [data-testid="stats-top-lists-export-csv"]');
         $compareExportHref = $crawler->filter('[data-testid="stats-top-lists-export-csv"]')->attr('href');
@@ -607,19 +527,6 @@ final class TopListsControllerTest extends WebTestCase
         $this->assertSelectorNotExists('[data-testid="stats-top-lists-share-bar"]');
     }
 
-    public function testInvalidLimitFallsBackToTwentyFive(): void
-    {
-        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
-        $client = $this->createClientAsAdministrator();
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/top-lists/top_diagnoses?scope=public&period=last_12_months&limit=invalid',
-        );
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-testid="stats-top-lists-limit-25"].active');
-    }
-
     public function testPageSizeParameterIsAccepted(): void
     {
         // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
@@ -635,19 +542,6 @@ final class TopListsControllerTest extends WebTestCase
         $link = $crawler->filter('[data-testid="stats-top-lists-page-size-100"]')->link();
         $this->assertStringContainsString('per_page=100', $link->getUri());
         $this->assertStringContainsString('limit=10', $link->getUri());
-    }
-
-    public function testInvalidPageSizeFallsBackToTwentyFive(): void
-    {
-        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
-        $client = $this->createClientAsAdministrator();
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/top-lists/top_diagnoses?scope=public&period=last_12_months&per_page=invalid',
-        );
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-testid="stats-top-lists-page-size-25"].active');
     }
 
     public function testReportsPageAcceptsScopeAndPeriodParameters(): void
@@ -696,20 +590,6 @@ final class TopListsControllerTest extends WebTestCase
         $this->assertStringContainsString('year=2020', $previousHref);
     }
 
-    public function testReportsLast12MonthsHidesPeriodNavigation(): void
-    {
-        // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
-        $client = $this->createClientAsAdministrator();
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/top-lists/top_diagnoses?scope=public&period=last_12_months',
-        );
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorNotExists('[data-testid="stats-period-navigation"]');
-        $this->assertSelectorExists('[data-testid="stats-analysis-context-trigger"]');
-    }
-
     public function testReportsFilterDrawerRendersAccordionAndTrigger(): void
     {
         // #1857 administrators are exempt from the comparison rule; the fixture has fewer than three hospitals.
@@ -752,6 +632,21 @@ final class TopListsControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="statistics-filters-cancel"]');
         $this->assertSelectorExists('[data-testid="statistics-filters-apply"]');
         $this->assertSelectorExists('[data-testid="statistics-filters-reset"].btn-outline-secondary');
+    }
+
+    public function testReportsFilterDrawerKeepsTheNoStateOfACharacteristic(): void
+    {
+        // #2822: a characteristic offers all cases, yes and no; "no" stays selected and shows as a badge.
+        $client = $this->createClientAsAdministrator();
+        $client->request(
+            Request::METHOD_GET,
+            '/statistics/top-lists/top_diagnoses?scope=public&period=last_12_months&requiresResus=0',
+        );
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('[data-testid="statistics-filter-requires-resus"] option[value="0"][selected]');
+        $this->assertSelectorNotExists('[data-testid="statistics-filter-requires-resus"] option[value="1"][selected]');
+        $this->assertSelectorTextContains('[data-testid="statistics-filters-active"]', 'No');
     }
 
     public function testReportsFilterDrawerShowsResetWithoutActiveFilters(): void

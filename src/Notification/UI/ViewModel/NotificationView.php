@@ -6,8 +6,6 @@ namespace App\Notification\UI\ViewModel;
 
 /**
  * One inbox entry ready for rendering. Redacted entries carry generic texts and no link.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by Twig templates.
  */
 final readonly class NotificationView
 {

@@ -1,16 +1,27 @@
 import { Controller } from '@hotwired/stimulus';
+import { withHiddenBarMarks } from '../lib/build-analysis-chart-options.js';
 import { registerExportableChart } from '../lib/chart-export-registry.js';
 import { buildHeatmapColorScale } from '../lib/build-analysis-heatmap-options.js';
 import {
     buildHeatmapSeries,
     heatmapColumnIndexFromSeriesIndex,
+    toggleHiddenCellLegend,
 } from '../lib/build-heatmap-series.js';
 import { formatChartMonthLabel } from '../lib/format-chart-month-label.js';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
-import { lineMarkers } from '../lib/chart-markers.js';
+import { isolatedPointMarkers, lineMarkers } from '../lib/chart-markers.js';
+import { formatCount, formatShare } from '../lib/format-number.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
 import { pointTooltip } from '../lib/suppressed-cells.js';
+import {
+    levelTooltip,
+    movingAverage,
+    movingAverageWindow,
+    partialPointMarkers,
+    partialWindows,
+} from '../lib/time-series-levels.js';
+import { categoryTooltipTitle } from '../lib/chart-tooltip-title.js';
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -113,13 +124,38 @@ export default class extends Controller {
         const labels = series.labels ?? [];
         // #1858: hidden points are gaps (null) and their tooltip shows the text.
         const suppressedLabels = series.suppressedLabels ?? [];
+        // #2997: a missing point has no count and no share and leaves a gap.
+        const levels = series.levels ?? [];
         const values =
             this.seriesModeValue === 'share'
                 ? (series.shares ?? []).map((value, index) =>
-                      value === null && !suppressedLabels[index] ? 0 : value,
+                      value === null && !suppressedLabels[index] && levels[index] !== 'missing'
+                          ? 0
+                          : value,
                   )
                 : (series.counts ?? []);
         const isShare = this.seriesModeValue === 'share';
+        const element = this.timeSeriesChartTarget;
+        const levelTexts = {
+            missing: element.dataset.missingLabel ?? 'No data',
+            partial: element.dataset.partialLabel ?? 'incomplete',
+        };
+        // #3199: only a chart with a label for it shows the moving average (the overview without closures).
+        const windowSize = movingAverageWindow(labels);
+        const movingAverageLabel =
+            windowSize === 7
+                ? element.dataset.movingAverageDaysLabel
+                : element.dataset.movingAverageMonthsLabel;
+        const showMovingAverage =
+            !isShare && movingAverageLabel !== undefined && values.length >= windowSize;
+        const averageIsPartial = partialWindows(levels, windowSize);
+        const colors = showMovingAverage ? ['#206bc4', '#6c757d'] : ['#206bc4'];
+        const chartSeries = [
+            { name: element.dataset.seriesLabel ?? (isShare ? 'Share' : 'Count'), data: values },
+        ];
+        if (showMovingAverage) {
+            chartSeries.push({ name: movingAverageLabel, data: movingAverage(values, windowSize) });
+        }
 
         const chart = new ApexCharts(this.timeSeriesChartTarget, {
             chart: {
@@ -129,8 +165,8 @@ export default class extends Controller {
                 fontFamily: 'inherit',
                 zoom: { enabled: false },
             },
-            series: [{ name: isShare ? 'Share' : 'Count', data: values }],
-            colors: ['#206bc4'],
+            series: chartSeries,
+            colors,
             xaxis: {
                 categories: labels,
                 tickAmount: Math.min(6, labels.length),
@@ -142,20 +178,40 @@ export default class extends Controller {
             },
             tooltip: {
                 x: {
-                    formatter: (value) => formatChartMonthLabel(value),
+                    formatter: categoryTooltipTitle(labels, formatChartMonthLabel),
                 },
                 y: {
-                    formatter: (value, { dataPointIndex } = {}) => {
+                    formatter: (value, { seriesIndex, dataPointIndex } = {}) => {
+                        if (seriesIndex === 1) {
+                            return levelTooltip(
+                                pointTooltip(value, null),
+                                averageIsPartial[dataPointIndex] ? 'partial' : 'complete',
+                                levelTexts,
+                            );
+                        }
                         if (suppressedLabels[dataPointIndex]) {
                             return suppressedLabels[dataPointIndex];
                         }
+                        const empty = value === null || value === undefined;
+                        const text = empty
+                            ? ''
+                            : isShare
+                              ? formatShare(Number(value))
+                              : pointTooltip(value, null);
 
-                        return isShare ? `${Number(value).toFixed(1)}%` : pointTooltip(value, null);
+                        return levelTooltip(text, levels[dataPointIndex], levelTexts);
                     },
                 },
             },
-            stroke: { curve: 'smooth', width: 3 },
-            markers: lineMarkers(labels.length),
+            stroke: showMovingAverage
+                ? { curve: 'straight', width: [3, 2], dashArray: [0, 6] }
+                : { curve: 'straight', width: 3 },
+            markers: lineMarkers(labels.length, {
+                discrete: [
+                    ...isolatedPointMarkers(chartSeries, colors, [0]),
+                    ...partialPointMarkers(levels, 0, colors[0]),
+                ],
+            }),
             dataLabels: { enabled: false },
             yaxis: {
                 min: 0,
@@ -163,10 +219,18 @@ export default class extends Controller {
                 decimalsInFloat: isShare ? 1 : 0,
                 labels: {
                     formatter: (value) =>
-                        isShare ? `${Number(value).toFixed(1)}%` : Math.round(value).toString(),
+                        isShare
+                            ? formatShare(Number(value), undefined, { dropZeroFraction: true })
+                            : formatCount(value),
                 },
             },
-            legend: { show: false },
+            legend: {
+                show: showMovingAverage,
+                position: 'top',
+                horizontalAlign: 'right',
+                fontSize: '12px',
+                markers: { size: 4 },
+            },
         });
 
         chart.render();
@@ -181,13 +245,22 @@ export default class extends Controller {
         }
 
         const labels = transport.labels ?? [];
-        const closedShares = (transport.closedShares ?? []).map((value) => value ?? 0);
-        const totalShares = (transport.totalShares ?? []).map((value) => value ?? 0);
+        // #2966: a hidden bucket has no bar; its tooltip shows the text.
+        const suppressedLabels = [
+            transport.closedSuppressedLabels ?? [],
+            transport.totalSuppressedLabels ?? [],
+        ];
+        const shares = (values, labelsOfSeries) =>
+            (values ?? []).map((value, index) => (labelsOfSeries[index] ? null : (value ?? 0)));
+        const closedShares = shares(transport.closedShares, suppressedLabels[0]);
+        const totalShares = shares(transport.totalShares, suppressedLabels[1]);
         if (!labels.length) {
             return;
         }
 
-        const formatPercent = (value) => `${Number(value).toFixed(1)}%`;
+        const formatPercent = (value) => formatShare(Number(value));
+        const axisFormatter = (value) =>
+            formatShare(Number(value), undefined, { dropZeroFraction: true });
 
         const chart = new ApexCharts(this.transportChartTarget, {
             chart: {
@@ -198,10 +271,15 @@ export default class extends Controller {
                 zoom: { enabled: false },
                 stacked: false,
             },
-            series: [
-                { name: transport.closedLabel ?? 'Closed', data: closedShares },
-                { name: transport.totalLabel ?? 'Total', data: totalShares },
-            ],
+            series: withHiddenBarMarks(
+                [
+                    { name: transport.closedLabel ?? 'Closed', data: closedShares },
+                    { name: transport.totalLabel ?? 'Total', data: totalShares },
+                ],
+                labels,
+                true,
+                (seriesIndex, index) => Boolean(suppressedLabels[seriesIndex]?.[index]),
+            ),
             colors: ['#206bc4', chartColors(this.element).neutralSeries],
             plotOptions: {
                 bar: {
@@ -213,12 +291,16 @@ export default class extends Controller {
             xaxis: {
                 categories: labels,
                 labels: {
-                    formatter: formatPercent,
+                    formatter: axisFormatter,
                 },
             },
             tooltip: {
+                // Shared over the category, so a hidden bar without area still shows its text.
+                shared: true,
+                intersect: false,
                 y: {
-                    formatter: formatPercent,
+                    formatter: (value, { seriesIndex, dataPointIndex } = {}) =>
+                        suppressedLabels[seriesIndex]?.[dataPointIndex] ?? formatPercent(value),
                 },
             },
             dataLabels: { enabled: false },
@@ -248,7 +330,9 @@ export default class extends Controller {
             return;
         }
 
-        const colorScale = buildHeatmapColorScale(matrix, chartColors(this.element).emptyCell);
+        const colors = chartColors(this.element);
+        const colorScale = buildHeatmapColorScale(matrix, colors.emptyCell);
+        toggleHiddenCellLegend(this.heatmapChartTarget, matrix);
         const series = buildHeatmapSeries(columnLabels, rowLabels, matrix);
 
         const chart = new ApexCharts(this.heatmapChartTarget, {
@@ -258,7 +342,7 @@ export default class extends Controller {
                 toolbar: { show: false },
                 fontFamily: 'inherit',
             },
-            colors: ['#2fb344'],
+            colors: [colors.hiddenCell],
             plotOptions: {
                 heatmap: {
                     radius: 2,
@@ -276,7 +360,7 @@ export default class extends Controller {
             xaxis: { type: 'category' },
             tooltip: {
                 y: {
-                    // #1858: a hidden cell is drawn empty and its tooltip shows the text.
+                    // #1858: a hidden cell is grey and its tooltip shows the text.
                     formatter: (value, { seriesIndex, dataPointIndex } = {}) =>
                         pointTooltip(
                             value,

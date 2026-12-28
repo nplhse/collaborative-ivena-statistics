@@ -19,8 +19,16 @@ final readonly class OverviewChartsViewModel
         public array $ageGroupDistribution,
         public array $transportDistribution,
         public array $transportTimeDistribution,
-        public ?float $medianAge,
-        public ?float $meanTransportMinutes,
     ) {
+    }
+
+    public function transportTypeCases(): ?int
+    {
+        return IndicationDistributionRow::shownCases($this->transportDistribution);
+    }
+
+    public function transportTimeValues(): ?int
+    {
+        return IndicationDistributionRow::shownCases($this->transportTimeDistribution);
     }
 }

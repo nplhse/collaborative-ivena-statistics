@@ -35,13 +35,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 #[Group('materialized-view')]
 final class HospitalCohortScopePickerIntegrationTest extends KernelTestCase
 {
-    use Factories;
     use RefreshesStatisticsMaterializedViewsTrait;
 
     public function testEligibleCohortScopeChoicesShowTranslatedLabels(): void

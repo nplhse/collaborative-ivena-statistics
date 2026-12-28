@@ -9,6 +9,7 @@ use App\Allocation\Application\ReferenceCatalog\ReferenceCatalogRenameConflictEx
 use App\Allocation\Application\ReferenceCatalog\ReferenceNameAliasSpec;
 use App\Allocation\Application\ReferenceCatalog\ReferenceNameCatalogGuard;
 use App\Allocation\Application\ReferenceCatalog\ReferenceNameEntry;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 
 final class ReferenceNameCatalogGuardTest extends TestCase
@@ -161,6 +162,7 @@ final class ReferenceNameCatalogGuardTest extends TestCase
         ]);
     }
 
+    #[DoesNotPerformAssertions]
     public function testPreviousNameThatMatchesTheCanonicalSpellingIsIgnored(): void
     {
         $guard = new ReferenceNameCatalogGuard();
@@ -170,8 +172,6 @@ final class ReferenceNameCatalogGuardTest extends TestCase
                 new ReferenceNameAliasSpec('Neuro', 'historical', 'local-catalog'),
             ]),
         ]);
-
-        $this->addToAssertionCount(1);
     }
 
     public function testPreviousNameCannotAlsoStayCanonical(): void

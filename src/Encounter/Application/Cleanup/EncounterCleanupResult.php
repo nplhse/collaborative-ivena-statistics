@@ -6,8 +6,6 @@ namespace App\Encounter\Application\Cleanup;
 
 /**
  * Counts of a cleanup of encounters without clinical records (#1300).
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the console command, the job metrics and tests.
  */
 final readonly class EncounterCleanupResult
 {

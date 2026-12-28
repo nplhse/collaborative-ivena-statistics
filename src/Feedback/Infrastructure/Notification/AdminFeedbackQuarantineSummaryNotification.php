@@ -13,8 +13,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
 /**
  * Weekly count of feedback that went into quarantine (issue #964). Opt-in: without default channels an
  * administrator only receives it after switching it on. It carries counts only, never message content.
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: self::TYPE,

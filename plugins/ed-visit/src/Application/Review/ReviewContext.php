@@ -46,7 +46,6 @@ final readonly class ReviewContext
         return new self($filter, $this->period);
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Used by the review templates. */
     public function isSortable(): bool
     {
         return ReviewFilter::NoProposal !== $this->filter;
@@ -54,8 +53,6 @@ final readonly class ReviewContext
 
     /**
      * Number of active segment filters, for the filter drawer button.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Used by the review templates.
      */
     public function activeFilterCount(): int
     {
@@ -64,8 +61,6 @@ final readonly class ReviewContext
 
     /**
      * Query parameters of this context; defaults are left out.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Used by the review templates.
      *
      * @return array<string, string>
      */

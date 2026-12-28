@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\DataQuality\Application;
 
+use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Statistics\Application\Cohort\HospitalCohortKey;
 use App\Statistics\Application\Cohort\HospitalCohortResolver;
 use App\Statistics\Application\Contract\HospitalAccessInterface;
@@ -41,20 +42,20 @@ final readonly class DataQualityPopulationResolver
             StatisticsFilterScope::HospitalCohort => $filter->cohortType instanceof HospitalCohortKey
                 ? $this->populationQuery->fetchByCohort($this->cohortResolver->resolve($filter->cohortType))
                 : [],
-            StatisticsFilterScope::MyHospitals => $this->resolveMyHospitals($user),
+            StatisticsFilterScope::MyHospitals => $this->resolveMyHospitals($user, $filter->hospitalPermission),
         };
     }
 
     /**
      * @return list<DataQualityHospitalSnapshot>
      */
-    private function resolveMyHospitals(?User $user): array
+    private function resolveMyHospitals(?User $user, HospitalPermission $permission): array
     {
         if (!$user instanceof User) {
             return [];
         }
 
-        $ids = $this->hospitalAccess->accessibleHospitalIds($user);
+        $ids = $this->hospitalAccess->accessibleHospitalIds($user, $permission);
 
         return $this->populationQuery->fetchByIds($ids);
     }

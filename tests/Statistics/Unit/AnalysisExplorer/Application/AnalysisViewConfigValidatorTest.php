@@ -20,20 +20,19 @@ use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisFilter;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisFilterOperator;
 use App\Tests\Statistics\Support\AnalysisExplorerTestSupport;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 
 final class AnalysisViewConfigValidatorTest extends TestCase
 {
     use AnalysisExplorerTestSupport;
 
+    #[DoesNotPerformAssertions]
     public function testValidAllocationsConfigPasses(): void
     {
-        $this->expectNotToPerformAssertions();
-
         $validator = new AnalysisViewConfigValidator(
             $this->createDataSourceCapabilitiesRegistry(),
             $this->createExplorerMetricCapabilityPolicy(),
-            $this->createSecurityWithoutUser(),
         );
         $validator->validate(new AnalysisViewConfig(
             dataSourceKey: AnalysisDataSourceKey::Allocations,
@@ -49,24 +48,22 @@ final class AnalysisViewConfigValidatorTest extends TestCase
             ),
             presentation: new PresentationConfig(chartType: ChartPresentationType::Line),
             title: 'Allocations over time',
-        ));
+        ), null);
     }
 
+    #[DoesNotPerformAssertions]
     public function testTimeRowsWithGenderColumnsAndGroupedBarPasses(): void
     {
-        $this->expectNotToPerformAssertions();
-
         $validator = new AnalysisViewConfigValidator(
             $this->createDataSourceCapabilitiesRegistry(),
             $this->createExplorerMetricCapabilityPolicy(),
-            $this->createSecurityWithoutUser(),
         );
         $validator->validate(new AnalysisViewConfig(
             dataSourceKey: AnalysisDataSourceKey::Allocations,
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
             rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             statisticsFilter: new StatisticsFilter(
                 scope: StatisticsFilterScope::Public,
                 hospitalId: null,
@@ -75,7 +72,7 @@ final class AnalysisViewConfigValidatorTest extends TestCase
             ),
             presentation: new PresentationConfig(chartType: ChartPresentationType::GroupedBar),
             title: 'Allocations by gender over time',
-        ));
+        ), null);
     }
 
     public function testTimeRowsWithGenderColumnsRejectsBarChartType(): void
@@ -83,7 +80,6 @@ final class AnalysisViewConfigValidatorTest extends TestCase
         $validator = new AnalysisViewConfigValidator(
             $this->createDataSourceCapabilitiesRegistry(),
             $this->createExplorerMetricCapabilityPolicy(),
-            $this->createSecurityWithoutUser(),
         );
 
         try {
@@ -92,7 +88,7 @@ final class AnalysisViewConfigValidatorTest extends TestCase
                 metricKeys: [AnalysisMetricKey::AllocationCount],
                 visualMetricKey: AnalysisMetricKey::AllocationCount,
                 rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 statisticsFilter: new StatisticsFilter(
                     scope: StatisticsFilterScope::Public,
                     hospitalId: null,
@@ -101,7 +97,7 @@ final class AnalysisViewConfigValidatorTest extends TestCase
                 ),
                 presentation: new PresentationConfig(chartType: ChartPresentationType::Bar),
                 title: 'Allocations by gender over time',
-            ));
+            ), null);
             self::fail('Expected InvalidExplorerConfigException');
         } catch (InvalidExplorerConfigException $exception) {
             self::assertSame('stats.analysis_explorer.validation.unsupported_chart', $exception->translationKey);
@@ -114,7 +110,6 @@ final class AnalysisViewConfigValidatorTest extends TestCase
         $validator = new AnalysisViewConfigValidator(
             $this->createDataSourceCapabilitiesRegistry(),
             $this->createExplorerMetricCapabilityPolicy(),
-            $this->createSecurityWithoutUser(),
         );
 
         $config = new AnalysisViewConfig(
@@ -133,7 +128,7 @@ final class AnalysisViewConfigValidatorTest extends TestCase
             title: 'Allocations over time',
         );
 
-        $validator->validate($config);
+        $validator->validate($config, null);
 
         self::assertSame(AnalysisDimensionGrain::Total, $config->rowAxis->resolvedGrain());
     }
@@ -143,7 +138,6 @@ final class AnalysisViewConfigValidatorTest extends TestCase
         $validator = new AnalysisViewConfigValidator(
             $this->createDataSourceCapabilitiesRegistry(),
             $this->createExplorerMetricCapabilityPolicy(),
-            $this->createSecurityWithoutUser(),
         );
 
         try {
@@ -155,7 +149,7 @@ final class AnalysisViewConfigValidatorTest extends TestCase
                     AnalysisMetricKey::PercentOfTotal,
                 ],
                 visualMetricKey: AnalysisMetricKey::ResusRate,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 columnAxis: null,
                 statisticsFilter: new StatisticsFilter(
                     scope: StatisticsFilterScope::Public,
@@ -165,7 +159,7 @@ final class AnalysisViewConfigValidatorTest extends TestCase
                 ),
                 presentation: new PresentationConfig(chartType: ChartPresentationType::Line),
                 title: 'Rates and distribution',
-            ));
+            ), null);
             self::fail('Expected InvalidExplorerConfigException');
         } catch (InvalidExplorerConfigException $exception) {
             self::assertSame('stats.analysis_explorer.validation.incompatible_metrics', $exception->translationKey);
@@ -177,7 +171,6 @@ final class AnalysisViewConfigValidatorTest extends TestCase
         $validator = new AnalysisViewConfigValidator(
             $this->createDataSourceCapabilitiesRegistry(),
             $this->createExplorerMetricCapabilityPolicy(),
-            $this->createSecurityWithoutUser(),
         );
 
         try {
@@ -185,7 +178,7 @@ final class AnalysisViewConfigValidatorTest extends TestCase
                 dataSourceKey: AnalysisDataSourceKey::Hospitals,
                 metricKeys: [AnalysisMetricKey::HospitalCount],
                 visualMetricKey: AnalysisMetricKey::HospitalCount,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
                 columnAxis: null,
                 statisticsFilter: new StatisticsFilter(
                     scope: StatisticsFilterScope::Public,
@@ -198,7 +191,7 @@ final class AnalysisViewConfigValidatorTest extends TestCase
                 filters: [
                     new AnalysisFilter('hospital_tier', AnalysisFilterOperator::Equals, 'basic'),
                 ],
-            ));
+            ), null);
             self::fail('Expected InvalidExplorerConfigException');
         } catch (InvalidExplorerConfigException $exception) {
             self::assertSame('stats.analysis_explorer.validation.invalid', $exception->translationKey);

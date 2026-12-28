@@ -10,6 +10,7 @@ use App\Shared\Application\AccountRemoval\RemovedAccount;
 use App\Shared\Infrastructure\Audit\AuditContext;
 use App\Shared\Infrastructure\Audit\Entity\AuditEntry;
 use App\Tests\Support\RateLimit\DeniesRateLimiter;
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Application\AccountRemoval\AccountRemovalTrigger;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
@@ -22,10 +23,10 @@ use OTPHP\TOTP;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Clock;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * "Delete account" in the account settings (#1575, ADR 052): the confirmation by password, second factor and username,
@@ -35,7 +36,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class AccountDeletionTest extends WebTestCase
 {
     use DeniesRateLimiter;
-    use Factories;
 
     private const string URL = '/settings/account/delete';
 
@@ -52,16 +52,26 @@ final class AccountDeletionTest extends WebTestCase
 
     public function testTheAccountPageLinksToTheDeletion(): void
     {
-        $this->client->loginUser($this->createUser());
+        PasswordLogin::loginUser($this->client, $this->createUser());
 
         $this->client->request(Request::METHOD_GET, '/settings/account');
 
         self::assertSelectorExists('[data-testid="settings-section-delete-account"] a[href="'.self::URL.'"]');
     }
 
+    /** #2455: the deletion needs a recent sign-in; an older one confirms the password on the login page first. */
+    public function testAnOlderSignInConfirmsThePasswordFirst(): void
+    {
+        PasswordLogin::loginUser($this->client, $this->createUser(), Clock::get()->now()->modify('-2 hours -1 second'));
+
+        $this->client->request(Request::METHOD_GET, self::URL);
+
+        self::assertResponseRedirects('/login');
+    }
+
     public function testThePageListsWhatIsRemovedAndWhatStays(): void
     {
-        $this->client->loginUser($this->createUser());
+        PasswordLogin::loginUser($this->client, $this->createUser());
 
         $this->client->request(Request::METHOD_GET, self::URL);
 
@@ -84,7 +94,7 @@ final class AccountDeletionTest extends WebTestCase
     public function testTheCorrectConfirmationRemovesTheAccountAndEndsTheSession(): void
     {
         $alice = $this->createUser();
-        $this->client->loginUser($alice);
+        PasswordLogin::loginUser($this->client, $alice);
         $this->client->request(Request::METHOD_GET, self::URL);
 
         $this->submit(['currentPassword' => 'password', 'confirmUsername' => 'alice']);
@@ -100,6 +110,8 @@ final class AccountDeletionTest extends WebTestCase
         self::assertSame(AccountRemovalTrigger::Self->value, $entry->getMetadata()['intent_metadata']['trigger'] ?? null);
         self::assertSame($alice->getId(), $entry->getActor()?->getId());
 
+        // Without a published homepage, `/` leads on to the login page, which shows the message.
+        $this->client->followRedirect();
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert', 'Your account was deleted.');
 
@@ -111,7 +123,7 @@ final class AccountDeletionTest extends WebTestCase
     public function testAWrongPasswordOrUsernameChangesNothing(): void
     {
         $alice = $this->createUser();
-        $this->client->loginUser($alice);
+        PasswordLogin::loginUser($this->client, $alice);
         $this->client->request(Request::METHOD_GET, self::URL);
 
         $this->submit(['currentPassword' => 'wrong', 'confirmUsername' => 'alicia']);
@@ -125,9 +137,9 @@ final class AccountDeletionTest extends WebTestCase
     public function testTheSecondFactorIsAskedForAndChecked(): void
     {
         $alice = $this->createUserWithTwoFactor();
-        $this->client->loginUser($alice);
+        PasswordLogin::loginUser($this->client, $alice);
         $this->client->request(Request::METHOD_GET, self::URL);
-        $current = TOTP::createFromSecret(self::SECRET)->now();
+        $current = TOTP::createFromSecret(self::SECRET, Clock::get())->now();
 
         $this->submit(['currentPassword' => 'password', 'code' => '000000' === $current ? '111111' : '000000', 'confirmUsername' => 'alice']);
         self::assertResponseStatusCodeSame(422);
@@ -142,7 +154,7 @@ final class AccountDeletionTest extends WebTestCase
     public function testTooManyAttemptsAreRefused(): void
     {
         $alice = $this->createUser();
-        $this->client->loginUser($alice);
+        PasswordLogin::loginUser($this->client, $alice);
         // The replaced limiter only lives as long as the kernel, so the client must not reboot it between requests.
         $this->client->disableReboot();
         $this->denyRateLimiter('limiter.account_deletion_attempt', (string) $alice->getId());
@@ -158,7 +170,7 @@ final class AccountDeletionTest extends WebTestCase
     public function testAFailedRemovalChangesNothingAndSaysSo(): void
     {
         $alice = $this->createUser();
-        $this->client->loginUser($alice);
+        PasswordLogin::loginUser($this->client, $alice);
         // The replaced remover only lives as long as the kernel, so the client must not reboot it between requests.
         $this->client->disableReboot();
         $container = self::getContainer();
@@ -195,7 +207,7 @@ final class AccountDeletionTest extends WebTestCase
     {
         $alice = $this->createUser();
         HospitalFactory::createOne(['owner' => $alice, 'createdBy' => $alice]);
-        $this->client->loginUser($alice);
+        PasswordLogin::loginUser($this->client, $alice);
 
         $this->client->request(Request::METHOD_GET, self::URL);
 
@@ -210,7 +222,7 @@ final class AccountDeletionTest extends WebTestCase
 
     public function testTheLastAdministratorIsRefused(): void
     {
-        $this->client->loginUser(UserFactory::new()->asAdmin()->create(['username' => 'admin']));
+        PasswordLogin::loginUser($this->client, UserFactory::new()->asAdmin()->create(['username' => 'admin']));
 
         $this->client->request(Request::METHOD_GET, self::URL);
 

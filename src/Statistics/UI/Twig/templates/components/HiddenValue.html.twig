@@ -1,0 +1,15 @@
+{%- set explanation = this.explanation -%}
+{%- if explanation is null -%}
+    {{- text -}}
+{%- else -%}
+    <span{{ attributes.defaults({
+        class: 'badge bg-secondary-lt d-print-none',
+        role: 'img',
+        tabindex: 0,
+        title: explanation,
+        'aria-label': explanation,
+        'data-controller': 'tooltip',
+        'data-tooltip-placement-value': 'top',
+        'data-testid': 'stats-hidden-value',
+    }) }}><twig:ux:icon name="tabler:eye-off" class="icon" aria-hidden="true" /></span><span class="d-none d-print-inline">{{ this.textOnPaper }}</span>
+{%- endif -%}

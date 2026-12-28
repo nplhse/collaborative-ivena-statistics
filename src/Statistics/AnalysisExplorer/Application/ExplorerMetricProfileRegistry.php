@@ -53,6 +53,15 @@ final class ExplorerMetricProfileRegistry
                 tableColumns: BoxPlotTableColumn::cases(),
                 formatRegistryKey: 'median_transport_time',
             ),
+            AnalysisMetricKey::MeasureDistribution->value => new ExplorerMetricProfileDefinition(
+                storageKey: AnalysisMetricKey::MeasureDistribution,
+                labelTranslationKey: 'stats.analysis_explorer.metric_profile.measure_distribution',
+                groupTranslationKey: 'stats.analysis_explorer.metric_group.counts',
+                chartType: ChartPresentationType::BoxPlot,
+                valueSource: ExplorerDistributionValueSource::PluginMeasure,
+                tableColumns: BoxPlotTableColumn::cases(),
+                formatRegistryKey: 'median_transport_time',
+            ),
         ];
     }
 
@@ -67,17 +76,6 @@ final class ExplorerMetricProfileRegistry
     }
 
     /**
-     * @return list<AnalysisMetricKey>
-     */
-    public function profileMetricKeys(): array
-    {
-        return array_map(
-            static fn (ExplorerMetricProfileDefinition $definition): AnalysisMetricKey => $definition->storageKey,
-            array_values($this->profiles),
-        );
-    }
-
-    /**
      * @return list<BoxPlotTableColumn>
      */
     public function tableColumnsFor(AnalysisMetricKey $metricKey): array
@@ -88,11 +86,6 @@ final class ExplorerMetricProfileRegistry
         }
 
         return $profile->tableColumns;
-    }
-
-    public function chartTypeFor(AnalysisMetricKey $metricKey): ?ChartPresentationType
-    {
-        return $this->profileFor($metricKey)?->chartType;
     }
 
     public function formatRegistryKeyFor(AnalysisMetricKey $metricKey): string
@@ -111,6 +104,6 @@ final class ExplorerMetricProfileRegistry
             return true;
         }
 
-        return !$config->rowAxis->dimensionKey->isTemporalPrimary();
+        return !$config->rowAxis->isTemporalPrimary();
     }
 }

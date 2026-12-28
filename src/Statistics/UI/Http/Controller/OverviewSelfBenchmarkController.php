@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Statistics\UI\Http\Controller;
 
 use App\Statistics\Application\ComparisonPrivacyGate;
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\Overview\OverviewKpiPresentationFactory;
 use App\Statistics\Application\Overview\OverviewSelfBenchmarkFrameFactory;
 use App\Statistics\Application\StatisticsContextFactory;
-use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Application\StatisticsScopeResolver;
 use App\User\Domain\Entity\User;
@@ -29,7 +29,6 @@ final class OverviewSelfBenchmarkController extends AbstractController
         private readonly OverviewKpiPresentationFactory $overviewKpiPresentationFactory,
         private readonly StatisticsScopeResolver $statisticsScopeResolver,
         private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
-        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
     ) {
     }
 
@@ -38,8 +37,9 @@ final class OverviewSelfBenchmarkController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(StatisticsDrawerFilterValueResolver::class)] StatisticsDrawerFilter $drawerFilter,
     ): Response {
-        $context = $this->statisticsContextFactory->create($user, $filter, drawerFilter: $this->drawerFilterFactory->fromRequest($request));
+        $context = $this->statisticsContextFactory->create($user, $filter, drawerFilter: $drawerFilter);
         if ($this->comparisonPrivacyGate->isWithheld($user, $this->statisticsScopeResolver->resolveCriteria($context), StatisticsPeriodResolver::resolve($filter), $context->drawerFilter)) {
             return $this->render('@Statistics/dashboard/_overview_frame_withheld.html.twig', ['frameId' => 'stats-overview-self-benchmark']);
         }

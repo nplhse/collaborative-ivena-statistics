@@ -10,7 +10,7 @@ use App\Content\Application\Slug\SlugGenerator;
  * Builds a hierarchical table of contents from page content blocks and injects
  * stable heading anchor IDs at render time (headline + richtext only).
  *
- * @phpstan-type ContentBlock array{type: string, data: array<string, mixed>, enabled?: bool}
+ * @phpstan-type ContentBlock array{type: string, data: array<string, mixed>, enabled?: bool, shaded?: bool}
  */
 final readonly class PageTableOfContentsBuilder
 {

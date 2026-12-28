@@ -28,15 +28,16 @@ final class GrantParticipantUrlGeneratorTest extends TestCase
         parse_str((string) parse_url($url, \PHP_URL_QUERY), $query);
         self::assertSame(
             ['https://ivena.test/admin/users/42/grant-participant', (string) new \DateTimeImmutable('2026-12-06 10:00:00 UTC')->getTimestamp()],
-            [strtok($url, '?'), $query['expires'] ?? null],
+            [strtok($url, '?'), $query['_expiration'] ?? null],
         );
     }
 
     public function testTheLinkIsSigned(): void
     {
-        $url = $this->generator(new MockClock('2026-11-29 10:00:00 UTC'))->generate(42);
+        $clock = new MockClock('2026-11-29 10:00:00 UTC');
+        $url = $this->generator($clock)->generate(42);
 
-        self::assertTrue(new UriSigner(self::SECRET)->check($url));
+        self::assertTrue(new UriSigner(self::SECRET, clock: $clock)->check($url));
     }
 
     private function generator(MockClock $clock): GrantParticipantUrlGenerator

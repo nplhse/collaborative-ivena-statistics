@@ -24,4 +24,14 @@ final class DoctrineMigrationCatalogTest extends KernelTestCase
         sort($expected);
         self::assertSame($expected, $core);
     }
+
+    public function testListsTheCoreNamespaceFirstAndThePluginNamespaces(): void
+    {
+        self::bootKernel();
+
+        $namespaces = self::getContainer()->get(MigrationCatalogInterface::class)->namespaces();
+
+        self::assertSame('DoctrineMigrations', $namespaces[0]);
+        self::assertContains('Cois\\Plugin\\EdVisit\\Migrations', $namespaces);
+    }
 }

@@ -30,7 +30,6 @@ final class PostCommentRedactionController extends AbstractController
 {
     public const string ROUTE = 'app_admin_dashboard_blog_comment_redaction_redact';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly PostCommentRedactor $redactor,
@@ -39,7 +38,7 @@ final class PostCommentRedactionController extends AbstractController
     }
 
     #[AdminRoute(path: '/{id}', name: 'redact', options: ['methods' => ['GET', 'POST'], 'requirements' => ['id' => '\d+']])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[IsGranted('IS_AUTHENTICATED_RECENTLY')]
     public function __invoke(int $id, Request $request, #[CurrentUser] User $admin): Response
     {
         $comment = $this->entityManager->find(PostComment::class, $id);

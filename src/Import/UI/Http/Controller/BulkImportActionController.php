@@ -42,7 +42,6 @@ final class BulkImportActionController extends AbstractController
     }
 
     #[Route('/import/bulk', name: 'app_import_bulk', methods: ['POST'], priority: 1)]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
     public function __invoke(Request $request, #[CurrentUser] User $user): RedirectResponse
     {
         if (!$this->isCsrfTokenValid(self::CSRF_TOKEN, $request->request->getString('_token'))) {
@@ -74,6 +73,7 @@ final class BulkImportActionController extends AbstractController
         }
 
         if (self::ACTION_DELETE === $action) {
+            $this->denyAccessUnlessGranted('IS_AUTHENTICATED_RECENTLY');
             $this->report($this->deletionService->queue($ids, (int) $user->getId(), $canDelete), 'flash.import.bulk.delete_queued');
 
             return $this->redirectToRoute('app_import_index');

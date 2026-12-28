@@ -15,7 +15,6 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class ReviewPool
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private MatchReviewReaderInterface $review,
         private ClockInterface $clock,

@@ -48,19 +48,6 @@ final readonly class ReferenceComparisonModifier
             return $query;
         }
 
-        return new AnalysisQuery(
-            primaryDimensionKey: $query->primaryDimensionKey,
-            scopeCriteria: $query->scopeCriteria,
-            periodBounds: $query->periodBounds,
-            seriesDimensionKey: ReferenceComparison::DIMENSION_KEY,
-            metricKeys: $query->metricKeys,
-            visualMetricKey: $query->visualMetricKey,
-            filters: $query->filters,
-            includeNullBuckets: $query->includeNullBuckets,
-            dataSource: $query->dataSource,
-            hospitalPopulationMode: $query->hospitalPopulationMode,
-            referenceHospitalIds: array_values(array_unique($query->referenceHospitalIds)),
-            excludedHospitalIds: $query->excludedHospitalIds,
-        );
+        return $query->withReferenceSeries(array_values(array_unique($query->referenceHospitalIds)));
     }
 }

@@ -111,9 +111,23 @@ final class OnboardingProgressServiceTest extends DatabaseKernelTestCase
         $card = $this->service()->buildCardForUser($owner);
 
         self::assertInstanceOf(OnboardingCardView::class, $card);
-        self::assertSame([2, 5, 40], [$card->completedCount, $card->totalCount, $card->progressPercent]);
+        self::assertSame([2, 6, 33], [$card->completedCount, $card->totalCount, $card->progressPercent]);
         self::assertSame(['request_clinic_access', 'verify_own_clinic'], $this->keys($card->completedSteps));
-        self::assertSame(['start_first_import', 'view_explore_data', 'view_overview_statistics'], $this->keys($card->openSteps));
+        self::assertSame(['choose_submission_rhythm', 'start_first_import', 'view_explore_data', 'view_overview_statistics'], $this->keys($card->openSteps));
+    }
+
+    public function testOwnerCanMarkTheRhythmStepDoneWithoutChoosingARhythm(): void
+    {
+        $owner = $this->ownerWithHospital();
+        $this->steps()->save(new UserOnboardingStep($owner, OnboardingStepKey::VerifyOwnClinic));
+
+        $this->service()->markCompleted($owner, OnboardingStepKey::ChooseSubmissionRhythm);
+        $card = $this->service()->buildCardForUser($owner);
+
+        self::assertInstanceOf(OnboardingCardView::class, $card);
+        self::assertSame(['request_clinic_access', 'verify_own_clinic', 'choose_submission_rhythm'], $this->keys($card->completedSteps));
+        self::assertSame('start_first_import', $card->openSteps[0]->key->value);
+        self::assertTrue($card->openSteps[0]->isActionable);
     }
 
     public function testNoCardOnceEveryStepIsDone(): void

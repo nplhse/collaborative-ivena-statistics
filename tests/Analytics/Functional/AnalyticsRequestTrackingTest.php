@@ -17,7 +17,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * End-to-end wiring of the request tracking. Which requests are skipped or count as accesses is tested in
@@ -28,14 +27,13 @@ use Zenstruck\Foundry\Test\Factories;
 final class AnalyticsRequestTrackingTest extends WebTestCase
 {
     use CookieConsentTestHelper;
-    use Factories;
 
     public function testAnalyticsConsentSetsAnalyticsCookiesAndStoresTheirKeys(): void
     {
         $client = self::createClient();
         $this->acceptAnalyticsCookiesWithoutBanner($client);
 
-        $client->request(Request::METHOD_GET, '/');
+        $client->request(Request::METHOD_GET, '/login');
 
         self::assertResponseIsSuccessful();
         $visitor = $client->getCookieJar()->get(AnalyticsCookieManager::VISITOR_COOKIE)?->getValue();
@@ -101,10 +99,10 @@ final class AnalyticsRequestTrackingTest extends WebTestCase
     {
         $browser = ['HTTP_USER_AGENT' => 'Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/130.0 Safari/537.36'];
 
-        yield 'page view' => ['/', $browser, true];
-        yield 'turbo frame request' => ['/', $browser + ['HTTP_TURBO_FRAME' => 'content'], false];
-        yield 'browser prefetch' => ['/', $browser + ['HTTP_SEC_PURPOSE' => 'prefetch;prerender'], false];
-        yield 'bot' => ['/', ['HTTP_USER_AGENT' => 'Mozilla/5.0 (compatible; Googlebot/2.1)'], false];
+        yield 'page view' => ['/login', $browser, true];
+        yield 'turbo frame request' => ['/login', $browser + ['HTTP_TURBO_FRAME' => 'content'], false];
+        yield 'browser prefetch' => ['/login', $browser + ['HTTP_SEC_PURPOSE' => 'prefetch;prerender'], false];
+        yield 'bot' => ['/login', ['HTTP_USER_AGENT' => 'Mozilla/5.0 (compatible; Googlebot/2.1)'], false];
         yield 'not found' => ['/this-page-does-not-exist-950', $browser, false];
     }
 

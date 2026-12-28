@@ -11,8 +11,11 @@ use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackageR
 use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackageWriter;
 use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogViolation;
 use App\Allocation\Application\ReferenceCatalog\ReferenceCatalogType;
+use App\Allocation\Domain\Entity\AssignmentAlias;
 use App\Allocation\Domain\Entity\DepartmentAlias;
 use App\Allocation\Domain\Entity\DistrictGeometry;
+use App\Allocation\Domain\Entity\InfectionAlias;
+use App\Allocation\Domain\Entity\OccasionAlias;
 use App\Allocation\Domain\Entity\SpecialityAlias;
 use App\DataFixtures\UserFixtures;
 use App\Shared\Infrastructure\Audit\AuditContext;
@@ -82,6 +85,9 @@ final class ReferenceCatalogFixture extends Fixture implements DependentFixtureI
             ...array_map(static fn (ReferenceCatalogType $type): string => $type->entityClass(), ReferenceCatalogType::cases()),
             DepartmentAlias::class,
             SpecialityAlias::class,
+            AssignmentAlias::class,
+            OccasionAlias::class,
+            InfectionAlias::class,
             DistrictGeometry::class,
         ];
     }

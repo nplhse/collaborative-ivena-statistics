@@ -16,7 +16,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The lists of data extract requests and what the scheduler and the cleanup job find due (ADR 045). A deadline is due
@@ -25,8 +24,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DataRequestRepositoryTest extends KernelTestCase
 {
-    use Factories;
-
     /**
      * @return iterable<string, array{string, int}>
      */

@@ -36,8 +36,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
  * instance's deliveries that are still pending after a grace period. Inside an open transaction of the caller it runs as a savepoint. DBAL is used
  * instead of the entity manager so that publishing never flushes pending changes of the caller.
  * Grouped entries (GroupedNotificationWriterInterface) use the same insert, without deduplication.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for NotificationPublisherInterface.
  */
 #[AsAlias(NotificationPublisherInterface::class)]
 #[AsAlias(GroupedNotificationWriterInterface::class)]

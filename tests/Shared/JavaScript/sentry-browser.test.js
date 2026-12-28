@@ -48,8 +48,9 @@ function fakeWindow(pathname = '/statistics/') {
 }
 
 function fakeSdk(rootOp = 'navigation') {
-    const calls = { init: [], setUser: [], closed: 0, renamed: [] };
+    const calls = { init: [], setUser: [], closed: 0, renamed: [], navigations: [] };
     const navigation = { op: rootOp };
+    const client = { close: () => ++calls.closed };
     return {
         calls,
         activeOp: 'navigation',
@@ -57,7 +58,11 @@ function fakeSdk(rootOp = 'navigation') {
         setUser: (user) => calls.setUser.push(user),
         browserTracingIntegration: (options) => ({ name: 'BrowserTracing', options }),
         getClient() {
-            return { close: () => ++calls.closed };
+            return client;
+        },
+        startBrowserTracingNavigationSpan: (forClient, options) => {
+            assert.equal(forClient, client);
+            calls.navigations.push(options.name);
         },
         getActiveSpan() {
             return navigation;
@@ -150,6 +155,33 @@ describe('sentry browser: scrubbing', () => {
         assert.deepEqual(event.contexts.trace.data, { 'url.full': `${ORIGIN}/statistics/` });
     });
 
+    it('scrubs the attributes and the name of a streamed span (#2624)', () => {
+        assert.deepEqual(
+            scrubSpan(
+                {
+                    name: 'GET /explore/user/jdoe?tab=imports',
+                    attributes: {
+                        'url.full': `${ORIGIN}/explore/user/jdoe?tab=imports#top`,
+                        'url.path': '/explore/user/jdoe',
+                        'url.query': 'tab=imports',
+                        'sentry.op': 'pageload',
+                        'http.response.status_code': 200,
+                    },
+                },
+                ORIGIN,
+            ),
+            {
+                name: 'GET /explore/user/:person',
+                attributes: {
+                    'url.full': `${ORIGIN}/explore/user/:person`,
+                    'url.path': '/explore/user/:person',
+                    'sentry.op': 'pageload',
+                    'http.response.status_code': 200,
+                },
+            },
+        );
+    });
+
     it('scrubs a standalone span (Web Vitals)', () => {
         assert.deepEqual(
             scrubSpan(
@@ -203,7 +235,8 @@ describe('sentry browser: options', () => {
             integrations.map((integration) => integration.name),
             ['Breadcrumbs', 'BrowserTracing'],
         );
-        const { beforeStartSpan } = integrations[1].options;
+        const { beforeStartSpan, instrumentNavigation } = integrations[1].options;
+        assert.equal(instrumentNavigation, false, 'Turbo visits start the navigation');
         assert.equal(
             beforeStartSpan({ op: 'pageload', name: '/statistics/' }).name,
             'app_stats_dashboard',
@@ -211,6 +244,25 @@ describe('sentry browser: options', () => {
         assert.equal(
             beforeStartSpan({ op: 'navigation', name: '/explore/user/jdoe' }).name,
             'navigation',
+        );
+    });
+});
+
+describe('sentry browser: requests outside a page load or navigation', () => {
+    function shouldCreateSpanForRequest(sdk) {
+        const [tracing] = buildSentryOptions(CONFIG, sdk, fakeWindow()).integrations([]);
+
+        return tracing.options.shouldCreateSpanForRequest(`${ORIGIN}/statistics/`);
+    }
+
+    it('measures a request inside a page load or navigation', () => {
+        assert.equal(shouldCreateSpanForRequest(fakeSdk()), true);
+    });
+
+    it('measures no request without one, such as a prefetch or a submitted form (#2586)', () => {
+        assert.equal(
+            shouldCreateSpanForRequest({ ...fakeSdk(), getActiveSpan: () => undefined }),
+            false,
         );
     });
 });
@@ -265,6 +317,19 @@ describe('sentry browser: start', () => {
 
         assert.deepEqual(sdk.calls.renamed, ['app_stats_top_lists']);
         assert.equal(sdk.calls.closed, 1);
+    });
+
+    it('starts a navigation on a Turbo visit, before the page is fetched, until the measurement stops', async () => {
+        const sdk = fakeSdk();
+        const doc = fakeDocument(JSON.stringify(CONFIG));
+        await startSentryBrowser(fakeWindow(), doc, async () => sdk);
+
+        doc.dispatch('turbo:visit');
+        doc.content = null;
+        doc.dispatch('turbo:load');
+        doc.dispatch('turbo:visit');
+
+        assert.deepEqual(sdk.calls.navigations, ['navigation']);
     });
 
     it('leaves a running page load alone on a Turbo load', async () => {

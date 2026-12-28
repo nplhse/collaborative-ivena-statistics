@@ -3,7 +3,7 @@
    the deduplication counts of other imports, without a list; rejected rows are in the admin backend (#1622). #}
 {% if encounter_import.fileRejection is not null %}
     <div class="alert alert-danger" role="alert" data-test="encounter-file-rejection">
-        <h4 class="alert-title">{{ 'encounter.import.rejected.title'|trans({}, 'encounter') }}</h4>
+        <div class="h4 alert-title">{{ 'encounter.import.rejected.title'|trans({}, 'encounter') }}</div>
         <div>{{ ('encounter.import.rejection.' ~ encounter_import.fileRejection.value)|trans({}, 'encounter') }}</div>
         {% if encounter_import.sourceFileDeleted and encounter_import.fileRejection.deletesSourceFile %}
             <div class="mt-1" data-test="encounter-source-deleted">{{ 'encounter.import.rejected.source_deleted'|trans({}, 'encounter') }}</div>
@@ -13,7 +13,7 @@
 
 <div class="card">
     <div class="card-header">
-        <h3 class="card-title">{{ 'encounter.import.report.title'|trans({}, 'encounter') }}</h3>
+        <h2 class="card-title">{{ 'encounter.import.report.title'|trans({}, 'encounter') }}</h2>
     </div>
     <div class="card-body">
         <div class="datagrid">

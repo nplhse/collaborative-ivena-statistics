@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Allocation\Application\Hospital\EditSection;
 
-/**
- * @psalm-suppress PossiblyUnusedProperty Read by the hospital edit shell template.
- */
 final readonly class HospitalEditSectionLink
 {
     /**

@@ -15,7 +15,6 @@ use App\Content\Domain\Enum\PageKey;
  */
 final readonly class HelpNavigation
 {
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private PageNavigationTreeProvider $treeProvider,
         private PageNavigationTree $tree,

@@ -34,14 +34,12 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class AllocationsExportControllerTest extends WebTestCase
 {
     use AssertsNoMissingTranslations;
     use DeniesRateLimiter;
-    use Factories;
 
     public function testNonParticipantCannotAccessExportPage(): void
     {
@@ -63,21 +61,6 @@ final class AllocationsExportControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/tools/allocation-export');
 
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
-    }
-
-    /**
-     * The export is a tool since #1633: a card in "Export data" on the Tools page. That the header has no Export
-     * entry is tested in PrimaryNavigationTest.
-     */
-    public function testOwnerFindsTheExportOnTheToolsPage(): void
-    {
-        [$client] = $this->createOwnerClient();
-
-        $client->request(Request::METHOD_GET, '/tools');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-tool-key="allocation_export"]', 'Export allocations');
-        self::assertSelectorExists('[data-tool-key="allocation_export"] a[href="/tools/allocation-export"]');
     }
 
     public function testOwnerWithMultipleHospitalsSeesThemCheckedWithoutSelectAllControl(): void
@@ -206,17 +189,6 @@ final class AllocationsExportControllerTest extends WebTestCase
         $client->request(Request::METHOD_POST, '/tools/allocation-export/download');
 
         self::assertResponseStatusCodeSame(Response::HTTP_TOO_MANY_REQUESTS);
-    }
-
-    public function testParticipantWithoutHospitalDoesNotSeeTheTool(): void
-    {
-        $client = self::createClient();
-        $user = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'], 'username' => 'nav-no-export']);
-        $client->loginUser($user);
-
-        $client->request(Request::METHOD_GET, '/tools');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('[data-tool-key="allocation_export"]');
     }
 
     public function testOwnerExportDownloadIsSuccessful(): void

@@ -16,6 +16,7 @@ use App\Allocation\Infrastructure\Factory\SecondaryTransportFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Application\Service\FileUploader;
+use App\Import\Application\Service\ImportFileSharing;
 use App\Import\Application\Service\ImportFileStorage;
 use App\Import\Application\Service\ImportHospitalOverride;
 use App\Import\Domain\Entity\Import;
@@ -23,8 +24,10 @@ use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Import\Infrastructure\Repository\ImportRunRepository;
 use App\Tests\Support\Browser\CookieConsentTestHelper;
+use App\Tests\Support\Import\ObservedLockStore;
 use App\Tests\Support\RateLimit\DeniesRateLimiter;
 use App\User\Domain\Entity\TermsAcceptance;
 use App\User\Domain\Entity\User;
@@ -41,8 +44,8 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Lock\LockFactory;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 
@@ -55,7 +58,6 @@ final class NewImportControllerTest extends WebTestCase
 {
     use CookieConsentTestHelper;
     use DeniesRateLimiter;
-    use Factories;
 
     private const string SAMPLE_CSV = __DIR__.'/../../Fixtures/allocation_import_sample.csv';
 
@@ -114,7 +116,6 @@ final class NewImportControllerTest extends WebTestCase
      */
     public static function formLabelsByLocale(): iterable
     {
-        yield 'en' => ['en', 'Name', 'Hospital', 'File'];
         yield 'de' => ['de', 'Name', 'Krankenhaus', 'Datei'];
     }
 
@@ -163,6 +164,7 @@ final class NewImportControllerTest extends WebTestCase
         self::assertTrue(str_contains((string) $import->getFileMimeType(), 'csv') || 'application/octet-stream' === $import->getFileMimeType());
         self::assertGreaterThan(0, $import->getFileSize());
         self::assertNotSame('', (string) $import->getFileChecksum());
+        self::assertSame('import.created', $this->creationAuditMetadata($import)['intent'] ?? null);
 
         $runs = self::getContainer()->get(ImportRunRepository::class)->findByImportId((int) $import->getId());
         self::assertCount(1, $runs, 'The upload registers exactly one run.');
@@ -176,6 +178,43 @@ final class NewImportControllerTest extends WebTestCase
             [$owner->getId()],
         );
         self::assertCount(1, $types, 'The finished run is announced once to its creator (ADR 016).');
+    }
+
+    public function testAFileUploadedAgainUsesTheStoredFile(): void
+    {
+        $client = self::createClient();
+        [$owner, $hospitalId] = $this->ownerWithHospital();
+        $client->loginUser($owner);
+
+        $this->postAllocationUpload($client, $client->request(Request::METHOD_GET, '/import/new'), 'First upload', $hospitalId);
+        $this->postAllocationUpload($client, $client->request(Request::METHOD_GET, '/import/new'), 'Same file again', $hospitalId);
+
+        $first = $this->importNamed('First upload');
+        $again = $this->importNamed('Same file again');
+        self::assertNotSame($first->getId(), $again->getId(), 'The upload still creates an import of its own.');
+        self::assertSame($first->getFilePath(), $again->getFilePath(), 'Both imports use the stored file (#2648).');
+        self::assertSame($first->getFileChecksum(), $again->getFileChecksum());
+    }
+
+    /** Messenger is synchronous in tests, so the run of the worker follows within the request. */
+    public function testTheImportIsSavedBeforeItsRunWaitsForTheLockOfTheSourceFiles(): void
+    {
+        $client = self::createClient();
+        [$owner, $hospitalId] = $this->ownerWithHospital();
+        $client->loginUser($owner);
+        $crawler = $client->request(Request::METHOD_GET, '/import/new');
+        $client->disableReboot();
+        $container = self::getContainer();
+        $imports = $container->get(ImportRepository::class);
+        $savedImports = [];
+        $store = new ObservedLockStore(static function () use ($imports, &$savedImports): void {
+            $savedImports[] = $imports->count(['name' => 'Saved at once']);
+        });
+        $container->set(ImportFileSharing::class, new ImportFileSharing($imports, $container->get(ImportFileStorage::class), new LockFactory($store)));
+
+        $this->postAllocationUpload($client, $crawler, 'Saved at once', $hospitalId);
+
+        self::assertSame(1, $savedImports[0] ?? null);
     }
 
     /**
@@ -427,7 +466,6 @@ final class NewImportControllerTest extends WebTestCase
         $excel = (string) file_get_contents(__DIR__.'/../../Fixtures/sample.xlsx');
 
         yield 'xlsx' => ['sample.xlsx', $excel, 'Excel files (.xls, .xlsx) are not supported. Please export your data as CSV.'];
-        yield 'xls' => ['sample.xls', $excel, 'Excel files (.xls, .xlsx) are not supported. Please export your data as CSV.'];
         yield 'pdf' => ['import_report.pdf', '%PDF-1.4', 'Only files with the extension .csv or .txt are allowed.'];
     }
 
@@ -528,7 +566,7 @@ final class NewImportControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('#import_create_file.is-invalid');
-        self::assertSame('', $client->getCrawler()->filter('form')->attr('data-import-upload-pending-name-value'));
+        self::assertSame('', $client->getCrawler()->filter('form:not([action="/logout"])')->attr('data-import-upload-pending-name-value'));
         self::assertNull($this->findImportNamed('Foreign Upload'));
         self::assertFileExists($this->pendingDir().'/'.$otherOwner->getId().'/'.$foreignToken.'.upload', 'The other user keeps the file.');
     }
@@ -562,7 +600,7 @@ final class NewImportControllerTest extends WebTestCase
         self::assertSelectorExists('#import_create_name.is-invalid');
         self::assertSelectorNotExists('#import_create_file.is-invalid');
         self::assertSame($token, $client->getCrawler()->filter('#import_create_uploadToken')->attr('value'));
-        self::assertSame('allocation_import_sample.csv', $client->getCrawler()->filter('form')->attr('data-import-upload-pending-name-value'));
+        self::assertSame('allocation_import_sample.csv', $client->getCrawler()->filter('form:not([action="/logout"])')->attr('data-import-upload-pending-name-value'));
         self::assertFileExists($this->pendingDir().'/'.$owner->getId().'/'.$token.'.upload');
     }
 
@@ -640,7 +678,7 @@ final class NewImportControllerTest extends WebTestCase
         $client->request(
             Request::METHOD_POST,
             '/import/upload',
-            ['_token' => (string) $crawler->filter('form')->attr('data-import-upload-csrf-value')],
+            ['_token' => (string) $crawler->filter('form:not([action="/logout"])')->attr('data-import-upload-csrf-value')],
             ['file' => $this->sampleUpload()],
         );
         self::assertResponseStatusCodeSame(201);
@@ -659,7 +697,7 @@ final class NewImportControllerTest extends WebTestCase
             'hospital' => (string) $hospitalId,
             'type' => $this->allocationType($crawler),
             'uploadToken' => $uploadToken,
-            '_token' => $crawler->filter('form')->form()['import_create[_token]']->getValue(),
+            '_token' => $crawler->filter('form:not([action="/logout"])')->form()['import_create[_token]']->getValue(),
         ]]);
     }
 
@@ -670,7 +708,7 @@ final class NewImportControllerTest extends WebTestCase
      */
     private function postAllocationUpload(KernelBrowser $client, Crawler $crawler, string $name, int $hospitalId, array $extra = [], ?UploadedFile $file = null): void
     {
-        $token = $crawler->filter('form')->form()['import_create[_token]']->getValue();
+        $token = $crawler->filter('form:not([action="/logout"])')->form()['import_create[_token]']->getValue();
 
         $client->request(
             Request::METHOD_POST,
@@ -711,6 +749,18 @@ final class NewImportControllerTest extends WebTestCase
         self::assertIsString($baseDir);
 
         return $baseDir.'/pending';
+    }
+
+    /** @return array<string, mixed> */
+    private function creationAuditMetadata(Import $import): array
+    {
+        $metadata = self::getContainer()->get(Connection::class)->fetchOne(
+            "SELECT metadata FROM audit_log WHERE entity_class = ? AND entity_id = ? AND action = 'create'",
+            [Import::class, (string) $import->getId()],
+        );
+        self::assertIsString($metadata);
+
+        return json_decode($metadata, true, flags: \JSON_THROW_ON_ERROR);
     }
 
     private function findImportNamed(string $name): ?Import

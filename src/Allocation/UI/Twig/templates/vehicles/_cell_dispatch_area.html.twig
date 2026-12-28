@@ -1,0 +1,10 @@
+{% if row.dispatch_area_name %}
+    {{ row.dispatch_area_name }}
+    {% if row.dispatch_area_basis == 'assumed' %}
+        <span class="text-secondary small">({{ 'vehicle.review.dispatch_area_assumed'|trans({}, 'allocation') }})</span>
+    {% endif %}
+{% elseif row.status == 'confirmed' %}
+    <span class="text-secondary">{{ 'vehicle.review.dispatch_area_unknown'|trans({}, 'allocation') }}</span>
+{% else %}
+    <span class="text-secondary">{{ 'vehicle.review.dispatch_area_open'|trans({}, 'allocation') }}</span>
+{% endif %}

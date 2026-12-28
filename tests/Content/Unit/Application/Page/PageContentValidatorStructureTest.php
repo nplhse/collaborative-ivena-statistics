@@ -111,7 +111,7 @@ final class PageContentValidatorStructureTest extends PageContentValidatorTestCa
         $validator = new PageContentValidator($this->translator());
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('field "type" is required');
+        $this->expectExceptionMessageIsOrContains('field "type" is required');
 
         $validator->assertValid([
             ['data' => []],

@@ -1,5 +1,5 @@
 {%- set sharePercent = content.closedDepartmentSharePercent -%}
-{%- set shareDisplay = sharePercent is not null ? sharePercent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) ~ '%' : '—' -%}
+{%- set shareDisplay = sharePercent is not null ? sharePercent|format_share : '—' -%}
 {%- set closedMom = content.closedDepartmentMomPercent is not null ? content.closedDepartmentMomPercent|round(1) : null -%}
 {%- set barShare = sharePercent is not null and sharePercent > 0 ? max(sharePercent, 2) : 0 -%}
 {%- if barShare > 100 -%}
@@ -32,7 +32,7 @@
                         count: content.closedDepartmentCount|format_number,
                     }), 'engagement') }}
                     {% if closedMom is not null %}
-                        &nbsp;<span style="color:{{ closedMom > 0 ? '#d63939' : (closedMom < 0 ? '#2fb344' : muted) }};">{{ closedMom > 0 ? '+' : '' }}{{ (closedMom == 0 ? 0 : closedMom)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%</span>
+                        &nbsp;<span style="color:{{ closedMom > 0 ? '#d63939' : (closedMom < 0 ? '#2fb344' : muted) }};">{{ closedMom > 0 ? '+' : '' }}{{ (closedMom == 0 ? 0 : closedMom)|format_share }}</span>
                         {{ 'monthly_reminder.closed_department.mom'|trans({unit: content.periodUnit}, 'engagement') }}
                     {% endif %}
                 </p>

@@ -75,7 +75,7 @@
       </trans-unit>
       <trans-unit id="ExpFldEnCreatedRange" resname="field.createdAtRange">
         <source>field.createdAtRange</source>
-        <target>Assignment period</target>
+        <target>Allocation period</target>
       </trans-unit>
       <trans-unit id="G2hTjTe" resname="field.infection">
         <source>field.infection</source>
@@ -111,7 +111,7 @@
       </trans-unit>
       <trans-unit id="AUQV8qD" resname="field.requiresResus">
         <source>field.requiresResus</source>
-        <target>Requires Resus</target>
+        <target>Resuscitation room requested</target>
       </trans-unit>
       <trans-unit id="ExpFldEn01" resname="field.includeIndicationRaw">
         <source>field.includeIndicationRaw</source>
@@ -253,6 +253,10 @@
         <source>label.yes</source>
         <target>Yes</target>
       </trans-unit>
+      <trans-unit id="lblNotRecordedEn" resname="label.not_recorded">
+        <source>label.not_recorded</source>
+        <target>Not recorded</target>
+      </trans-unit>
       <trans-unit id="labelNo" resname="label.no">
         <source>label.no</source>
         <target>No</target>
@@ -331,7 +335,7 @@
       </trans-unit>
       <trans-unit id="allocAllAsgn" resname="label.all_assignments">
         <source>label.all_assignments</source>
-        <target>All assignments</target>
+        <target>All assignment types</target>
       </trans-unit>
       <trans-unit id="allocAllOcc" resname="label.all_occasions">
         <source>label.all_occasions</source>
@@ -443,7 +447,7 @@
       </trans-unit>
       <trans-unit id="31aVbXL" resname="label.assignment">
         <source>label.assignment</source>
-        <target>Assignment</target>
+        <target>Assignment type</target>
       </trans-unit>
       <trans-unit id="QgoejJR" resname="label.back">
         <source>label.back</source>
@@ -847,15 +851,15 @@
       </trans-unit>
       <trans-unit id="6gqKw0h" resname="label.requires_resus">
         <source>label.requires_resus</source>
-        <target>Requires Resus</target>
+        <target>Resuscitation room requested</target>
       </trans-unit>
       <trans-unit id="BFHLZwL" resname="label.resus.is_required">
         <source>label.resus.is_required</source>
-        <target>Resus is required</target>
+        <target>Resuscitation room requested</target>
       </trans-unit>
       <trans-unit id="nNAyIKq" resname="label.resus.not_required">
         <source>label.resus.not_required</source>
-        <target>Resus not required</target>
+        <target>Resuscitation room not requested</target>
       </trans-unit>
       <trans-unit id="Wk4edhy" resname="label.save_new_password">
         <source>label.save_new_password</source>
@@ -868,10 +872,6 @@
       <trans-unit id="E78H_sa" resname="label.search_for">
         <source>label.search_for</source>
         <target>Searching for: </target>
-      </trans-unit>
-      <trans-unit id="uARVlbj" resname="label.search_no_results">
-        <source>label.search_no_results</source>
-        <target>Sorry, no results found.</target>
       </trans-unit>
       <trans-unit id="3mHhvAz" resname="label.searching_for">
         <source>label.searching_for</source>
@@ -947,15 +947,27 @@
       </trans-unit>
       <trans-unit id="eixbWD4" resname="label.urgency.emergency">
         <source>label.urgency.emergency</source>
-        <target>Emergency Care</target>
+        <target>SC1 (Emergency care)</target>
       </trans-unit>
       <trans-unit id="eYuJoae" resname="label.urgency.inpatient">
         <source>label.urgency.inpatient</source>
-        <target>Inpatient Care</target>
+        <target>SC2 (Inpatient care)</target>
       </trans-unit>
       <trans-unit id="S1nQzP0" resname="label.urgency.outpatient">
         <source>label.urgency.outpatient</source>
-        <target>Outpatient Care</target>
+        <target>SC3 (Outpatient care)</target>
+      </trans-unit>
+      <trans-unit id="lblUrgCode1" resname="label.urgency.code.emergency">
+        <source>label.urgency.code.emergency</source>
+        <target>SC1</target>
+      </trans-unit>
+      <trans-unit id="lblUrgCode2" resname="label.urgency.code.inpatient">
+        <source>label.urgency.code.inpatient</source>
+        <target>SC2</target>
+      </trans-unit>
+      <trans-unit id="lblUrgCode3" resname="label.urgency.code.outpatient">
+        <source>label.urgency.code.outpatient</source>
+        <target>SC3</target>
       </trans-unit>
       <trans-unit id="6ta.Ukc" resname="label.username">
         <source>label.username</source>
@@ -997,7 +1009,7 @@
       </trans-unit>
       <trans-unit id="NkgZk7H" resname="text.settings.account_intro">
         <source>text.settings.account_intro</source>
-        <target>Manage your profile details, email address and language.</target>
+        <target>Profile, email address and language of your account.</target>
       </trans-unit>
       <trans-unit id="notif05" resname="text.settings.notifications_intro">
         <source>text.settings.notifications_intro</source>
@@ -1005,7 +1017,7 @@
       </trans-unit>
       <trans-unit id="2yVgyK_" resname="title.assignment.list">
         <source>title.assignment.list</source>
-        <target>Listing Assignments</target>
+        <target>Assignment types</target>
       </trans-unit>
       <trans-unit id="7OoEnsr" resname="title.check_email">
         <source>title.check_email</source>
@@ -1075,6 +1087,10 @@
         <source>label.indication.proposed_target</source>
         <target>Proposed target</target>
       </trans-unit>
+      <trans-unit id="Ind2148b7c907" resname="label.indication.current_target">
+        <source>label.indication.current_target</source>
+        <target>Approved match</target>
+      </trans-unit>
       <trans-unit id="EnDtIndic3" resname="label.indication.raw_count">
         <source>label.indication.raw_count</source>
         <target>Raw indications</target>
@@ -1083,10 +1099,6 @@
         <source>label.indication.reviewed_at</source>
         <target>Reviewed at</target>
       </trans-unit>
-      <trans-unit id="IndLblCAt" resname="label.created_at">
-        <source>label.created_at</source>
-        <target>Created at</target>
-      </trans-unit>
       <trans-unit id="BtnSearch" resname="btn.search">
         <source>btn.search</source>
         <target>Search</target>
@@ -1094,14 +1106,6 @@
       <trans-unit id="wCSNNqO" resname="title.infection.list">
         <source>title.infection.list</source>
         <target>Listing Infections</target>
-      </trans-unit>
-      <trans-unit id="cPw1Ttl" resname="title.confirm_password">
-        <source>title.confirm_password</source>
-        <target>Confirm your password</target>
-      </trans-unit>
-      <trans-unit id="cPw1Txt" resname="text.confirm_password.intro">
-        <source>text.confirm_password.intro</source>
-        <target>For security, please enter your password again before changing your email address.</target>
       </trans-unit>
       <trans-unit id="Q.Y20KD" resname="title.login">
         <source>title.login</source>
@@ -1226,10 +1230,6 @@
       <trans-unit id="page0012" resname="label.disabled">
         <source>label.disabled</source>
         <target>Disabled</target>
-      </trans-unit>
-      <trans-unit id="page0013" resname="label.type">
-        <source>label.type</source>
-        <target>Type</target>
       </trans-unit>
       <trans-unit id="page0018" resname="label.html">
         <source>label.html</source>

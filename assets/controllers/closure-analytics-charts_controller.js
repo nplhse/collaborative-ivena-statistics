@@ -1,11 +1,10 @@
 import { Controller } from '@hotwired/stimulus';
 import { registerExportableChart } from '../lib/chart-export-registry.js';
 import { wrapAxisLabel } from '../lib/wrap-axis-label.js';
-import {
-    buildHeatmapColorScale,
-    HEATMAP_SINGLE_HUE_COLORS,
-} from '../lib/build-analysis-heatmap-options.js';
+import { buildHeatmapColorScale } from '../lib/build-analysis-heatmap-options.js';
 import { chartColors } from '../lib/chart-colors.js';
+import { isolatedPointMarkers, lineMarkers } from '../lib/chart-markers.js';
+import { categoryTooltipTitle } from '../lib/chart-tooltip-title.js';
 import { onThemeChange } from '../lib/chart-theme.js';
 import {
     buildHeatmapSeries,
@@ -23,7 +22,9 @@ import {
     volumeAssignmentTooltip,
 } from '../lib/build-closure-course-chart-options.js';
 import { formatChartMonthLabel } from '../lib/format-chart-month-label.js';
+import { formatShare } from '../lib/format-number.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
+import { levelTooltip, partialPointMarkers } from '../lib/time-series-levels.js';
 
 function formatWholeHours(value, suffix) {
     const hours = Math.round(Number(value));
@@ -108,31 +109,61 @@ export default class extends Controller {
     }
 
     async renderTimeSeries(ApexCharts, payload) {
+        const levels = payload.levels ?? [];
+        // #3199: on the statistics overview the chart stands next to another one.
+        const compact = payload.compact ?? false;
+        const labels = payload.labels ?? [];
+        const colors = ['#206bc4'];
+        const series = [
+            {
+                name: payload.seriesLabel ?? 'Closure duration',
+                data: payload.closedHours ?? [],
+            },
+        ];
         const chart = new ApexCharts(this.timeSeriesChartTarget, {
-            chart: { type: 'line', height: 280, toolbar: { show: false }, fontFamily: 'inherit' },
-            series: [
-                {
-                    name: payload.seriesLabel ?? 'Closure duration',
-                    data: payload.closedHours ?? [],
-                },
-            ],
-            colors: ['#206bc4'],
+            chart: {
+                type: 'line',
+                height: compact ? 240 : 280,
+                toolbar: { show: false },
+                fontFamily: 'inherit',
+                ...(compact ? { zoom: { enabled: false } } : {}),
+            },
+            series,
+            colors,
             xaxis: {
-                categories: payload.labels ?? [],
-                labels: { formatter: (value) => formatChartMonthLabel(value) },
+                categories: labels,
+                ...(compact ? { tickAmount: Math.min(6, labels.length) } : {}),
+                labels: {
+                    ...(compact ? { rotate: 0, hideOverlappingLabels: true } : {}),
+                    formatter: (value) => formatChartMonthLabel(value),
+                },
             },
             yaxis: {
                 min: 0,
+                forceNiceScale: true,
                 labels: {
-                    formatter: (value) => formatWholeHours(value, payload.tooltipSuffix),
+                    formatter: (value) =>
+                        formatWholeHours(value, compact ? 'h' : payload.tooltipSuffix),
                 },
             },
             tooltip: {
+                x: { formatter: categoryTooltipTitle(labels, formatChartMonthLabel) },
                 y: {
-                    formatter: (value) => formatWholeHours(value, payload.tooltipSuffix),
+                    formatter: (value, { dataPointIndex } = {}) =>
+                        levelTooltip(
+                            formatWholeHours(value, payload.tooltipSuffix),
+                            levels[dataPointIndex],
+                            payload.levelTexts ?? {},
+                        ),
                 },
             },
-            stroke: { width: 3, curve: 'smooth' },
+            stroke: { width: 3, curve: 'straight' },
+            markers: lineMarkers(labels.length, {
+                discrete: [
+                    ...isolatedPointMarkers(series, colors),
+                    ...partialPointMarkers(levels, 0, colors[0]),
+                ],
+            }),
             dataLabels: { enabled: false },
             legend: { show: false },
         });
@@ -144,12 +175,8 @@ export default class extends Controller {
     async renderHeatmap(ApexCharts, payload) {
         const labels = payload.columnLabels ?? [];
         const matrix = payload.matrix ?? [];
-        // #1022: one hue from light to dark; traffic-light colours read as a rating.
-        const colorScale = buildHeatmapColorScale(
-            matrix,
-            chartColors(this.element).emptyCell,
-            HEATMAP_SINGLE_HUE_COLORS,
-        );
+        const colors = chartColors(this.element);
+        const colorScale = buildHeatmapColorScale(matrix, colors.emptyCell);
         const chart = new ApexCharts(this.heatmapChartTarget, {
             chart: {
                 type: 'heatmap',
@@ -158,7 +185,7 @@ export default class extends Controller {
                 fontFamily: 'inherit',
             },
             series: buildHeatmapSeries(labels, payload.rowLabels ?? [], matrix),
-            colors: [HEATMAP_SINGLE_HUE_COLORS[0]],
+            colors: [colors.hiddenCell],
             plotOptions: {
                 heatmap: {
                     radius: 2,
@@ -285,6 +312,8 @@ export default class extends Controller {
             series.push({ name: durationLoad.pointName ?? '', type: 'scatter', data: [] });
             colors.push('#206bc4');
         }
+        // ApexCharts does not reserve enough room for slanted labels: about 6 px per character at 60 degrees.
+        const slantedLabelHeight = Math.max(...groups.map((group) => group.label.length)) * 6;
         const paint = (chart) => {
             paintDurationPoints(
                 chart,
@@ -336,7 +365,26 @@ export default class extends Controller {
                     style: { fontFamily: 'inherit' },
                 },
             },
-            yaxis: durationValueAxis(groups, axisLabel),
+            responsive: [
+                {
+                    // #3401: below this width the wrapped names overlap.
+                    breakpoint: 768,
+                    options: {
+                        chart: { height: 300 + slantedLabelHeight },
+                        grid: { padding: { left: 24 } },
+                        xaxis: {
+                            labels: {
+                                rotate: -60,
+                                rotateAlways: true,
+                                minHeight: slantedLabelHeight,
+                                maxHeight: slantedLabelHeight,
+                                formatter: (value) => value,
+                            },
+                        },
+                    },
+                },
+            ],
+            yaxis: durationValueAxis(groups, axisLabel, durationLoad.units),
             legend: { position: 'bottom', horizontalAlign: 'left' },
             dataLabels: { enabled: false },
             tooltip: {
@@ -373,7 +421,7 @@ export default class extends Controller {
             markers: { size: 7 },
             xaxis: {
                 type: 'numeric',
-                ...durationValueAxis(groups, axisLabel),
+                ...durationValueAxis(groups, axisLabel, durationLoad.units),
             },
             yaxis: {
                 type: 'category',
@@ -448,11 +496,11 @@ export default class extends Controller {
                 if (point.suppressed) {
                     return `<div class="p-2">${course.suppressedLabel ?? ''} · ${point.events ?? 0}</div>`;
                 }
-                const share = Math.round(Number(point.reliableShare ?? 0) * 100);
-                const closureShare = Math.round(Number(point.closureShare ?? 0) * 100);
+                const share = formatShare(Number(point.reliableShare ?? 0) * 100);
+                const closureShare = Number(point.closureShare ?? 0) * 100;
                 const closureLine =
                     closureShare > 0
-                        ? `<br>${course.closureShareLabel ?? 'In Schließung'}: ${closureShare}%`
+                        ? `<br>${course.closureShareLabel ?? 'In Schließung'}: ${formatShare(closureShare)}`
                         : '';
                 const spread =
                     point.q1 === null || point.q1 === undefined
@@ -471,7 +519,7 @@ export default class extends Controller {
                     })
                     .join('');
 
-                return `<div class="p-2"><strong>${closureBucketLabel(course, dataPointIndex)}</strong><br>${course.eventsLabel ?? ''}: ${point.events ?? 0}<br>${course.qualityLabel ?? ''}: ${share}%${closureLine}${spread}${barLines}</div>`;
+                return `<div class="p-2"><strong>${closureBucketLabel(course, dataPointIndex)}</strong><br>${course.eventsLabel ?? ''}: ${point.events ?? 0}<br>${course.qualityLabel ?? ''}: ${share}${closureLine}${spread}${barLines}</div>`;
             },
         });
         const chart = new ApexCharts(element, options);
@@ -498,7 +546,7 @@ export default class extends Controller {
                         if (value === null || value === undefined) {
                             return '';
                         }
-                        return `<div>${series.name}: ${formatClosureChartCount(value)} %</div>`;
+                        return `<div>${series.name}: ${formatShare(Number(value), undefined, { dropZeroFraction: true })}</div>`;
                     })
                     .filter(Boolean)
                     .join('');
@@ -621,7 +669,7 @@ function durationAxisScale(observedMinutes) {
     return { max, tickAmount: max / step };
 }
 
-function durationValueAxis(groups, title) {
+function durationValueAxis(groups, title, units) {
     const scale = durationAxisScale(maxDurationMinutes(groups));
 
     return {
@@ -630,11 +678,11 @@ function durationValueAxis(groups, title) {
         tickAmount: scale.tickAmount,
         forceNiceScale: false,
         title: { text: title },
-        labels: { formatter: (value) => formatAxisMinutes(value) },
+        labels: { formatter: (value) => formatAxisMinutes(value, units) },
     };
 }
 
-function formatAxisMinutes(value) {
+function formatAxisMinutes(value, units) {
     const minutes = Math.round(Number(value));
     if (!Number.isFinite(minutes)) {
         return '';
@@ -642,16 +690,18 @@ function formatAxisMinutes(value) {
     const absolute = Math.abs(minutes);
     const sign = minutes < 0 ? '-' : '';
     if (absolute < 60) {
-        return `${sign}${absolute} min`;
+        return `${sign}${absolute}\u00a0${units.minute}`;
     }
     if (absolute < 1440) {
         const hours = Math.floor(absolute / 60);
         const rest = absolute % 60;
-        return rest > 0 ? `${sign}${hours} h ${rest} min` : `${sign}${hours} h`;
+        const text = `${sign}${hours}\u00a0${units.hour}`;
+        return rest > 0 ? `${text} ${rest}\u00a0${units.minute}` : text;
     }
     const days = Math.floor(absolute / 1440);
     const hours = Math.floor((absolute % 1440) / 60);
-    return hours > 0 ? `${sign}${days} d ${hours} h` : `${sign}${days} d`;
+    const text = `${sign}${days}\u00a0${units.day}`;
+    return hours > 0 ? `${text} ${hours}\u00a0${units.hour}` : text;
 }
 
 function distributionTooltip(group, labels) {

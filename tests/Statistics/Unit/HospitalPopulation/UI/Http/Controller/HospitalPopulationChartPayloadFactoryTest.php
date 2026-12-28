@@ -14,6 +14,7 @@ use App\Statistics\HospitalPopulation\Application\DTO\HospitalPopulationAllocati
 use App\Statistics\HospitalPopulation\Application\DTO\HospitalPopulationBedsResult;
 use App\Statistics\HospitalPopulation\UI\Http\Controller\HospitalPopulationChartPayloadFactory;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\IdentityTranslator;
 
 final class HospitalPopulationChartPayloadFactoryTest extends TestCase
 {
@@ -21,7 +22,7 @@ final class HospitalPopulationChartPayloadFactoryTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->factory = new HospitalPopulationChartPayloadFactory();
+        $this->factory = new HospitalPopulationChartPayloadFactory(new IdentityTranslator());
     }
 
     public function testBuildsSeparateCareLevelAndLocationBoxPlotPayloads(): void
@@ -44,8 +45,8 @@ final class HospitalPopulationChartPayloadFactoryTest extends TestCase
         self::assertArrayHasKey('participants', $payload['bedsBoxPlotByCareLevel']);
         self::assertCount(1, $payload['bedsBoxPlotByCareLevel']['population']['series']);
         self::assertCount(1, $payload['bedsBoxPlotByCareLevel']['participants']['series']);
-        self::assertSame('All', $payload['bedsBoxPlotByCareLevel']['population']['series'][0]['name']);
-        self::assertSame('Participants', $payload['bedsBoxPlotByCareLevel']['participants']['series'][0]['name']);
+        self::assertSame('stats.hospital_population.table.population', $payload['bedsBoxPlotByCareLevel']['population']['series'][0]['name']);
+        self::assertSame('stats.hospital_population.table.participants', $payload['bedsBoxPlotByCareLevel']['participants']['series'][0]['name']);
         self::assertSame('Basic', $payload['bedsBoxPlotByCareLevel']['population']['series'][0]['data'][0]['x']);
         self::assertSame(100.0, $payload['bedsBoxPlotByCareLevel']['population']['series'][0]['data'][0]['y'][0]);
         self::assertSame(200.0, $payload['bedsBoxPlotByCareLevel']['population']['series'][0]['data'][0]['y'][4]);
@@ -88,6 +89,7 @@ final class HospitalPopulationChartPayloadFactoryTest extends TestCase
         ));
 
         self::assertSame(['Small', 'Large'], $payload['allocationBySize']['categories']);
+        self::assertSame('stats.hospital_population.allocation.chart_by_size', $payload['allocationBySize']['series'][0]['name']);
         self::assertSame([60, null], $payload['allocationBySize']['series'][0]['data']);
         self::assertSame([null, '< 3 hospitals'], $payload['allocationBySize']['suppressedLabels']);
     }

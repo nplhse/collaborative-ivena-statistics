@@ -21,7 +21,7 @@ final class PageContentCardItemType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
-            ->add('icon', TextType::class, [
+            ->add('icon', ContentIconType::class, [
                 'label' => 'label.card_icon',
                 'required' => false,
                 'help' => 'help.page.highlight_icon',

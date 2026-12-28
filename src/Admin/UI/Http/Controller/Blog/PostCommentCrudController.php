@@ -8,12 +8,16 @@ use App\Content\Domain\Entity\PostComment;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextareaField;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\DateTimeFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\NullFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -61,6 +65,16 @@ final class PostCommentCrudController extends AbstractCrudController
             ->disable(Action::NEW, Action::EDIT, Action::BATCH_DELETE)
             ->add(Crud::PAGE_INDEX, Action::DETAIL)
             ->add(Crud::PAGE_DETAIL, $redact);
+    }
+
+    #[\Override]
+    public function configureFilters(Filters $filters): Filters
+    {
+        return $filters
+            ->add(EntityFilter::new('post', new TranslatableMessage('label.post', domain: 'messages')))
+            ->add(EntityFilter::new('author', new TranslatableMessage('label.author', domain: 'messages'))->autocomplete())
+            ->add(NullFilter::new('redactedAt', new TranslatableMessage('admin.blog_comment.filter.redacted', domain: 'admin'))->setChoiceLabels(new TranslatableMessage('admin.blog_comment.filter.redacted.no', domain: 'admin'), new TranslatableMessage('admin.blog_comment.filter.redacted.yes', domain: 'admin')))
+            ->add(DateTimeFilter::new('createdAt', new TranslatableMessage('label.created', domain: 'messages')));
     }
 
     #[\Override]

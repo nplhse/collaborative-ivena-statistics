@@ -36,10 +36,23 @@ v0.4-beta they answer 404 (#1160).
 | `not_matchable` | Cannot be matched |
 | `ignored` | Deliberately ignored |
 
+### Details page
+
+The title of a row, in the worklist and in the Explore list of raw indications, opens a read-only details page (#3241):
+status, proposed or assigned indication, occurrences, who proposed and who reviewed the match, comment and sample
+allocations. "Review" in the row opens the decision page. The details page shows its "Review" button only to users who
+may edit matches or review the item. A raw indication without a name has the title "Without name".
+
+The occurrences count the allocations of all hospitals. Only users who may edit matches (reviewers and administrators)
+see them, on both pages, in the worklist and in the Explore lists of indications, and only they can sort by them (#3292).
+The page of a normalized indication follows the same rule. The samples come only from hospitals the user may see
+(`IndicationRawReviewScope`), on both pages.
+
 ### Review actions
 
 | Action | Route | Path |
 |---|---|---|
+| Look at the details | `app_tools_indication_review_show` | `GET /tools/indication-review/{publicId}/details` |
 | Review and match | `app_tools_indication_review_item` | `GET\|POST /tools/indication-review/{publicId}` |
 | Skip | `app_tools_indication_review_skip` | `GET /tools/indication-review/{publicId}/skip` |
 | Start matching | `app_tools_indication_review_start_matching` | `GET /tools/indication-review/start/matching` |
@@ -62,7 +75,7 @@ Background of the one-time repair of stubs, quote variants, and the mixed-quote 
 
 | Action | Roles |
 |--------|-------|
-| View worklist | `ROLE_PARTICIPANT` |
+| View worklist and details | `ROLE_PARTICIPANT` |
 | Edit match | `ROLE_PARTICIPANT` + `ROLE_REVIEW_INDICATIONS` |
 | Review | Both roles; admin always; not the first matcher |
 
@@ -72,9 +85,31 @@ approving accepts exactly that target; a posted target that differs is refused. 
 rejects the proposal, which returns the item to `unreviewed` for a new proposal. The voter refuses the review
 when the first matcher or the reviewer has no id (#1870).
 
+A match can only be rejected while it awaits approval, and only an open item can be ignored or marked as not
+matchable. A form that was opened before the decision is refused with a message (#3463).
+
+In the field for the normalized indication, an incomplete text is accepted only when exactly one entry starts with it;
+the field then shows the complete name (#3464).
+
+### Correct an approved match
+
+An approved match can be changed on the decision page of the item (#3456, `IndicationRawReviewService::correctMatch()`):
+
+- **Administrators** choose the new target with "Correct match". It applies at once.
+- **Reviewers** choose it with "Propose correction". The item is `needs_review` again, and another person approves or
+  rejects the correction. Until then `target_id` holds the proposed target and `normalized_id` the approved one. Imports
+  and the backfill read `normalized_id`, so the approved match stays in use. A rejected correction restores it. While a
+  correction is pending, the item cannot be ignored or marked as not matchable. The lists of raw indications per
+  normalized indication and the reference catalogue export show the proposed target, as for every open proposal.
+
+After the approval the job below moves all allocations (primary and secondary indication), their projection rows and
+the MCI cases of the raw indication to the new target. Numbers by indication and by indication group can therefore
+change for past periods. A resuscitation value that the import derived from the indication stays as it is until the
+import is processed again.
+
 ## Backfill command
 
-Matching a raw in the review UI sets `indication_raw.normalized_id` immediately and dispatches `BackfillAllocationsForIndicationRawMessage` on `async_priority_low`. Until that job runs, allocations keep `indication_normalized_id` NULL and statistics stay empty. Consume the queue or run this command with `--rebuild-projection`.
+Matching a raw in the review UI sets `indication_raw.normalized_id` immediately and dispatches `BackfillAllocationsForIndicationRawMessage` on `async_priority_low`. Until that job runs, allocations and MCI cases keep their previous `indication_normalized_id` (NULL after the first match), and the statistics do not follow yet. The command fills only empty values of allocations; the job also replaces a previous match and updates MCI cases. Consume the queue or run this command with `--rebuild-projection`.
 
 ```bash
 php bin/console app:allocation:backfill-indications          # preview: rows that would change

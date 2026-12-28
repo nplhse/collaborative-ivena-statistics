@@ -18,6 +18,11 @@ final readonly class ClosedDepartmentTransportStats
         public array $closedBuckets,
         public array $regularBuckets,
         public array $totalBuckets,
+        /** Texts of means whose values fail the cell rule, and the number of values of shown means (#2869). */
+        public ?string $closedMeanSuppressionLabel = null,
+        public ?string $regularMeanSuppressionLabel = null,
+        public ?int $closedMeanObservations = null,
+        public ?int $regularMeanObservations = null,
     ) {
     }
 

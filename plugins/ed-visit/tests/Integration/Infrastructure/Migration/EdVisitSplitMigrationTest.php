@@ -8,22 +8,21 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Support\Encounter\AttachedRecordFixtures;
-use App\Tests\Support\Encounter\EdVisitFileBuilder;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
-use App\Tests\Support\Encounter\EncounterImportRunner;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use Cois\Plugin\EdVisit\Application\Contract\EncounterOverviewReaderInterface;
 use Cois\Plugin\EdVisit\Application\Contract\HospitalCourseReaderInterface;
 use Cois\Plugin\EdVisit\Application\Overview\EncounterPeriod;
 use Cois\Plugin\EdVisit\Application\Overview\ProcessInterval;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitFileBuilder;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitImportRunner;
+use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\DependencyFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Uuid;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Migration Version20261116183100 (the split of `ed_visit` out of `encounter`, #1300) and the plugin readers on its
@@ -36,9 +35,8 @@ final class EdVisitSplitMigrationTest extends KernelTestCase
 {
     use AttachedRecordFixtures;
     use EncounterDataFixtures;
-    use EncounterImportRunner;
+    use EdVisitImportRunner;
     use EncounterTestFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     /** The migrations directory is not autoloaded for the static analysis, so the class is built from its version. */
@@ -115,7 +113,7 @@ final class EdVisitSplitMigrationTest extends KernelTestCase
     {
         $connection = $this->connection();
         $orphan = (int) $connection->fetchOne(
-            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, sex, created_at) VALUES (?, 1, ?, '2026-10-12 12:00:00', 40, 'F', '2026-10-12 12:00:00') RETURNING id",
+            "INSERT INTO encounter (hospital_id, key_generation, case_key, anchor_at, age, gender, created_at) VALUES (?, 1, ?, '2026-10-12 12:00:00', 40, 'F', '2026-10-12 12:00:00') RETURNING id",
             [$this->hospital->getId(), hash('sha256', 'orphan')],
         );
 
@@ -143,7 +141,7 @@ final class EdVisitSplitMigrationTest extends KernelTestCase
     private function splitVisits(): array
     {
         return $this->byId($this->connection()->fetchAllAssociative(
-            'SELECT e.id, e.case_key, e.anchor_at, e.age, e.sex, '.$this->prefixed('v').' FROM encounter e JOIN ed_visit v ON v.encounter_id = e.id ORDER BY e.id',
+            'SELECT e.id, e.case_key, e.anchor_at, e.age, e.gender, '.$this->prefixed('v').' FROM encounter e JOIN ed_visit v ON v.encounter_id = e.id ORDER BY e.id',
         ));
     }
 
@@ -153,7 +151,7 @@ final class EdVisitSplitMigrationTest extends KernelTestCase
     private function joinedVisitsBeforeTheSplit(): array
     {
         return $this->byId($this->connection()->fetchAllAssociative(
-            'SELECT e.id, e.case_key, e.anchor_at, e.age, e.sex, '.$this->prefixed('e').' FROM encounter e ORDER BY e.id',
+            'SELECT e.id, e.case_key, e.anchor_at, e.age, e.gender, '.$this->prefixed('e').' FROM encounter e ORDER BY e.id',
         ));
     }
 
@@ -163,7 +161,7 @@ final class EdVisitSplitMigrationTest extends KernelTestCase
     private function encounters(): array
     {
         return $this->byId($this->connection()->fetchAllAssociative(
-            'SELECT id, hospital_id, key_generation, case_key, anchor_at, age, sex, created_at, allocation_id, allocation_assigned_at FROM encounter ORDER BY id',
+            'SELECT id, hospital_id, key_generation, case_key, anchor_at, age, gender, created_at, allocation_id, allocation_assigned_at FROM encounter ORDER BY id',
         ));
     }
 
@@ -219,6 +217,9 @@ final class EdVisitSplitMigrationTest extends KernelTestCase
         $dependencyFactory = self::getContainer()->get('doctrine.migrations.dependency_factory');
         self::assertInstanceOf(DependencyFactory::class, $dependencyFactory);
         self::assertTrue($dependencyFactory->getMigrationRepository()->hasMigration($this->migrationClass()));
+
+        // The view of a later migration (Version20261222230000) reads the table; its own down migration runs first.
+        $this->connection()->executeStatement('DROP VIEW IF EXISTS ed_visit_facts');
 
         // A fresh instance per direction: planned SQL accumulates on the migration object.
         $migration = $dependencyFactory->getMigrationFactory()->createVersion($this->migrationClass());

@@ -6,8 +6,6 @@ namespace App\Admin\Application\Audit;
 
 /**
  * One page of the audit timeline, newest first: single entries and request stacks.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the audit timeline template.
  */
 final readonly class AuditTimelinePage
 {
@@ -25,8 +23,6 @@ final readonly class AuditTimelinePage
 
     /**
      * Position of the newest entry on the page, the reference for "new entries" since it was loaded.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Called by AuditTimelineController.
      */
     public function newest(): ?AuditTimelineCursor
     {

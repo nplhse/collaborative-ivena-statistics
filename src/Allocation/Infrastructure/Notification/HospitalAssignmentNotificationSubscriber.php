@@ -24,8 +24,6 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
  *
  * The deduplication keys name the request (and the previous owner), so a retried event notifies once. The
  * notifications store names and codes only, no comment or message text.
- *
- * @psalm-suppress UnusedClass Registered as an event listener.
  */
 final readonly class HospitalAssignmentNotificationSubscriber
 {

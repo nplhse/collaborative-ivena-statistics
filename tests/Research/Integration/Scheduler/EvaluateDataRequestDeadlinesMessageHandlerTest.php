@@ -22,7 +22,6 @@ use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The scheduler job `research_data_request_deadlines` (ADR 045) finds what is due, hands it to the review service and
@@ -36,7 +35,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class EvaluateDataRequestDeadlinesMessageHandlerTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     /** @var array<string, int|bool|string|null> */
     private array $metrics = [];

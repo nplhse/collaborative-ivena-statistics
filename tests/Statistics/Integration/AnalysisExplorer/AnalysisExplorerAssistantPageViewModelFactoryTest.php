@@ -15,10 +15,10 @@ use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\StatisticsQueryKeys;
 use App\Statistics\UI\Form\Data\StatisticsScopePeriodFormData;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 
-final class AnalysisExplorerAssistantPageViewModelFactoryTest extends KernelTestCase
+final class AnalysisExplorerAssistantPageViewModelFactoryTest extends DatabaseKernelTestCase
 {
     private AnalysisExplorerAssistantPageViewModelFactory $factory;
 
@@ -123,12 +123,12 @@ final class AnalysisExplorerAssistantPageViewModelFactoryTest extends KernelTest
         $draft->filterIndicationGroupId = 8;
         $draft->scopePeriod = new StatisticsScopePeriodFormData(period: StatisticsFilterPeriod::Last12Months->value);
 
-        $page = $this->factory->create($this->filter(), $draft);
+        $page = $this->factory->create($this->filter(), $draft, null);
 
         self::assertNotNull($page->summaryPresentation);
         $filters = $this->line($page->summaryLines, 'filters');
         self::assertStringContainsString('Children & adolescents (under 18)', $filters);
-        self::assertStringContainsString('Requires Resus', $filters);
+        self::assertStringContainsString('Resuscitation room requested', $filters);
         self::assertStringContainsString(':', $filters);
         $column = '';
         foreach ($page->summaryLines as $line) {
@@ -147,7 +147,7 @@ final class AnalysisExplorerAssistantPageViewModelFactoryTest extends KernelTest
         $draft->row = null;
         $draft->metric = AnalysisMetricKey::AllocationCount;
 
-        $page = $this->factory->create($this->filter(), $draft);
+        $page = $this->factory->create($this->filter(), $draft, null);
 
         self::assertNull($page->summaryTitle);
         self::assertNull($page->summaryPresentation);

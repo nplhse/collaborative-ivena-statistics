@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit\UI\Review;
 
 use App\Allocation\Domain\Enum\AllocationUrgency;
-use App\Encounter\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalog;
 use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalogEntry;
 use Cois\Plugin\EdVisit\Application\Contract\MatchCandidateReaderInterface;
@@ -18,6 +17,7 @@ use Cois\Plugin\EdVisit\Application\Matching\MatchingSettings;
 use Cois\Plugin\EdVisit\Application\Matching\MatchPlanner;
 use Cois\Plugin\EdVisit\Application\Matching\MatchWeights;
 use Cois\Plugin\EdVisit\Application\Plausibility\PlausibilityLookup;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Cois\Plugin\EdVisit\UI\Glossary\MtsNames;
@@ -34,7 +34,6 @@ use Cois\Plugin\EdVisit\UI\Glossary\MtsNames;
  */
 final readonly class AllocationReviewFactory
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private MatchCandidateReaderInterface $input,
         private MatchReviewReaderInterface $review,
@@ -139,7 +138,6 @@ final readonly class AllocationReviewFactory
             'allocation' => $allocation,
             'allocation_extended' => [
                 'urgency_label' => $urgency?->label(),
-                'urgency_code' => $urgency?->skLabel(),
                 'indication' => null === $extended['allocation']['indication_name'] ? null : trim(($extended['allocation']['indication_code'] ?? '').' '.$extended['allocation']['indication_name']),
             ],
             'link' => $link,
@@ -208,7 +206,7 @@ final readonly class AllocationReviewFactory
         // Plain values (times, ages) as they are; codes as translation keys under `encounter.review.value.`.
         $values = [
             MatchFeature::Time->value => [$allocation->arrivalAt->format('H:i'), $encounter->anchorAt->format('H:i')],
-            MatchFeature::Sex->value => ['key:sex_'.$allocation->sex, 'key:sex_'.$encounter->sex->value],
+            MatchFeature::Gender->value => ['key:gender_'.$allocation->gender, 'key:gender_'.$encounter->gender->value],
             MatchFeature::Age->value => [(string) $allocation->age, (string) $encounter->age],
             MatchFeature::ArrivalRoute->value => ['key:ems', 'key:route_'.$encounter->arrivalRoute->value],
             MatchFeature::Physician->value => [$allocation->withPhysician ? 'key:with_physician' : 'key:without_physician', 'key:mode_'.($encounter->arrivalMode instanceof ArrivalMode ? $encounter->arrivalMode->value : 'none')],

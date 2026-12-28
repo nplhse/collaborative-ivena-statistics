@@ -24,7 +24,40 @@ final readonly class DataFreshnessResult
         public int $hospitalsWithData,
         public array $staleHospitals,
         public array $rhythmReferenceDays = [],
+        /** Stale hospitals left out of $staleHospitals because the viewer has no access to them (#2802). */
+        public int $otherStaleHospitals = 0,
     ) {
+    }
+
+    /**
+     * Keeps the names of the viewer's own hospitals and counts the others (#2802).
+     *
+     * @param list<int>|null $ownHospitalIds null for administrators, who see every hospital
+     */
+    public function visibleTo(?array $ownHospitalIds): self
+    {
+        if (null === $ownHospitalIds) {
+            return $this;
+        }
+
+        $own = array_values(array_filter(
+            $this->staleHospitals,
+            static fn (array $hospital): bool => \in_array($hospital['id'], $ownHospitalIds, true),
+        ));
+
+        return new self(
+            $this->referenceDay,
+            $this->runningPeriod,
+            $this->hospitalsWithData,
+            $own,
+            $this->rhythmReferenceDays,
+            $this->otherStaleHospitals + \count($this->staleHospitals) - \count($own),
+        );
+    }
+
+    public function staleCount(): int
+    {
+        return \count($this->staleHospitals) + $this->otherStaleHospitals;
     }
 
     public function followsRhythms(): bool

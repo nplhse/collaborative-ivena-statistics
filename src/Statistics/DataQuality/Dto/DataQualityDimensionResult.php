@@ -10,8 +10,8 @@ final readonly class DataQualityDimensionResult
 {
     public function __construct(
         public string $key,
-        public DataQualityLevel $level,
-        public string $metricLabelKey,
+        /** Null when the dimension is not applicable. */
+        public ?DataQualityLevel $level,
         public string $metricValue,
         public string $hintKey,
         /** @var array<string, int|float|string> */

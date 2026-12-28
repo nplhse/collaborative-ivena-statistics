@@ -12,7 +12,6 @@ use App\User\Infrastructure\Repository\UserRepository;
  */
 final readonly class NotifyUserResolver
 {
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private UserRepository $userRepository,
     ) {

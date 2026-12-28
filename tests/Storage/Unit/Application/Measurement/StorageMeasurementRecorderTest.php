@@ -94,7 +94,7 @@ final class StorageMeasurementRecorderTest extends TestCase
         $recorder = $this->recorder();
 
         $this->expectException(StorageMeasurementInProgress::class);
-        $this->expectExceptionMessage('Another storage measurement is running.');
+        $this->expectExceptionMessageIsOrContains('Another storage measurement is running.');
 
         $recorder->record();
     }
@@ -104,7 +104,7 @@ final class StorageMeasurementRecorderTest extends TestCase
         $recorder = $this->recorder(StubStorageAnalyzer::create(scanFails: true));
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('disk gone');
+        $this->expectExceptionMessageIsOrContains('disk gone');
 
         try {
             $recorder->record();

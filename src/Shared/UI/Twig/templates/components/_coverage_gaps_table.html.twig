@@ -1,0 +1,26 @@
+{# Rows of CoverageGaps. Without header, the table continues the one above. #}
+<div class="table-responsive">
+    <table class="table table-sm table-vcenter mb-0 coverage-gaps-table">
+        <colgroup>
+            <col class="coverage-gaps-table__date">
+            <col class="coverage-gaps-table__date">
+            <col>
+        </colgroup>
+        <thead{% if not withHeader %} class="visually-hidden"{% endif %}>
+            <tr>
+                <th>{{ 'coverage.gaps.column.from'|trans({}, 'shared') }}</th>
+                <th>{{ 'coverage.gaps.column.to'|trans({}, 'shared') }}</th>
+                <th class="text-end">{{ 'coverage.gaps.column.days'|trans({}, 'shared') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for gap in gaps %}
+                <tr data-testid="coverage-gap">
+                    <td>{{ gap.firstDay|date('d.m.Y', false) }}</td>
+                    <td>{{ gap.lastDay|date('d.m.Y', false) }}</td>
+                    <td class="text-end text-nowrap">{{ 'coverage.gaps.days'|trans({count: gap.days}, 'shared') }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

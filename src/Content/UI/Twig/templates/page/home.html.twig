@@ -1,0 +1,18 @@
+{# The homepage (#433): full width, without breadcrumbs, card and sidebar. #}
+{% extends '@Shared/_layout_vertical.html.twig' %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/pages/home.css') }}">
+{% endblock %}
+
+{% block title %}{{ homepage.title }} - {{ parent() }}{% endblock %}
+
+{% block meta_description %}
+    {% if homepage.summary %}
+        <meta name="description" content="{{ homepage.summary }}">
+    {% endif %}
+{% endblock %}
+
+{% block page_body %}
+    {{ homepage.html|raw }}
+{% endblock %}

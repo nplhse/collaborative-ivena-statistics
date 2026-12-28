@@ -1,10 +1,10 @@
 /*
  * Schema module `ed_visit` of the encounter data preparation tool (#1301): what the generic core
- * (data-prep-core.js) does not know about ED visits. Required age and sex, vital signs, blood pressure,
+ * (data-prep-core.js) does not know about ED visits. Required age and gender, vital signs, blood pressure,
  * dispositions with care levels, departments and stations of the local map, the MTS catalog format and the
  * vitals reference. Loaded after the core, before the app; the server inlines it into the offline HTML file.
  *
- * Rules: docs/04-features/encounter/exchange-format.md and data-preparation-tool.md.
+ * Rules: docs/exchange-format.md of the plugin and docs/04-features/encounter/data-preparation-tool.md of the application.
  */
 (function (root) {
     'use strict';
@@ -192,25 +192,74 @@
         out.care_level = careLevel ?? 'unknown';
     }
 
+    /**
+     * Map editor of the `dispositions` section (#2743): the disposition and, for an admission or a transfer, the
+     * care level; the core passes its DOM helpers and the texts of this schema's contribution.
+     */
+    function dispositionEditor({ ariaLabel, value, label, element, option }) {
+        const disposition = element('select', { attrs: { 'aria-label': ariaLabel } }, [
+            option('', '—'),
+            ...DISPOSITIONS.map((code) => option(code, label(`mapValue_dispositions_${code}`))),
+        ]);
+        const careLevel = element(
+            'select',
+            { attrs: { 'aria-label': `${label('mapEditCareLevel')}: ${value}`, disabled: '' } },
+            [
+                option('', label('mapEditCareLevelNone')),
+                ...CARE_LEVELS.map((level) => option(level, label(`mapValue_stations_${level}`))),
+            ],
+        );
+        disposition.addEventListener('change', () => {
+            const allowed = CARE_LEVEL_DISPOSITIONS.includes(disposition.value);
+            careLevel.disabled = !allowed;
+            if (!allowed) {
+                careLevel.value = '';
+            }
+        });
+        return {
+            node: element('span', { className: 'map-edit-pair' }, [disposition, careLevel]),
+            read() {
+                if (disposition.value === '') {
+                    return null;
+                }
+                return careLevel.value === ''
+                    ? { disposition: disposition.value }
+                    : { disposition: disposition.value, careLevel: careLevel.value };
+            },
+        };
+    }
+
     prep.registerSchema('ed_visit', {
-        // Constants and checks the local map editor of the app uses.
-        CARE_LEVELS,
-        CARE_LEVEL_DISPOSITIONS,
-        DISPOSITIONS,
         isDepartmentName,
 
         catalogFormat: CATALOG_FORMAT,
         parseCatalog,
         catalogLists: CATALOG_LISTS,
 
-        skipReasons: ['noAge', 'noSex'],
+        skipReasons: ['noAge', 'noGender'],
         report() {
             return { ageFromBirthDate: 0, ageClamped: 0, vitalsEmptied: {}, careLevelUnknown: 0 };
         },
+        reportLines: (report) => [
+            ['reportAgeFromBirthDate', report.ageFromBirthDate],
+            ['reportAgeClamped', report.ageClamped],
+            ['reportCareLevelUnknown', report.careLevelUnknown],
+        ],
+        reportEmptied: (report) => [['reportVitalsEmptied', report.vitalsEmptied]],
+        catalogSummary: (catalog) => [
+            'catalogCounts',
+            {
+                diagrams: catalog.diagrams.length,
+                indicators: catalog.indicators.length,
+                aliases:
+                    Object.keys(catalog.aliases.diagrams).length +
+                    Object.keys(catalog.aliases.indicators).length,
+            },
+        ],
 
         /**
          * Required demographics before the keys: age (from the age column, else from the birth date at the anchor,
-         * clamped to 1..99) and sex. Returns the skip reason of a row without them.
+         * clamped to 1..99) and gender. Returns the skip reason of a row without them.
          */
         beforeKeys({ row, cell, out, report, profile, anchor }) {
             const ageText = /^(\d{1,3})\b/.exec(cell(row, profile.age.column));
@@ -232,19 +281,19 @@
             }
             out.age = String(clampAge(age));
 
-            const sexRule = profile.fields.sex;
-            const sex = mapCode(sexRule, cell(row, sexRule.column));
-            if (sex === undefined) {
-                const raw = cell(row, sexRule.column);
+            const genderRule = profile.fields.gender;
+            const gender = mapCode(genderRule, cell(row, genderRule.column));
+            if (gender === undefined) {
+                const raw = cell(row, genderRule.column);
                 if (raw !== '') {
-                    count(report.unmapped, 'sex', raw);
+                    count(report.unmapped, 'gender', raw);
                 }
-                return 'noSex';
+                return 'noGender';
             }
-            out.sex = sex;
+            out.gender = gender;
             return null;
         },
-        handledFields: ['sex'],
+        handledFields: ['gender'],
 
         ruleTypes: {
             vital(name, rule, raw, context) {
@@ -335,8 +384,16 @@
             sections: [
                 // Names the import resolves, bundled into the tool at download (#1638).
                 { name: 'departments', valid: isDepartmentName, catalog: 'department-names' },
-                { name: 'stations', valid: (level) => CARE_LEVELS.includes(level) },
-                { name: 'dispositions', valid: isValidDispositionTarget },
+                {
+                    name: 'stations',
+                    valid: (level) => CARE_LEVELS.includes(level),
+                    values: CARE_LEVELS,
+                },
+                {
+                    name: 'dispositions',
+                    valid: isValidDispositionTarget,
+                    editor: dispositionEditor,
+                },
             ],
             /**
              * Report fields (`report.unmapped`) whose values the local map assigns, with the map section:

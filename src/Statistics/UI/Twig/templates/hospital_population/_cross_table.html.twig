@@ -1,20 +1,19 @@
 {% macro coverage_badge(coverage) %}
     {% set percent = coverage * 100 %}
     {% set badgeClass = percent < 33 ? 'bg-red-lt text-red' : (percent < 66 ? 'bg-yellow-lt text-yellow' : 'bg-green-lt text-green') %}
-    <span class="badge {{ badgeClass }}">{{ percent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%</span>
+    <span class="badge {{ badgeClass }}">{{ percent|format_share(short: true) }}</span>
 {% endmacro %}
 
 {% macro share_badge(sharePercent) %}
-    {% set badgeClass = sharePercent < 5 ? 'bg-red-lt text-red' : (sharePercent < 15 ? 'bg-yellow-lt text-yellow' : 'bg-green-lt text-green') %}
-    <span class="badge {{ badgeClass }}">{{ sharePercent|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }}%</span>
+    <span class="badge bg-secondary-lt text-secondary">{{ sharePercent|format_share(short: true) }}</span>
 {% endmacro %}
 
 {% macro coverage_cell(cell) %}
     {% if cell.population > 0 %}
         <div class="small text-secondary mb-1">
-            {{ cell.participants|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
+            {{ cell.participants|format_count }}
             /
-            {{ cell.population|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}
+            {{ cell.population|format_count }}
         </div>
         {{ _self.coverage_badge(cell.coverage) }}
     {% else %}
@@ -24,9 +23,9 @@
 
 {% macro allocation_cell(cell) %}
     {% if cell.suppressionLabel %}
-        <span class="text-secondary" data-testid="stats-hospital-population-allocation-cell-suppressed">{{ cell.suppressionLabel }}</span>
+        <span class="text-secondary" data-testid="stats-hospital-population-allocation-cell-suppressed"><twig:Statistics:HiddenValue :text="cell.suppressionLabel" /></span>
     {% elseif cell.totalAllocations > 0 %}
-        <div class="fw-semibold mb-1">{{ cell.totalAllocations|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
+        <div class="fw-semibold mb-1">{{ cell.totalAllocations|format_count }}</div>
         {{ _self.share_badge(cell.sharePercent) }}
     {% else %}
         <span class="text-secondary">–</span>
@@ -36,7 +35,7 @@
 {% macro cross_table_shell(title, rowAxisLabel, columnAxisLabel, crossTable, mode) %}
     <div class="card h-100">
         <div class="card-header py-2">
-            <h3 class="card-title mb-0">{{ title }}</h3>
+            <h2 class="card-title mb-0">{{ title }}</h2>
         </div>
         <div class="table-responsive">
             <table class="table table-vcenter card-table table-sm mb-0 stats-hp-cross-table">
@@ -50,7 +49,7 @@
                     <tr>
                         <th scope="col" class="text-secondary fw-normal">{{ rowAxisLabel }}</th>
                         {% for column in crossTable.columns %}
-                            <th scope="col" class="text-center">{{ column.label }}</th>
+                            <th scope="col" class="text-center text-wrap">{{ column.label }}</th>
                         {% endfor %}
                     </tr>
                 </thead>

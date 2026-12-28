@@ -22,6 +22,19 @@ Once a newer release is installed, older releases are never shown again, also wh
 the newest release does not apply to the user, there is no card. There is no time limit: the card stays until the user
 hides it or a newer release is installed, so participants who sign in once a quarter or a year still see it.
 
+## Items of v0.5
+
+Installed by migration `Version20261228120000`.
+
+| Item | Shown to | Action |
+|---|---|---|
+| Open allocations directly: a row of the list opens the allocation (#3228) | participants (`ROLE_PARTICIPANT`, which the list needs) | the allocation list |
+| Forced allocations and closures in the overview (#3199) | users with the statistics permission of a hospital (owner or grant) | the statistics overview |
+| Trends by calendar month in the Analysis Explorer (#2997) | every user | the Analysis Explorer |
+| Choose how often your hospital submits data (#2101) | as in v0.4: owners with a hospital without a submission rhythm | as in v0.4 |
+
+The curve of closures and the data coverage are not items; they are announced in the release notes.
+
 ## Items of v0.4
 
 Installed by migration `Version20261212165012` (#2477). Clicks on its items are recorded from the start.
@@ -73,7 +86,7 @@ Keep the items few and important: the card stays until it is hidden, and every r
    `WhatsNewItemKey` and `WhatsNewService::buildItem()`, with EN and DE texts `whats_new.items.<key>.*` in the
    `onboarding` domain.
 2. Add a migration that inserts the release row:
-   `INSERT INTO whats_new_release (release_key, installed_at) VALUES ('v0.4', LOCALTIMESTAMP(0))`.
+   `INSERT INTO whats_new_release (release_key, installed_at) VALUES ('v0.5', LOCALTIMESTAMP(0))`.
    Without it the card of that release is never shown.
 3. Name the items for the admin overview: `onboarding_overview.whats_new.item.<key>` in the `admin` domain (EN and DE).
 

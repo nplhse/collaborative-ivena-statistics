@@ -40,7 +40,8 @@ final class MakeParticipantStoryTest extends AcceptanceTestCase
         $this->loginWithConsent($browser, 'alice', 'Gr33n-Valley-Lantern-42!')
             ->visit('/hospitals/requests/new')
             ->assertStatus(403)
-            ->visit('/logout')
+            ->visit('/')
+            ->click('[data-testid="user-menu-logout"]')
         ;
 
         $this->loginWithConsent($browser, 'admin')
@@ -51,7 +52,8 @@ final class MakeParticipantStoryTest extends AcceptanceTestCase
         $browser
             ->followRedirects()
             ->assertSee('Participant role has been granted.')
-            ->visit('/logout')
+            ->visit('/')
+            ->click('[data-testid="user-menu-logout"]')
         ;
 
         $this->loginWithConsent($browser, 'alice', 'Gr33n-Valley-Lantern-42!')

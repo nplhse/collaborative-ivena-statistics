@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\AnalysisExplorer\UI\Http;
 
+use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Statistics\AnalysisExplorer\Application\ExplorerAssistantFilters;
 use App\Statistics\AnalysisExplorer\Application\ExplorerAssistantQuery;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
@@ -12,7 +13,11 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerAssistantGoal;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerQueryKeys;
+use App\Statistics\Application\Mapping\AllocationStatsGenderProjectionCode;
+use App\Statistics\Application\Mapping\AllocationStatsTransportTypeProjectionCode;
 use App\Statistics\Application\Mapping\StatisticsAgeGroupFilter;
+use App\Statistics\Application\StatisticsQueryValue;
+use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
 
 final class ExplorerAssistantQueryFactory
@@ -39,7 +44,7 @@ final class ExplorerAssistantQueryFactory
             $columnGrain instanceof AnalysisDimensionGrain ? $columnGrain : null,
             $metric instanceof AnalysisMetricKey ? $metric : AnalysisMetricKey::AllocationCount,
             $dataSource instanceof AnalysisDataSourceKey ? $dataSource : AnalysisDataSourceKey::Allocations,
-            $this->filtersFromRequest($request, $malformed),
+            $this->filtersFromQuery($request->query),
             $malformed,
         );
     }
@@ -49,16 +54,12 @@ final class ExplorerAssistantQueryFactory
      */
     private function optionalEnum(string $enumClass, Request $request, string $key, bool &$malformed): ?\BackedEnum
     {
-        if (!$request->query->has($key)) {
+        $raw = $request->query->all()[$key] ?? null;
+        if (!\is_string($raw) || '' === trim($raw)) {
             return null;
         }
 
-        $raw = trim($request->query->getString($key));
-        if ('' === $raw) {
-            return null;
-        }
-
-        $value = $enumClass::tryFrom($raw);
+        $value = $enumClass::tryFrom(StatisticsQueryValue::parseText($raw));
         if (!$value instanceof \BackedEnum) {
             $malformed = true;
 
@@ -68,81 +69,30 @@ final class ExplorerAssistantQueryFactory
         return $value;
     }
 
-    private function filtersFromRequest(Request $request, bool &$malformed): ExplorerAssistantFilters
+    /**
+     * An invalid filter sets no restriction, as in the filter drawer. Only the values that define the analysis make the
+     * query malformed (#2699).
+     *
+     * @param InputBag<string> $query
+     */
+    private function filtersFromQuery(InputBag $query): ExplorerAssistantFilters
     {
+        $ageGroup = StatisticsQueryValue::text($query, 'age_group');
+
         return new ExplorerAssistantFilters(
-            departmentId: $this->optionalInt($request, 'department', $malformed),
-            specialityId: $this->optionalInt($request, 'speciality', $malformed),
-            urgency: $this->optionalInt($request, 'urgency', $malformed),
-            transportType: $this->optionalInt($request, 'transport_type', $malformed),
-            gender: $this->optionalInt($request, 'gender', $malformed),
-            ageGroup: $this->optionalAgeGroup($request),
-            resus: $this->optionalBool($request, 'resus', $malformed),
-            cpr: $this->optionalBool($request, 'cpr', $malformed),
-            ventilation: $this->optionalBool($request, 'ventilation', $malformed),
-            assignmentId: $this->optionalInt($request, 'assignment', $malformed),
-            indicationId: $this->optionalInt($request, 'indication', $malformed),
-            secondaryIndicationId: $this->optionalInt($request, 'secondary_indication', $malformed),
-            indicationGroupId: $this->optionalInt($request, 'indication_group', $malformed),
+            departmentId: StatisticsQueryValue::positiveInt($query, 'department'),
+            specialityId: StatisticsQueryValue::positiveInt($query, 'speciality'),
+            urgency: AllocationUrgency::tryFromQueryValue(StatisticsQueryValue::positiveInt($query, 'urgency'))?->value,
+            transportType: AllocationStatsTransportTypeProjectionCode::tryFrom(StatisticsQueryValue::positiveInt($query, 'transport_type') ?? 0)?->value,
+            gender: AllocationStatsGenderProjectionCode::tryFrom(StatisticsQueryValue::positiveInt($query, 'gender') ?? 0)?->value,
+            ageGroup: StatisticsAgeGroupFilter::isKnown($ageGroup) ? $ageGroup : null,
+            resus: StatisticsQueryValue::optionalFlag(StatisticsQueryValue::text($query, 'resus')),
+            cpr: StatisticsQueryValue::optionalFlag(StatisticsQueryValue::text($query, 'cpr')),
+            ventilation: StatisticsQueryValue::optionalFlag(StatisticsQueryValue::text($query, 'ventilation')),
+            assignmentId: StatisticsQueryValue::positiveInt($query, 'assignment'),
+            indicationId: StatisticsQueryValue::positiveInt($query, 'indication'),
+            secondaryIndicationId: StatisticsQueryValue::positiveInt($query, 'secondary_indication'),
+            indicationGroupId: StatisticsQueryValue::positiveInt($query, 'indication_group'),
         );
-    }
-
-    private function optionalInt(Request $request, string $key, bool &$malformed): ?int
-    {
-        if (!$request->query->has($key)) {
-            return null;
-        }
-
-        $raw = trim($request->query->getString($key));
-        if ('' === $raw) {
-            return null;
-        }
-
-        if (!ctype_digit($raw)) {
-            $malformed = true;
-
-            return null;
-        }
-
-        return (int) $raw;
-    }
-
-    private function optionalAgeGroup(Request $request): ?string
-    {
-        $key = $this->optionalString($request, 'age_group');
-
-        // An unknown age group sets no restriction, as in the filter drawer (#1724).
-        return null !== $key && StatisticsAgeGroupFilter::isKnown($key) ? $key : null;
-    }
-
-    private function optionalString(Request $request, string $key): ?string
-    {
-        if (!$request->query->has($key)) {
-            return null;
-        }
-
-        $raw = trim($request->query->getString($key));
-
-        return '' === $raw ? null : $raw;
-    }
-
-    private function optionalBool(Request $request, string $key, bool &$malformed): ?bool
-    {
-        if (!$request->query->has($key)) {
-            return null;
-        }
-
-        $raw = trim($request->query->getString($key));
-        if ('' === $raw) {
-            return null;
-        }
-
-        if (!\in_array($raw, ['0', '1'], true)) {
-            $malformed = true;
-
-            return null;
-        }
-
-        return '1' === $raw;
     }
 }

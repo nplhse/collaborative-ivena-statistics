@@ -34,14 +34,15 @@ final class TimeSeriesGrainResolver
     {
         return match ($period) {
             StatisticsFilterPeriod::Month => match ($grain) {
-                'month', 'quarter', 'year' => TimeSeriesGrain::Day->value,
+                'month', 'calendar_month', 'quarter', 'calendar_quarter', 'year' => TimeSeriesGrain::Day->value,
                 default => $grain,
             },
             StatisticsFilterPeriod::Quarter => match ($grain) {
-                'quarter', 'year' => TimeSeriesGrain::Month->value,
+                'quarter' => 'month',
+                'calendar_quarter', 'year' => 'calendar_month',
                 default => $grain,
             },
-            StatisticsFilterPeriod::Year => 'year' === $grain ? TimeSeriesGrain::Month->value : $grain,
+            StatisticsFilterPeriod::Year => 'year' === $grain ? 'calendar_month' : $grain,
             StatisticsFilterPeriod::Last12Months,
             StatisticsFilterPeriod::AllTime => $grain,
         };

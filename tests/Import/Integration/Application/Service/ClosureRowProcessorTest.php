@@ -18,17 +18,12 @@ final class ClosureRowProcessorTest extends KernelTestCase
         $profile = new ClosureHospitalProfile(
             selectedHospitalId: 1,
             selectedDisplayName: 'Klinikum Beispiel',
-            multiple: false,
-            distinctDisplays: [],
-            normalizedShortNames: [],
-            hospitalIdsByNormalizedName: [],
-            catalogDisplayByNormalized: [],
             differingFileLabel: null,
         );
 
         // RowRejectException uses its first message as the exception message.
         $this->expectException(RowRejectException::class);
-        $this->expectExceptionMessage('hospitalShortName');
+        $this->expectExceptionMessageIsOrContains('hospitalShortName');
 
         $processor->process([], new Import(), $profile);
     }

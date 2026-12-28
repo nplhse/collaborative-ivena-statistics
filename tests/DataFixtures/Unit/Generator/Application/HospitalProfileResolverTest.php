@@ -179,7 +179,7 @@ final class HospitalProfileResolverTest extends TestCase
     public function testAnIncoherentOrUnknownSelectionIsRefused(ProfileSelection $selection, string $message): void
     {
         $this->expectException(\DomainException::class);
-        $this->expectExceptionMessage($message);
+        $this->expectExceptionMessageIsOrContains($message);
 
         $this->resolve(HospitalTier::BASIC, HospitalSize::SMALL, $selection);
     }
@@ -260,7 +260,7 @@ final class HospitalProfileResolverTest extends TestCase
     public function testFiguresOutOfRangeAreRefused(): void
     {
         $this->expectException(\DomainException::class);
-        $this->expectExceptionMessage('beds must be more than 0; the annual volume must be more than 0; the closure share must lie from 0 to below 1');
+        $this->expectExceptionMessageIsOrContains('beds must be more than 0; the annual volume must be more than 0; the closure share must lie from 0 to below 1');
 
         $this->resolve(HospitalTier::BASIC, HospitalSize::SMALL, new ProfileSelection(beds: 0, annualVolume: -1, closureShare: 1.0));
     }

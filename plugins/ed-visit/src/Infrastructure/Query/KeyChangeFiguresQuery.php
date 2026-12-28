@@ -12,8 +12,6 @@ use Doctrine\DBAL\Connection;
 /**
  * What a key change with "delete" removes of the ED match review (#1053, #1375): effective IVENA links
  * (automatic or confirmed) and manual decisions (confirmed or rejected) in the matching history `encounter_match`.
- *
- * @psalm-suppress UnusedClass Tagged via KeyChangeFiguresProviderInterface.
  */
 final readonly class KeyChangeFiguresQuery implements KeyChangeFiguresProviderInterface
 {

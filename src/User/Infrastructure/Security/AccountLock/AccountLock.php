@@ -17,12 +17,13 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 /**
- * Locks password and login link sign-ins of an account after too many wrong passwords from any IP (#1762).
+ * Locks password sign-ins of an account after too many wrong passwords from any IP (#1762).
  *
  * `login_throttling` only counts per IP and username, so many IPs can keep guessing one account. Every wrong password
  * for an existing account takes a token of `login_account_failure`; the one that uses up the last token (the 20th within
- * an hour) locks the account for LOCK_DURATION. The lock ends on its own, with a password reset by the owner or when an administrator lifts it. The
- * owner is told once per lock (`security.account_locked`, email mandatory, also in the app).
+ * an hour) locks the account for LOCK_DURATION. The lock ends on its own, with a password reset or a sign-in by login
+ * link of the owner (#2506), or when an administrator lifts it. The owner is told once per lock
+ * (`security.account_locked`, email mandatory, also in the app).
  *
  * The lock is enforced only with `app.security.account_lock.enabled`. Off (the default for now), the threshold is still
  * counted and logged as `security.login.account_lock_threshold_reached`, so the frequency of such attacks can be
@@ -34,7 +35,6 @@ final readonly class AccountLock
 
     public const int LOCK_DURATION_HOURS = 3;
 
-    /** @psalm-suppress PossiblyUnusedMethod Built by the container. */
     public function __construct(
         #[Autowire(service: 'limiter.login_account_failure')]
         private RateLimiterFactoryInterface $failureLimiter,
@@ -89,7 +89,7 @@ final readonly class AccountLock
             type: 'security.account_locked',
             recipientUserIds: [$id],
             deduplicationKey: \sprintf('security.account_locked:%d:%s', $id, $now->format('YmdHis')),
-            parameters: ['hours' => self::LOCK_DURATION_HOURS],
+            parameters: ['hours' => self::LOCK_DURATION_HOURS, 'loginLink' => $user->isLoginLinkAllowed() ? 'yes' : 'no'],
             action: new NotificationAction('app_forgot_password_request'),
         ));
     }
@@ -100,6 +100,21 @@ final readonly class AccountLock
         $this->clear($user);
         $this->writer->saveUnlock($user);
         $this->logger->info('security.login.account_unlocked', ['user_id' => $user->getId()]);
+    }
+
+    /**
+     * A sign-in by login link proves access to the mailbox, so it lifts a lock and forgets earlier wrong passwords
+     * (#2506). Saved only when the account had a lock.
+     */
+    public function liftAfterLoginLink(User $user): void
+    {
+        $hadLock = $user->getLoginLockedUntil() instanceof \DateTimeImmutable;
+        $this->clear($user);
+        if (!$hadLock) {
+            return;
+        }
+        $this->writer->saveUnlock($user);
+        $this->logger->info('security.login.account_unlocked', ['user_id' => $user->getId(), 'by' => 'login_link']);
     }
 
     /**

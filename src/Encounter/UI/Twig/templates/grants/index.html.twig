@@ -26,6 +26,7 @@
                         <thead>
                             <tr>
                                 <th>{{ 'encounter.grant.column.user'|trans({}, 'encounter') }}</th>
+                                <th>{{ 'encounter.grant.column.plugin'|trans({}, 'encounter') }}</th>
                                 <th>{{ 'encounter.grant.column.actions'|trans({}, 'encounter') }}</th>
                                 <th>{{ 'encounter.grant.column.created_at'|trans({}, 'encounter') }}</th>
                                 <th class="w-1"></th>
@@ -35,13 +36,23 @@
                             {% for grant in grants %}
                                 <tr>
                                     <td>{{ users.link(grant.user, {avatar: 'xs'}) }}</td>
+                                    <td>{{ include('@Encounter/grants/_plugin.html.twig', {grant: grant}) }}</td>
                                     <td>{{ include('@Encounter/grants/_actions.html.twig', {grant: grant}) }}</td>
                                     <td>{{ grant.createdAt|date('d.m.Y H:i') }}</td>
                                     <td class="text-nowrap">
-                                        <a class="btn btn-sm" href="{{ path('app_encounter_grants_edit', {id: hospital.id, grantId: grant.id}) }}">{{ 'encounter.grant.action_edit'|trans({}, 'encounter') }}</a>
+                                        {#- Below xl only the icons show, so the table with the plugin column fits next to the sidebar. -#}
+                                        <a class="btn btn-sm" href="{{ path('app_encounter_grants_edit', {id: hospital.id, grantId: grant.id}) }}" title="{{ 'encounter.grant.action_edit'|trans({}, 'encounter') }}">
+                                            <twig:ux:icon name="tabler:pencil" class="icon m-0" aria-hidden="true" />
+                                            <span class="visually-hidden d-xl-none">{{ 'encounter.grant.action_edit'|trans({}, 'encounter') }}</span>
+                                            <span class="d-none d-xl-inline ms-1">{{ 'encounter.grant.action_edit'|trans({}, 'encounter') }}</span>
+                                        </a>
                                         <form class="d-inline" method="post" action="{{ path('app_encounter_grants_delete', {id: hospital.id, grantId: grant.id}) }}" data-controller="confirm-submit" data-confirm-submit-message-value="{{ 'encounter.grant.confirm_delete'|trans({}, 'encounter') }}" data-action="submit->confirm-submit#confirm">
                                             <input type="hidden" name="_token" value="{{ csrf_token('delete_encounter_grant_' ~ grant.id) }}">
-                                            <button class="btn btn-sm btn-outline-danger" type="submit">{{ 'encounter.grant.action_delete'|trans({}, 'encounter') }}</button>
+                                            <button class="btn btn-sm btn-outline-danger" type="submit" title="{{ 'encounter.grant.action_delete'|trans({}, 'encounter') }}">
+                                                <twig:ux:icon name="tabler:trash" class="icon m-0" aria-hidden="true" />
+                                                <span class="visually-hidden d-xl-none">{{ 'encounter.grant.action_delete'|trans({}, 'encounter') }}</span>
+                                                <span class="d-none d-xl-inline ms-1">{{ 'encounter.grant.action_delete'|trans({}, 'encounter') }}</span>
+                                            </button>
                                         </form>
                                     </td>
                                 </tr>

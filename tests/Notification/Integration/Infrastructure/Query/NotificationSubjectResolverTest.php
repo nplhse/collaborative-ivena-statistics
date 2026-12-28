@@ -71,6 +71,7 @@ final class NotificationSubjectResolverTest extends DatabaseKernelTestCase
     {
         return new InboxEntry(
             id: 1,
+            type: 'test.email',
             translationDomain: 'notification',
             titleKey: 'title',
             messageKey: 'message',

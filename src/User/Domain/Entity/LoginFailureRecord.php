@@ -14,7 +14,8 @@ use Doctrine\ORM\Mapping as ORM;
  * Username and IP are stored only as keyed hashes (HMAC-SHA256 with the app secret): equal values can be counted and
  * compared, but not read back. Written with DBAL by `LoginFailureRecorder`; the entity only maps the table.
  *
- * @psalm-suppress UnusedClass Maps the table for the schema; rows are written and read with DBAL.
+ * @psalm-suppress UnusedProperty Maps the table for the schema; rows are written and read with DBAL, so no property
+ *                 is read in PHP.
  */
 #[ORM\Entity(readOnly: true)]
 #[ORM\Table(name: 'login_failure_event')]

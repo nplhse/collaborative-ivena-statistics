@@ -14,7 +14,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * A removed account outside the admin (ADR 052, section 2): no profile, not in the user directory, and its posts and
@@ -23,8 +22,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class RemovedAccountVisibilityTest extends WebTestCase
 {
-    use Factories;
-
     private KernelBrowser $client;
 
     protected function setUp(): void

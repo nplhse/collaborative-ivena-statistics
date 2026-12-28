@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Tests\Unit\Application\Validation;
 
-use App\Encounter\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Application\Matching\PlannedMatch;
 use Cois\Plugin\EdVisit\Application\Validation\MatcherEvaluation;
 use Cois\Plugin\EdVisit\Application\Validation\ScoreBands;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use PHPUnit\Framework\TestCase;
 

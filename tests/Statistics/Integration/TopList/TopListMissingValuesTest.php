@@ -33,7 +33,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * 5 allocations: 2 with value A, 1 with value B and 2 without a value.
@@ -42,7 +41,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class TopListMissingValuesTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     /**
      * @param class-string<AbstractTopNTableReport>                                       $reportClass
@@ -64,7 +62,7 @@ final class TopListMissingValuesTest extends KernelTestCase
         self::assertSame($expectedTotal, $ranking->totalAllocations);
         self::assertSame(
             $expectedRows,
-            array_map(static fn (TopListRankedRow $row): array => [$row->label, $row->count, $row->share], $ranking->rows),
+            array_map(static fn (TopListRankedRow $row): array => [$row->label, $row->count, round($row->share, 1)], $ranking->rows),
         );
     }
 

@@ -63,12 +63,12 @@ class PlausibilitySnapshot
     private ?int $eligiblePairs = null;
 
     /** @var array<string, mixed>|null */
-    #[ORM\Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
+    #[ORM\Column(type: Types::JSONB, nullable: true)]
     private ?array $learningParameters = null;
 
     /** @var array<array-key, mixed>|null */
     #[Audit\AuditIgnore]
-    #[ORM\Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
+    #[ORM\Column(type: Types::JSONB, nullable: true)]
     private ?array $report = null;
 
     public function __construct(PlausibilitySnapshotOrigin $origin, \DateTimeImmutable $createdAt)

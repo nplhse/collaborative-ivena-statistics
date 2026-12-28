@@ -14,8 +14,6 @@ use Doctrine\ORM\Mapping as ORM;
 /**
  * One notification for one recipient (ADR 016). The publisher writes rows via DBAL
  * (see DbalNotificationPublisher); the entity is used for reading.
- *
- * @psalm-suppress ClassMustBeFinal
  */
 #[ORM\Entity(readOnly: true)]
 #[ORM\Table(name: 'notification')]

@@ -12,13 +12,11 @@ use App\Content\Infrastructure\Repository\PostRepository;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class PostRepositoryFindPublishedForIndexTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     public function testFindPublishedForIndexReturnsFewerPostsWhenTagsMultiplyJoinedRows(): void
     {

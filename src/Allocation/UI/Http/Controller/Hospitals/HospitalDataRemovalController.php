@@ -53,7 +53,7 @@ final class HospitalDataRemovalController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted()) {
-            $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+            $this->denyAccessUnlessGranted('IS_AUTHENTICATED_RECENTLY');
         }
 
         // A removal that started meanwhile (another tab) is refused by the remover.
@@ -74,6 +74,7 @@ final class HospitalDataRemovalController extends AbstractController
         return $this->render('@Allocation/hospitals/data_removal/index.html.twig', [
             'hospital' => $hospital,
             'preview' => $hospital->isDataRemovalPending() ? [] : $this->remover->preview($hospital),
+            'stepLabels' => $this->remover->stepLabels(),
             'lastRun' => $this->entityManager->getRepository(HospitalDataRemovalRun::class)->findOneBy(['hospital' => $hospital], ['id' => 'DESC']),
             'form' => $form,
         ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
@@ -83,7 +84,9 @@ final class HospitalDataRemovalController extends AbstractController
      * Within the rate limit, the hospital name, the password and the code (when the second factor is on) are right. A
      * wrong value adds an error to its field.
      *
-     * @param FormInterface<array{confirmName: string|null, currentPassword: string|null, code?: string|null}|null> $form
+     * @template TData
+     *
+     * @param FormInterface<TData> $form
      */
     private function confirmed(FormInterface $form, Hospital $hospital, User $user): bool
     {
@@ -119,7 +122,7 @@ final class HospitalDataRemovalController extends AbstractController
     {
         $this->denyAccessUnlessGranted(HospitalDataRemovalAttribute::VIEW_RUN, $run);
 
-        return $this->render('@Allocation/hospitals/data_removal/run.html.twig', ['run' => $run]);
+        return $this->render('@Allocation/hospitals/data_removal/run.html.twig', ['run' => $run, 'stepLabels' => $this->remover->stepLabels()]);
     }
 
     /** The step list alone, which the run page reloads until the run is finished. */
@@ -128,6 +131,6 @@ final class HospitalDataRemovalController extends AbstractController
     {
         $this->denyAccessUnlessGranted(HospitalDataRemovalAttribute::VIEW_RUN, $run);
 
-        return $this->render('@Allocation/hospitals/data_removal/_progress.html.twig', ['run' => $run]);
+        return $this->render('@Allocation/hospitals/data_removal/_progress.html.twig', ['run' => $run, 'stepLabels' => $this->remover->stepLabels()]);
     }
 }

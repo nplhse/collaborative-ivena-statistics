@@ -7,9 +7,12 @@ namespace App\Tests\Statistics\Unit\GenericAnalysis\Infrastructure\Query;
 use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisQuery;
+use App\Statistics\GenericAnalysis\Infrastructure\Query\AllocationPopulationSqlBuilder;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationDistributionSqlBuilder;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAnalysisScopeSqlFilter;
 use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
+use App\Statistics\GenericAnalysis\Registry\MeasureRegistry;
+use Doctrine\DBAL\ArrayParameterType;
 use PHPUnit\Framework\TestCase;
 
 final class GenericAllocationDistributionSqlBuilderTest extends TestCase
@@ -19,8 +22,7 @@ final class GenericAllocationDistributionSqlBuilderTest extends TestCase
     protected function setUp(): void
     {
         $this->builder = new GenericAllocationDistributionSqlBuilder(
-            new DimensionRegistry(),
-            new GenericAnalysisScopeSqlFilter(),
+            new AllocationPopulationSqlBuilder(new DimensionRegistry(), new GenericAnalysisScopeSqlFilter(), new MeasureRegistry()),
         );
     }
 
@@ -33,11 +35,26 @@ final class GenericAllocationDistributionSqlBuilderTest extends TestCase
         ));
 
         self::assertStringContainsString('urgency_code AS bucket', $sql);
-        self::assertStringContainsString('CASE WHEN arrival_at >= created_at THEN EXTRACT(EPOCH FROM (arrival_at - created_at)) / 60.0 END AS value', $sql);
+        self::assertStringContainsString('CASE WHEN a.arrival_at >= a.created_at THEN EXTRACT(EPOCH FROM (a.arrival_at - a.created_at)) / 60.0 END AS value', $sql);
         self::assertStringContainsString('FROM allocation_stats_projection', $sql);
         // #1787: negative durations are left out of the distribution.
-        self::assertStringContainsString('arrival_at >= created_at', $sql);
+        self::assertStringContainsString('a.arrival_at >= a.created_at', $sql);
         self::assertSame([], $params);
+    }
+
+    public function testLeavesOutTheExcludedHospitals(): void
+    {
+        // #2862: the same population as the analysis builder in a reference comparison.
+        [$sql, $params, $types] = $this->builder->build(new AnalysisQuery(
+            primaryDimensionKey: 'urgency',
+            scopeCriteria: StatisticsScopeCriteria::public(),
+            periodBounds: new StatisticsPeriodBounds(null),
+            excludedHospitalIds: [4, 5],
+        ));
+
+        self::assertStringContainsString('hospital_id NOT IN (:excluded_hospital_ids)', $sql);
+        self::assertSame([4, 5], $params['excluded_hospital_ids']);
+        self::assertSame(ArrayParameterType::INTEGER, $types['excluded_hospital_ids']);
     }
 
     public function testAppliesPeriodFilter(): void
@@ -84,7 +101,7 @@ final class GenericAllocationDistributionSqlBuilderTest extends TestCase
             ],
         ));
 
-        self::assertStringContainsString('age IS NOT NULL AND age < 18', $sql);
+        self::assertStringContainsString('a.age IS NOT NULL AND a.age < 18', $sql);
         self::assertStringNotContainsString('filter_age_group', $sql);
     }
 
@@ -126,5 +143,20 @@ final class GenericAllocationDistributionSqlBuilderTest extends TestCase
         self::assertStringNotContainsString('filter_age_group', $sql);
         self::assertStringNotContainsString('age >=', $sql);
         self::assertNotContains('0_18', $params);
+    }
+
+    public function testClinicalIndicatorAxesYieldOneValuePerIndicator(): void
+    {
+        // #2913: the unpivot of the count, and only rows whose allocation has the indicator of the bucket.
+        [$sql] = $this->builder->build(new AnalysisQuery(
+            primaryDimensionKey: 'clinical_resources',
+            scopeCriteria: StatisticsScopeCriteria::public(),
+            periodBounds: new StatisticsPeriodBounds(null),
+        ));
+
+        self::assertStringContainsString("FROM allocation_stats_projection a\nCROSS JOIN (VALUES ('resus'), ('cathlab')) AS i(indicator_key)", $sql);
+        self::assertStringContainsString('i.indicator_key AS bucket', $sql);
+        self::assertStringContainsString('AND (CASE i.indicator_key', $sql);
+        self::assertStringContainsString('a.requires_resus IS TRUE', $sql);
     }
 }

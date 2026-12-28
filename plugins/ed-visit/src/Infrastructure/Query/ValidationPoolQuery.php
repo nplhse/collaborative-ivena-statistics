@@ -11,8 +11,6 @@ use Doctrine\DBAL\Connection;
 /**
  * Counts of the validation samples (`encounter_validation_sample`) and their items per hospital (#1402). An
  * item counts as judged once it has a verdict, the same rule as the sample page.
- *
- * @psalm-suppress UnusedClass Wired as the only implementation of ValidationPoolReaderInterface.
  */
 final readonly class ValidationPoolQuery implements ValidationPoolReaderInterface
 {

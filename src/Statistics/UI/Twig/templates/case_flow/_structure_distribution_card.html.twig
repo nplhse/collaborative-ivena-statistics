@@ -3,11 +3,10 @@
     <div class="card-body">
         <p class="mb-2">{{ card.titleTranslationKey|trans({}, 'statistics') }}</p>
         {% if card.segments is not empty %}
-            <div class="progress progress-separated mb-3">
+            <div class="progress progress-separated mb-3" aria-hidden="true">
                 {% for segment in card.segments %}
                     <div class="progress-bar {{ segment.barClass }}"
-                         style="width: {{ segment.percent }}%"
-                         aria-label="{{ segment.labelTranslationKey|trans({}, statistics_label_domain(segment.labelTranslationKey)) }}"></div>
+                         style="width: {{ segment.percent }}%"></div>
                 {% endfor %}
             </div>
             <div class="d-flex flex-column gap-1">
@@ -15,7 +14,7 @@
                     <span class="d-inline-flex align-items-center">
                         <span class="legend me-1 {{ segment.barClass }}"></span>
                         <span>{{ segment.labelTranslationKey|trans({}, statistics_label_domain(segment.labelTranslationKey)) }}</span>
-                        <span class="text-secondary text-nowrap ms-1">{{ segment.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }} ({{ segment.percent|format_number({max_fraction_digit: 1, rounding_mode: 'halfup'}) }}%)</span>
+                        <span class="text-secondary text-nowrap ms-1">{{ segment.count|format_count }} ({{ segment.percent|format_share(short: true) }})</span>
                     </span>
                 {% endfor %}
             </div>

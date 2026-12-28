@@ -33,6 +33,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\ChoiceFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\DateTimeFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
@@ -101,7 +102,9 @@ final class HospitalAssignmentRequestCrudController extends AbstractCrudControll
             $choices[$status->value] = new TranslatableMessage('admin.hospital_assignment_request.status.'.$status->value, domain: 'admin');
         }
 
-        return $filters->add(ChoiceFilter::new('status', new TranslatableMessage('admin.hospital_assignment_request.field.status', domain: 'admin'))->setTranslatableChoices($choices));
+        return $filters
+            ->add(ChoiceFilter::new('status', new TranslatableMessage('admin.hospital_assignment_request.field.status', domain: 'admin'))->setTranslatableChoices($choices))
+            ->add(DateTimeFilter::new('createdAt', new TranslatableMessage('admin.hospital_assignment_request.field.created_at', domain: 'admin')));
     }
 
     #[\Override]
@@ -112,8 +115,8 @@ final class HospitalAssignmentRequestCrudController extends AbstractCrudControll
 
         // Pending requests first, then the newest.
         return $queryBuilder->addSelect(\sprintf("CASE WHEN %s.status = 'pending' THEN 0 ELSE 1 END AS HIDDEN pendingFirst", $alias))
-            ->orderBy('pendingFirst', 'ASC')
-            ->addOrderBy($alias.'.createdAt', 'DESC');
+            ->orderBy('pendingFirst', \SortDirection::Ascending)
+            ->addOrderBy($alias.'.createdAt', \SortDirection::Descending);
     }
 
     #[\Override]
@@ -261,7 +264,7 @@ final class HospitalAssignmentRequestCrudController extends AbstractCrudControll
                 'label' => 'admin.hospital_assignment_request.form.hospital',
                 'placeholder' => 'admin.hospital_assignment_request.form.hospital_placeholder',
                 'choice_label' => static fn (Hospital $hospital): string => '' === $hospital->getAddress()->getCity() ? (string) $hospital->getName() : \sprintf('%s (%s)', (string) $hospital->getName(), $hospital->getAddress()->getCity()),
-                'query_builder' => static fn (EntityRepository $repository): QueryBuilder => $repository->createQueryBuilder('h')->orderBy('h.name', 'ASC'),
+                'query_builder' => static fn (EntityRepository $repository): QueryBuilder => $repository->createQueryBuilder('h')->orderBy('h.name', \SortDirection::Ascending),
                 'constraints' => [new Assert\NotNull()],
             ])
             ->add('version', HiddenType::class)

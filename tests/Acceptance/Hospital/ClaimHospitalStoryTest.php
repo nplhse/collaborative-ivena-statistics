@@ -36,7 +36,8 @@ final class ClaimHospitalStoryTest extends AcceptanceTestCase
             ->click('Send request')
             ->assertOn('/hospitals/requests')
             ->assertSeeIn('[data-testid="hospital-assignment-request"]', 'Klinikum Süd')
-            ->visit('/logout')
+            ->visit('/')
+            ->click('[data-testid="user-menu-logout"]')
         ;
 
         $request = self::getContainer()->get(HospitalAssignmentRequestRepository::class)->findForRequester($alice)[0];
@@ -45,7 +46,8 @@ final class ClaimHospitalStoryTest extends AcceptanceTestCase
             ->assertSeeIn('table', 'Klinikum Süd')
             ->visit('/admin/hospital-assignment-request/'.$request->getId())
             ->click('Approve and grant access')
-            ->visit('/logout')
+            ->visit('/')
+            ->click('[data-testid="user-menu-logout"]')
         ;
 
         $this->loginWithConsent($browser, 'alice')

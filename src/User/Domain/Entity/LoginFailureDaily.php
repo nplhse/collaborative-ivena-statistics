@@ -58,7 +58,6 @@ class LoginFailureDaily
     ) {
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     /**
      * Finished days to write: from the day after the last daily row (or the day of the first failure) up to yesterday,
      * but none older than single failures are kept. Yesterday is always included, so a second run on the same day

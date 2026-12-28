@@ -91,7 +91,7 @@ final class TermsAcceptanceRepository extends ServiceEntityRepository
             ->from(Hospital::class, 'h')
             ->where('h.id IN ('.$earlier->getDQL().')')
             ->andWhere('h.id NOT IN ('.$current->getDQL().')')
-            ->orderBy('h.name', 'ASC')
+            ->orderBy('h.name', \SortDirection::Ascending)
             ->setParameter('user', (int) $user->getId(), Types::INTEGER)
             ->setParameter('kind', TermsAcceptanceKind::UploadAuthority->value, Types::STRING)
             ->setParameter('version', $termsVersion, Types::STRING)

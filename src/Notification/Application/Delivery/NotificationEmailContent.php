@@ -6,8 +6,6 @@ namespace App\Notification\Application\Delivery;
 
 /**
  * The email of one delivery while it is being built. Starts as the generic notification email.
- *
- * @psalm-suppress PossiblyUnusedProperty type and parameters are there for customizers that need them.
  */
 final class NotificationEmailContent
 {

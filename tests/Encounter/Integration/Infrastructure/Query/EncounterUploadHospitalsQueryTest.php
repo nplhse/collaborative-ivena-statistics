@@ -11,7 +11,6 @@ use App\Tests\Support\Encounter\EncounterTestFixtures;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Hospitals a user may upload encounter files for (ADR 028). The uploader holds UPLOAD for Beta, VIEW_CASES and
@@ -21,7 +20,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class EncounterUploadHospitalsQueryTest extends KernelTestCase
 {
     use EncounterTestFixtures;
-    use Factories;
 
     private Hospital $alpha;
 

@@ -86,9 +86,9 @@ final class MetricRegistryTest extends TestCase
      */
     public static function transportMetricExpressions(): iterable
     {
-        yield 'mean uses the epoch difference' => ['mean_transport_time', 'AVG(CASE WHEN arrival_at >= created_at THEN EXTRACT(EPOCH FROM (arrival_at - created_at))'];
+        yield 'mean uses the epoch difference' => ['mean_transport_time', 'AVG(CASE WHEN a.arrival_at >= a.created_at THEN EXTRACT(EPOCH FROM (a.arrival_at - a.created_at))'];
         yield 'median uses the 50th percentile' => ['median_transport_time', 'PERCENTILE_CONT(0.5)'];
-        yield 'median uses the arrival difference' => ['median_transport_time', 'arrival_at - created_at'];
+        yield 'median uses the arrival difference' => ['median_transport_time', 'a.arrival_at - a.created_at'];
     }
 
     #[DataProvider('transportMetricExpressions')]
@@ -116,7 +116,7 @@ final class MetricRegistryTest extends TestCase
 
         self::assertSame(MetricFormat::Percent, $metric->defaultFormat);
         self::assertSame($column, $metric->sourceColumn);
-        self::assertStringContainsString(sprintf('FILTER (WHERE %s IS TRUE)', $column), $metric->sqlSelectExpression ?? '');
+        self::assertStringContainsString(sprintf('FILTER (WHERE a.%s IS TRUE)', $column), $metric->sqlSelectExpression ?? '');
         self::assertStringContainsString('NULLIF(COUNT(*), 0)', $metric->sqlSelectExpression ?? '');
     }
 

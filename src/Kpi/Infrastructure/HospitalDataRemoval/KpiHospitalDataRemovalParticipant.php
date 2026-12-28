@@ -8,17 +8,16 @@ use App\Kpi\Application\Service\KpiAggregationService;
 use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInterface;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Recomputes the daily KPIs of every day the hospital had KPIs (#1539, ADR 052 section 9), after its imports went:
  * the hospital's own rows disappear and the platform-wide rows of those days no longer count its imports. Runs last.
- *
- * @psalm-suppress UnusedClass Tagged via HospitalDataRemovalParticipantInterface.
  */
 #[AsTaggedItem(priority: -100)]
 final readonly class KpiHospitalDataRemovalParticipant implements HospitalDataRemovalParticipantInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
         private KpiAggregationService $aggregation,
@@ -29,6 +28,12 @@ final readonly class KpiHospitalDataRemovalParticipant implements HospitalDataRe
     public function key(): string
     {
         return 'kpi';
+    }
+
+    #[\Override]
+    public function label(): TranslatableInterface
+    {
+        return new TranslatableMessage('hospital_data_removal.step.kpi', [], 'allocation');
     }
 
     #[\Override]

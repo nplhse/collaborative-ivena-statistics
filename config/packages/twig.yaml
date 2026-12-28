@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../schema.json
 twig:
     file_name_pattern: '*.twig'
 
@@ -30,6 +31,7 @@ twig:
         '%kernel.project_dir%/src/Feedback/UI/Twig/templates': Feedback
         '%kernel.project_dir%/src/Import/UI/Twig/templates': Import
         '%kernel.project_dir%/src/Notification/UI/Twig/templates': Notification
+        '%kernel.project_dir%/src/Plugin/UI/Twig/templates': Plugin
         '%kernel.project_dir%/src/User/UI/Twig/templates': User
         '%kernel.project_dir%/src/Research/UI/Twig/templates': Research
         '%kernel.project_dir%/src/Shared/UI/Twig/templates': Shared

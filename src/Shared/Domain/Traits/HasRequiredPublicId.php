@@ -18,9 +18,6 @@ trait HasRequiredPublicId
     #[ORM\Column(type: 'uuid', unique: true)]
     private ?Uuid $publicId = null;
 
-    /**
-     * @psalm-suppress PossiblyUnusedMethod Doctrine lifecycle callback
-     */
     #[ORM\PrePersist]
     public function ensurePublicId(): void
     {
@@ -32,7 +29,6 @@ trait HasRequiredPublicId
         return $this->publicId;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function setPublicId(Uuid $publicId): static
     {
         $this->publicId = $publicId;

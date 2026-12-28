@@ -110,7 +110,7 @@ The values live in `app.messenger_monitoring.retention` (`hourly_days`, `failure
 - `job_run` grows by about 10,000 rows per year from scheduler jobs, mostly the hourly reconciliation; the retention keeps it bounded.
 - `JobRunCatalog` learns the new jobs, their metrics keys and the status `skipped`.
 - The open retention question of ADR 018 is answered here.
-- Symfony 8.2's Messenger logging middleware (issue #652) can add per-message log lines later; it does not replace these counters.
+- Symfony 8.2's Messenger logging middleware (issue #652) can add per-message log lines later; it does not replace these counters. It was not adopted: it logs only the memory difference before and after a handler, not the peak. The peak memory per message type comes from `messenger_metric.memory_peak_bytes_max` instead (#2702).
 
 ## Related
 

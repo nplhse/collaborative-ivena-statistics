@@ -24,8 +24,6 @@ use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
  * more code guesses than its limit. This limiter keys on the account, takes a token for every code before it is checked
  * (so concurrent attempts count too) and is only reset when a code was accepted, never by the password or the login
  * link.
- *
- * @psalm-suppress UnusedClass
  */
 final readonly class TwoFactorFailureThrottlingListener
 {

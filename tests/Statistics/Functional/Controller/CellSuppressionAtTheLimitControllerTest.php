@@ -16,11 +16,15 @@ use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Tests\Support\Foundry\CreatesDataForTheClass;
 use App\User\Domain\Factory\UserFactory;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
+
+use function Zenstruck\Foundry\Persistence\flush_after;
 
 /**
  * Small cells of lists that hold exactly as many values as their limit (#1858, #2518). Three foreign hospitals A, B,
@@ -34,18 +38,28 @@ use Symfony\Component\HttpFoundation\Request;
  * report's top tables.
  *
  * Every list shows every value, so its rows add up to the total: next to the small cell, the smallest shown one is
- * hidden as well.
+ * hidden as well. The cases are created once for the class (#2817).
  */
 #[Group('materialized-view')]
+#[ShareSetUpBeforeClassChanges]
 final class CellSuppressionAtTheLimitControllerTest extends DashboardControllerTestCase
 {
     use ClockSensitiveTrait;
+    use CreatesDataForTheClass;
+
+    #[\Override]
+    public static function setUpBeforeClass(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
+        self::createDataForTheClass(static function (): void {
+            self::seed();
+        });
+    }
 
     public function testTopListWithExactlyTheLimitHidesTheSmallestShownCellToo(): void
     {
         self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
         $client = $this->createClientAsRoleUser();
-        $this->seed();
 
         $crawler = $client->request(Request::METHOD_GET, '/statistics/top-lists/top_diagnoses?scope=public&period=all&limit=10');
 
@@ -62,7 +76,6 @@ final class CellSuppressionAtTheLimitControllerTest extends DashboardControllerT
     {
         self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
         $client = $this->createClientAsRoleUser();
-        $this->seed();
 
         $crawler = $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=all');
 
@@ -79,7 +92,6 @@ final class CellSuppressionAtTheLimitControllerTest extends DashboardControllerT
     {
         self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
         $client = $this->createClientAsRoleUser();
-        $this->seed();
 
         $crawler = $client->request(Request::METHOD_GET, '/statistics/overview/top-reports?scope=public&period=all');
 
@@ -96,7 +108,6 @@ final class CellSuppressionAtTheLimitControllerTest extends DashboardControllerT
     {
         self::mockTime(new \DateTimeImmutable('2026-04-15 12:00:00'));
         $client = $this->createClientAsRoleUser();
-        $this->seed();
 
         $crawler = $client->request(Request::METHOD_GET, '/statistics/reports/monthly?scope=public&year=2026&month=3');
 
@@ -123,7 +134,7 @@ final class CellSuppressionAtTheLimitControllerTest extends DashboardControllerT
         return array_values(array_filter($cells, static fn (array $cell): bool => !is_numeric($cell[1])));
     }
 
-    private function seed(): void
+    private static function seed(): void
     {
         $user = UserFactory::createOne(['username' => 'cell-limit-'.bin2hex(random_bytes(4))]);
         $state = StateFactory::createOne(['name' => 'CellLimitState']);
@@ -169,28 +180,30 @@ final class CellSuppressionAtTheLimitControllerTest extends DashboardControllerT
             $importIds[] = (int) $import->getId();
         }
 
-        $hour = 0;
-        foreach ($cells as [$indicationName, $departmentName, $casesA, $casesB, $casesC]) {
-            $indication = IndicationNormalizedFactory::createOne(['name' => $indicationName]);
-            foreach ([$casesA, $casesB, $casesC] as $index => $count) {
-                [$hospital, $import] = $hospitals[$index];
-                for ($i = 0; $i < $count; ++$i, ++$hour) {
-                    $createdAt = new \DateTimeImmutable('2026-03-01 00:00:00')->modify(\sprintf('+%d hours', $hour));
-                    AllocationFactory::createOne([
-                        'import' => $import,
-                        'hospital' => $hospital,
-                        'state' => $state,
-                        'dispatchArea' => $dispatchArea,
-                        'department' => $departments[$departmentName],
-                        'indicationNormalized' => $indication,
-                        'createdAt' => $createdAt,
-                        'arrivalAt' => $createdAt->modify('+20 minutes'),
-                    ]);
+        flush_after(static function () use ($cells, $hospitals, $state, $dispatchArea, $departments): void {
+            $hour = 0;
+            foreach ($cells as [$indicationName, $departmentName, $casesA, $casesB, $casesC]) {
+                $indication = IndicationNormalizedFactory::createOne(['name' => $indicationName]);
+                foreach ([$casesA, $casesB, $casesC] as $index => $count) {
+                    [$hospital, $import] = $hospitals[$index];
+                    for ($i = 0; $i < $count; ++$i, ++$hour) {
+                        $createdAt = new \DateTimeImmutable('2026-03-01 00:00:00')->modify(\sprintf('+%d hours', $hour));
+                        AllocationFactory::createOne([
+                            'import' => $import,
+                            'hospital' => $hospital,
+                            'state' => $state,
+                            'dispatchArea' => $dispatchArea,
+                            'department' => $departments[$departmentName],
+                            'indicationNormalized' => $indication,
+                            'createdAt' => $createdAt,
+                            'arrivalAt' => $createdAt->modify('+20 minutes'),
+                        ]);
+                    }
                 }
             }
-        }
+        });
 
-        $this->rebuildProjectionForImports($importIds);
-        $this->refreshOverviewMaterializedViews();
+        self::rebuildProjectionForImports($importIds);
+        self::refreshOverviewMaterializedViews();
     }
 }

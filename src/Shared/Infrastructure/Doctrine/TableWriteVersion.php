@@ -20,7 +20,6 @@ use Doctrine\DBAL\Connection;
  */
 final readonly class TableWriteVersion
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
     ) {

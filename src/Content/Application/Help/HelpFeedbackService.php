@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Content\Application\Help;
 
+use App\Content\Application\Contract\HelpFeedbackLookupInterface;
 use App\Content\Application\Event\HelpArticleCommented;
 use App\Content\Domain\Entity\HelpFeedback;
 use App\Content\Domain\Entity\Page;
@@ -22,9 +23,9 @@ final readonly class HelpFeedbackService
     /** As the feedback widget: shorter comments carry no information. */
     public const int MIN_COMMENT_LENGTH = 3;
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private HelpFeedbackLookupInterface $feedbacks,
         private ClockInterface $clock,
         private EventDispatcherInterface $eventDispatcher,
     ) {
@@ -76,6 +77,6 @@ final readonly class HelpFeedbackService
 
     private function find(User $user, Page $page): ?HelpFeedback
     {
-        return $this->entityManager->getRepository(HelpFeedback::class)->findOneBy(['user' => $user, 'page' => $page]);
+        return $this->feedbacks->findByUserAndPage($user, $page);
     }
 }

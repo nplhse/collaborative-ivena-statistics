@@ -16,7 +16,6 @@ use Symfony\Component\RateLimiter\RateLimiterFactory;
  */
 final readonly class ClientRateLimit
 {
-    /** @psalm-suppress PossiblyUnusedMethod Built by the container. */
     public function __construct(
         private KeyedHash $keyedHash,
         private ?OperationalMetrics $metrics = null,

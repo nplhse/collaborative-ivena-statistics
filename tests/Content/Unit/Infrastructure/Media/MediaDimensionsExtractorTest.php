@@ -63,7 +63,6 @@ final class MediaDimensionsExtractorTest extends TestCase
 
         $path = sys_get_temp_dir().'/extractor-test-'.uniqid().'.png';
         imagepng($image, $path);
-        imagedestroy($image);
 
         return $path;
     }

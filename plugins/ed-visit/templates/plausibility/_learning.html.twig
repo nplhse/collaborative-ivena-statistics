@@ -1,10 +1,10 @@
 {# Learning period, parameters and replay figures of a learned snapshot (ADR 033, #1155). The replay covers only the
    hospitals the viewer may review; administrators also see the sum over all hospitals. No counts per cell. #}
-{% set d = 'encounter' %}
+{% set d = 'EdVisit' %}
 {% set parameters = snapshot.learningParameters ?? {} %}
 <div class="card mt-3" data-test="encounter-plausibility-learning">
     <div class="card-header">
-        <h3 class="card-title">{{ 'encounter.plausibility.learning.title'|trans({}, d) }}</h3>
+        <h2 class="card-title">{{ 'encounter.plausibility.learning.title'|trans({}, d) }}</h2>
     </div>
     <div class="card-body">
         <dl class="row mb-0">

@@ -1,9 +1,12 @@
 import { Controller } from '@hotwired/stimulus';
+import { withHiddenBarMarks } from '../lib/build-analysis-chart-options.js';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
 import { registerExportableChart } from '../lib/chart-export-registry.js';
+import { formatCount } from '../lib/format-number.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
 import { pointTooltip } from '../lib/suppressed-cells.js';
+import { wrapAxisLabel } from '../lib/wrap-axis-label.js';
 
 const POPULATION_BOX_PLOT_COLOR = '#868e96';
 const PARTICIPANTS_BOX_PLOT_COLOR = '#339af0';
@@ -156,13 +159,18 @@ export default class extends Controller {
             },
             xaxis: {
                 type: 'category',
+                // Long names take two lines; ApexCharts would leave out the middle one when the space is tight.
                 labels: {
                     trim: false,
+                    rotate: 0,
+                    hideOverlappingLabels: false,
+                    style: { fontSize: '10px' },
+                    formatter: (value) => wrapAxisLabel(value),
                 },
             },
             yaxis: {
                 labels: {
-                    formatter: (value) => Math.round(value),
+                    formatter: (value) => formatCount(value),
                 },
             },
             legend: { show: false },
@@ -187,7 +195,12 @@ export default class extends Controller {
                 toolbar: { show: false },
                 fontFamily: 'inherit',
             },
-            series: data.series ?? [],
+            series: withHiddenBarMarks(
+                data.series ?? [],
+                data.categories ?? [],
+                false,
+                (_, index) => Boolean(suppressedLabels[index]),
+            ),
             colors: [color],
             xaxis: {
                 categories: data.categories ?? [],
@@ -200,7 +213,7 @@ export default class extends Controller {
             dataLabels: { enabled: false },
             yaxis: {
                 labels: {
-                    formatter: (value) => Math.round(value),
+                    formatter: (value) => formatCount(value),
                 },
             },
             tooltip: {

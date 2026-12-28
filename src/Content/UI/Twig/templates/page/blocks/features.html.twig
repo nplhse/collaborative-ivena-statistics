@@ -1,0 +1,64 @@
+{# Features block (#433): entries as a centred grid or a list, images next to them or alone. #}
+{% set homepage = homepage|default(false) %}
+{% set title = block.data.title|default('') %}
+{% set text = block.data.text|default('') %}
+{% set items = block.data.items|default([]) %}
+{% set images = block.data.media|default([])|filter(image => image.src|default('') is not empty) %}
+{% set isList = block.data.layout|default('grid') == 'list' %}
+{% set itemHeading = title is empty ? 'h2' : 'h3' %}
+{% set itemHeadingClass = homepage ? 'h2' : 'h3' %}
+{% set isSplit = items is not empty and images is not empty %}
+<div class="{{ homepage ? 'section' : 'py-3' }}" data-testid="page-features">
+    <div{% if homepage %} class="container"{% endif %}>
+        {% if title is not empty or text is not empty %}
+            <div class="{{ homepage ? 'section-header' : 'text-center mb-4' }}">
+                {% if title is not empty %}
+                    <h2{% if homepage %} class="section-title"{% endif %}>{{ title }}</h2>
+                {% endif %}
+                {% if text is not empty %}
+                    <div class="{{ homepage ? 'section-description' : 'text-secondary' }}">{{ text }}</div>
+                {% endif %}
+            </div>
+        {% endif %}
+        <div class="row justify-content-center g-4{{ homepage ? ' g-lg-10' }}">
+            {% if items is not empty %}
+                <div class="{{ isSplit ? 'col-lg-6' : (isList ? 'col-lg-8' : 'col-12') }}">
+                    {% if isList %}
+                        <div class="{{ homepage ? 'space-y-6' : 'space-y-4' }}">
+                            {% for item in items %}
+                                <div class="row" data-testid="page-feature">
+                                    {% if item.icon|default('') is not empty %}
+                                        <div class="col-auto">
+                                            <div class="shape" aria-hidden="true"><twig:ux:icon name="{{ item.icon }}" class="icon" /></div>
+                                        </div>
+                                    {% endif %}
+                                    <div class="col">
+                                        <{{ itemHeading }} class="{{ itemHeadingClass }} mb-2">{{ item.title|default('') }}</{{ itemHeading }}>
+                                        {{ include('@Content/page/_feature_text.html.twig', {item: item}, with_context: false) }}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="row g-4{{ homepage ? ' g-lg-10' }} justify-content-center text-center">
+                            {% for item in items %}
+                                <div class="{{ items|length == 1 ? 'col-12' : 'col-sm-6' }}" data-testid="page-feature">
+                                    {% if item.icon|default('') is not empty %}
+                                        <div class="shape mb-3" aria-hidden="true"><twig:ux:icon name="{{ item.icon }}" class="icon" /></div>
+                                    {% endif %}
+                                    <{{ itemHeading }} class="{{ itemHeadingClass }}">{{ item.title|default('') }}</{{ itemHeading }}>
+                                    {{ include('@Content/page/_feature_text.html.twig', {item: item}, with_context: false) }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+            {% if images is not empty %}
+                <div class="{{ isSplit ? 'col-lg-6' : 'col-lg-8' }}{{ isSplit and block.data.mediaPosition|default('right') == 'left' ? ' order-lg-first' }}">
+                    {{ include('@Content/page/_gallery.html.twig', {images: images, blockIndex: blockIndex}, with_context: false) }}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>

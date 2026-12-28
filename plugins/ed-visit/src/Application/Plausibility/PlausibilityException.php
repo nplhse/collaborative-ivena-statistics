@@ -7,7 +7,7 @@ namespace Cois\Plugin\EdVisit\Application\Plausibility;
 /**
  * A change to the plausibility table that PlausibilityCuration, PlausibilitySnapshots or PlausibilityLearner refuses
  * (ADR 033). The message
- * is the translation key `encounter.plausibility.error.<reason>` with parameters() in the `encounter` domain.
+ * is the translation key `encounter.plausibility.error.<reason>` with parameters() in the `EdVisit` domain.
  */
 final class PlausibilityException extends \DomainException
 {

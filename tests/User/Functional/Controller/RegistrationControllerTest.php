@@ -27,7 +27,6 @@ use Symfony\Component\Mime\Email;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Zenstruck\Browser\Test\HasBrowser;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The registration page over HTTP: the main flow, the controller's own branches (rate limit, suppressed domains,
@@ -44,7 +43,6 @@ final class RegistrationControllerTest extends WebTestCase
     use AssertsNoMissingTranslations;
     use CookieConsentTestHelper;
     use DeniesRateLimiter;
-    use Factories;
     use HasBrowser;
     use MailerAssertionsTrait;
 
@@ -75,7 +73,7 @@ final class RegistrationControllerTest extends WebTestCase
             ->click('Register')
 
             ->assertSuccessful()
-            ->assertSeeIn('h2', 'Check your email')
+            ->assertSeeIn('h1', 'Check your email')
             ->assertSee('Your registration was almost successful.')
             ->assertNotSee('alice')
         ;
@@ -105,7 +103,7 @@ final class RegistrationControllerTest extends WebTestCase
             ->click('Registrieren')
 
             ->assertSuccessful()
-            ->assertSeeIn('h2', 'E-Mail prüfen')
+            ->assertSeeIn('h1', 'E-Mail prüfen')
         ;
         UserFactory::assert()->exists(['username' => 'alice', 'locale' => 'de']);
     }
@@ -147,7 +145,7 @@ final class RegistrationControllerTest extends WebTestCase
         UserFactory::assert()->notExists(['username' => 'mallory']);
         UserFactory::assert()->notExists(['email' => 'mallory@example.ru']);
         $client->followRedirect();
-        self::assertSelectorTextContains('h2', 'Check your email');
+        self::assertSelectorTextContains('h1', 'Check your email');
         self::assertSelectorTextNotContains('body', 'mallory');
     }
 
@@ -222,7 +220,8 @@ final class RegistrationControllerTest extends WebTestCase
         $this->submitRegistration($client, 'trudy', 'alice@example.test');
 
         self::assertResponseRedirects('/register/check-email');
-        self::assertCount(0, $this->mailsTo('alice@example.test'));
+        // The mailer assertions see the mails of all requests of the client (Symfony 8.2): still only the first one.
+        self::assertCount(1, $this->mailsTo('alice@example.test'));
         UserFactory::assert()->count(1, ['email' => 'alice@example.test']);
     }
 
@@ -343,5 +342,14 @@ final class RegistrationControllerTest extends WebTestCase
             static fn (object $message): bool => $message instanceof Email
                 && [] !== array_filter($message->getTo(), static fn (\Symfony\Component\Mime\Address $to): bool => 0 === strcasecmp($to->getAddress(), $address)),
         ));
+    }
+
+    public function testAVerificationLinkWithAnInvalidIdIsNotFound(): void
+    {
+        $client = self::createClient();
+
+        $client->request(Request::METHOD_GET, '/verify/email?id=99999999999');
+
+        self::assertResponseStatusCodeSame(404);
     }
 }

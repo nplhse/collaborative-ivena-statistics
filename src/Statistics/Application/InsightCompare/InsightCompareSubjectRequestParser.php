@@ -8,31 +8,32 @@ use App\Statistics\Application\IndicationDashboard\IndicationSubjectType;
 use App\Statistics\Application\InsightCompare\DTO\InsightCompareSubjectPair;
 use App\Statistics\Application\Insights\InsightDimensionKey;
 use App\Statistics\Application\StatisticsQueryKeys;
+use App\Statistics\Application\StatisticsQueryValue;
 use Symfony\Component\HttpFoundation\Request;
 
 final readonly class InsightCompareSubjectRequestParser
 {
     public function parse(Request $request, ?InsightDimensionKey $legacyPathDimension = null): ?InsightCompareSubjectPair
     {
-        $dimensionA = $this->parseDimension($request->query->get(StatisticsQueryKeys::SUBJECT_A_DIMENSION));
-        $idA = $this->parseId($request->query->get(StatisticsQueryKeys::SUBJECT_A_ID));
-        $dimensionB = $this->parseDimension($request->query->get(StatisticsQueryKeys::SUBJECT_B_DIMENSION));
-        $idB = $this->parseId($request->query->get(StatisticsQueryKeys::SUBJECT_B_ID));
+        $dimensionA = $this->parseDimension(StatisticsQueryValue::text($request->query, StatisticsQueryKeys::SUBJECT_A_DIMENSION));
+        $idA = StatisticsQueryValue::positiveInt($request->query, StatisticsQueryKeys::SUBJECT_A_ID);
+        $dimensionB = $this->parseDimension(StatisticsQueryValue::text($request->query, StatisticsQueryKeys::SUBJECT_B_DIMENSION));
+        $idB = StatisticsQueryValue::positiveInt($request->query, StatisticsQueryKeys::SUBJECT_B_ID);
 
         if (!$dimensionA instanceof InsightDimensionKey || null === $idA) {
             $dimensionA = $this->dimensionFromLegacyType(
-                $request->query->get(StatisticsQueryKeys::SUBJECT_A_TYPE),
+                StatisticsQueryValue::text($request->query, StatisticsQueryKeys::SUBJECT_A_TYPE),
                 $legacyPathDimension,
             );
-            $idA ??= $this->parseId($request->query->get(StatisticsQueryKeys::INDICATION_A));
+            $idA ??= StatisticsQueryValue::positiveInt($request->query, StatisticsQueryKeys::INDICATION_A);
         }
 
         if (!$dimensionB instanceof InsightDimensionKey || null === $idB) {
             $dimensionB = $this->dimensionFromLegacyType(
-                $request->query->get(StatisticsQueryKeys::SUBJECT_B_TYPE),
+                StatisticsQueryValue::text($request->query, StatisticsQueryKeys::SUBJECT_B_TYPE),
                 $legacyPathDimension,
             );
-            $idB ??= $this->parseId($request->query->get(StatisticsQueryKeys::INDICATION_B));
+            $idB ??= StatisticsQueryValue::positiveInt($request->query, StatisticsQueryKeys::INDICATION_B);
         }
 
         if (!$dimensionA instanceof InsightDimensionKey
@@ -40,8 +41,8 @@ final readonly class InsightCompareSubjectRequestParser
             || !$dimensionB instanceof InsightDimensionKey
             || null === $idB) {
             if ($legacyPathDimension instanceof InsightDimensionKey) {
-                $idA ??= $this->parseId($request->query->get(StatisticsQueryKeys::SUBJECT_A_ID));
-                $idB ??= $this->parseId($request->query->get(StatisticsQueryKeys::SUBJECT_B_ID));
+                $idA ??= StatisticsQueryValue::positiveInt($request->query, StatisticsQueryKeys::SUBJECT_A_ID);
+                $idB ??= StatisticsQueryValue::positiveInt($request->query, StatisticsQueryKeys::SUBJECT_B_ID);
                 if (null !== $idA && null !== $idB) {
                     return new InsightCompareSubjectPair($legacyPathDimension, $idA, $legacyPathDimension, $idB);
                 }
@@ -81,7 +82,7 @@ final readonly class InsightCompareSubjectRequestParser
         return $query;
     }
 
-    private function dimensionFromLegacyType(mixed $typeValue, ?InsightDimensionKey $pathDimension): ?InsightDimensionKey
+    private function dimensionFromLegacyType(string $typeValue, ?InsightDimensionKey $pathDimension): ?InsightDimensionKey
     {
         $type = $this->parseType($typeValue);
         if (IndicationSubjectType::Group === $type) {
@@ -94,45 +95,13 @@ final readonly class InsightCompareSubjectRequestParser
         return $pathDimension;
     }
 
-    private function parseDimension(mixed $value): ?InsightDimensionKey
+    private function parseDimension(string $value): ?InsightDimensionKey
     {
-        if (!\is_string($value)) {
-            return null;
-        }
-
-        $normalized = strtolower(trim($value));
-        if ('' === $normalized) {
-            return null;
-        }
-
-        return InsightDimensionKey::tryFrom($normalized);
+        return InsightDimensionKey::tryFrom(strtolower($value));
     }
 
-    private function parseType(mixed $value): ?IndicationSubjectType
+    private function parseType(string $value): ?IndicationSubjectType
     {
-        if (!\is_string($value)) {
-            return null;
-        }
-
-        $normalized = strtolower(trim($value));
-        if ('' === $normalized) {
-            return null;
-        }
-
-        return IndicationSubjectType::tryFrom($normalized);
-    }
-
-    private function parseId(mixed $value): ?int
-    {
-        if (!\is_string($value) && !\is_int($value)) {
-            return null;
-        }
-
-        $stringValue = (string) $value;
-        if ('' === $stringValue || !ctype_digit($stringValue)) {
-            return null;
-        }
-
-        return (int) $stringValue;
+        return IndicationSubjectType::tryFrom(strtolower($value));
     }
 }

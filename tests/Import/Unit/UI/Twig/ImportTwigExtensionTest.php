@@ -39,7 +39,7 @@ final class ImportTwigExtensionTest extends TestCase
     public function testImportRateBadgeRejectsUnknownKind(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Unknown import rate kind "unknown".');
+        $this->expectExceptionMessageIsOrContains('Unknown import rate kind "unknown".');
 
         $this->extension->importRateBadge(12.5, 'unknown');
     }

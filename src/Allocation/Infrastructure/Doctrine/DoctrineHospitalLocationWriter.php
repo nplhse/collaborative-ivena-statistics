@@ -10,8 +10,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 /**
  * The hospitals are managed entities, so one flush writes their changed locations.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for HospitalLocationWriterInterface.
  */
 #[AsAlias(HospitalLocationWriterInterface::class)]
 final readonly class DoctrineHospitalLocationWriter implements HospitalLocationWriterInterface

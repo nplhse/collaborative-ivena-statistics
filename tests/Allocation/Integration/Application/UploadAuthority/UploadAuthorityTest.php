@@ -17,7 +17,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The upload authority is needed once per hospital and terms version (#1565): hospitals A and B, one stored
@@ -27,7 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class UploadAuthorityTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private User $user;
 

@@ -21,7 +21,7 @@ final class HospitalPopulationMapPayloadFactoryTest extends TestCase
             [],
             [
                 new HospitalPopulationMapMarker(1, 'Clinic A', 50.11, 8.68, 400, 'full', 'urban', true),
-                new HospitalPopulationMapMarker(2, 'Clinic B', 49.87, 8.65, 120, null, 'rural', false),
+                new HospitalPopulationMapMarker(2, 'Clinic B', 49.87, 8.65, 120, 'unknown', 'rural', false),
             ],
             [new HospitalPopulationMapChoroplethFeature(9, 'Darmstadt', 'DE-HE-411', 2, 1, 50.0)],
         );
@@ -29,7 +29,7 @@ final class HospitalPopulationMapPayloadFactoryTest extends TestCase
         self::assertSame([
             'markers' => [
                 ['id' => 1, 'name' => 'Clinic A', 'lat' => 50.11, 'lng' => 8.68, 'beds' => 400, 'careLevel' => 'full', 'location' => 'urban', 'isParticipating' => true],
-                ['id' => 2, 'name' => 'Clinic B', 'lat' => 49.87, 'lng' => 8.65, 'beds' => 120, 'careLevel' => null, 'location' => 'rural', 'isParticipating' => false],
+                ['id' => 2, 'name' => 'Clinic B', 'lat' => 49.87, 'lng' => 8.65, 'beds' => 120, 'careLevel' => 'unknown', 'location' => 'rural', 'isParticipating' => false],
             ],
             // The dispatch area id is not part of the payload.
             'choropleth' => [

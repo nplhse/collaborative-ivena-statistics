@@ -5,22 +5,29 @@ declare(strict_types=1);
 namespace App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Application\Mapping\AllocationStatsGenderProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
 use App\Statistics\Application\Mapping\DepartmentWasClosedSql;
+use App\Statistics\Application\Mapping\StatisticsTransportTimeBucketSql;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
 use App\Statistics\ClosedDepartmentAssignments\Infrastructure\Query\Dto\ClosedDepartmentMetricsRow;
 use App\Statistics\Infrastructure\Query\IndicationDashboard\IndicationDashboardSqlFilter;
 use App\Statistics\Infrastructure\Query\Privacy\HospitalBreakdown;
 use App\Statistics\Infrastructure\Query\ProjectionDrawerFilterSql;
+use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
+/**
+ * Every result is cached until the projection changes (#3205); the period is keyed by its first and last projection row.
+ */
 final readonly class ClosedDepartmentMetricsQuery
 {
     public function __construct(
         private Connection $connection,
+        private ProjectionResultCache $cache,
     ) {
     }
 
@@ -34,9 +41,22 @@ final readonly class ClosedDepartmentMetricsQuery
             return ClosedDepartmentMetricsRow::empty();
         }
 
-        [$where, $params, $types] = $this->scopePeriodWhere($from, $toExclusive, $scope, $drawerFilter);
+        return $this->cache->get(
+            'closed_department_kpis',
+            $this->computeKpis(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $scope, $drawerFilter],
+        );
+    }
+
+    private function computeKpis(
+        StatisticsPeriodBounds $period,
+        StatisticsScopeCriteria $scope,
+        ?StatisticsDrawerFilter $drawerFilter,
+    ): ClosedDepartmentMetricsRow {
+        [$where, $params, $types] = $this->scopePeriodWhere($period->from, $period->toExclusive, $scope, $drawerFilter);
         $closed = DepartmentWasClosedSql::closed();
         $mean = StatisticsTransportTimeSql::meanPreciseMinutes();
+        $validTransport = StatisticsTransportTimeSql::validCondition();
 
         $sql = <<<SQL
 SELECT
@@ -44,7 +64,8 @@ SELECT
     COUNT(*) FILTER (WHERE {$closed})::int AS closed_count,
     COUNT(DISTINCT department_id) FILTER (WHERE {$closed})::int AS closed_department_count,
     COUNT(DISTINCT department_id)::int AS total_department_count,
-    {$mean} FILTER (WHERE {$closed}) AS closed_mean_transport
+    {$mean} FILTER (WHERE {$closed}) AS closed_mean_transport,
+    COUNT(*) FILTER (WHERE {$closed} AND {$validTransport})::int AS closed_transport_valid
 FROM allocation_stats_projection
 WHERE {$where}
 SQL;
@@ -60,13 +81,15 @@ SQL;
             (int) ($row['closed_department_count'] ?? 0),
             (int) ($row['total_department_count'] ?? 0),
             $this->toFloatOrNull($row['closed_mean_transport'] ?? null),
+            (int) ($row['closed_transport_valid'] ?? 0),
         );
     }
 
     /**
      * The hospitals behind the counts of {@see self::fetch()} (#1858): "total", "closed", "regular" and
      * "closed.<cell>" / "regular.<cell>" for "urgency.<code>", "gender.male|female|other", "with_physician", "resus",
-     * "cathlab", "cpr", "ventilated", "shock" and "pregnant".
+     * "cathlab", "cpr", "ventilated", "shock", "pregnant" and "transport_valid", and "closed.transport.<bucket>" /
+     * "all.transport.<bucket>" for the transport-time buckets of the closed and of all assignments (#2966).
      *
      * @return array<string, list<int>>
      */
@@ -80,7 +103,22 @@ SQL;
             return [];
         }
 
-        [$where, $params, $types] = $this->scopePeriodWhere($from, $toExclusive, $scope, $drawerFilter);
+        return $this->cache->get(
+            'closed_department_metrics_hospitals',
+            $this->computeHospitalsByCell(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $scope, $drawerFilter],
+        );
+    }
+
+    /**
+     * @return array<string, list<int>>
+     */
+    private function computeHospitalsByCell(
+        StatisticsPeriodBounds $period,
+        StatisticsScopeCriteria $scope,
+        ?StatisticsDrawerFilter $drawerFilter,
+    ): array {
+        [$where, $params, $types] = $this->scopePeriodWhere($period->from, $period->toExclusive, $scope, $drawerFilter);
         $cells = [
             'urgency.'.AllocationStatsUrgencyProjectionCode::Emergency->value => 'urgency_code = '.AllocationStatsUrgencyProjectionCode::Emergency->value,
             'urgency.'.AllocationStatsUrgencyProjectionCode::Inpatient->value => 'urgency_code = '.AllocationStatsUrgencyProjectionCode::Inpatient->value,
@@ -95,6 +133,8 @@ SQL;
             'ventilated' => 'is_ventilated = true',
             'shock' => 'is_shock = true',
             'pregnant' => 'is_pregnant = true',
+            // The values of the mean transport time of each side (#2869).
+            'transport_valid' => StatisticsTransportTimeSql::validCondition(),
         ];
         $expressions = [
             'total' => 'COUNT(*)',
@@ -105,6 +145,11 @@ SQL;
             foreach ($cells as $key => $condition) {
                 $expressions[$side.'.'.$key] = sprintf('COUNT(*) FILTER (WHERE %s AND %s)', $sideCondition, $condition);
             }
+        }
+        foreach ([...StatisticsTransportTimeBucketSql::DISPLAY_BUCKET_KEYS, 'unknown'] as $bucket) {
+            $condition = sprintf("(%s) = '%s'", StatisticsTransportTimeBucketSql::CASE_EXPRESSION, $bucket);
+            $expressions['closed.transport.'.$bucket] = sprintf('COUNT(*) FILTER (WHERE %s AND %s)', DepartmentWasClosedSql::closed(), $condition);
+            $expressions['all.transport.'.$bucket] = sprintf('COUNT(*) FILTER (WHERE %s)', $condition);
         }
 
         return HospitalBreakdown::hospitalIds(HospitalBreakdown::fetch(
@@ -126,7 +171,19 @@ SQL;
             return ClosedDepartmentMetricsRow::empty();
         }
 
-        [$where, $params, $types] = $this->scopePeriodWhere($from, $toExclusive, $scope, $drawerFilter);
+        return $this->cache->get(
+            'closed_department_metrics',
+            $this->compute(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $scope, $drawerFilter],
+        );
+    }
+
+    private function compute(
+        StatisticsPeriodBounds $period,
+        StatisticsScopeCriteria $scope,
+        ?StatisticsDrawerFilter $drawerFilter,
+    ): ClosedDepartmentMetricsRow {
+        [$where, $params, $types] = $this->scopePeriodWhere($period->from, $period->toExclusive, $scope, $drawerFilter);
 
         $closed = DepartmentWasClosedSql::closed();
         $regular = DepartmentWasClosedSql::regular();
@@ -137,6 +194,7 @@ SQL;
         $female = AllocationStatsGenderProjectionCode::Female->value;
         $other = AllocationStatsGenderProjectionCode::Other->value;
         $mean = StatisticsTransportTimeSql::meanPreciseMinutes();
+        $validTransport = StatisticsTransportTimeSql::validCondition();
 
         $sql = <<<SQL
 SELECT
@@ -172,7 +230,9 @@ SELECT
     COUNT(*) FILTER (WHERE {$closed} AND is_pregnant = true)::int AS closed_pregnant,
     COUNT(*) FILTER (WHERE {$regular} AND is_pregnant = true)::int AS regular_pregnant,
     {$mean} FILTER (WHERE {$closed}) AS closed_mean_transport,
-    {$mean} FILTER (WHERE {$regular}) AS regular_mean_transport
+    {$mean} FILTER (WHERE {$regular}) AS regular_mean_transport,
+    COUNT(*) FILTER (WHERE {$closed} AND {$validTransport})::int AS closed_transport_valid,
+    COUNT(*) FILTER (WHERE {$regular} AND {$validTransport})::int AS regular_transport_valid
 FROM allocation_stats_projection
 WHERE {$where}
 SQL;
@@ -216,6 +276,8 @@ SQL;
             (int) ($row['regular_pregnant'] ?? 0),
             $this->toFloatOrNull($row['closed_mean_transport'] ?? null),
             $this->toFloatOrNull($row['regular_mean_transport'] ?? null),
+            (int) ($row['closed_transport_valid'] ?? 0),
+            (int) ($row['regular_transport_valid'] ?? 0),
         );
     }
 

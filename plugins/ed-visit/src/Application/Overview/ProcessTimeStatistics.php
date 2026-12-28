@@ -9,7 +9,7 @@ namespace Cois\Plugin\EdVisit\Application\Overview;
  *
  * `valid + missing + negative + implausible` equals the visits of the period. Quartiles are
  * continuous percentiles (PostgreSQL `percentile_cont`, linear interpolation) of the valid durations
- * in minutes; null without valid durations.
+ * in minutes, the mean is their arithmetic mean; null without valid durations.
  */
 final readonly class ProcessTimeStatistics
 {
@@ -22,6 +22,7 @@ final readonly class ProcessTimeStatistics
         public ?float $q1,
         public ?float $median,
         public ?float $q3,
+        public ?float $mean,
     ) {
     }
 }

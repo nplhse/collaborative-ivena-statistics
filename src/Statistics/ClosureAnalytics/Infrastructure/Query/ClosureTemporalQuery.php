@@ -14,10 +14,9 @@ use App\Statistics\ClosureAnalytics\Application\DTO\ClosureEventType;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureHeatmapCell;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureObservedSegment;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureTimeBucket;
-use App\Statistics\ClosureAnalytics\Application\DTO\ClosureTimelineGridCell;
-use App\Statistics\ClosureAnalytics\Application\DTO\ClosureTimelineGridRow;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureTimelineSegment;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureTimeMetrics;
+use App\Statistics\ClosureAnalytics\Application\Timeline\ClosureTimelineTotal;
 use Doctrine\DBAL\Connection;
 
 final readonly class ClosureTemporalQuery
@@ -35,7 +34,7 @@ final readonly class ClosureTemporalQuery
     {
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
 
-        return (bool) $this->connection->fetchOne(<<<SQL
+        return (bool) $this->fetchOneWithoutJit(<<<SQL
 WITH {$base}
 SELECT EXISTS (SELECT 1 FROM valid_closures)
 SQL, $params, $types);
@@ -44,7 +43,7 @@ SQL, $params, $types);
     public function fetchMetrics(ClosureAnalyticsCriteria $criteria): ClosureTimeMetrics
     {
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
-        $row = $this->connection->fetchAssociative(<<<SQL
+        $row = $this->fetchAssociativeWithoutJit(<<<SQL
 WITH {$base}
 SELECT
     (SELECT COUNT(*) FROM valid_closures)::int AS closure_count,
@@ -71,45 +70,41 @@ SQL, $params, $types);
         );
     }
 
+    /**
+     * The intervals are read row by row while the calculator walks them (#2960): one JSON array of every interval,
+     * decoded and turned into objects at once, needed several hundred MB for a wide scope. The observed segments are
+     * a few rows per hospital and are read at once.
+     */
     public function fetchDurationLoad(ClosureAnalyticsCriteria $criteria): ClosureDurationLoadSnapshot
     {
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
-        $row = $this->connection->fetchAssociative(<<<SQL
+        $observed = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base}
 SELECT
-    COALESCE((
-        SELECT json_agg(json_build_object(
-            'hospitalId', v.hospital_id,
-            'departmentId', v.department_id,
-            'departmentName', d.name,
-            'specialityId', v.speciality_id,
-            'specialityName', s.name,
-            'reason', v.reason,
-            'eventKey', v.event_key,
-            'start', to_char(v.clipped_start AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'),
-            'end', to_char(v.clipped_end AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS')
-        ))
-        FROM valid_closures v
-        JOIN department d ON d.id = v.department_id
-        JOIN speciality s ON s.id = v.speciality_id
-    )::text, '[]') AS intervals,
-    COALESCE((
-        SELECT json_agg(json_build_object(
-            'hospitalId', hospital_id,
-            'start', to_char(segment_start AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'),
-            'end', to_char(segment_end AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS')
-        ))
-        FROM observed_segments
-    )::text, '[]') AS observed
+    hospital_id,
+    to_char(segment_start AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') AS segment_start,
+    to_char(segment_end AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') AS segment_end
+FROM observed_segments
 SQL, $params, $types);
 
-        if (false === $row) {
-            return new ClosureDurationLoadSnapshot([], []);
-        }
-
         return new ClosureDurationLoadSnapshot(
-            $this->durationIntervals($row['intervals'] ?? '[]'),
-            $this->observedSegments($row['observed'] ?? '[]'),
+            $this->durationIntervals(<<<SQL
+WITH {$base}
+SELECT
+    v.hospital_id,
+    v.department_id,
+    d.name AS department_name,
+    v.speciality_id,
+    s.name AS speciality_name,
+    v.reason,
+    v.event_key,
+    to_char(v.clipped_start AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') AS clipped_start,
+    to_char(v.clipped_end AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') AS clipped_end
+FROM valid_closures v
+JOIN department d ON d.id = v.department_id
+JOIN speciality s ON s.id = v.speciality_id
+SQL, $params, $types),
+            $this->observedSegments($observed),
         );
     }
 
@@ -246,7 +241,7 @@ SQL, $params, $types);
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
 
         /** @var list<array<string, int|string|null>> $rows */
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
 hospital_buckets AS (
     SELECT hw.hospital_id,
@@ -312,128 +307,67 @@ SQL, $params, $types);
     }
 
     /**
-     * Returns one set-based calendar matrix. Closure duration is the union of
-     * group events per hospital, while counts retain their explicit meaning.
+     * Closure time and events of every month and every year with closures. The closure time is the union of the
+     * events per hospital. An event that reaches into several months counts once in each month and once in the year.
      *
-     * @return list<ClosureTimelineGridRow>
+     * @return array{months: array<string, ClosureTimelineTotal>, years: array<int, ClosureTimelineTotal>} months have the key Y-m
      */
-    public function fetchTimelineGrid(ClosureAnalyticsCriteria $criteria, string $grain): array
+    public function fetchMonthTotals(ClosureAnalyticsCriteria $criteria): array
     {
-        [$parentStep, $parentFormat, $childStep, $childFormat] = match ($grain) {
-            'year' => ['1 year', 'YYYY', '3 months', 'YYYY-"Q"Q'],
-            'quarter' => ['3 months', 'YYYY-"Q"Q', '1 month', 'YYYY-MM'],
-            'month' => ['1 month', 'YYYY-MM', '1 week', 'IYYY-"W"IW'],
-            'week' => ['1 week', 'IYYY-"W"IW', '1 day', 'YYYY-MM-DD'],
-            'day' => ['1 day', 'YYYY-MM-DD', '1 hour', 'YYYY-MM-DD"T"HH24:MI:OF'],
-            default => throw new \InvalidArgumentException(sprintf('Unknown closure timeline grain "%s".', $grain)),
-        };
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
-        $childOrigin = 'month' === $grain ? "DATE_TRUNC('week', parent_local)" : 'parent_local';
-        $childSeries = 'day' === $grain
-            ? <<<'SQL'
-                generate_series(
-                    parent_start,
-                    parent_end - INTERVAL '1 microsecond',
-                    INTERVAL '1 hour'
-                ) cell_start
-                SQL
-            : <<<SQL
-                generate_series(
-                    {$childOrigin},
-                    parent_local + INTERVAL '{$parentStep}' - INTERVAL '1 microsecond',
-                    INTERVAL '{$childStep}'
-                ) cell_local
-                SQL;
-        $cellColumns = 'day' === $grain
-            ? "cell_start, LEAST(cell_start + INTERVAL '{$childStep}', parent_end) AS cell_end, TO_CHAR(cell_start AT TIME ZONE 'Europe/Berlin', '{$childFormat}') AS cell_key"
-            : "GREATEST(cell_local AT TIME ZONE 'Europe/Berlin', parent_start) AS cell_start, LEAST((cell_local + INTERVAL '{$childStep}') AT TIME ZONE 'Europe/Berlin', parent_end) AS cell_end, TO_CHAR(cell_local, '{$childFormat}') AS cell_key";
 
-        /** @var list<array<string, int|string|null>> $rows */
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        /** @var list<array{year: int, month: ?string, closed_minutes: int, event_count: int}> $rows */
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
-hospital_parents AS (
-    SELECT hw.hospital_id,
-           parent_local,
-           parent_local AT TIME ZONE 'Europe/Berlin' AS parent_start,
-           (parent_local + INTERVAL '{$parentStep}') AT TIME ZONE 'Europe/Berlin' AS parent_end,
-           TO_CHAR(parent_local, '{$parentFormat}') AS parent_key
-    FROM hospital_windows hw
+closure_window AS (
+    SELECT MIN(clipped_start) AS window_start, MAX(clipped_end) AS window_end FROM valid_closures
+),
+months AS (
+    SELECT EXTRACT(YEAR FROM month_local)::int AS year,
+           TO_CHAR(month_local, 'YYYY-MM') AS month,
+           month_local AT TIME ZONE 'Europe/Berlin' AS month_start,
+           (month_local + INTERVAL '1 month') AT TIME ZONE 'Europe/Berlin' AS month_end
+    FROM closure_window w
     CROSS JOIN LATERAL generate_series(
-        DATE_TRUNC('{$grain}', hw.window_start AT TIME ZONE 'Europe/Berlin'),
-        DATE_TRUNC('{$grain}', (hw.window_end - INTERVAL '1 microsecond') AT TIME ZONE 'Europe/Berlin'),
-        INTERVAL '{$parentStep}'
-    ) parent_local
+        DATE_TRUNC('month', w.window_start AT TIME ZONE 'Europe/Berlin'),
+        w.window_end AT TIME ZONE 'Europe/Berlin',
+        INTERVAL '1 month'
+    ) month_local
 ),
-hospital_cells AS (
-    SELECT hp.*, {$cellColumns}
-    FROM hospital_parents hp
-    CROSS JOIN LATERAL {$childSeries}
+closed AS (
+    SELECT m.year, m.month,
+           SUM(EXTRACT(EPOCH FROM (LEAST(c.segment_end, m.month_end) - GREATEST(c.segment_start, m.month_start))) / 60.0) AS minutes
+    FROM months m
+    JOIN closure_segments c ON c.segment_start < m.month_end AND c.segment_end > m.month_start
+    GROUP BY GROUPING SETS ((m.year, m.month), (m.year))
 ),
-calendar_cells AS (
-    SELECT DISTINCT parent_key, parent_start, parent_end, cell_key, cell_start, cell_end
-    FROM hospital_cells
-),
-closed_by_cell AS (
-    SELECT hc.parent_key, hc.cell_key, hc.cell_start,
-           SUM(EXTRACT(EPOCH FROM (LEAST(c.segment_end, hc.cell_end) - GREATEST(c.segment_start, hc.cell_start))) / 60.0) AS closed_minutes
-    FROM hospital_cells hc
-    JOIN closure_segments c ON c.hospital_id = hc.hospital_id
-      AND c.segment_start < hc.cell_end AND c.segment_end > hc.cell_start
-    GROUP BY hc.parent_key, hc.cell_key, hc.cell_start
-),
-counts_by_cell AS (
-    SELECT hc.parent_key, hc.cell_key, hc.cell_start,
-           COUNT(DISTINCT v.id)::int AS closure_count,
-           COUNT(DISTINCT v.event_key)::int AS event_count
-    FROM hospital_cells hc
-    JOIN valid_closures v ON v.hospital_id = hc.hospital_id
-      AND v.clipped_start < hc.cell_end AND v.clipped_end > hc.cell_start
-    GROUP BY hc.parent_key, hc.cell_key, hc.cell_start
+counts AS (
+    SELECT m.year, m.month, COUNT(DISTINCT v.event_key) AS event_count
+    FROM months m
+    JOIN valid_closures v ON v.clipped_start < m.month_end AND v.clipped_end > m.month_start
+    GROUP BY GROUPING SETS ((m.year, m.month), (m.year))
 )
-SELECT c.parent_key, c.parent_start, c.parent_end, c.cell_key, c.cell_start, c.cell_end,
-       ROUND(COALESCE(d.closed_minutes, 0))::int AS closed_minutes,
-       COALESCE(n.closure_count, 0)::int AS closure_count,
-       COALESCE(n.event_count, 0)::int AS event_count
-FROM calendar_cells c
-LEFT JOIN closed_by_cell d
-  ON d.parent_key = c.parent_key AND d.cell_key = c.cell_key AND d.cell_start = c.cell_start
-LEFT JOIN counts_by_cell n
-  ON n.parent_key = c.parent_key AND n.cell_key = c.cell_key AND n.cell_start = c.cell_start
-ORDER BY c.parent_start, c.cell_start
+SELECT c.year, c.month, ROUND(c.minutes)::int AS closed_minutes, n.event_count::int AS event_count
+FROM closed c
+JOIN counts n ON n.year = c.year AND n.month IS NOT DISTINCT FROM c.month
+ORDER BY c.year, c.month
 SQL, $params, $types);
 
-        $matrix = [];
+        $totals = ['months' => [], 'years' => []];
         foreach ($rows as $row) {
-            $parentKey = (string) $row['parent_key'];
-            $matrix[$parentKey] ??= [
-                'start' => new \DateTimeImmutable((string) $row['parent_start']),
-                'end' => new \DateTimeImmutable((string) $row['parent_end']),
-                'cells' => [],
-            ];
-            $matrix[$parentKey]['cells'][] = new ClosureTimelineGridCell(
-                (string) $row['cell_key'],
-                new \DateTimeImmutable((string) $row['cell_start']),
-                new \DateTimeImmutable((string) $row['cell_end']),
-                (int) $row['closed_minutes'],
-                (int) $row['closure_count'],
-                (int) $row['event_count'],
-            );
+            $total = new ClosureTimelineTotal($row['closed_minutes'], $row['event_count']);
+            if (null === $row['month']) {
+                $totals['years'][$row['year']] = $total;
+            } else {
+                $totals['months'][$row['month']] = $total;
+            }
         }
 
-        return array_map(
-            static fn (string $key, array $row): ClosureTimelineGridRow => new ClosureTimelineGridRow(
-                $key,
-                $row['start'],
-                $row['end'],
-                $row['cells'],
-            ),
-            array_keys($matrix),
-            array_values($matrix),
-        );
+        return $totals;
     }
 
     /**
-     * Exact interval segments split at local day boundaries for proportional rendering.
+     * The closures that reach into the period, with their real start and end, ordered by the lines of the timeline.
      *
      * @return list<ClosureTimelineSegment>
      */
@@ -442,55 +376,26 @@ SQL, $params, $types);
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
 
         /** @var list<array<string, int|string|null>> $rows */
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
-WITH {$base},
-day_segments AS (
-    SELECT v.*,
-           day_local,
-           GREATEST(v.clipped_start, day_local AT TIME ZONE 'Europe/Berlin') AS segment_start,
-           LEAST(v.clipped_end, (day_local + INTERVAL '1 day') AT TIME ZONE 'Europe/Berlin') AS segment_end
-    FROM valid_closures v
-    CROSS JOIN LATERAL generate_series(
-        DATE_TRUNC('day', v.clipped_start AT TIME ZONE 'Europe/Berlin'),
-        DATE_TRUNC('day', (v.clipped_end - INTERVAL '1 microsecond') AT TIME ZONE 'Europe/Berlin'),
-        INTERVAL '1 day'
-    ) day_local
-)
-SELECT TO_CHAR(ds.day_local, 'YYYY-MM-DD') AS day_key,
-       ds.hospital_id, h.name AS hospital_name, s.name AS speciality_name,
-       ds.care_level, d.name AS department_name, ds.event_key,
-       ds.event_type,
-       NULLIF(BTRIM(ds.source_group_id), '') AS source_group_id,
-       ds.id AS interval_id, ds.segment_start, ds.segment_end,
-       EXISTS (
-           SELECT 1 FROM day_segments other
-           WHERE other.hospital_id = ds.hospital_id
-             AND other.event_key <> ds.event_key
-             AND other.segment_start < ds.segment_end
-             AND other.segment_end > ds.segment_start
-       ) AS is_parallel
-FROM day_segments ds
-JOIN hospital h ON h.id = ds.hospital_id
-JOIN speciality s ON s.id = ds.speciality_id
-JOIN department d ON d.id = ds.department_id
-WHERE ds.segment_start < ds.segment_end
-ORDER BY ds.day_local, h.name, s.name, d.name, ds.care_level, ds.segment_start, ds.id
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
+WITH {$base}
+SELECT v.hospital_id, h.name AS hospital_name, d.name AS department_name, v.care_level,
+       v.event_key, v.event_type, v.id AS interval_id, v.starts_utc, v.ends_utc
+FROM valid_closures v
+JOIN hospital h ON h.id = v.hospital_id
+JOIN department d ON d.id = v.department_id
+ORDER BY h.name, h.id, d.name, v.care_level, v.starts_utc, v.id
 SQL, $params, $types);
 
         return array_map(static fn (array $row): ClosureTimelineSegment => new ClosureTimelineSegment(
-            (string) $row['day_key'],
             (int) $row['hospital_id'],
             (string) $row['hospital_name'],
-            (string) $row['speciality_name'],
-            (string) $row['care_level'],
             (string) $row['department_name'],
+            (string) $row['care_level'],
             (string) $row['event_key'],
             ClosureEventType::from((string) $row['event_type']),
-            null === $row['source_group_id'] ? null : (string) $row['source_group_id'],
             (int) $row['interval_id'],
-            new \DateTimeImmutable((string) $row['segment_start']),
-            new \DateTimeImmutable((string) $row['segment_end']),
-            \in_array($row['is_parallel'], [true, 1, '1', 't', 'true'], true),
+            new \DateTimeImmutable((string) $row['starts_utc']),
+            new \DateTimeImmutable((string) $row['ends_utc']),
         ), $rows);
     }
 
@@ -502,7 +407,7 @@ SQL, $params, $types);
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
 
         /** @var list<array<string, int|string|null>> $rows */
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
 observed_cells AS (
     SELECT EXTRACT(ISODOW FROM hour_start AT TIME ZONE 'Europe/Berlin')::int AS weekday,
@@ -580,7 +485,7 @@ SQL, $params, $types);
         $countExpression = 'closure_unit' === $kind ? 'COUNT(DISTINCT event_key)::int' : 'COUNT(*)::int';
 
         /** @var list<array<string, int|string|null>> $rows */
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
 dimension_intervals AS (
     SELECT {$key} AS dimension_key, {$name} AS dimension_name, {$hospitalName} AS hospital_name, v.*
@@ -645,7 +550,7 @@ SQL, $params, $types);
             (int) $row['summed_minutes'],
             (int) $row['actual_minutes'],
             (int) $row['observed_minutes'],
-            \is_string($row['hospital_name'] ?? null) && '' !== $row['hospital_name'] ? (string) $row['hospital_name'] : null,
+            \is_string($row['hospital_name'] ?? null) && '' !== $row['hospital_name'] ? $row['hospital_name'] : null,
             'closure_unit' === $kind ? (int) $row['closure_count'] : null,
             is_numeric($row['sole_hospital_id'] ?? null) ? (int) $row['sole_hospital_id'] : null,
         ), $rows);
@@ -659,7 +564,7 @@ SQL, $params, $types);
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
 
         /** @var list<array<string, int|string|null>> $rows */
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
 dimension_intervals AS (
     SELECT v.event_type AS dimension_key, v.*
@@ -729,76 +634,63 @@ SQL, $params, $types);
     }
 
     /**
-     * @return list<ClosureDurationInterval>
+     * Runs without JIT like {@see withoutJit()}. The transaction stays open until the generator is used up; a
+     * generator dropped early or a failed query rolls it back.
+     *
+     * @param array<string, mixed> $params
+     * @param array<string, mixed> $types
+     *
+     * @return \Generator<int, ClosureDurationInterval>
      */
-    private function durationIntervals(mixed $json): array
+    private function durationIntervals(string $sql, array $params, array $types): \Generator
     {
-        $intervals = [];
-        foreach ($this->jsonRows($json) as $row) {
-            $start = $this->utcTimestamp($row['start'] ?? null);
-            $end = $this->utcTimestamp($row['end'] ?? null);
-            if (!$start instanceof \DateTimeImmutable || !$end instanceof \DateTimeImmutable || $end <= $start) {
-                continue;
+        $this->connection->beginTransaction();
+        $completed = false;
+        try {
+            $this->connection->executeStatement('SET LOCAL jit = off');
+            foreach ($this->connection->iterateAssociative($sql, $params, $types) as $row) {
+                $start = $this->utcTimestamp($row['clipped_start'] ?? null);
+                $end = $this->utcTimestamp($row['clipped_end'] ?? null);
+                if (!$start instanceof \DateTimeImmutable || !$end instanceof \DateTimeImmutable || $end <= $start) {
+                    continue;
+                }
+                $reason = $row['reason'] ?? null;
+                yield new ClosureDurationInterval(
+                    (int) ($row['hospital_id'] ?? 0),
+                    (int) ($row['department_id'] ?? 0),
+                    (string) ($row['department_name'] ?? ''),
+                    \is_string($reason) && '' !== $reason ? $reason : null,
+                    (string) ($row['event_key'] ?? ''),
+                    $start,
+                    $end,
+                    (int) ($row['speciality_id'] ?? 0),
+                    (string) ($row['speciality_name'] ?? ''),
+                );
             }
-            $reason = $row['reason'] ?? null;
-            $intervals[] = new ClosureDurationInterval(
-                (int) ($row['hospitalId'] ?? 0),
-                (int) ($row['departmentId'] ?? 0),
-                (string) ($row['departmentName'] ?? ''),
-                \is_string($reason) && '' !== $reason ? $reason : null,
-                (string) ($row['eventKey'] ?? ''),
-                $start,
-                $end,
-                (int) ($row['specialityId'] ?? 0),
-                (string) ($row['specialityName'] ?? ''),
-            );
+            $completed = true;
+        } finally {
+            $completed ? $this->connection->commit() : $this->connection->rollBack();
         }
-
-        return $intervals;
     }
 
     /**
+     * @param list<array<string, mixed>> $rows
+     *
      * @return list<ClosureObservedSegment>
      */
-    private function observedSegments(mixed $json): array
+    private function observedSegments(array $rows): array
     {
         $segments = [];
-        foreach ($this->jsonRows($json) as $row) {
-            $start = $this->utcTimestamp($row['start'] ?? null);
-            $end = $this->utcTimestamp($row['end'] ?? null);
+        foreach ($rows as $row) {
+            $start = $this->utcTimestamp($row['segment_start'] ?? null);
+            $end = $this->utcTimestamp($row['segment_end'] ?? null);
             if (!$start instanceof \DateTimeImmutable || !$end instanceof \DateTimeImmutable || $end <= $start) {
                 continue;
             }
-            $segments[] = new ClosureObservedSegment((int) ($row['hospitalId'] ?? 0), $start, $end);
+            $segments[] = new ClosureObservedSegment((int) ($row['hospital_id'] ?? 0), $start, $end);
         }
 
         return $segments;
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    private function jsonRows(mixed $json): array
-    {
-        if (\is_string($json)) {
-            $decoded = json_decode($json, true);
-        } elseif (\is_array($json)) {
-            $decoded = $json;
-        } else {
-            return [];
-        }
-        if (!\is_array($decoded)) {
-            return [];
-        }
-
-        $rows = [];
-        foreach ($decoded as $row) {
-            if (\is_array($row)) {
-                $rows[] = $row;
-            }
-        }
-
-        return $rows;
     }
 
     private function utcTimestamp(mixed $value): ?\DateTimeImmutable
@@ -809,5 +701,57 @@ SQL, $params, $types);
         $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value, new \DateTimeZone('UTC'));
 
         return $parsed instanceof \DateTimeImmutable ? $parsed : null;
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     * @param array<string, mixed> $types
+     */
+    private function fetchOneWithoutJit(string $sql, array $params, array $types): mixed
+    {
+        return $this->withoutJit(fn (): mixed => $this->connection->fetchOne($sql, $params, $types));
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     * @param array<string, mixed> $types
+     *
+     * @return array<string, mixed>|false
+     */
+    private function fetchAssociativeWithoutJit(string $sql, array $params, array $types): array|false
+    {
+        return $this->withoutJit(fn (): array|false => $this->connection->fetchAssociative($sql, $params, $types));
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     * @param array<string, mixed> $types
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function fetchAllAssociativeWithoutJit(string $sql, array $params, array $types): array
+    {
+        return $this->withoutJit(fn (): array => $this->connection->fetchAllAssociative($sql, $params, $types));
+    }
+
+    /**
+     * Runs a query over {@see ClosureTemporalSql::base()} with JIT compilation switched off (#2589). The planner
+     * overestimated the base by far, so PostgreSQL compiled every query with JIT: about 0.65 s of compilation for a
+     * query that runs about 1 s. The base no longer joins the sources (#2740), but larger queries over it can still
+     * pass the JIT threshold. `SET LOCAL` ends with the transaction.
+     *
+     * @template T
+     *
+     * @param \Closure(): T $query
+     *
+     * @return T
+     */
+    private function withoutJit(\Closure $query): mixed
+    {
+        return $this->connection->transactional(function () use ($query): mixed {
+            $this->connection->executeStatement('SET LOCAL jit = off');
+
+            return $query();
+        });
     }
 }

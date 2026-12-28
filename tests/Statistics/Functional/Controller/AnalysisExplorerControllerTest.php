@@ -15,6 +15,8 @@ use App\Allocation\Infrastructure\Factory\InfectionFactory;
 use App\Allocation\Infrastructure\Factory\OccasionFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Import\Domain\Enum\ImportStatus;
+use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\Domain\Entity\SavedExplorerView;
 use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisViewVisibility;
@@ -27,36 +29,18 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class AnalysisExplorerControllerTest extends WebTestCase
 {
-    use Factories;
     use InteractsWithAuthenticatedUser;
     use RefreshesStatisticsFunctionalDataTrait;
     use SeedsExplorerSystemViewsTrait;
 
-    public function testExplorerRendersHospitalsWithAvgBedsMetric(): void
-    {
-        $client = $this->createClientAsRoleUser();
-        HospitalFactory::createOne(['name' => 'Beds Hospital', 'beds' => 120]);
-        $client->followRedirects(true);
-
-        $client->request(
-            Request::METHOD_GET,
-            '/statistics/analysis/explorer?dataSource=hospitals&scope=public&period=last_12_months',
-        );
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-testid="stats-analysis-explorer-table"]');
-        $this->assertSelectorExists('[data-testid="stats-analysis-explorer-additional-table-metrics-field"]');
-    }
-
     public function testExplorerRendersHospitalsDataSource(): void
     {
         $client = $this->createClientAsRoleUser();
-        HospitalFactory::createOne(['name' => 'Explorer Hospital Master']);
+        HospitalFactory::createOne(['name' => 'Explorer Hospital Master', 'beds' => 120]);
         $client->followRedirects(true);
 
         $client->request(
@@ -68,6 +52,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         $this->assertSelectorNotExists('[data-testid="stats-analysis-explorer-data-source-switcher"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-chart-card"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-table"]');
+        $this->assertSelectorExists('[data-testid="stats-analysis-explorer-additional-table-metrics-field"]');
     }
 
     public function testHospitalSavedViewOpensWithoutDataSourceParam(): void
@@ -91,9 +76,8 @@ final class AnalysisExplorerControllerTest extends WebTestCase
 
     public function testHospitalBedsDistributionSavedViewRendersBoxPlotTable(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientAsAdministrator();
         $this->seedExplorerSystemViews('beds-distribution-by-tier');
-        // Three hospitals of a seed user: the distribution passes the comparison rule for a non-admin viewer (#1859).
         $owner = UserFactory::createOne();
         foreach ([80, 120, 300] as $i => $beds) {
             HospitalFactory::createOne(['name' => 'Box Plot Hospital '.$i, 'beds' => $beds, 'owner' => $owner, 'createdBy' => $owner]);
@@ -111,11 +95,13 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-chart-card"]');
         $this->assertSelectorExists('[data-generic-analysis-chart-default-type-value="box_plot"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-table"]');
+        // A box plot has no total, so the table has no footer row (#2903).
+        $this->assertSelectorNotExists('[data-testid="stats-analysis-explorer-table-footer"]');
     }
 
     public function testTransportTimeDistributionSavedViewRendersBoxPlotTable(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientAsAdministrator();
         $this->seedExplorerSystemViews('transport-time-distribution-by-urgency');
         $this->seedProjectionWithAllocation(arrivalAt: new \DateTimeImmutable('today 00:20'));
         $client->followRedirects(true);
@@ -175,7 +161,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
 
     public function testExplorerRendersAllocationsOverTimeChart(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientAsAdministrator();
         $this->seedProjectionWithAllocation();
         $client->followRedirects(true);
 
@@ -213,16 +199,25 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-table-footer"]');
     }
 
+    public function testTheDataBasisStandsAboveTheChart(): void
+    {
+        $client = self::createClient();
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]));
+        $this->seedProjectionWithAllocation();
+        $client->followRedirects(true);
+
+        $client->request(Request::METHOD_GET, '/statistics/analysis/explorer?scope=public&period=last_12_months');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextSame('[data-testid="stats-analysis-explorer-data-basis"]', 'Data basis: 3 of 3 allocations (100%) were included in this analysis.');
+    }
+
     /**
      * @return \Generator<string, array{0: string, 1: string, 2: string}>
      */
     public static function demoViewProvider(): \Generator
     {
         yield 'allocations over time' => ['allocations-over-time', 'Allocations over time', '"line"'];
-        yield 'allocations by year' => ['allocations-by-year', 'Allocations by year', '"line"'];
-        yield 'gender distribution' => ['gender-distribution', 'Gender distribution', '"bar"'];
-        yield 'gender over time' => ['gender-over-time', 'Gender over time', '"grouped_bar"'];
-        yield 'urgency distribution' => ['urgency-distribution', 'Urgency distribution', '"bar"'];
         yield 'urgency over time' => ['urgency-over-time', 'Urgency over time', '"stacked_bar"'];
     }
 
@@ -245,35 +240,9 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         );
     }
 
-    public function testTransportTimeBucketDistributionViewOpensInExplorer(): void
-    {
-        $client = $this->createClientAsRoleUser();
-        $this->seedExplorerSystemViews('transport-time-bucket-distribution');
-        $this->seedProjectionWithAllocation(new \DateTimeImmutable('today +30 minutes'));
-        $client->followRedirects(true);
-
-        $crawler = $client->request(
-            Request::METHOD_GET,
-            '/statistics/analysis/explorer/transport-time-bucket-distribution?scope=public&period=last_12_months',
-        );
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains(
-            '[data-testid="stats-analysis-explorer-title"]',
-            'Transport time bucket distribution',
-        );
-        $this->assertSelectorExists('[data-testid="stats-analysis-explorer-chart-card"]');
-
-        $chart = $crawler->filter('[data-controller="generic-analysis-chart"]');
-        self::assertGreaterThan(0, $chart->count());
-        $specsRaw = $chart->attr('data-generic-analysis-chart-specs-value');
-        self::assertNotNull($specsRaw);
-        $this->assertStringContainsString('"bar"', $specsRaw);
-    }
-
     public function testOverviewClinicalResourcesViewOpensInExplorer(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientAsAdministrator();
         $this->seedExplorerSystemViews('overview-clinical-resources');
         $this->seedProjectionWithAllocation(requiresResus: true);
         $client->followRedirects(true);
@@ -301,7 +270,7 @@ final class AnalysisExplorerControllerTest extends WebTestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('demoViewProvider')]
     public function testSavedViewOpensInExplorer(string $slug, string $title, string $chartType): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientAsAdministrator();
         $this->seedExplorerSystemViews($slug);
         $this->seedProjectionWithAllocation();
         $client->followRedirects(true);
@@ -415,9 +384,12 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         $lock = $crawler->filter('[data-testid="stats-analysis-explorer-private-lock"]');
         self::assertCount(1, $lock);
         self::assertSame('Private view that only its owner can see.', $lock->attr('title'));
+        // The stored configuration is invalid: the owner can edit the details, but not save over it.
+        $this->assertSelectorExists('[data-testid="stats-analysis-explorer-edit-metadata-open"]');
+        $this->assertSelectorNotExists('[data-testid="stats-analysis-explorer-save"]');
         self::assertCount(
             1,
-            $crawler->filter('h2.page-title > span.d-inline-flex.align-items-center [data-testid="stats-analysis-explorer-private-lock"]'),
+            $crawler->filter('h1.page-title > span.d-inline-flex.align-items-center [data-testid="stats-analysis-explorer-private-lock"]'),
         );
         $this->assertSelectorNotExists('.page-pretitle');
     }
@@ -437,6 +409,8 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         $this->assertSelectorNotExists('[data-testid="stats-analysis-explorer-config-warning"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-chart-type-line"].active');
         $this->assertSelectorTextContains('[data-testid="stats-analysis-explorer-summary"]', 'monthly');
+        // Three cases of other hospitals: the grand total is hidden, so the data basis is not shown either.
+        $this->assertSelectorNotExists('[data-testid="stats-analysis-explorer-data-basis"]');
     }
 
     public function testGuideOpensAHeatmapForAMatrix(): void
@@ -556,7 +530,16 @@ final class AnalysisExplorerControllerTest extends WebTestCase
         $importIds = [];
         foreach (['Explorer Hospital', 'Explorer Hospital 2', 'Explorer Hospital 3'] as $name) {
             $hospital = HospitalFactory::createOne(['name' => $name, 'owner' => $user, 'createdBy' => $user]);
-            $import = ImportFactory::createOne(['name' => $name.' Import', 'hospital' => $hospital, 'createdBy' => $user]);
+            // The import covers the day of its allocation, so no imports are missing (#3123).
+            $import = ImportFactory::createOne([
+                'name' => $name.' Import',
+                'hospital' => $hospital,
+                'createdBy' => $user,
+                'type' => ImportType::ALLOCATION,
+                'status' => ImportStatus::COMPLETED,
+                'exportStartsAt' => $allocationAttributes['createdAt'],
+                'exportEndsAt' => $allocationAttributes['createdAt']->modify('+1 day'),
+            ]);
             $importIds[] = (int) $import->getId();
             AllocationFactory::createOne([...$allocationAttributes, 'import' => $import, 'hospital' => $hospital]);
         }

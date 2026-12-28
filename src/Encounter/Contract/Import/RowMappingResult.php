@@ -6,7 +6,7 @@ namespace App\Encounter\Contract\Import;
 
 /**
  * Outcome of mapping one data row: a valid row, a rejected row with its findings, or a row the schema
- * skips and only counts (for `ed_visit`, a row without any time anchor, ADR 029). Consumers that need
+ * skips and only counts (for example a row without any time anchor, ADR 029). Consumers that need
  * the concrete row class check it with instanceof.
  */
 final readonly class RowMappingResult

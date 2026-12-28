@@ -31,7 +31,6 @@ final class AccountRemovalController extends AbstractController
 
     private const string CSRF_TOKEN_ID = 'admin_user_account_removal';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly AccountRemover $accountRemover,
@@ -40,7 +39,7 @@ final class AccountRemovalController extends AbstractController
     }
 
     #[AdminRoute(path: '/{id}', name: 'confirm', options: ['methods' => ['GET', 'POST'], 'requirements' => ['id' => '\d+']])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[IsGranted('IS_AUTHENTICATED_RECENTLY')]
     public function __invoke(int $id, Request $request): Response
     {
         $user = $this->entityManager->find(User::class, $id);

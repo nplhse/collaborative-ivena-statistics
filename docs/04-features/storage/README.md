@@ -113,7 +113,7 @@ Alert rule (`StorageCapacityAlertSubscriber`, state in `storage_capacity_alert`)
 - each sent alert stores the new level, so a rise after a fall alerts again;
 - key `storage.capacity_alert:{from}-{to}:{measured_on}` makes reruns on the same day harmless.
 
-The daily report (key `storage.daily_report:{measured_on}`) contains usage, capacity reference, remaining capacity, the change since the previous measurement, the largest categories and, in `deployer` mode, previous releases and the shared directory. Both are built from the stored row, never from a new scan. Without any admin recipient nothing is sent and the alert state is not changed.
+The daily report (key `storage.daily_report:{measured_on}`) contains usage, capacity reference, remaining capacity, the change since the previous measurement, the largest categories and, in `deployer` mode, previous releases and the shared directory. Both are built from the stored row, never from a new scan. The parameters hold sizes in bytes and the day as a Unix timestamp; both types format the sizes in the reader's locale when the text is shown (`displayParameters()`, #2742). Without any admin recipient nothing is sent and the alert state is not changed.
 
 ## Troubleshooting
 

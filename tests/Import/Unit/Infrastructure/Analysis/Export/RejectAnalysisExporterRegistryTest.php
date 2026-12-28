@@ -55,7 +55,7 @@ final class RejectAnalysisExporterRegistryTest extends TestCase
         $registry = new RejectAnalysisExporterRegistry([new CsvRejectAnalysisExporter()]);
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Unsupported export format: xlsx');
+        $this->expectExceptionMessageIsOrContains('Unsupported export format: xlsx');
 
         $registry->get('xlsx');
     }

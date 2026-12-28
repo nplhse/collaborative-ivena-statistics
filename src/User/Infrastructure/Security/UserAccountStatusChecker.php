@@ -10,7 +10,6 @@ use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\User\UserCheckerInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
-/** @psalm-suppress UnusedClass */
 final class UserAccountStatusChecker implements UserCheckerInterface
 {
     #[\Override]

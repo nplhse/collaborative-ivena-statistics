@@ -8,6 +8,8 @@ enum BenchmarkMetricKey: string
 {
     case Total = 'total';
     case CasesPerDay = 'cases_per_day';
+    case ForcedAllocations = 'forced_allocations';
+    case ForcedAllocationShare = 'forced_allocation_share';
     case WithPhysician = 'with_physician';
     case Resus = 'resus';
     case Cathlab = 'cathlab';
@@ -32,4 +34,17 @@ enum BenchmarkMetricKey: string
     case IndicationMix = 'indication_mix';
     case ResourceProfile = 'resource_profile';
     case ClinicalFeatures = 'clinical_features';
+
+    /**
+     * Whether a higher value is favourable and a lower one unfavourable (#1230, #3298, product decision). All other
+     * figures have no rating. The volume is only rated against an earlier period of the same scope, see
+     * `_kpi_compare_tiles.html.twig`.
+     */
+    public function isRated(): bool
+    {
+        return match ($this) {
+            self::WithPhysician, self::Resus, self::Cathlab => true,
+            default => false,
+        };
+    }
 }

@@ -16,8 +16,6 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * District boundaries from the WFS of the BKG (VG250, dl-de/by-2-0). `gf = 4` selects the land area of a district.
- *
- * @psalm-suppress UnusedClass Wired via DistrictBoundaryClientInterface autowiring.
  */
 final readonly class BkgDistrictBoundaryClient implements DistrictBoundaryClientInterface
 {

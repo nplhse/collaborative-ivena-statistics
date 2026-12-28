@@ -61,6 +61,14 @@ describe('guide', () => {
         assert.equal(state.next.message, 'source');
     });
 
+    it('marks the map step as not needed when no profile has local map sections (#2743)', () => {
+        assert.equal(prep.guide({ mapNeeded: false }).steps.map, 'notNeeded');
+        assert.equal(
+            prep.guide({ ...checked, map: 'none', mapNeeded: false }).steps.map,
+            'notNeeded',
+        );
+    });
+
     it('asks for another export when the format was not recognised', () => {
         const state = prep.guide({ key: true, source: 'error' });
 

@@ -13,7 +13,7 @@ use Faker\Provider\Base;
  * (abbreviation or typo; case and spacing would not count, the import ignores them), never taken from a curated catalog, so the
  * synthetic catalog contains non-identical raw → normalized mappings and unmapped labels.
  *
- * @psalm-suppress PropertyNotSetInConstructor
+ * @psalm-suppress PropertyNotSetInConstructor Faker\Provider\Base declares $unique without setting it in its constructor.
  */
 final class Indication extends Base
 {

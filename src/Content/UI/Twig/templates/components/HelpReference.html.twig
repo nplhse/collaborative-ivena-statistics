@@ -2,10 +2,10 @@
     <div{{ attributes.defaults({class: 'col-12', 'data-testid': 'help-reference'}) }}>
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title d-flex align-items-center gap-2">
+                <h2 class="card-title d-flex align-items-center gap-2">
                     <twig:ux:icon name="tabler:book" class="w-4 h-4" />
                     {{ 'help.reference.title'|trans({}, 'content') }}
-                </h3>
+                </h2>
             </div>
             <div class="list-group list-group-flush">
                 {% for item in this.items %}

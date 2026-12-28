@@ -17,12 +17,18 @@ use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Import\Domain\Enum\ImportStatus;
+use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Tests\Support\Content\HelpPages;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\Group;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
+
+use function Zenstruck\Foundry\Persistence\flush_after;
 
 #[Group('materialized-view')]
 final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
@@ -31,7 +37,7 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
 
     public function testStatisticsOverviewIsDisplayed(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientWithOneCase();
         $crawler = $client->request(Request::METHOD_GET, '/statistics/');
 
         $this->assertResponseIsSuccessful();
@@ -85,7 +91,7 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
      */
     public function testOverviewChartsOfferTheDownloadAction(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientWithOneCase();
         $crawler = $client->request(Request::METHOD_GET, '/statistics/');
 
         $this->assertResponseIsSuccessful();
@@ -98,6 +104,24 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
         }
         self::assertSame(['Cases over time', 'Distribution of Cases', 'Transport time'], $titles);
         self::assertNotSame('', (string) $crawler->filter('[data-chart-export-context]')->attr('data-chart-export-context'));
+    }
+
+    /** #3000: a section heading groups the cards of one question, so their titles are one level below it. */
+    public function testSectionHeadingsGroupTheCards(): void
+    {
+        $client = $this->createClientWithOneCase();
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/');
+
+        $this->assertResponseIsSuccessful();
+        $charts = $crawler->filter('[data-testid="stats-charts"]');
+        self::assertSame(
+            ['Cases over time', 'Distribution over time', 'Patients and care', 'Most frequent entries'],
+            $charts->filter('h2')->each(static fn ($heading): string => $heading->text()),
+        );
+        self::assertSame(
+            ['Distribution of Cases', 'Transport time', 'Age groups', 'Clinical features', 'Resources', 'Transport type', 'Top indications'],
+            $charts->filter('h3.card-title')->each(static fn ($title): string => $title->text()),
+        );
     }
 
     public function testPrintAndHelpComeLastBeforeTheScope(): void
@@ -146,7 +170,7 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
             1,
             $client->getCrawler()->filter('[data-testid^="stats-overview-hospital-insight-"]')->count(),
         );
-        $this->assertSelectorTextContains('[data-testid="stats-overview-hospital-insight-1"]', '+30.0% allocations over the previous month.');
+        $this->assertSelectorTextContains('[data-testid="stats-overview-hospital-insight-1"]', '+30.0% allocations compared with the previous month.');
         $this->assertSelectorTextContains('[data-testid="stats-executive-kpi-comparison-period"]', 'Comparison period:');
     }
 
@@ -171,7 +195,7 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
 
     public function testOverviewRendersPortalNavigationLinks(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientWithOneCase();
         $crawler = $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=all');
 
         $this->assertResponseIsSuccessful();
@@ -200,7 +224,7 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
 
     public function testOverviewResourcesAndClinicalFeaturesLinkToComparisonExplorerViews(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientWithOneCase();
         $crawler = $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=all');
 
         $this->assertResponseIsSuccessful();
@@ -266,7 +290,7 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
 
     public function testOverviewHeatmapToggleMarkupAndPayload(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientWithOneCase();
         $crawler = $client->request(
             Request::METHOD_GET,
             '/statistics/?scope=public&period=last_12_months',
@@ -296,12 +320,49 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
 
     public function testOverviewFeatureAndResourceCardsHaveRows(): void
     {
-        $client = $this->createClientAsRoleUser();
+        $client = $this->createClientWithOneCase();
         $crawler = $client->request(Request::METHOD_GET, '/statistics/?scope=public&period=month&year=2025&month=6');
 
         $this->assertResponseIsSuccessful();
         $this->assertCount(7, $crawler->filter('[data-testid="stats-overview-features"] .progress'));
         $this->assertCount(2, $crawler->filter('[data-testid="stats-overview-resources"] .progress'));
+    }
+
+    /**
+     * The cards need at least one case (#2996). One hospital fails the comparison rule for participants (#1857), so
+     * the viewer is an administrator.
+     */
+    private function createClientWithOneCase(): KernelBrowser
+    {
+        self::mockTime(new \DateTimeImmutable('2025-07-15 12:00:00'));
+        $client = $this->createClientAsAdministrator();
+        self::getContainer()->get(Connection::class)->insert('allocation_stats_projection', [
+            'id' => 1,
+            'import_id' => 1,
+            'hospital_id' => (int) HospitalFactory::createOne()->getId(),
+            'state_id' => 1,
+            'dispatch_area_id' => 1,
+            'speciality_id' => 1,
+            'department_id' => 1,
+            'assignment_id' => 1,
+            'created_at' => '2025-06-10 10:00:00',
+            'arrival_at' => '2025-06-10 10:30:00',
+            'created_year' => 2025,
+            'created_quarter' => 2,
+            'created_month' => 6,
+            'created_week' => 24,
+            'created_day' => 10,
+            'created_weekday' => 2,
+            'created_hour' => 10,
+            'day_time_bucket_code' => 1,
+            'shift_bucket_code' => 1,
+            'transport_time_minutes' => 30,
+            'urgency_code' => 1,
+            'age' => 45,
+        ]);
+        $this->refreshOverviewMaterializedViews();
+
+        return $client;
     }
 
     private function seedOverviewHospitalInsightsScenario(): void
@@ -334,6 +395,10 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
             'name' => 'OverviewInsightsImport',
             'hospital' => $hospital,
             'createdBy' => $user,
+            'type' => ImportType::ALLOCATION,
+            'status' => ImportStatus::COMPLETED,
+            'exportStartsAt' => new \DateTimeImmutable('2026-02-01 00:00:00'),
+            'exportEndsAt' => new \DateTimeImmutable('2026-07-01 00:00:00'),
         ]);
 
         $allocationDefaults = [
@@ -348,18 +413,20 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
             'isWithPhysician' => true,
         ];
 
-        AllocationFactory::createMany(340, $allocationDefaults + [
-            'createdAt' => new \DateTimeImmutable('2026-02-15 09:00:00'),
-            'arrivalAt' => new \DateTimeImmutable('2026-02-15 09:20:00'),
-        ]);
-        AllocationFactory::createMany(100, $allocationDefaults + [
-            'createdAt' => new \DateTimeImmutable('2026-05-10 10:00:00'),
-            'arrivalAt' => new \DateTimeImmutable('2026-05-10 10:20:00'),
-        ]);
-        AllocationFactory::createMany(130, $allocationDefaults + [
-            'createdAt' => new \DateTimeImmutable('2026-06-10 11:00:00'),
-            'arrivalAt' => new \DateTimeImmutable('2026-06-10 11:20:00'),
-        ]);
+        flush_after(static function () use ($allocationDefaults): void {
+            AllocationFactory::createMany(340, $allocationDefaults + [
+                'createdAt' => new \DateTimeImmutable('2026-02-15 09:00:00'),
+                'arrivalAt' => new \DateTimeImmutable('2026-02-15 09:20:00'),
+            ]);
+            AllocationFactory::createMany(100, $allocationDefaults + [
+                'createdAt' => new \DateTimeImmutable('2026-05-10 10:00:00'),
+                'arrivalAt' => new \DateTimeImmutable('2026-05-10 10:20:00'),
+            ]);
+            AllocationFactory::createMany(130, $allocationDefaults + [
+                'createdAt' => new \DateTimeImmutable('2026-06-10 11:00:00'),
+                'arrivalAt' => new \DateTimeImmutable('2026-06-10 11:20:00'),
+            ]);
+        });
 
         $this->rebuildProjectionForImports([(int) $import->getId()]);
         $this->refreshOverviewMaterializedViews();

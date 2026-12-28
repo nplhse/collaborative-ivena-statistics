@@ -14,7 +14,7 @@ use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileRef;
-use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileQuery;
+use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureProfileListQuery;
 use App\Tests\Statistics\Support\ClosureVolumeHourRows;
 use App\Tests\Statistics\Support\LoadsLazyFrames;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
@@ -26,13 +26,11 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ClosureProfileControllerTest extends WebTestCase
 {
     use LoadsLazyFrames;
-    use Factories;
     use RebuildsClosureAnalysis;
 
     public function testProfilePagesListsAndDrilldownUseTheSameDefinition(): void
@@ -43,7 +41,7 @@ final class ClosureProfileControllerTest extends WebTestCase
         $foreignOwner = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT]]);
         $foreign = $this->seed($foreignOwner, 'Foreign Profile Hospital', 'foreign-profile-group');
         $eventId = $this->closureEventId($seed['hospitalId'], 'profile-page-group');
-        $links = self::getContainer()->get(ClosureProfileQuery::class)->linksForEvent($eventId, $seed['hospitalId']);
+        $links = self::getContainer()->get(ClosureProfileListQuery::class)->linksForEvent($eventId, $seed['hospitalId']);
         self::assertNotNull($links->groupKey);
         self::assertCount(2, $links->specialities);
 
@@ -178,8 +176,10 @@ final class ClosureProfileControllerTest extends WebTestCase
         self::assertCount($downloads->count(), $downloads->filter('[data-testid="chart-card-download"]'));
         $this->assertSelectorExists('[data-controller~="chart-download"] [data-testid="closure-profile-heatmap"]');
         $courseNode = $client->getCrawler()->filter('[data-closure-analytics-charts-target="profileCourseChart"]')->first();
-        self::assertStringContainsString('"observed"', $courseNode->attr('data-course') ?? '');
-        $course = json_decode($courseNode->attr('data-course') ?? '', true, flags: \JSON_THROW_ON_ERROR);
+        $courseJson = $courseNode->attr('data-course');
+        self::assertNotNull($courseJson);
+        self::assertStringContainsString('"observed"', $courseJson);
+        $course = json_decode($courseJson, true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($course);
         self::assertSame('Start', $course['anchorLabel']);
         self::assertSame('Hours relative to the start', $course['offsetAxisLabel']);
@@ -338,7 +338,7 @@ final class ClosureProfileControllerTest extends WebTestCase
             );
             $eventIds[] = $eventId;
         }
-        $groupKey = (string) self::getContainer()->get(ClosureProfileQuery::class)
+        $groupKey = (string) self::getContainer()->get(ClosureProfileListQuery::class)
             ->linksForEvent($eventIds[0], $seed['hospitalId'])->groupKey;
         self::assertNotSame('', $groupKey);
 

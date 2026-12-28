@@ -14,6 +14,7 @@ use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\Allocation\Infrastructure\Factory\IndicationRawFactory;
 use App\Allocation\Infrastructure\Factory\SpecialityFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Import\Application\Contracts\ImportLookupInterface;
 use App\Import\Application\Contracts\ImportSourceRangeReaderInterface;
 use App\Import\Application\ExportPeriod\ExportPeriod;
 use App\Import\Application\Service\ImportExportPeriodDeriver;
@@ -138,6 +139,7 @@ final class ImportExportPeriodDeriverTest extends DatabaseKernelTestCase
         return new ImportExportPeriodDeriver(
             $ranges,
             self::getContainer()->get(EntityManagerInterface::class),
+            self::getContainer()->get(ImportLookupInterface::class),
             $this->createStub(ClosureRebuildRequestInterface::class),
         );
     }

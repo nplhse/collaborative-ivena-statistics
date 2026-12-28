@@ -10,13 +10,11 @@ use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class DispatchAreaControllerTest extends WebTestCase
 {
     use InteractsWithAuthenticatedUser;
-    use Factories;
 
     public function testTableWithResultsIsShown(): void
     {
@@ -32,7 +30,7 @@ final class DispatchAreaControllerTest extends WebTestCase
         // Assert
         self::assertResponseIsSuccessful();
         self::assertPageTitleContains('Dispatch areas');
-        self::assertSelectorTextContains('h2', 'Dispatch areas');
+        self::assertSelectorTextContains('h1', 'Dispatch areas');
 
         // Check for the table structure
         self::assertSelectorExists('table.table tbody');

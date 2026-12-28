@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Monitoring\JobRun;
 
+use App\Shared\Infrastructure\Monitoring\Messenger\MessengerCorrelationContext;
 use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
 use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
 use Doctrine\DBAL\Connection;
@@ -22,12 +23,12 @@ final readonly class JobRunRecorder
     public const string STATUS_RUNNING = 'running';
     public const string STATUS_ABANDONED = 'abandoned';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private Connection $connection,
         private ClockInterface $clock,
         private LoggerInterface $logger,
         private ?OperationalMetrics $metrics = null,
+        private ?MessengerCorrelationContext $correlationContext = null,
     ) {
     }
 
@@ -59,7 +60,7 @@ final readonly class JobRunRecorder
                 $sql .= ' AND import_id = :import';
                 $params['import'] = $importId;
             }
-            $abandoned = $this->connection->executeStatement($sql, $params);
+            $abandoned = (int) $this->connection->executeStatement($sql, $params);
         });
         if ($abandoned > 0) {
             $this->metrics?->count(MetricCatalog::JOB_RUNS, ['job' => $job, 'status' => self::STATUS_ABANDONED], $abandoned);
@@ -113,6 +114,8 @@ SQL,
     }
 
     /**
+     * A run started while a worker handles a message keeps that message's correlation id (#2701).
+     *
      * @param array<string, int|bool|string|list<int>|null> $metrics
      */
     public function start(
@@ -135,6 +138,7 @@ SQL,
                 'import_id' => $importId,
                 'import_run_id' => $importRunId,
                 'hospital_id' => $hospitalId,
+                'correlation_id' => $this->correlationContext?->correlationId(),
                 'started_at' => $this->now(),
                 'metrics' => $metrics,
             ], ['metrics' => Types::JSON]);

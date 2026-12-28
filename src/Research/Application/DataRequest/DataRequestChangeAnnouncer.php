@@ -16,7 +16,6 @@ use Psr\EventDispatcher\EventDispatcherInterface;
  */
 final readonly class DataRequestChangeAnnouncer
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EventDispatcherInterface $eventDispatcher,
     ) {

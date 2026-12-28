@@ -24,20 +24,23 @@ use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Tests\Statistics\Support\AnalysisExplorerTestSupport;
+use App\Tests\Statistics\Support\ExplorerDimensionLabelTestSupport;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ExplorerAssistantConfigResolverTest extends TestCase
 {
+    use ExplorerDimensionLabelTestSupport;
+
     use AnalysisExplorerTestSupport;
 
     public function testAReadyGuideResolvesToTheNormalizedConfig(): void
     {
-        $config = $this->resolver()->resolve($this->query(ExplorerAssistantGoal::Distribution, AnalysisDimensionKey::Weekday), $this->filter());
+        $config = $this->resolver()->resolve($this->query(ExplorerAssistantGoal::Distribution, AnalysisDimensionKey::Weekday), $this->filter(), null);
 
         self::assertNotNull($config);
-        self::assertSame(AnalysisDimensionKey::Weekday, $config->rowAxis->dimensionKey);
+        self::assertSame(AnalysisDimensionKey::Weekday->value, $config->rowAxis->dimensionKey);
         self::assertSame(AnalysisMetricKey::AllocationCount, $config->visualMetricKey);
     }
 
@@ -61,14 +64,14 @@ final class ExplorerAssistantConfigResolverTest extends TestCase
     #[DataProvider('unresolvableGuides')]
     public function testAGuideTheNormalizerCanNoLongerMatchIsDropped(ExplorerAssistantQuery $query): void
     {
-        self::assertNull($this->resolver()->resolve($query, $this->filter()));
+        self::assertNull($this->resolver()->resolve($query, $this->filter(), null));
     }
 
     private function resolver(): ExplorerAssistantConfigResolver
     {
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')->willReturnCallback(static fn (string $id): string => $id);
-        $titleFactory = new ExplorerTitleFactory($translator);
+        $titleFactory = new ExplorerTitleFactory($this->explorerDimensionLabels($translator), $this->explorerMetricLabels($translator), $translator);
 
         return new ExplorerAssistantConfigResolver(
             new ExplorerAssistantConfigFactory($titleFactory, new ExplorerTableLayoutResolver(), new ExplorerAnalysisFilterMapper()),
@@ -79,12 +82,10 @@ final class ExplorerAssistantConfigResolverTest extends TestCase
                 new ExplorerConfigPreviewFactory(),
                 $this->createExplorerMetricCapabilityPolicy(),
                 new ExplorerAnalysisFilterPolicy(),
-                $this->createSecurityWithoutUser(),
             ),
             new AnalysisViewConfigValidator(
                 $this->createDataSourceCapabilitiesRegistry(),
                 $this->createExplorerMetricCapabilityPolicy(),
-                $this->createSecurityWithoutUser(),
             ),
         );
     }

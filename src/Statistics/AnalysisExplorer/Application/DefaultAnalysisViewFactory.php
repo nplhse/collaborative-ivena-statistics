@@ -22,7 +22,7 @@ final readonly class DefaultAnalysisViewFactory
 
     public function createDefault(StatisticsFilter $statisticsFilter): AnalysisViewConfig
     {
-        $rowAxis = AnalysisAxisRef::time(AnalysisDimensionGrain::Month);
+        $rowAxis = AnalysisAxisRef::time(AnalysisDimensionGrain::CalendarMonth);
 
         return new AnalysisViewConfig(
             dataSourceKey: AnalysisDataSourceKey::Allocations,
@@ -34,7 +34,7 @@ final readonly class DefaultAnalysisViewFactory
             presentation: new PresentationConfig(
                 chartType: ChartPresentationType::Bar,
             ),
-            title: $this->titleFactory->titleForAxes($rowAxis, null),
+            title: $this->titleFactory->titleForAxes($rowAxis, null, AnalysisDataSourceKey::Allocations, AnalysisMetricKey::AllocationCount),
         );
     }
 }

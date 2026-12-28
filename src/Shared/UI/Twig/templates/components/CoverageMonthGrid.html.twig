@@ -1,0 +1,25 @@
+{# Data coverage per month: the state is the class, the text is in the title and for screen readers (#3247). #}
+<div{{ attributes.defaults({class: 'coverage-grid', role: 'table', 'aria-label': label}) }}>
+    <div class="coverage-grid-row" role="row" aria-hidden="true">
+        <span></span>
+        {% for number in 1..12 %}
+            <span class="coverage-grid-month">{{ ('2024-' ~ number ~ '-01')|format_date(pattern: 'MMMMM') }}</span>
+        {% endfor %}
+    </div>
+    {% for year, months in this.years %}
+        <div class="coverage-grid-row" role="row" data-year="{{ year }}">
+            <span role="rowheader">{{ year }}</span>
+            {% for number in 1..12 %}
+                {% if months[number] is defined %}
+                    {% set cell = months[number] %}
+                    {% set text = cell.month|format_date(pattern: 'MMMM yyyy') ~ ': ' ~ cell.description %}
+                    <span role="cell" class="coverage-cell is-{{ cell.state.value }}{{ cell.level ? ' is-level-' ~ cell.level }}" data-month="{{ cell.month|date('Y-m') }}" title="{{ text }}">
+                        <span class="visually-hidden">{{ text }}</span>
+                    </span>
+                {% else %}
+                    <span role="cell" class="coverage-grid-empty" aria-hidden="true"></span>
+                {% endif %}
+            {% endfor %}
+        </div>
+    {% endfor %}
+</div>

@@ -35,7 +35,7 @@ final class ExploreEntryRegistryTest extends TestCase
         ]);
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Explore entry "a" is contributed twice.');
+        $this->expectExceptionMessageIsOrContains('Explore entry "a" is contributed twice.');
 
         $registry->byGroup();
     }

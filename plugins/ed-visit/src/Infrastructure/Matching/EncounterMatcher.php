@@ -34,7 +34,6 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class EncounterMatcher implements EncounterMatcherInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private MatchInputQuery $input,
@@ -48,7 +47,6 @@ final readonly class EncounterMatcher implements EncounterMatcherInterface
     ) {
     }
 
-    /** @psalm-suppress PossiblyUnusedReturnValue The console command reads it through EncounterMatcherInterface; the message handler does not need it. */
     #[\Override]
     public function run(MatchScope $scope): MatchRunResult
     {

@@ -15,8 +15,12 @@
 
         // Fold state of the contextual sidebar (ADR 035), applied before the page renders so the layout
         // does not jump. Same key and attribute as Tabler's tabler-theme.js, which the app does not load.
+        // Without a stored choice the sidebar starts folded below the xxl breakpoint.
         try {
             var sidebar = window.localStorage.getItem('tabler-sidebar');
+            if (null === sidebar && !window.matchMedia('(min-width: 1400px)').matches) {
+                sidebar = 'folded-hover';
+            }
             if ('folded-hover' === sidebar || 'folded' === sidebar) {
                 document.documentElement.setAttribute('data-bs-sidebar', sidebar);
             }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Statistics\Infrastructure\Query\Overview;
 
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\Mapping\AllocationStatsDayTimeBucketProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsGenderProjectionCode;
 use App\Statistics\Application\Mapping\AllocationStatsUrgencyProjectionCode;
@@ -11,19 +13,17 @@ use App\Statistics\Application\Mapping\StatisticsAgeGroupBucketSql;
 use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
 use App\Statistics\Infrastructure\Query\Overview\Dto\OverviewDashboardMetricsResult;
 use App\Statistics\Infrastructure\Query\Privacy\HospitalBreakdown;
-use App\Statistics\Infrastructure\Query\ProjectionFeatureQuery;
 use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
 
 /**
  * Counts of the overview page. They are read per hospital and added up here, so the hospitals behind each count are
- * known for the small-cell rule (#1858) at no extra scan; median age and mean transport time need their own scan.
+ * known for the small-cell rule (#1858) at no extra scan; the mean transport time of the monthly report needs its own scan.
  */
 final readonly class GetOverviewDashboardMetricsQuery
 {
     public function __construct(
         private Connection $connection,
-        private ProjectionFeatureQuery $projectionFeatureQuery,
         private ProjectionResultCache $cache,
     ) {
     }
@@ -38,19 +38,24 @@ final readonly class GetOverviewDashboardMetricsQuery
         }
 
         return $this->cache->get(
-            'overview_dashboard_metrics',
+            // v2: the result no longer holds a median age (#2961).
+            'overview_dashboard_metrics.v2',
+            $this->compute(...),
             [
-                $this->cache->periodKey($criteria->from, $criteria->toExclusive),
+                new StatisticsPeriodBounds($criteria->from, $criteria->toExclusive),
                 $criteria->hospitalIds,
                 $criteria->dispatchAreaId,
                 $criteria->drawerFilter,
             ],
-            fn (): OverviewDashboardMetricsResult => $this->compute($criteria),
         );
     }
 
-    private function compute(OverviewQueryCriteria $criteria): OverviewDashboardMetricsResult
+    /**
+     * @param list<int>|null $hospitalIds
+     */
+    private function compute(StatisticsPeriodBounds $period, ?array $hospitalIds, ?int $dispatchAreaId, ?StatisticsDrawerFilter $drawerFilter): OverviewDashboardMetricsResult
     {
+        $criteria = OverviewQueryCriteria::fromPeriodBounds($period, $hospitalIds, $dispatchAreaId, drawerFilter: $drawerFilter);
         [$where, $params] = OverviewProjectionSqlFilter::buildWhereClause($criteria);
         $fromWhere = 'FROM allocation_stats_projection WHERE '.$where;
 
@@ -64,8 +69,7 @@ final readonly class GetOverviewDashboardMetricsQuery
 
         $fetched = $this->connection->fetchAssociative(
             sprintf(
-                'SELECT %s AS median_age, %s AS mean_transport_minutes %s',
-                'PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY age) FILTER (WHERE age IS NOT NULL)',
+                'SELECT %s AS mean_transport_minutes %s',
                 StatisticsTransportTimeSql::meanPreciseMinutes().' FILTER (WHERE arrival_at IS NOT NULL AND created_at IS NOT NULL)',
                 $fromWhere,
             ),
@@ -102,10 +106,11 @@ final readonly class GetOverviewDashboardMetricsQuery
             ],
             $count('night_daytime'),
             $count('weekend'),
-            $this->toFloatOrNull($averages['median_age'] ?? null),
             $this->toFloatOrNull($averages['mean_transport_minutes'] ?? null),
             $ageGroupCounts,
             HospitalBreakdown::hospitalIds($casesByHospital),
+            $count('age_valid'),
+            $count('transport_valid'),
         );
     }
 
@@ -118,20 +123,22 @@ final readonly class GetOverviewDashboardMetricsQuery
      */
     private function cellConditions(): array
     {
-        $hasExtended = $this->projectionFeatureQuery->hasExtendedClinicalFeatureColumns();
         $conditions = [
             'scoped_total' => 'true',
             'with_physician' => 'is_with_physician = true',
             'cpr' => 'is_cpr = true',
             'ventilated' => 'is_ventilated = true',
-            'shock' => $hasExtended ? 'is_shock = true' : 'false',
-            'pregnant' => $hasExtended ? 'is_pregnant = true' : 'false',
-            'work_accident' => $hasExtended ? 'is_work_accident = true' : 'false',
+            'shock' => 'is_shock = true',
+            'pregnant' => 'is_pregnant = true',
+            'work_accident' => 'is_work_accident = true',
             'infectious' => 'infection_id IS NOT NULL',
             'cathlab' => 'requires_cathlab = true',
             'resus' => 'requires_resus = true',
             'night_daytime' => sprintf('day_time_bucket_code = %d', AllocationStatsDayTimeBucketProjectionCode::Night->value),
             'weekend' => 'created_weekday IN (6, 7)',
+            // The values the median age and the mean transport time rest on (#2869).
+            'age_valid' => 'age IS NOT NULL',
+            'transport_valid' => StatisticsTransportTimeSql::validCondition(),
         ];
         foreach (AllocationStatsGenderProjectionCode::cases() as $code) {
             $letter = match ($code) {

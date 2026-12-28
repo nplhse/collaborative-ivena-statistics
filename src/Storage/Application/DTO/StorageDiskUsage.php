@@ -29,6 +29,6 @@ final readonly class StorageDiskUsage
 
     public function tableSharePercent(DatabaseTableSize $table): ?float
     {
-        return null !== $this->databaseBytes && $this->databaseBytes > 0 ? round((float) $table->bytes / (float) $this->databaseBytes * 100.0, 1) : null;
+        return null !== $this->databaseBytes && $this->databaseBytes > 0 ? (float) $table->bytes / (float) $this->databaseBytes * 100.0 : null;
     }
 }

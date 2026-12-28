@@ -74,55 +74,55 @@ final readonly class ListAllocationsQuery
             ->leftJoin(
                 State::class,
                 's',
-                \Doctrine\ORM\Query\Expr\Join::WITH,
+                \Doctrine\ORM\Query\Expr\Join::ON,
                 'a.state = s.id'
             )
             ->leftJoin(
                 DispatchArea::class,
                 'da',
-                \Doctrine\ORM\Query\Expr\Join::WITH,
+                \Doctrine\ORM\Query\Expr\Join::ON,
                 'a.dispatchArea = da.id'
             )
             ->leftJoin(
                 Hospital::class,
                 'h',
-                \Doctrine\ORM\Query\Expr\Join::WITH,
+                \Doctrine\ORM\Query\Expr\Join::ON,
                 'a.hospital = h.id'
             )
             ->leftJoin(
                 Infection::class,
                 'i',
-                \Doctrine\ORM\Query\Expr\Join::WITH,
+                \Doctrine\ORM\Query\Expr\Join::ON,
                 'a.infection = i.id'
             )
             ->leftJoin(
                 SecondaryTransport::class,
                 'st',
-                \Doctrine\ORM\Query\Expr\Join::WITH,
+                \Doctrine\ORM\Query\Expr\Join::ON,
                 'a.secondaryTransport = st.id'
             )
             ->leftJoin(
                 IndicationRaw::class,
                 'iraw',
-                \Doctrine\ORM\Query\Expr\Join::WITH,
+                \Doctrine\ORM\Query\Expr\Join::ON,
                 'a.indicationRaw = iraw.id'
             )
             ->leftJoin(
                 IndicationNormalized::class,
                 'inor',
-                \Doctrine\ORM\Query\Expr\Join::WITH,
+                \Doctrine\ORM\Query\Expr\Join::ON,
                 'a.indicationNormalized = inor.id'
             )
             ->leftJoin(
                 IndicationRaw::class,
                 'iraw2',
-                \Doctrine\ORM\Query\Expr\Join::WITH,
+                \Doctrine\ORM\Query\Expr\Join::ON,
                 'a.secondaryIndicationRaw = iraw2.id'
             )
             ->leftJoin(
                 IndicationNormalized::class,
                 'inor2',
-                \Doctrine\ORM\Query\Expr\Join::WITH,
+                \Doctrine\ORM\Query\Expr\Join::ON,
                 'a.secondaryIndicationNormalized = inor2.id'
             );
 
@@ -156,7 +156,7 @@ final readonly class ListAllocationsQuery
             $hasPreviousPage = $isBackward ? $slice['hasMore'] : null !== $cursor;
 
             if ($hasNextPage) {
-                $nextCursor = $this->encodeCursor($queryParametersDTO, $rows[\array_key_last($rows)], true);
+                $nextCursor = $this->encodeCursor($queryParametersDTO, array_last($rows), true);
             }
             if ($hasPreviousPage) {
                 $previousCursor = $this->encodeCursor($queryParametersDTO, $rows[0], false);

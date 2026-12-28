@@ -9,6 +9,8 @@ use App\Statistics\Application\Contract\OverviewMaterializedViewsInterface;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeBurdenCache;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Removes the derived statistics of a hospital (#1539, ADR 052 section 9) after its imports and allocations went:
@@ -18,8 +20,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
  * materialized views are refreshed (or deferred) and the closure volume cache is cleared, so no number of the
  * hospital is served any more. Comparison groups recompute from what is left; a group that falls below the minimum
  * of three hospitals is hidden by the existing rules.
- *
- * @psalm-suppress UnusedClass Tagged via HospitalDataRemovalParticipantInterface.
  */
 #[AsTaggedItem(priority: 0)]
 final readonly class StatisticsHospitalDataRemovalParticipant implements HospitalDataRemovalParticipantInterface
@@ -33,7 +33,6 @@ final readonly class StatisticsHospitalDataRemovalParticipant implements Hospita
         'closure_volume_population_hours' => 'closure_volume_population_hour',
     ];
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private Connection $connection,
         private OverviewMaterializedViewsInterface $materializedViews,
@@ -48,6 +47,12 @@ final readonly class StatisticsHospitalDataRemovalParticipant implements Hospita
     }
 
     #[\Override]
+    public function label(): TranslatableInterface
+    {
+        return new TranslatableMessage('hospital_data_removal.step.statistics', [], 'allocation');
+    }
+
+    #[\Override]
     public function countForHospital(int $hospitalId): array
     {
         return [];
@@ -58,7 +63,7 @@ final readonly class StatisticsHospitalDataRemovalParticipant implements Hospita
     {
         $removed = [];
         foreach (self::TABLES as $item => $table) {
-            $removed[$item] = $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE hospital_id = :hospital', $table), ['hospital' => $hospitalId]);
+            $removed[$item] = (int) $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE hospital_id = :hospital', $table), ['hospital' => $hospitalId]);
         }
 
         $this->materializedViews->refreshOrDefer('hospital_data_removed');

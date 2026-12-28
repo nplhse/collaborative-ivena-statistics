@@ -49,7 +49,7 @@ final class DataCatalogResolutionTest extends KernelTestCase
     public function testEnumLabelsNeedALabelMethod(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('HospitalTier has no label() method.');
+        $this->expectExceptionMessageIsOrContains('HospitalTier has no label() method.');
 
         $this->resolver()->resolve($this->hospital(CodeLabels::fromEnumLabel('messages')));
     }
@@ -68,7 +68,7 @@ final class DataCatalogResolutionTest extends KernelTestCase
     public function testCodeSetWithAnUnknownEnumIsRejected(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Data catalog variable "test_import.tiers": code set enum "App\\Missing\\TierCode" is no backed enum.');
+        $this->expectExceptionMessageIsOrContains('Data catalog variable "test_import.tiers": code set enum "App\\Missing\\TierCode" is no backed enum.');
 
         $this->resolver()->resolve($this->codeSet('dataCoverage', 'App\\Missing\\TierCode'));
     }
@@ -76,7 +76,7 @@ final class DataCatalogResolutionTest extends KernelTestCase
     public function testCodeSetWithAClassThatIsNoBackedEnumIsRejected(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('code set enum "App\\Import\\Domain\\Entity\\Import" is no backed enum.');
+        $this->expectExceptionMessageIsOrContains('code set enum "App\\Import\\Domain\\Entity\\Import" is no backed enum.');
 
         $this->resolver()->resolve($this->codeSet('dataCoverage', Import::class));
     }
@@ -84,7 +84,7 @@ final class DataCatalogResolutionTest extends KernelTestCase
     public function testCodeSetOnAColumnThatIsNotJsonIsRejected(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Data catalog variable "test_import.tiers": a code set needs a JSON column, "name" is mapped as string.');
+        $this->expectExceptionMessageIsOrContains('Data catalog variable "test_import.tiers": a code set needs a JSON column, "name" is mapped as string.');
 
         $this->resolver()->resolve($this->codeSet('name', HospitalTier::class));
     }
@@ -96,7 +96,7 @@ final class DataCatalogResolutionTest extends KernelTestCase
         ]);
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Data catalog variable "broken.renamed": "renamedField" is no mapped field or owning to-one association');
+        $this->expectExceptionMessageIsOrContains('Data catalog variable "broken.renamed": "renamedField" is no mapped field or owning to-one association');
 
         $this->resolver()->resolve($definition);
     }

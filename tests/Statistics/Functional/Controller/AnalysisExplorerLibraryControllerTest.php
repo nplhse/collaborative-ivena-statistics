@@ -10,17 +10,16 @@ use App\Statistics\Infrastructure\Repository\SavedExplorerViewRepository;
 use App\Tests\Statistics\Support\SeedsExplorerSystemViewsTrait;
 use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use App\User\Domain\Entity\User;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class AnalysisExplorerLibraryControllerTest extends WebTestCase
 {
-    use Factories;
     use InteractsWithAuthenticatedUser;
     use SeedsExplorerSystemViewsTrait;
 
@@ -64,14 +63,14 @@ final class AnalysisExplorerLibraryControllerTest extends WebTestCase
         $this->openPageContainingCard($client, $client->getCrawler(), $cardSelector);
         $this->assertSelectorExists($cardSelector);
         $this->assertSelectorTextContains($cardSelector, 'Allocations');
-        $this->assertSelectorExists($cardSelector.' .card-header.card-header-light h3.card-title a.link-primary[data-testid="stats-analysis-explorer-open-'.$view->getId().'"]');
+        $this->assertSelectorExists($cardSelector.' .card-header.card-header-light h2.card-title a.link-primary[data-testid="stats-analysis-explorer-open-'.$view->getId().'"]');
         $this->assertSelectorExists($cardSelector.' .card-header [data-testid="stats-analysis-explorer-favorite-'.$view->getId().'"]');
         $this->assertSelectorNotExists('.btn[data-testid="stats-analysis-explorer-open-'.$view->getId().'"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-library-pagination"]');
         $this->assertSelectorExists('[data-testid="stats-analysis-explorer-library-page-2"]');
         $this->assertSelectorExists($cardSelector.' .card-body [data-testid="stats-analysis-explorer-category-badge-allocations"]');
         $this->assertSelectorExists($cardSelector.' .card-body a[data-testid="stats-analysis-explorer-dimension-badge-time"][href*="dimension=time"]');
-        $this->assertSelectorExists($cardSelector.' a[data-testid="stats-analysis-explorer-grain-badge-month"][href*="grain=month"]');
+        $this->assertSelectorExists($cardSelector.' a[data-testid="stats-analysis-explorer-grain-badge-calendar_month"][href*="grain=calendar_month"]');
         $this->assertSelectorExists($cardSelector.' a[data-testid="stats-analysis-explorer-chart-badge-line"][href*="chart=line"]');
     }
 
@@ -108,6 +107,36 @@ final class AnalysisExplorerLibraryControllerTest extends WebTestCase
             0,
             $crawler->filter('[data-testid="stats-analysis-explorer-view-card-'.$overTime->getId().'"]')->count(),
         );
+    }
+
+    /**
+     * @param list<array{string, string}> $actions
+     */
+    #[DataProvider('emptyLibraryAddresses')]
+    public function testEmptyLibraryOffersANextStep(string $query, string $testId, array $actions): void
+    {
+        $client = $this->createClientAsParticipant();
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/analysis/library?scope=public&'.$query);
+
+        $this->assertResponseIsSuccessful();
+        self::assertSame($actions, $crawler->filter('[data-testid="'.$testId.'"] .empty-action a')->each(
+            static fn (Crawler $link): array => [trim($link->text()), (string) $link->attr('href')],
+        ));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, list<array{string, string}>}>
+     */
+    public static function emptyLibraryAddresses(): iterable
+    {
+        $all = ['Show all views', '/statistics/analysis/library?scope=public'];
+        $new = ['Start a new analysis', '/statistics/analysis/assistant?scope=public&new=1'];
+
+        yield 'filter without a match' => ['tab=favorites&category=unknown', 'stats-analysis-explorer-library-empty-favorites', [$all]];
+        yield 'no favorites' => ['tab=favorites', 'stats-analysis-explorer-library-empty-favorites', [$all]];
+        yield 'no own views' => ['tab=my_views', 'stats-analysis-explorer-library-empty-my_views', [$all, $new]];
+        yield 'no views at all' => ['tab=all', 'stats-analysis-explorer-library-empty-all', [$new]];
     }
 
     public function testLibrarySearchFiltersVisibleCards(): void

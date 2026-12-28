@@ -10,6 +10,7 @@ use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Domain\ValueObject\ImportDataCoverage;
 use App\Import\Domain\ValueObject\ImportFileFormatProfile;
+use App\Import\Domain\ValueObject\ImportShortNameReport;
 use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Shared\Domain\Traits\Blamable;
 use App\Shared\Infrastructure\Audit\Attribute as Audit;
@@ -107,7 +108,7 @@ class Import implements \Stringable
      * @var array<string, mixed>|null
      */
     #[Audit\AuditIgnore]
-    #[ORM\Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
+    #[ORM\Column(type: Types::JSONB, nullable: true)]
     private ?array $dataCoverage = null;
 
     /**
@@ -117,7 +118,7 @@ class Import implements \Stringable
      * @var array<string, mixed>|null
      */
     #[Audit\AuditIgnore]
-    #[ORM\Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
+    #[ORM\Column(type: Types::JSONB, nullable: true)]
     private ?array $formatProfile = null;
 
     /**
@@ -136,7 +137,7 @@ class Import implements \Stringable
      * @psalm-suppress UnusedProperty Doctrine-mapped; read by ImportQualityQuery via DBAL.
      */
     #[Audit\AuditIgnore]
-    #[ORM\Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
+    #[ORM\Column(type: Types::JSONB, nullable: true)]
     private ?array $rejectReasonCounts = null;
 
     /**
@@ -147,10 +148,27 @@ class Import implements \Stringable
     private bool $hospitalOverride = false;
 
     /**
+     * Rows of other hospitals, rows with unknown IVENA short names and a name assigned by the import, found by the last run of an allocation or closure
+     * import (ImportShortNameReport, #2647, #2669). Null for other import types and before a run with this feature.
+     *
+     * @var array<string, mixed>|null
+     */
+    #[Audit\AuditIgnore]
+    #[ORM\Column(type: Types::JSONB, nullable: true)]
+    private ?array $shortNameReport = null;
+
+    /**
      * Hospital label of the source file that the development override replaced, when one conflicted.
      */
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $hospitalOverrideSourceLabel = null;
+
+    /**
+     * Created with "import for another hospital" from the stored file of another import, which also holds the rows of
+     * other hospitals. Only an owner who created this import may download the file (#3287, #3403).
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $copiedFromOtherHospital = false;
 
     #[ORM\Column()]
     private \DateTimeImmutable $createdAt;
@@ -158,7 +176,6 @@ class Import implements \Stringable
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $updatedAt = null;
 
-    /** @psalm-suppress PropertyNotSetInConstructor */
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(nullable: false)]
     protected ?User $createdBy = null;
@@ -499,6 +516,18 @@ class Import implements \Stringable
         return $this;
     }
 
+    public function isCopiedFromOtherHospital(): bool
+    {
+        return $this->copiedFromOtherHospital;
+    }
+
+    public function setCopiedFromOtherHospital(bool $copiedFromOtherHospital): static
+    {
+        $this->copiedFromOtherHospital = $copiedFromOtherHospital;
+
+        return $this;
+    }
+
     public function getDataCoverage(): ?ImportDataCoverage
     {
         return ImportDataCoverage::fromArray($this->dataCoverage);
@@ -545,6 +574,31 @@ class Import implements \Stringable
         $this->dataCoverage = $data;
 
         return true;
+    }
+
+    public function getShortNameReport(): ?ImportShortNameReport
+    {
+        return ImportShortNameReport::fromArray($this->shortNameReport);
+    }
+
+    public function applyShortNameReport(?ImportShortNameReport $report): void
+    {
+        $data = $report?->toArray();
+        // Loose comparison: jsonb does not keep the key order.
+        if ($data != $this->shortNameReport) {
+            $this->shortNameReport = $data;
+        }
+    }
+
+    /** The name this import assigned to its hospital, while the import is new enough to show it as a notice (#3453). */
+    public function getRecentlyAssignedShortName(\DateTimeImmutable $now): ?string
+    {
+        return $now < $this->createdAt->modify('+7 days') ? $this->getShortNameReport()?->assignedName : null;
+    }
+
+    public function dismissAssignedShortName(): void
+    {
+        $this->applyShortNameReport($this->getShortNameReport()?->withoutAssignedName());
     }
 
     public function hasRunBefore(): bool

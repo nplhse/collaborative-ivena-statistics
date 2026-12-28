@@ -16,7 +16,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The admin dashboard page and its card "Recent notifications". Which events the card lists and their context are
@@ -25,8 +24,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class AdminDashboardTest extends WebTestCase
 {
-    use Factories;
-
     public function testDashboardRendersWithoutLinkTilesOrRedirectingToUserCrud(): void
     {
         $client = self::createClient();
@@ -41,9 +38,9 @@ final class AdminDashboardTest extends WebTestCase
         $main = $client->getCrawler()->filter('#main')->text();
         self::assertStringNotContainsString('Reference data and allocations', $main, 'the link tiles repeated the sidebar and are gone');
         self::assertStringNotContainsString('Review and respond to user feedback', $main);
-        self::assertStringContainsString('Key metrics (last 30 days)', $text);
+        self::assertStringContainsString('Key metrics', $text);
         self::assertStringNotContainsString('Recent failed imports', $text, 'failed imports are covered by the notifications card');
-        self::assertStringContainsString('Imports per day (last 30 days)', $text);
+        self::assertStringContainsString('Imports per day', $text);
 
         $path = $client->getRequest()->getPathInfo();
         self::assertMatchesRegularExpression('#^/admin/?$#', $path);

@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit\Tests\Unit\Domain;
 
 use App\Allocation\Domain\Entity\Hospital;
-use App\Encounter\Domain\Enum\AnchorSource;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Entity\Import;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterDisposition;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Cois\Plugin\EdVisit\Domain\Entity\InitialVitals;
 use Cois\Plugin\EdVisit\Domain\Entity\Triage;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalRoute;
 use Cois\Plugin\EdVisit\Domain\Enum\CareLevel;
@@ -65,7 +65,7 @@ final class EdVisitTest extends TestCase
     public function testVisitWithoutTimeAnchorIsRejected(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('time anchor');
+        $this->expectExceptionMessageIsOrContains('time anchor');
 
         $this->encounter(times: new EncounterTimes(treatmentEndAt: new \DateTimeImmutable('2026-10-12 12:00')));
     }
@@ -83,7 +83,7 @@ final class EdVisitTest extends TestCase
     public function testAgeOutsideZeroTo130IsRejected(int $age): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Age must be 0–130');
+        $this->expectExceptionMessageIsOrContains('Age must be 0–130');
 
         $this->encounter(age: $age);
     }
@@ -164,7 +164,7 @@ final class EdVisitTest extends TestCase
             visitFingerprint: $fingerprint ?? hash('sha256', 'visit'),
             caseKey: hash('sha256', 'case'),
             age: $age,
-            sex: Sex::Female,
+            gender: Gender::Female,
             times: $times ?? new EncounterTimes(edAdmissionAt: new \DateTimeImmutable('2026-10-12 10:02')),
             arrivalMode: $arrivalMode,
         );

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Allocation\Domain\Enum;
 
+/**
+ * The order of the cases is the order in tables, charts and select lists: from small to large.
+ */
 enum HospitalSize: string
 {
     case SMALL = 'Small';

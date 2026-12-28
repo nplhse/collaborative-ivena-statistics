@@ -18,7 +18,15 @@
     const doc = root.document;
     const config = JSON.parse(doc.getElementById('data-prep-config').textContent);
     const t = (key) => config.messages[key] ?? key;
+    /** Text of a schema module (#2743), else the core's text of that id. */
+    const ts = (schema, key) => config.schemaMessages[schema]?.[key] ?? t(key);
+    const fill = (text, values) =>
+        Object.entries(values).reduce(
+            (result, [name, value]) => result.replaceAll(`{${name}}`, String(value)),
+            text,
+        );
     const $ = (id) => doc.getElementById(id);
+    const MAP_NEEDED = prep.localMapNeeded(config.profiles);
     const PREVIEW_ROWS = 10;
     const DB_NAME = 'encounter-data-prep';
     const DB_STORE = 'keys';
@@ -33,6 +41,8 @@
         localMapData: null,
         localMapName: null,
         mapDirty: false,
+        // Inputs of the unmapped-values table: { section, value, read } (#2743).
+        mapEdits: [],
         // Check value of the key the current result was built with: a result of another key is never saved.
         resultKeyCheck: null,
         // Guide (#2467): the key came from browser storage, file name and state of the export and run.
@@ -172,16 +182,17 @@
         refresh();
     }
 
-    // ------------------------------------------------------------------ MTS catalog
+    // ------------------------------------------------------------------ catalogs
 
-    function catalogSummary(catalog) {
-        const aliases =
-            Object.keys(catalog.aliases.diagrams).length +
-            Object.keys(catalog.aliases.indicators).length;
-        return t('catalogCounts')
-            .replace('{diagrams}', String(catalog.diagrams.length))
-            .replace('{indicators}', String(catalog.indicators.length))
-            .replace('{aliases}', String(aliases));
+    /** What a catalog holds, in the words of the module that declares its format (#2743). */
+    function catalogSummary(id, catalog) {
+        const module = prep.catalogModule(config.catalogs[id]?.format);
+        const summary = module?.catalogSummary(catalog) ?? null;
+        if (summary === null) {
+            return id;
+        }
+        const [messageId, values] = summary;
+        return fill(ts(module.id, messageId), values);
     }
 
     async function loadCatalog() {
@@ -212,9 +223,12 @@
                 throw new Error(`Unexpected catalog "${catalog.id}".`);
             }
             state.catalogs = { ...state.catalogs, [catalog.id]: catalog };
-            return { kind: 'success', text: `${t('catalogServer')} ${catalogSummary(catalog)}` };
+            return {
+                kind: 'success',
+                text: `${t('catalogServer')} ${catalogSummary(id, catalog)}`,
+            };
         } catch {
-            return { kind: 'info', text: `${t('catalogBundled')} ${catalogSummary(bundled)}` };
+            return { kind: 'info', text: `${t('catalogBundled')} ${catalogSummary(id, bundled)}` };
         }
     }
 
@@ -401,7 +415,10 @@
             return;
         }
         const { counts, label, warnings } = state.localMap;
-        let text = `${t('mapLoaded')}: ${label || state.localMapName || '—'} — ${t('mapDepartments')} ${counts.departments}, ${t('mapStations')} ${counts.stations}, ${t('mapDispositions')} ${counts.dispositions}`;
+        const sections = schemaOf(mapProfile())
+            .localMap.sections.map(({ name }) => `${sectionLabel(name)} ${counts[name] ?? 0}`)
+            .join(', ');
+        let text = `${t('mapLoaded')}: ${label || state.localMapName || '—'} — ${sections}`;
         if (state.mapDirty) {
             text = `${text}. ${t('mapUnsaved')}`;
         }
@@ -499,93 +516,67 @@
 
     // ------------------------------------------------------------------ local map editor
 
-    /** Input controls for one unmapped value of a map section; values are read back by onApplyMap. */
-    function mapEditor(section, value) {
-        const attrs = { 'data-section': section, 'data-value': value };
+    /** A text of the map profile's schema (config.schemaMessages), or null when its contribution has none. */
+    function schemaText(key) {
+        return config.schemaMessages[mapProfile().schema]?.[key] ?? null;
+    }
+
+    /** Name of a map section as its schema's contribution calls it (`mapSection_<name>`), else the section name. */
+    function sectionLabel(name) {
+        return schemaText(`mapSection_${name}`) ?? name;
+    }
+
+    /**
+     * Input for one unmapped value of a map section (#2743): `{ node, read }`, where `read()` returns the chosen
+     * target or null. A section with an `editor` builds its own input; otherwise the core offers the names of the
+     * section's name list, its `values` (labels `mapValue_<section>_<value>` of the contribution) or a text field
+     * checked with `valid`.
+     */
+    function mapEditor(sectionName, value) {
+        const section = schemaOf(mapProfile()).localMap.sections.find(
+            ({ name }) => name === sectionName,
+        );
+        const ariaLabel = `${sectionLabel(sectionName)}: ${value}`;
         const option = (code, label) => element('option', { text: label, attrs: { value: code } });
-        const names = prep.localMapNames(mapProfile(), section, state.catalogs);
+        if (typeof section.editor === 'function') {
+            return section.editor({
+                value,
+                ariaLabel,
+                label: (key) => schemaText(key) ?? key,
+                element,
+                option,
+            });
+        }
+        const chosen = (node) => () => (node.value.trim() === '' ? null : node.value);
+        // Only names the import resolves can be chosen (#1638).
+        const names =
+            prep.localMapNames(mapProfile(), sectionName, state.catalogs) ?? section.values ?? null;
         if (names !== null) {
-            // Only names the import resolves can be chosen (#1638).
-            return element(
-                'select',
-                {
-                    className: 'map-edit',
-                    attrs: { ...attrs, 'aria-label': `${t('mapEditDepartment')}: ${value}` },
-                },
-                [option('', '—'), ...names.map((name) => option(name, name))],
-            );
-        }
-        if (section === 'departments') {
-            const input = element('input', {
-                className: 'map-edit',
-                attrs: {
-                    ...attrs,
-                    type: 'text',
-                    maxlength: '64',
-                    autocomplete: 'off',
-                    'aria-label': `${t('mapEditDepartment')}: ${value}`,
-                    placeholder: t('mapEditDepartment'),
-                },
-            });
-            input.addEventListener('input', () => {
-                const name = input.value;
-                input.dataset.invalid = String(
-                    name !== '' && !schemaOf(mapProfile()).isDepartmentName(name),
-                );
-            });
-            return input;
-        }
-        if (section === 'stations') {
-            return element(
-                'select',
-                {
-                    className: 'map-edit',
-                    attrs: { ...attrs, 'aria-label': `${t('mapEditCareLevel')}: ${value}` },
-                },
-                [
-                    option('', '—'),
-                    ...schemaOf(mapProfile()).CARE_LEVELS.map((level) =>
-                        option(level, t(`careLevel_${level}`)),
-                    ),
-                ],
-            );
-        }
-        const disposition = element(
-            'select',
-            {
-                className: 'map-edit',
-                attrs: { ...attrs, 'aria-label': `${t('mapEditDisposition')}: ${value}` },
-            },
-            [
+            const labelled = section.values !== undefined && names === section.values;
+            const select = element('select', { attrs: { 'aria-label': ariaLabel } }, [
                 option('', '—'),
-                ...schemaOf(mapProfile()).DISPOSITIONS.map((code) =>
-                    option(code, t(`disposition_${code}`)),
+                ...names.map((name) =>
+                    option(
+                        name,
+                        labelled ? (schemaText(`mapValue_${sectionName}_${name}`) ?? name) : name,
+                    ),
                 ),
-            ],
-        );
-        const careLevel = element(
-            'select',
-            {
-                className: 'map-edit-care-level',
-                attrs: { 'aria-label': `${t('mapEditCareLevel')}: ${value}`, disabled: '' },
+            ]);
+            return { node: select, read: chosen(select) };
+        }
+        const input = element('input', {
+            attrs: {
+                type: 'text',
+                maxlength: '64',
+                autocomplete: 'off',
+                'aria-label': ariaLabel,
+                placeholder: sectionLabel(sectionName),
             },
-            [
-                option('', t('mapEditCareLevelNone')),
-                ...schemaOf(mapProfile()).CARE_LEVELS.map((level) =>
-                    option(level, t(`careLevel_${level}`)),
-                ),
-            ],
-        );
-        disposition.addEventListener('change', () => {
-            const allowed = schemaOf(mapProfile()).CARE_LEVEL_DISPOSITIONS.includes(
-                disposition.value,
-            );
-            careLevel.disabled = !allowed;
-            if (!allowed) {
-                careLevel.value = '';
-            }
         });
-        return element('span', { className: 'map-edit-pair' }, [disposition, careLevel]);
+        input.addEventListener('input', () => {
+            input.dataset.invalid = String(input.value !== '' && !section.valid(input.value));
+        });
+        return { node: input, read: chosen(input) };
     }
 
     function unmappedTable(unmapped) {
@@ -598,19 +589,18 @@
         if (editable) {
             headers.push(t('mapEditColumn'));
         }
+        state.mapEdits = [];
         const body = rows.map(({ field, value, n }) => {
             const cells = [field, value, n].map((c) => element('td', { text: c }));
             if (editable) {
                 const section = sections[field];
-                cells.push(
-                    element(
-                        'td',
-                        {},
-                        section === undefined
-                            ? [element('span', { className: 'muted', text: t('mapEditProfile') })]
-                            : [mapEditor(section, value)],
-                    ),
-                );
+                let control = element('span', { className: 'muted', text: t('mapEditProfile') });
+                if (section !== undefined) {
+                    const editor = mapEditor(section, value);
+                    state.mapEdits.push({ section, value, read: editor.read });
+                    control = editor.node;
+                }
+                cells.push(element('td', {}, [control]));
             }
             return element('tr', {}, cells);
         });
@@ -633,7 +623,7 @@
             });
             apply.addEventListener('click', onApplyMap);
             nodes.push(
-                element('p', { className: 'hint', text: t('mapEditHint') }),
+                element('p', { className: 'hint', text: ts(state.profile.schema, 'mapEditHint') }),
                 element('div', { className: 'row' }, [apply]),
             );
         }
@@ -642,25 +632,9 @@
 
     /** Collects the filled-in assignments of the report as `[section, source, target]` entries. */
     function collectMapEdits() {
-        const edits = [];
-        for (const control of doc.querySelectorAll('#unmapped-table .map-edit')) {
-            const { section, value } = control.dataset;
-            const chosen = control.value.trim() === '' ? '' : control.value;
-            if (chosen === '') {
-                continue;
-            }
-            if (section === 'dispositions') {
-                const careLevel = control.parentElement.querySelector('.map-edit-care-level').value;
-                edits.push([
-                    section,
-                    value,
-                    careLevel === '' ? { disposition: chosen } : { disposition: chosen, careLevel },
-                ]);
-            } else {
-                edits.push([section, value, chosen]);
-            }
-        }
-        return edits;
+        return state.mapEdits
+            .map(({ section, value, read }) => [section, value, read()])
+            .filter(([, , target]) => target !== null && target !== undefined);
     }
 
     async function onApplyMap() {
@@ -816,22 +790,33 @@
     }
 
     function renderResult({ header, rows, report, content }) {
+        const profile = state.profile;
+        const module = schemaOf(profile);
+        const { anchors } = profile.keys;
         const skipped = Object.entries(report.skipped).filter(([, n]) => n > 0);
+        const skippedLabel = (reason) =>
+            reason === 'noAnchor'
+                ? fill(t('skipped_noAnchor'), {
+                      columns: anchors.map(({ column }) => `„${column}“`).join(', '),
+                  })
+                : ts(profile.schema, `skipped_${reason}`);
         const summary = [
             [t('reportRowsRead'), report.rowsRead],
             [t('reportRowsWritten'), report.rowsWritten],
-            ...skipped.map(([reason, n]) => [t(`skipped_${reason}`), n]),
-            [t('reportAnchorAssessment'), report.anchorSources.assessment],
-            [t('reportAnchorAdmission'), report.anchorSources.admission],
-            [t('reportAgeFromBirthDate'), report.ageFromBirthDate],
-            [t('reportAgeClamped'), report.ageClamped],
-            [t('reportCareLevelUnknown'), report.careLevelUnknown],
+            ...skipped.map(([reason, n]) => [skippedLabel(reason), n]),
+            // Which anchor column gave the time, only when the profile has a fallback.
+            ...(anchors.length > 1
+                ? anchors.map(({ source, column }, index) => [
+                      fill(t(index === 0 ? 'reportAnchor' : 'reportAnchorFallback'), { column }),
+                      report.anchorSources[source],
+                  ])
+                : []),
+            ...module.reportLines(report).map(([id, value]) => [ts(profile.schema, id), value]),
             [t('reportPeriod'), `${report.firstAnchor ?? '—'} – ${report.lastAnchor ?? '—'}`],
-            // A schema without one of these counters (no assessment anchor, no age, no care level) leaves the line out.
-        ].filter(([, value]) => value !== undefined);
+        ];
         const emptied = [];
         for (const [bucket, label] of [
-            [report.vitalsEmptied ?? {}, t('reportVitalsEmptied')],
+            ...module.reportEmptied(report).map(([id, bucket]) => [bucket, ts(profile.schema, id)]),
             [report.invalidValues, t('reportInvalidValues')],
         ]) {
             for (const [field, reasons] of Object.entries(bucket)) {
@@ -856,16 +841,21 @@
                       emptied,
                   )
                 : element('p', { text: t('none') }),
-            element('h3', { text: t('reportUnlistedTitle') }),
-            element('p', { className: 'hint', text: t('reportUnlistedHint') }),
-            unlisted.length
-                ? table([t('reportField'), t('reportValue'), t('reportCount')], unlisted)
-                : element('p', { text: t('none') }),
-            element('h3', { text: t('reportAliasesTitle') }),
-            element('p', { className: 'hint', text: t('reportAliasesHint') }),
-            aliases.length
-                ? table([t('reportField'), t('reportValue'), t('reportCount')], aliases)
-                : element('p', { text: t('none') }),
+            // Catalog values only for a profile that reads a field through a catalog.
+            ...(Object.values(profile.fields).some((rule) => rule.type === 'catalog')
+                ? [
+                      element('h3', { text: t('reportUnlistedTitle') }),
+                      element('p', { className: 'hint', text: t('reportUnlistedHint') }),
+                      unlisted.length
+                          ? table([t('reportField'), t('reportValue'), t('reportCount')], unlisted)
+                          : element('p', { text: t('none') }),
+                      element('h3', { text: t('reportAliasesTitle') }),
+                      element('p', { className: 'hint', text: t('reportAliasesHint') }),
+                      aliases.length
+                          ? table([t('reportField'), t('reportValue'), t('reportCount')], aliases)
+                          : element('p', { text: t('none') }),
+                  ]
+                : []),
         );
 
         // Mapping loop (#2467): unmapped values get their own sub-step; assigning reruns the check.
@@ -1026,6 +1016,7 @@
             contentPassed: state.result?.content.passed ?? true,
             acknowledged: $('content-ack').checked,
             saved: state.saved,
+            mapNeeded: MAP_NEEDED,
         });
     }
 
@@ -1034,6 +1025,9 @@
             return state.key ? $('key-status').textContent : '';
         }
         if (step === 'map') {
+            if (!MAP_NEEDED) {
+                return t('summaryMapNotNeeded');
+            }
             return state.localMap ? $('map-status').textContent : t('summaryMapNone');
         }
         if (step === 'source') {
@@ -1206,7 +1200,11 @@
         loadSource: () => $('source-file').click(),
         run: onRun,
         acknowledge: () => focusControl('save', $('content-ack')),
-        assign: () => focusControl('check', doc.querySelector('#unmapped-table .map-edit')),
+        assign: () =>
+            focusControl(
+                'check',
+                doc.querySelector('#unmapped-table select, #unmapped-table input'),
+            ),
         saveMap: onSaveMap,
         save: onSave,
         update: () => $('update-link').click(),
@@ -1217,7 +1215,20 @@
         ACTIONS[event.currentTarget.dataset.action]?.();
     }
 
+    /** Step 2 without local map sections (#2743): marked as not needed; else the why text of the map's schema. */
+    function initMapStep() {
+        show('map-optional', MAP_NEEDED);
+        show('map-not-needed-hint', !MAP_NEEDED);
+        show('map-needed', MAP_NEEDED);
+        show('map-not-needed', !MAP_NEEDED);
+        const why = MAP_NEEDED ? schemaText('mapWhy') : null;
+        if (why !== null) {
+            $('map-why').textContent = why;
+        }
+    }
+
     function init() {
+        initMapStep();
         $('key-generate').addEventListener('click', onGenerateKey);
         $('key-file').addEventListener('change', onKeyFile);
         $('key-remember').addEventListener('change', onRememberChange);

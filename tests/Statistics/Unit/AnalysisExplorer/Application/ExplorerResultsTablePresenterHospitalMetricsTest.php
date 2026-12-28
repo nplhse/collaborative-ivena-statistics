@@ -13,10 +13,50 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDataSourceKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisDimensionKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
+use App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout;
 use App\Statistics\AnalysisExplorer\Domain\PresentationConfig;
 
 final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerResultsTablePresenterTestCase
 {
+    public function testRowsAndGroupsOfHospitalPropertiesSortByMeaningAndNotByLabel(): void
+    {
+        $size = AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalSize->value);
+        $location = AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalLocation->value);
+
+        $table = $this->createExplorerResultsTablePresenter($this->stubExplorerTranslator([
+            ['stats.analysis_explorer.dimension.hospital_size', [], 'statistics', null, 'Size'],
+            ['stats.analysis_explorer.dimension.hospital_location', [], 'statistics', null, 'Location'],
+            ['stats.analysis_explorer.metric.hospital_count', [], 'statistics', null, 'Hospitals'],
+            ['stats.analysis_explorer.table.footer_total', [], 'statistics', null, 'Total'],
+        ]))->create(
+            new AnalysisViewConfig(
+                dataSourceKey: AnalysisDataSourceKey::Hospitals,
+                metricKeys: [AnalysisMetricKey::HospitalCount],
+                visualMetricKey: AnalysisMetricKey::HospitalCount,
+                rowAxis: $size,
+                columnAxis: $location,
+                statisticsFilter: $this->publicStatisticsFilter(),
+                presentation: new PresentationConfig(chartType: ChartPresentationType::GroupedBar, tableLayout: TableLayout::Flat),
+                title: 'Hospitals',
+            ),
+            new AnalysisRunResult(
+                title: 'Hospitals',
+                metricKeys: [AnalysisMetricKey::HospitalCount],
+                visualMetricKey: AnalysisMetricKey::HospitalCount,
+                rowAxis: $size,
+                columnAxis: $location,
+                rows: [
+                    new AnalysisResultRow('Small', 'Klein', 'Urban', 'Städtisch', ['hospital_count' => 3]),
+                    new AnalysisResultRow('Large', 'Groß', 'Rural', 'Ländlich', ['hospital_count' => 2]),
+                ],
+                totals: new AnalysisTotals(grand: ['hospital_count' => 5]),
+            ),
+        );
+
+        self::assertSame(['0', '2'], [$table->rows[0]->sortValue, $table->rows[1]->sortValue]);
+        self::assertSame(['2', '0'], [$table->rows[0]->metricValues['series'], $table->rows[1]->metricValues['series']]);
+    }
+
     public function testCreateShowsHospitalCountPercentInFlatTable(): void
     {
         $translator = $this->stubExplorerTranslator([
@@ -34,7 +74,7 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
             dataSourceKey: AnalysisDataSourceKey::Hospitals,
             metricKeys: [AnalysisMetricKey::HospitalCount, AnalysisMetricKey::PercentOfTotal],
             visualMetricKey: AnalysisMetricKey::HospitalCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalMasterCohort),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalMasterCohort->value),
             columnAxis: null,
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(chartType: ChartPresentationType::Bar),
@@ -47,7 +87,7 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
                 title: 'Hospitals by cohort',
                 metricKeys: [AnalysisMetricKey::HospitalCount, AnalysisMetricKey::PercentOfTotal],
                 visualMetricKey: AnalysisMetricKey::HospitalCount,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalMasterCohort),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalMasterCohort->value),
                 columnAxis: null,
                 rows: [
                     new AnalysisResultRow('a', 'Cohort A', null, null, [
@@ -67,8 +107,8 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
         );
 
         self::assertTrue($table->showPercentOfTotal);
-        self::assertSame('40 %', $table->rows[0]->formattedMetricPercentValues['hospital_count']);
-        self::assertSame('100 %', $table->formattedTotalsPercentValues['hospital_count']);
+        self::assertSame("40\u{00A0}%", $table->rows[0]->formattedMetricPercentValues['hospital_count']);
+        self::assertSame("100\u{00A0}%", $table->formattedTotalsPercentValues['hospital_count']);
     }
 
     public function testCreateShowsPercentForAllSummableMetricsInFlatTable(): void
@@ -92,7 +132,7 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
                 AnalysisMetricKey::PercentOfTotal,
             ],
             visualMetricKey: AnalysisMetricKey::HospitalCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
             columnAxis: null,
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(chartType: ChartPresentationType::Bar),
@@ -110,7 +150,7 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
                     AnalysisMetricKey::PercentOfTotal,
                 ],
                 visualMetricKey: AnalysisMetricKey::HospitalCount,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
                 columnAxis: null,
                 rows: [
                     new AnalysisResultRow('full', 'Full', null, null, [
@@ -136,13 +176,13 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
         );
 
         self::assertTrue($table->showPercentOfTotal);
-        self::assertSame('38,46 %', $table->rows[0]->formattedMetricPercentValues['hospital_count']);
-        self::assertSame('18,29 %', $table->rows[0]->formattedMetricPercentValues['sum_beds']);
+        self::assertSame("38,46\u{00A0}%", $table->rows[0]->formattedMetricPercentValues['hospital_count']);
+        self::assertSame("18,29\u{00A0}%", $table->rows[0]->formattedMetricPercentValues['sum_beds']);
         self::assertSame(2345, $table->rows[0]->metricValues['sum_beds']);
         self::assertTrue($table->isClientSortable());
         self::assertArrayNotHasKey('avg_beds', $table->rows[0]->formattedMetricPercentValues);
-        self::assertSame('100 %', $table->formattedTotalsPercentValues['hospital_count']);
-        self::assertSame('100 %', $table->formattedTotalsPercentValues['sum_beds']);
+        self::assertSame("100\u{00A0}%", $table->formattedTotalsPercentValues['hospital_count']);
+        self::assertSame("100\u{00A0}%", $table->formattedTotalsPercentValues['sum_beds']);
         self::assertArrayNotHasKey('avg_beds', $table->formattedTotalsPercentValues);
     }
 
@@ -165,12 +205,12 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
                 AnalysisMetricKey::PercentOfTotal,
             ],
             visualMetricKey: AnalysisMetricKey::HospitalCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(
                 chartType: ChartPresentationType::GroupedBar,
-                tableLayout: \App\Statistics\AnalysisExplorer\Domain\Enum\TableLayout::MatrixMetricsAsRows,
+                tableLayout: TableLayout::MatrixMetricsAsRows,
             ),
             title: 'Hospitals by tier and gender',
         );
@@ -185,8 +225,8 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
                     AnalysisMetricKey::PercentOfTotal,
                 ],
                 visualMetricKey: AnalysisMetricKey::HospitalCount,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
-                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
+                columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
                 rows: [
                     new AnalysisResultRow('full', 'Full', 'male', 'Male', [
                         'hospital_count' => 6,
@@ -209,8 +249,8 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
         self::assertFalse($table->isClientSortable());
         $sumBedsRow = $table->rows[1];
         self::assertSame('Total beds', $sumBedsRow->metricSubRowLabel);
-        self::assertSame('63,97 %', $sumBedsRow->formattedSeriesPercentValues['Male']);
-        self::assertSame('36,03 %', $sumBedsRow->formattedSeriesPercentValues['Female']);
+        self::assertSame("63,97\u{00A0}%", $sumBedsRow->formattedSeriesPercentValues['Male']);
+        self::assertSame("36,03\u{00A0}%", $sumBedsRow->formattedSeriesPercentValues['Female']);
     }
 
     public function testCreateUsesMetricSpecificFooterLabelsForHospitalMetrics(): void
@@ -239,7 +279,7 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
                 AnalysisMetricKey::MaxBeds,
             ],
             visualMetricKey: AnalysisMetricKey::HospitalCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
             columnAxis: null,
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(chartType: ChartPresentationType::Bar),
@@ -258,7 +298,7 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
                     AnalysisMetricKey::MaxBeds,
                 ],
                 visualMetricKey: AnalysisMetricKey::HospitalCount,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
                 columnAxis: null,
                 rows: [
                     new AnalysisResultRow('full', 'Full', null, null, [
@@ -306,7 +346,7 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
             dataSourceKey: AnalysisDataSourceKey::Hospitals,
             metricKeys: [AnalysisMetricKey::HospitalCount, AnalysisMetricKey::AvgBeds],
             visualMetricKey: AnalysisMetricKey::HospitalCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
             columnAxis: null,
             statisticsFilter: $this->publicStatisticsFilter(),
             presentation: new PresentationConfig(chartType: ChartPresentationType::Bar),
@@ -319,7 +359,7 @@ final class ExplorerResultsTablePresenterHospitalMetricsTest extends ExplorerRes
                 title: 'Hospitals by tier',
                 metricKeys: [AnalysisMetricKey::HospitalCount, AnalysisMetricKey::AvgBeds],
                 visualMetricKey: AnalysisMetricKey::HospitalCount,
-                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+                rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
                 columnAxis: null,
                 rows: [
                     new AnalysisResultRow(

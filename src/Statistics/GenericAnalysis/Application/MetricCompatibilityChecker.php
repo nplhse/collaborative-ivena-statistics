@@ -88,8 +88,6 @@ final readonly class MetricCompatibilityChecker
 
     /**
      * @return list<MetricDefinition>
-     *
-     * @psalm-suppress PossiblyUnusedReturnValue
      */
     public function resolveAndValidate(AnalysisQuery $query): array
     {

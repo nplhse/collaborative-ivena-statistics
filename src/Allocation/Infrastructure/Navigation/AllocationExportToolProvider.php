@@ -15,8 +15,6 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  * Lists the allocation export in the Tools section (#1633, ADR 031 amendment); it used to be an entry of the top
  * navigation. The export voter reads the user's hospitals with the export permission, as the former navigation
  * entry did on every page.
- *
- * @psalm-suppress UnusedClass Tagged via ToolProviderInterface.
  */
 final readonly class AllocationExportToolProvider implements ToolProviderInterface
 {

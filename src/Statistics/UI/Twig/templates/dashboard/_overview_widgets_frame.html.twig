@@ -1,0 +1,35 @@
+{# The widgets of one plugin (#2844). Without cards the frame stays empty, so no heading stands alone. #}
+<turbo-frame id="{{ frameId }}" target="_top" data-testid="{{ frameId }}">
+    {% if cards is not empty %}
+        {% set wide = cards|filter(card => card.widget.form.value == 'grouped_statistic') %}
+        {% set rankings = cards|filter(card => card.widget.form.value == 'ranking') %}
+        {% set others = cards|filter(card => card.widget.form.value not in ['ranking', 'grouped_statistic']) %}
+        <h2 class="h3 mt-4 mb-3">{{ title|trans }}</h2>
+        <div class="row g-3">
+            {% if rankings is not empty and others is not empty %}
+                {# A ranking is as high as several other cards, so these are stacked next to it. #}
+                <div class="col-lg-6 d-flex flex-column gap-3">
+                    {% for card in others %}
+                        {{ include('@Statistics/dashboard/_overview_widget_card.html.twig', {card: card}, with_context: false) }}
+                    {% endfor %}
+                </div>
+                <div class="col-lg-6 d-flex flex-column gap-3">
+                    {% for card in rankings %}
+                        {{ include('@Statistics/dashboard/_overview_widget_card.html.twig', {card: card, cardClass: 'flex-fill'}, with_context: false) }}
+                    {% endfor %}
+                </div>
+            {% else %}
+                {% for card in others|merge(rankings) %}
+                    <div class="col-lg-6">
+                        {{ include('@Statistics/dashboard/_overview_widget_card.html.twig', {card: card, cardClass: 'h-100'}, with_context: false) }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+            {% for card in wide %}
+                <div class="col-12">
+                    {{ include('@Statistics/dashboard/_overview_widget_card.html.twig', {card: card}, with_context: false) }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</turbo-frame>

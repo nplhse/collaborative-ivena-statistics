@@ -11,7 +11,7 @@
 {% endblock %}
 
 {% block page_wrapper %}
-    <div class="page-wrapper">
+    <main id="main-content" class="page-wrapper" tabindex="-1">
         <twig:AnalysisExplorerShell
             :appliedConfigState="explorerAppliedConfigState"
             :locale="app.request.locale"
@@ -39,5 +39,5 @@
             favoriteToken="{{ favoriteToken }}"
             exportCsvUrl="{{ exportCsvUrl }}"
         />
-    </div>
+    </main>
 {% endblock %}

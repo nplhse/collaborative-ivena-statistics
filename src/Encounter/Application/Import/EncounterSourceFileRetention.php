@@ -29,7 +29,6 @@ final readonly class EncounterSourceFileRetention
 {
     public const string LOG_EVENT = 'encounter.import.source_file.retention_deleted';
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EncounterImportReaderInterface $encounterImports,
         private ImportFileStorage $fileStorage,

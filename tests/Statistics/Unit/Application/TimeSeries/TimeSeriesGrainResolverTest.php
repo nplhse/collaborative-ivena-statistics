@@ -28,13 +28,21 @@ final class TimeSeriesGrainResolverTest extends TestCase
         self::assertSame('week', TimeSeriesGrainResolver::clampGrainValue(StatisticsFilterPeriod::Month, 'week'));
 
         self::assertSame('month', TimeSeriesGrainResolver::clampGrainValue(StatisticsFilterPeriod::Quarter, 'quarter'));
-        self::assertSame('month', TimeSeriesGrainResolver::clampGrainValue(StatisticsFilterPeriod::Quarter, 'year'));
+        self::assertSame('calendar_month', TimeSeriesGrainResolver::clampGrainValue(StatisticsFilterPeriod::Quarter, 'year'));
         self::assertSame('week', TimeSeriesGrainResolver::clampGrainValue(StatisticsFilterPeriod::Quarter, 'week'));
         self::assertSame('month', TimeSeriesGrainResolver::clampGrainValue(StatisticsFilterPeriod::Quarter, 'month'));
 
-        self::assertSame('month', TimeSeriesGrainResolver::clampGrainValue(StatisticsFilterPeriod::Year, 'year'));
+        self::assertSame('calendar_month', TimeSeriesGrainResolver::clampGrainValue(StatisticsFilterPeriod::Year, 'year'));
         self::assertSame('week', TimeSeriesGrainResolver::clampGrainValue(StatisticsFilterPeriod::Year, 'week'));
         self::assertSame('month', TimeSeriesGrainResolver::clampGrainValue(StatisticsFilterPeriod::Year, 'month'));
+    }
+
+    public function testChronologicalUnitsStayChronological(): void
+    {
+        self::assertSame('day', TimeSeriesGrainResolver::clampGrainValue(StatisticsFilterPeriod::Month, 'calendar_month'));
+        self::assertSame('day', TimeSeriesGrainResolver::clampGrainValue(StatisticsFilterPeriod::Month, 'calendar_quarter'));
+        self::assertSame('calendar_month', TimeSeriesGrainResolver::clampGrainValue(StatisticsFilterPeriod::Quarter, 'calendar_quarter'));
+        self::assertSame('calendar_quarter', TimeSeriesGrainResolver::clampGrainValue(StatisticsFilterPeriod::Year, 'calendar_quarter'));
     }
 
     public function testDoesNotClampOpenPeriods(): void

@@ -6,6 +6,7 @@ namespace App\Statistics\Benchmarking\UI\Http\Controller;
 
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsQueryKeys;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevels;
 use App\Statistics\Benchmarking\Application\BenchmarkDefaultResolver;
 use App\Statistics\Benchmarking\Application\BenchmarkPageReportBuilder;
 use App\Statistics\Benchmarking\Application\BenchmarkSelectionQueryBuilder;
@@ -13,7 +14,6 @@ use App\Statistics\Benchmarking\UI\Form\BenchmarkSelectionFormDataFactory;
 use App\Statistics\UI\Http\Controller\OverviewPeriodViewModelFactory;
 use App\Statistics\UI\Http\Controller\StatisticsDataQualityReportFactory;
 use App\Statistics\UI\Http\Controller\StatisticsFilterDrawerViewModelFactory;
-use App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver;
 use App\Statistics\UI\Http\Controller\StatisticsPageViewModelFactory;
 use App\Statistics\UI\Http\Controller\StatisticsPublicScopeRedirector;
 use App\Statistics\UI\Http\Navigation\StatisticsNavigationUrlBuilder;
@@ -41,6 +41,7 @@ final class BenchmarkingController extends AbstractController
         private readonly BenchmarkSelectionFormDataFactory $benchmarkSelectionFormDataFactory,
         private readonly StatisticsFilterDrawerViewModelFactory $filterDrawerViewModelFactory,
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
+        private readonly TimeSeriesDataLevels $dataLevels,
     ) {
     }
 
@@ -48,7 +49,7 @@ final class BenchmarkingController extends AbstractController
     public function __invoke(
         Request $request,
         #[CurrentUser] ?User $user,
-        #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(BenchmarkingFilterValueResolver::class)] StatisticsFilter $filter,
     ): Response {
         $defaultRedirect = $this->benchmarkDefaultResolver->maybeRedirectPayload($request, $user);
         if (null !== $defaultRedirect) {
@@ -65,12 +66,7 @@ final class BenchmarkingController extends AbstractController
         $report = $built->report;
         $comparisonWithheld = $built->comparisonWithheld;
 
-        $selection = $this->benchmarkSelectionViewModelFactory->create(
-            $request,
-            $user,
-            $filter,
-            $comparisonFilter,
-        );
+        $selection = $this->benchmarkSelectionViewModelFactory->create($request, $user, $comparisonFilter);
         $pageViewModel = $this->statisticsPageViewModelFactory->create(
             $request,
             'app_stats_benchmarking',
@@ -92,7 +88,10 @@ final class BenchmarkingController extends AbstractController
         return $this->render('@Statistics/benchmarking/index.html.twig', [
             'dataQualityReport' => $dataQualityReport,
             'report' => $report,
+            'comparePeriods' => ['a' => $filter->period->value, 'b' => $comparisonFilter->period->value],
             'comparisonWithheld' => $comparisonWithheld,
+            'sideAIncomplete' => !$comparisonWithheld && $this->dataLevels->isIncomplete($built->criteria->primaryScope, $built->criteria->primaryPeriod, $built->cells),
+            'sideBIncomplete' => !$comparisonWithheld && $this->dataLevels->isIncomplete($built->criteria->comparisonScope, $built->criteria->comparisonPeriod, $built->cells),
             'chartPayload' => $this->benchmarkChartPayloadFactory->create($report),
             'selection' => $selection,
             'benchmarkSelectionFormData' => $this->benchmarkSelectionFormDataFactory->fromFilters($filter, $comparisonFilter),

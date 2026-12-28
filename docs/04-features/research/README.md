@@ -4,7 +4,7 @@
 
 **Status:** available from v0.3-beta (#1635). Decisions:
 [ADR 045](../../02-architecture/decisions/045-data-extract-requests.md). Rules for extracts: #1540. Rollout:
-[upgrading.md](../../05-operations/upgrading.md#data-extract-requests). Follow-ups: #1636 (enforce the readable data
+[upgrading.md](../../05-operations/upgrading.md#v027-beta--v03-beta), step 8. Follow-ups: #1636 (enforce the readable data
 set technically), #1637 (MCI cases in extracts).
 
 Research projects ask the Board for an extract from the database. The request, the Board's vote, the admin-written
@@ -57,7 +57,8 @@ information links to the page, and each "submitted version N" event in the timel
 
 ## Status
 
-The `data_request` state machine (`config/packages/workflow.yaml`) has the places and transitions of ADR 045.
+The `data_request` state machine has the places and transitions of ADR 045. `DataRequestWorkflow` defines it with the
+workflow attributes: its places are the cases of `DataRequestStatus`, and its transition names are class constants.
 `DataRequestService` handles the applicant's steps, `DataRequestReviewService` the Board's and administrators' steps
 and the deadlines; both apply the transitions and record the times.
 
@@ -83,6 +84,11 @@ says that copies already downloaded cannot be recalled.
 A Board member or an administrator who is neither the applicant nor excluded checks a submitted request: complete,
 export scope unambiguous, answerable with the data. "Accept and open the vote" opens the first round; "Return" needs a
 message and hands the request back. The next version of a returned request goes to the formal check again.
+
+The check also considers whether figures of single hospitals could be reconstructed from the extract together with the
+applicant's earlier extracts or the statistics of the platform
+([ADR 058](../../02-architecture/decisions/058-differencing-between-published-results.md#organisational-measures-2816)).
+The list of requests shows the applicant of each request.
 
 ## Voting rounds
 
@@ -157,11 +163,12 @@ description; check results, dry runs and the forms are for administrators. The t
   - one SELECT or WITH statement, no denied function (functions that run SQL of their own, read files or settings,
     or reach other databases). Names are matched on the code alone: comments and string literals are removed and
     quoted identifiers unquoted first, and Unicode escapes (`U&"…"`, `U&'…'`) are refused (#1690);
-  - every table from `EXPLAIN (VERBOSE, FORMAT JSON)` on the allowlist (allocations and their reference tables);
+  - every table from `EXPLAIN (VERBOSE, FORMAT JSON)` on the allowlist (allocations and their reference tables, and the vehicles read from
+    the free text, ADR 054);
   - no blocked column anywhere in the plan, not even in a filter: free text, case ID hash, import, public IDs,
     hospital name, address, coordinates, beds, participation dates and timestamps, references to user accounts,
-    review comments;
-  - hospital and allocation IDs only to join and count, never as a result column;
+    review comments, the exact vehicle call sign;
+  - hospital and allocation IDs (also `allocation_vehicle.allocation_id`) only to join and count, never as a result column;
   - the reserved column: `_hospital_ids` for aggregated queries, `_hospital_id` for single cases. The runner counts
     the contributing hospitals of every group from `_hospital_ids`, so its form is enforced on the plan (#1692): in the
     top grouping (only `Limit`, `Sort` and `Incremental Sort` may lie above it) it must be exactly
@@ -246,8 +253,9 @@ worker does nothing.
 - **Run** (`ExportRunner`): all query versions in one read-only `REPEATABLE READ` transaction on the export connection,
   so every file sees the same data; per query a 120 s statement timeout, at most 1,000,000 rows (limited in the SQL, so
   a larger result is never fetched) and 200 MB. Each query becomes one CSV file (UTF-8, header row, comma); the
-  reserved hospital column is counted and dropped before a row is written, and the IDs are not kept. Text cells that
-  could start a spreadsheet formula get a leading `'` (`CsvFormulaEscaper`); numbers stay as they are (#1690).
+  reserved hospital column is counted and dropped before a row is written, and the IDs are not kept. Text cells and
+  column names that could start a spreadsheet formula get a leading `'` (`CsvFormulaEscaper`); numbers stay as they
+  are (#1690, #2511).
 - **Minimum:** an aggregated file with a group of fewer than three hospitals blocks the run (`blocked`); nothing is
   provided, and the administrator sees the first such groups without IDs. A changed query needs a new version and a
   new release.
@@ -258,9 +266,11 @@ worker does nothing.
   or `README.txt` in the recipient's language (title and version, query descriptions, creation date, latest finished
   import as data state, hospitals per file, the minimum, the pseudonymisation note and a citation). Neither names a
   person. The source is the installation itself: `"source": {"name": …, "url": …}` in the manifest holds `app.title`
-  (`APP_TITLE`) and the absolute URL of the home page, built from `APP_URL`. The read-me heading names it, and the
+  (`APP_TITLE`) and the absolute URL of the home page, built from `DEFAULT_URI`. The read-me heading names it, and the
   citation reads "{name} ({url}), data extract for request no. …". Set `APP_TITLE` so that recipients cite the right
-  source. The archive lies in `var/research/exports` under a random name, is served only by the download route, and is
+  source. The archive is a `.tar.gz` packed with `PharData`; without the `phar` extension `TarArchiveWriter` writes
+  it, and without `zlib` it is an uncompressed `.tar` (#2652). The archive lies in `var/research/exports` under a
+  random name, is served only by the download route, and is
   downloadable for seven days by the recipient and by administrators; each download is recorded
   (`DataRequestExportDownload`).
 - **Cleanup** (scheduler job `research_export_cleanup`, daily at 04:50 Europe/Berlin): lets active releases expire

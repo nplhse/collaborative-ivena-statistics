@@ -33,7 +33,7 @@ final class ExplorerMetricCapabilityPolicyTest extends TestCase
     public function testCanShowPercentOfTotalForGenderBreakdown(): void
     {
         $config = $this->config(
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             columnAxis: null,
         );
 
@@ -44,7 +44,7 @@ final class ExplorerMetricCapabilityPolicyTest extends TestCase
     {
         $config = $this->config(
             rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
         );
 
         self::assertTrue($this->policy->canShowPercentOfTotal($config));
@@ -82,7 +82,7 @@ final class ExplorerMetricCapabilityPolicyTest extends TestCase
     public function testNormalizeMetricKeysEnsuresAllocationCountWithPercent(): void
     {
         $config = $this->config(
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             columnAxis: null,
         );
 
@@ -99,7 +99,7 @@ final class ExplorerMetricCapabilityPolicyTest extends TestCase
     public function testHospitalAllocationDerivedMetricsAreAllowedForTierBreakdown(): void
     {
         $config = $this->hospitalConfig(
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
             metricKeys: [AnalysisMetricKey::TotalAllocations, AnalysisMetricKey::AvgAllocationsPerHospital],
             visualMetricKey: AnalysisMetricKey::TotalAllocations,
         );

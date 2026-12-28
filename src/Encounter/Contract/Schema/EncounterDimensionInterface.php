@@ -9,8 +9,8 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * A schema of the canonical encounter exchange format (ADR 026): a kind of record with fixed meaning,
- * independent of vendor formats. `ed_visit` is the first; `inpatient_stay`, `diagnosis` or `procedure`
- * would be further implementations, contributed by bundles (ADR 037).
+ * independent of vendor formats, contributed by a plugin bundle (ADR 037), for example ED visits, inpatient stays,
+ * diagnoses or procedures.
  *
  * A schema provides its field contract per version. Parsing and validating files against it is the
  * job of the encounter import (#1048); processing its rows is the job of its schema handler

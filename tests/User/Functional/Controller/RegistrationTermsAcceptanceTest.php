@@ -17,14 +17,11 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /** Registration stores the acceptance of the terms with version, language and content hash (#1564, ADR 043). */
 #[ResetDatabase]
 final class RegistrationTermsAcceptanceTest extends WebTestCase
 {
-    use Factories;
-
     private const array CONTENT = [
         ['type' => 'richtext', 'enabled' => true, 'data' => ['html' => '<p>Terms of use, version 2026-12</p>']],
     ];

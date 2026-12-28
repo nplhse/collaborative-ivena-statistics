@@ -1,26 +1,26 @@
 {% extends '@Shared/_layout_vertical.html.twig' %}
 
-{% set d = 'encounter' %}
+{% set d = 'EdVisit' %}
 
 {% block title %}{{ 'encounter.plausibility.title'|trans({}, d) }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-    <twig:PageHeader :title="'encounter.plausibility.title'|trans({}, 'encounter')">
+    <twig:PageHeader :title="'encounter.plausibility.title'|trans({}, 'EdVisit')">
         <twig:block name="breadcrumbs">
             <twig:Breadcrumbs :items="[
                 { label: t('link.tools', {}, 'shared'), path: path('app_tools_index') },
-                { label: t('encounter.plausibility.title', {}, 'encounter') }
+                { label: t('encounter.plausibility.title', {}, 'EdVisit') }
             ]" />
         </twig:block>
     </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}
-    <twig:Alert type="info" :message="'encounter.plausibility.intro'|trans({}, 'encounter')" data-test="encounter-plausibility-intro" />
+    <twig:Alert type="info" :message="'encounter.plausibility.intro'|trans({}, 'EdVisit')" data-test="encounter-plausibility-intro" />
 
     <div class="card" data-test="encounter-plausibility-snapshots">
         <div class="card-header">
-            <h3 class="card-title">{{ 'encounter.plausibility.snapshots_title'|trans({}, d) }}</h3>
+            <h2 class="card-title">{{ 'encounter.plausibility.snapshots_title'|trans({}, d) }}</h2>
             <div class="card-actions">
                 <form method="post" action="{{ path('app_tools_encounter_plausibility_learn') }}" data-test="encounter-plausibility-learn">
                     <input type="hidden" name="_token" value="{{ csrf_token('encounter_plausibility_learn') }}">
@@ -34,7 +34,11 @@
         </div>
         {% if snapshots is empty %}
             <div class="card-body">
-                <twig:EmptyState :title="'encounter.plausibility.no_snapshots'|trans({}, 'encounter')" icon="tabler:database-off" data-test="encounter-plausibility-no-snapshots" />
+                <twig:EmptyState :title="'encounter.plausibility.no_snapshots'|trans({}, 'EdVisit')" icon="tabler:database-off" data-test="encounter-plausibility-no-snapshots">
+                    <twig:block name="actions">
+                        <a class="btn btn-primary" href="{{ path('app_tools_encounter_plausibility_area_new') }}">{{ 'encounter.plausibility.action.new_area'|trans({}, 'EdVisit') }}</a>
+                    </twig:block>
+                </twig:EmptyState>
             </div>
         {% else %}
             <div class="table-responsive">
@@ -71,7 +75,7 @@
 
     <div class="card mt-3" data-test="encounter-plausibility-areas">
         <div class="card-header">
-            <h3 class="card-title">{{ 'encounter.plausibility.areas_title'|trans({}, d) }}</h3>
+            <h2 class="card-title">{{ 'encounter.plausibility.areas_title'|trans({}, d) }}</h2>
             <div class="card-actions">
                 <a class="btn btn-primary" href="{{ path('app_tools_encounter_plausibility_area_new') }}" data-test="encounter-plausibility-area-new">{{ 'encounter.plausibility.action.new_area'|trans({}, d) }}</a>
             </div>
@@ -79,7 +83,11 @@
         <div class="card-body border-bottom small text-secondary">{{ 'encounter.plausibility.areas_note'|trans({}, d) }}</div>
         {% if areas is empty %}
             <div class="card-body">
-                <twig:EmptyState :title="'encounter.plausibility.no_areas'|trans({}, 'encounter')" icon="tabler:layout-grid" data-test="encounter-plausibility-no-areas" />
+                <twig:EmptyState :title="'encounter.plausibility.no_areas'|trans({}, 'EdVisit')" icon="tabler:layout-grid" data-test="encounter-plausibility-no-areas">
+                    <twig:block name="actions">
+                        <a class="btn btn-primary" href="{{ path('app_tools_encounter_plausibility_area_new') }}">{{ 'encounter.plausibility.action.new_area'|trans({}, 'EdVisit') }}</a>
+                    </twig:block>
+                </twig:EmptyState>
             </div>
         {% else %}
             <div class="table-responsive">
@@ -125,7 +133,7 @@
     {% if codes_without_area is not empty %}
         <div class="card mt-3" data-test="encounter-plausibility-unassigned">
             <div class="card-header">
-                <h3 class="card-title">{{ 'encounter.plausibility.unassigned_title'|trans({}, d) }}</h3>
+                <h2 class="card-title">{{ 'encounter.plausibility.unassigned_title'|trans({}, d) }}</h2>
             </div>
             <div class="card-body">
                 <p class="small text-secondary">{{ 'encounter.plausibility.unassigned_note'|trans({}, d) }}</p>

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Statistics\CaseFlow\Infrastructure\Query;
 
 use App\Statistics\Application\DTO\StatisticsDrawerFilter;
+use App\Statistics\Application\DTO\StatisticsPeriodBounds;
 use App\Statistics\Application\DTO\StatisticsScopeCriteria;
+use App\Statistics\Application\Mapping\StatisticsTransportTimeSql;
 use App\Statistics\Infrastructure\Query\ProjectionResultCache;
 use Doctrine\DBAL\Connection;
 
@@ -25,6 +27,8 @@ final readonly class CaseFlowCasesPerHospitalQuery
     /**
      * Cached until the projection or a hospital changes; the catchment match reads `hospital`.
      *
+     * @param bool $validTransportOnly count only cases with a valid transport time, the values of the mean (#2869)
+     *
      * @return array<int, int> hospital id => number of cases, only hospitals with cases
      */
     public function fetch(
@@ -34,6 +38,7 @@ final readonly class CaseFlowCasesPerHospitalQuery
         ?int $originStateId,
         ?StatisticsDrawerFilter $drawerFilter,
         CaseFlowDispatchAreaMatch $dispatchAreaMatch,
+        bool $validTransportOnly = false,
     ): array {
         if (CaseFlowSqlFilter::isImpossibleScope($scope, $originStateId)) {
             return [];
@@ -41,8 +46,8 @@ final readonly class CaseFlowCasesPerHospitalQuery
 
         return $this->cache->get(
             'case_flow_cases_per_hospital',
-            [$this->cache->periodKey($from, $toExclusive), $scope, $originStateId, $drawerFilter, $dispatchAreaMatch],
-            fn (): array => $this->compute($from, $toExclusive, $scope, $originStateId, $drawerFilter, $dispatchAreaMatch),
+            $this->compute(...),
+            [new StatisticsPeriodBounds($from, $toExclusive), $scope, $originStateId, $drawerFilter, $dispatchAreaMatch, $validTransportOnly],
             ['hospital'],
         );
     }
@@ -51,22 +56,26 @@ final readonly class CaseFlowCasesPerHospitalQuery
      * @return array<int, int>
      */
     private function compute(
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
+        StatisticsPeriodBounds $period,
         StatisticsScopeCriteria $scope,
         ?int $originStateId,
         ?StatisticsDrawerFilter $drawerFilter,
         CaseFlowDispatchAreaMatch $dispatchAreaMatch,
+        bool $validTransportOnly,
     ): array {
         [$where, $params, $types] = CaseFlowSqlFilter::buildScopePeriodWhere(
-            $from,
-            $toExclusive,
+            $period->from,
+            $period->toExclusive,
             $scope,
             'asp',
             $originStateId,
             $drawerFilter,
             $dispatchAreaMatch,
         );
+
+        if ($validTransportOnly) {
+            $where .= ' AND '.StatisticsTransportTimeSql::validCondition('asp');
+        }
 
         $rows = $this->connection->fetchAllKeyValue(
             sprintf('SELECT asp.hospital_id, COUNT(*) FROM allocation_stats_projection asp WHERE %s GROUP BY asp.hospital_id', $where),

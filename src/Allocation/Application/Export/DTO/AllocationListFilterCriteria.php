@@ -34,6 +34,8 @@ final readonly class AllocationListFilterCriteria
         /** Value of {@see \App\Allocation\Domain\Enum\ClosureAtAssignment} (#571). */
         public ?string $closureAtAssignment = null,
         public ?string $transportType = null,
+        /** `any` or a {@see \App\Allocation\Domain\Enum\VehicleType} value: a confirmed vehicle in the free text (ADR 054). */
+        public ?string $vehicle = null,
         /** @var list<int>|null */
         public ?array $hospitalIds = null,
         public ?\DateTimeImmutable $createdFrom = null,

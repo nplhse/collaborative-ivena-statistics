@@ -16,7 +16,6 @@ use Doctrine\DBAL\ParameterType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * What the key change page counts (ADR 027) for hospital H: three visits from two encounter imports, plus an
@@ -27,7 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class EncounterKeyChangeSummaryQueryTest extends KernelTestCase
 {
     use EncounterDataFixtures;
-    use Factories;
 
     private Hospital $hospital;
 
@@ -41,13 +39,13 @@ final class EncounterKeyChangeSummaryQueryTest extends KernelTestCase
         $this->encounterImport($this->hospital, 'allocations', ImportType::ALLOCATION);
         $this->markAsEncounterImport($first);
         $this->markAsEncounterImport($second);
-        $this->importVisits($this->hospital, $first, ['2026-10-12', '2026-10-13']);
-        $this->importVisits($this->hospital, $second, ['2026-10-14']);
+        $this->insertTestVisitsOn($this->hospital, $first, ['2026-10-12', '2026-10-13']);
+        $this->insertTestVisitsOn($this->hospital, $second, ['2026-10-14']);
 
         $other = $this->encounterHospital();
         $otherImport = $this->encounterImport($other, 'other');
         $this->markAsEncounterImport($otherImport);
-        $this->importVisits($other, $otherImport, ['2026-10-12']);
+        $this->insertTestVisitsOn($other, $otherImport, ['2026-10-12']);
     }
 
     public function testEncountersAndEncounterImportsOfTheHospitalAreCounted(): void
@@ -109,7 +107,7 @@ final class EncounterKeyChangeSummaryQueryTest extends KernelTestCase
     private function markAsEncounterImport(Import $import): void
     {
         $this->connection()->executeStatement(
-            "INSERT INTO encounter_import (import_id, exchange_schema, key_generation, confirmed_at) VALUES (?, 'ed_visit', 1, '2026-10-12 12:00:00')",
+            "INSERT INTO encounter_import (import_id, exchange_schema, key_generation, confirmed_at) VALUES (?, 'test_visit', 1, '2026-10-12 12:00:00')",
             [$import->getId()],
         );
     }

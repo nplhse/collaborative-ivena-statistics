@@ -14,14 +14,12 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Browser\Test\HasBrowser;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ResetPasswordControllerTest extends WebTestCase
 {
     use CookieConsentTestHelper;
     use DeniesRateLimiter;
-    use Factories;
     use HasBrowser;
 
     public function testResetRequestIsBlockedForUnverifiedEmail(): void

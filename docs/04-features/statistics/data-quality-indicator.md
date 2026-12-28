@@ -58,9 +58,10 @@ Two hospital sets are derived:
 
 Population snapshots carry `size`, `careLevel` (tier), `urbanity` (location), and `landkreis` for representativeness and subgroup checks.
 
-## Four dimensions
+## Dimensions
 
-Each dimension is scored independently, then combined into an overall level.
+The first four dimensions are scored independently, then combined into an overall level. The fifth one, the temporal data
+coverage, limits the overall level and does not enter the average.
 
 ### 1. Coverage
 
@@ -102,7 +103,16 @@ Checks whether enough participants exist in relevant hospital **profile cells**:
 
 A cell is **supported** when participant count ≥ `min(5, population in cell)` (adaptive minimum).
 
-The dimension rating uses a population-weighted share of supported hospitals by default. For **narrow scopes** with fewer than five populated cells, rating switches to the share of supported **cells** instead (so small scopes are not unfairly penalised).
+Each hospital of the population is assigned to two cells: one for its size and one for its urbanity, each combined with its care level. A missing care level belongs to the `unknown` cells. The rating uses the share of supported **assignments**:
+
+| Part | Definition |
+|---|---|
+| Numerator | Hospitals of the population in supported cells, added up over all cells. A hospital counts once for each of its cells that is supported |
+| Denominator | All assignments, which is twice the number of hospitals in the population |
+
+The value lies between 0 and 100 %. Large cells have more weight than small ones. Example: 10 hospitals have 20 assignments. 6 of them are large, urban and have full care, and 5 of these 6 participate. Both cells of these 6 hospitals are supported, all other cells are not. The share is 12 of 20 = 60 %, so the level is MEDIUM.
+
+For **narrow scopes** with fewer than five populated cells, rating switches to the share of supported **cells** instead (so small scopes are not unfairly penalised). The drawer always shows the share that the level is based on.
 
 | Level | Supported share |
 |---|---|
@@ -122,11 +132,52 @@ Among participating hospitals, how many have enough allocation rows to stabilise
 | MEDIUM | 50 % – 79 % |
 | HIGH | ≥ 80 % |
 
-The drawer shows the total allocations, the participating hospitals and the mean per hospital. Administrators also see the median, the share of hospitals with a sufficient volume (x / N) and the histogram of hospitals per volume band (0–24, 25–99, 100–249, 250+); in a small scope these describe single hospitals, so other viewers do not get them, also not in the dimension summary or the explanation (#1860, #2009, `DataQualityReport::$showsHospitalVolumes`).
+The drawer shows the total allocations, the participating hospitals and the mean per hospital. Administrators also see the median, the share of hospitals with a sufficient volume (x / N) and the histogram of hospitals per volume band (0–24, 25–99, 100–249, 250+); in a small scope these describe single hospitals, so other viewers do not get them, also not in the dimension summary or the explanation (#1860, #2009, `DataQualityReport::$showsHospitalVolumes`). The
+total and the mean are the page's figures: for other viewers they follow the
+[comparison rule](statistics-filter-and-scope.md#comparison-rule-after-all-filters-1857) on the drawer's own counts per
+hospital and show "—" when the result fails it, also when the drawer is called directly (#2795,
+`DataQualityReport::$showsAllocationTotals`). The participating hospitals stay, as in the coverage dimension.
+
+### 5. Temporal data coverage
+
+For which part of the period data was delivered (#3004). It does not show that every case of a month is included.
+
+| Rule | Definition |
+|---|---|
+| Population | Hospitals of the scope with at least one allocation in the period. The indication filter is ignored, so a rare indication does not lower the value. Hospitals without any data in the period are part of the coverage dimension |
+| Period | The chosen period, up to the last day that is due. For the whole period, it starts with the first data of these hospitals |
+| Last day that is due | The end of the period before last of the hospital's [submission rhythm](../allocation/my-hospitals.md#submission-rhythm) (ADR 051), monthly without a chosen rhythm: on 6 December 2026 the 31 October 2026, 30 June 2026 or 31 December 2024. This also holds for a finished period, so November 2026 is not due on 6 December |
+| Denominator | All days of this period, added up over the hospitals. The days before a hospital joined count as not covered |
+| Numerator | The days covered by the export period of a completed or partial allocation import. Overlapping imports count once. Without an export period, the days from the first to the last record of the import count. A day in the export period counts also without cases |
+| Short gaps | IVENA files carry no export period, so it is usually derived from the first and the last record. A gap between two imports counts only when the hospital would normally have recorded at least 5 allocations in it, as for the [time series](statistics-filter-and-scope.md#time-series-data-levels-2997) |
+
+| Level | Covered days |
+|---|---|
+| LOW | &lt; 50 % |
+| MEDIUM | 50 % – 89.9 % |
+| HIGH | ≥ 90 % |
+
+Example: two hospitals, the year 2025. One delivered the whole year, the other January to June. The value is
+(365 + 181) of 730 days = 74.8 %, so the level is MEDIUM.
+
+When no day is due yet, the dimension shows "n/a" and does not change the overall level.
+
+**Limits:** months that are missing inside one import file count as covered. *My hospitals* does not count an imported
+month without allocations as covered ([monthly coverage](../allocation/my-hospitals.md#monthly-coverage)); this dimension
+does. Long periods often get MEDIUM or LOW when hospitals joined later.
+
+**Who sees it** ([ADR 058](../../02-architecture/decisions/058-differencing-between-published-results.md#temporal-data-coverage-in-the-data-quality-rating-3004)),
+also when the drawer is called directly:
+
+| Viewer | Sees |
+|---|---|
+| Administrators, and viewers whose scope contains only their own hospitals | level, percentage and days |
+| Others, if the scope and period pass the comparison rule and the remainder check (`ComparisonPrivacyGate`) | level only |
+| Others, if not | no level. The overall level leaves the dimension out, and a note says so, with and without gaps (`DataQualityReport::$includesTemporalCoverage`) |
 
 ## Data up to date (hint, not scored)
 
-Besides the four dimensions, the drawer says whether the hospitals with data in the period have data up to its end
+Besides the dimensions, the drawer says whether the hospitals with data in the period have data up to its end
 (#578). A hospital whose last export ends mid-month still counts as covered, yet the figures for the end of the period
 miss its cases. This hint does **not** enter the overall level or the badge, and it changes no figure.
 
@@ -144,10 +195,18 @@ quarterly or yearly hospitals, the summary speaks of the period before last of e
 names the reference day per rhythm, and each listed hospital shows its rhythm next to its last day
 (`DataFreshnessResult::followsRhythms()`).
 
+The last day with data can come from an export after the period. It shows how far the data reach, not that every month
+before it was delivered. When no hospital is listed, the summary therefore always adds that months before that day may be
+missing (#3004). This addition does not depend on the data, so it says nothing about a single hospital.
+
+The panel names hospitals for administrators only. Other viewers see the summary line with the full count, their own
+stale hospitals (those they can access) by name, and one line "n more hospitals" for the others, without names, days or
+rhythms; this also holds when the drawer is called directly (#2802, `DataFreshnessResult::visibleTo()`).
+
 ## Overall level
 
 1. Map each dimension to a score: `LOW = 1`, `MEDIUM = 2`, `HIGH = 3`.
-2. Average the four scores.
+2. Average the scores of the first four dimensions.
 3. Map the average back to a level:
 
 | Average score | Overall level |
@@ -158,7 +217,12 @@ names the reference day per rhythm, and each listed hospital shows its rhythm ne
 
 **Cap rule:** if any dimension is `LOW`, the overall level cannot be `HIGH` (maximum `MEDIUM`).
 
-A short explanation string is chosen from the weakest dimensions (`DataQualityExplanationBuilder`).
+**Limit by the temporal data coverage:** the overall level is not better than the level of the temporal data coverage
+(`DataQualityScoreCalculator::limitByTemporalCoverage()`). Without gaps, the overall level is the one of the other four
+dimensions.
+
+A short explanation string is chosen from the weakest dimensions (`DataQualityExplanationBuilder`). When the temporal data
+coverage lowers the overall level, the explanation names the missing data instead.
 
 ## Code map
 
@@ -167,7 +231,9 @@ Namespace: `App\Statistics\DataQuality\`
 | Area | Location |
 |---|---|
 | Thresholds | `DataQualityThresholds.php` |
-| Dimension calculators | `CoverageDataQualityCalculator`, `RepresentativenessDataQualityCalculator`, `SubgroupSupportDataQualityCalculator`, `AllocationVolumeDataQualityCalculator` |
+| Dimension calculators | `CoverageDataQualityCalculator`, `RepresentativenessDataQualityCalculator`, `SubgroupSupportDataQualityCalculator`, `AllocationVolumeDataQualityCalculator`, `TemporalCoverageDataQualityCalculator` |
+| Last day that is due by the rhythm | `SubmissionDueDay` |
+| Delivered days of a hospital | `App\Statistics\Application\TimeSeries\DeliveredPeriods`, shared with the time series |
 | Data up to date (hint) | `DataFreshnessCalculator`, `Infrastructure/Query/DataQualityHospitalLastDataDayQuery.php` |
 | Overall score + cap | `DataQualityScoreCalculator` |
 | Orchestration | `Application/DataQualityReportService.php` |
@@ -199,7 +265,7 @@ There is no runtime configuration or admin UI for thresholds yet.
 |---|---|
 | Unit | `tests/Statistics/Unit/DataQuality/` — calculators (including the data-up-to-date reference day), cap rules, population resolver, SQL filter |
 | Integration | `tests/Statistics/Integration/DataQuality/DataQualityHospitalLastDataDayQueryTest.php` — last day with data from export periods and allocations |
-| Functional | `IndicationDashboardControllerTest`, `DashboardControllerWidgetsTest`, `IndicationInsightsIndexControllerTest` — assert `data-testid="stats-data-quality-indicator"`; overview also asserts `data-controller="data-quality-indicator"`. `DataQualityDrawerFreshnessTest` renders the data-up-to-date summary and list |
+| Functional | `IndicationDashboardControllerTest`, `DashboardControllerWidgetsTest`, `IndicationInsightsIndexControllerTest` — assert `data-testid="stats-data-quality-indicator"`; overview also asserts `data-controller="data-quality-indicator"`. `DataQualityDrawerFreshnessTest` renders the data-up-to-date summary and list, and checks who sees the temporal data coverage |
 
 ## Related documentation
 

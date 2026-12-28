@@ -21,7 +21,7 @@ data. The period does not change the hospital list. Linked allocation jumps keep
 existing Explore permissions.
 
 The analysis-context picker uses `AnalysisContextScopeMode::AssignedHospitals` only
-when `ClosureAnalyticsController` asks for it. It is a single dropdown: participants
+when `ClosurePageVariablesFactory` asks for it. It is a single dropdown: participants
 see “My hospitals” plus each granted hospital, administrators see “All hospitals”
 plus every hospital. Other statistics pages keep the shared scope picker. Closure
 analytics is not part of the Analysis Explorer.
@@ -105,12 +105,51 @@ intentionally not shortened to the selected dimensions.
 
 The development chart and heatmap show absolute, united closure duration. Their
 cells and buckets are not percentages and have no inferred open-time denominator.
-For the rolling last-12-months period the development chart lists every month
-from the period start through the current month, including months with no
-closures at zero. Hours on that chart are whole numbers.
-The timeline drilldown paints groups, clusters and individual closures in the
-same blue/violet family as the event table. Coarser grid cells still only mark
-closed versus concurrent time.
+The development chart shows the same series as the tile on the
+[statistics overview](#closures-on-the-statistics-overview) (`ClosureDevelopmentSeries`):
+one point per month without the running month, or one point per day through today
+when the period is one month. A month without a closure has the value zero. A month
+without closure data has no value, so the line has a gap, and a month that one of
+several hospitals lacks is marked as incomplete. The hospital filter also limits the
+hospitals this rule looks at. The key figures include the running month. Without a
+completed month with data, a sentence replaces the chart. Hours on the chart are
+whole numbers.
+
+### Timeline
+
+The timeline uses the period selected on the page, with the same limits as the
+overview. It starts with a table of the months: closure duration (union per
+hospital) and number of events. The whole period has one row per year; every
+other period has one row in chronological order. A month outside the period stays
+empty. The current month is included and has a dashed outline. A selected single
+month starts in the month view.
+
+| View | Opened from | Time axis |
+|---|---|---|
+| Month | a month of the table | calendar weeks and days |
+| Week | a calendar week | days |
+| Day | a day of the month or the week | hours |
+| Year (optional) | the year in the table or in the breadcrumb | quarters and months |
+| Quarter (optional) | a quarter of the year, or the breadcrumb | months and calendar weeks |
+
+All of these views have the same layout: one line per hospital, department and
+urgency, and one bar per closure. Intervals of the same event in one line that
+touch or overlap form one bar. A bar opens the detail page of the event or the
+closure. Its label has the type and the real start and end, also when the closure
+begins before the view or ends after it. Views are limited to the selected period.
+
+The total above the table or the lines counts each event once. An event that
+reaches into two months counts in both months, but once in the year and in the
+total, so the months can add up to more than the total.
+
+Year, quarter and month use one colour. The week and the day show groups (striped),
+clusters and individual closures in the colours of the event table. An empty month
+or line does not prove that the department was open.
+
+Below the timeline, the data coverage of the overview is shown for the selected
+period: only the months of the period, and only the days of a gap inside the period.
+It does not follow the drill-down. It exists for a single hospital; with several
+hospitals in the scope, a sentence says so.
 
 Hospital-local `closure_unit` labels are grouped by hospital id and label. Identical
 labels from different hospitals are not merged. The overview lists them in a
@@ -152,8 +191,8 @@ Group and cluster rows move the compact child preview into the department
 column. The flyover lists each contained closure with the department name as
 the title, the Berlin time span as smaller muted text underneath with a clock
 icon, and the urgency badge on its own last line. Care levels in the
-table use the shared urgency labels (`Notfallversorgung`, `Stationäre
-Versorgung`, `Ambulante Versorgung`). Event type badges stay in a blue/violet
+table show the code of the urgency (`SK1` to `SK3`, in English `SC1` to `SC3`)
+with the name as tooltip; filters and the closure details show the name after the code. Event type badges stay in a blue/violet
 family. Closure reasons use quiet gray badge fills, not just gray text. Local closure units stay
 uncolored for now. Optional speciality,
 urgency, reason and local closure-unit columns stack multiple values behind a
@@ -229,7 +268,7 @@ assignments card, a scope switch reloads charts, KPIs, and windows for
 department scope is active, the lower **course against the reference** chart
 adds a dashed speciality ratio line only (no extra lines on the assignment
 chart). Interval detail stays on department scope without that card switch. Optional
-background bars for SK1–SK3, shock room and cath lab are toggled in the chart
+background bars for SK1–SK3, resuscitation room and cath lab are toggled in the chart
 area and do not change the main series. A compact breakdown table lists observed
 assignment counts for all categories in the three ±6 hour windows. Below that,
 a Turbo Frame (`stats-closure-event-assignments`) holds the phase bar, local list
@@ -290,7 +329,7 @@ explains one point, observed, expected (reference weeks, minimum slots) and the
 denominator. The wording avoids “Rate”; the unit is “Zuweisungen je Stunde”.
 
 Profile course charts use the same window: −6 h … +2 h around the start and
-−3 h … +5 h around the end (`ClosureProfileQuery::courseOffsets()`). The line at
+−3 h … +5 h around the end (`ClosureProfileCourseQuery::courseOffsets()`). The line at
 0 h is labelled “Beginn” or “Ende”, the x-axis says “Stunden relativ zum Beginn”
 or “… Ende”, and the values are means in assignments per hour, every event
 weighted the same. A median of sparse counts is 0 in most hours and hid the
@@ -298,11 +337,11 @@ volume (#1020). The phase breakdown below keeps its ±6 hour windows.
 
 Profile course charts mark closure relative to hour 0 (start- or end-aligned)
 with a share of contributing events still in closure per hour bucket. Optional
-background bars (SK1–SK3, shock room, cath lab) use the same toggles as event
+background bars (SK1–SK3, resuscitation room, cath lab) use the same toggles as event
 volume charts. Profile pages expose `assignmentPhaseBreakdown`: per-event totals
 and means across the profile’s events in ±6 hour windows and the same
 speciality/department population as the course analysis. For a constellation
-that is the affected specialities, the “Fachgebiet (Diagramm-Logik)” population
+that is the affected specialities, the “Fachrichtung (Diagramm-Logik)” population
 of the event page, so a profile with one event shows the event page's numbers.
 Allocation times and event bounds are both Berlin wall-clock values and are
 compared as they are (#1020). Summed totals may count an allocation more than
@@ -325,10 +364,12 @@ The timeline uses the Europe/Berlin calendar day, midnight to midnight, so a
 two-hour closure sits on a 24-hour axis. Closures that cross midnight are split
 across consecutive days. The current event’s segments use a contour and a
 stripe, the label “Aktuell”, and `aria-current`. Neighbouring context stays
-faded. The track shares the 64rem minimum width of the day header. On the first
-display the scroll position moves to that segment, after the sticky label; a
-segment wider than the viewport is aligned to the start of the track. “Zum
-Ereignis” repeats that positioning. Later updates do not move the scroll again.
+faded. The track shares the 64rem minimum width of the day header. Each time the
+page is opened, the timeline scrolls sideways once, so that the first current
+segment starts 16 px after the sticky label. When the overview tab is hidden at
+first, this happens when the tab is shown. The timeline then stays where the
+reader scrolls it. “Zum Ereignis” repeats the positioning. The date of each day
+and the department names stay at the left edge while the timeline scrolls.
 Opening the course tab resizes the charts, because ApexCharts otherwise measures
 a hidden pane as width 0.
 
@@ -463,14 +504,82 @@ loads in its own lazy frame (`LazyFrame`, #1012), each with its own route in `Cl
 | `stats-closure-duration` | `app_stats_closure_analytics_overview_duration` | Actual closure duration |
 | `stats-closure-volume-burden` | `app_stats_closure_analytics_volume_burden` | Volume deviation and share (see below) |
 | `stats-closure-analysis` | `app_stats_closure_analytics_overview_analysis` | Development chart, heatmap, breakdowns, closure units, empty state |
-| `stats-closure-data-coverage` | `app_stats_closure_analytics_overview_coverage` | Import gaps; only with one hospital in scope |
+| `stats-closure-data-coverage` | `app_stats_closure_analytics_overview_coverage` | [Data coverage](#data-coverage-of-the-imports); only with one hospital in scope |
 
 Every frame route takes the query of the page and runs the same scope redirect, filter and criteria as the page, so
 it applies the same hospital access. Links inside the frames leave the frame (`target="_top"`) and lead to the page.
 A failing block shows a notice in its place; the rest of the page stays. The filter drawer of all closure tabs still
 reads closure events for its choices on the page itself.
 
-## Expected assignment volume
+The three key figures tell missing data from a period without a closure (`_data_state.html.twig`). When no closure
+import of the selected hospitals reaches into the period (`ClosureMonthCoverage::reachesInto()`), all three show "–"
+(not available). When an import does, but no closure matches, the duration is "0 min", and the deviation and the share are
+"n/a" (not applicable). A period with closures always shows its duration, also when the imports have no export period.
+
+The analysis frame and the duration frame keep their results per criteria in the pool
+`cache.statistics.closure_volume` (`ClosureOverviewCache`, #2589), next to the volume burden below: the analysis frame
+runs the base CTEs of `ClosureTemporalSql` about ten times, which took several seconds per request. The key also holds
+the current month, because the development chart runs until it. Like the burden, the entries are cleared by every
+closure rebuild and every removal of hospital data, otherwise they live 90 days (#3205), and the warming after a rebuild
+fills them for the same criteria as the burden. The key also holds the write version of `hospital`, `department` and
+`speciality`, so a renamed entry shows at once.
+
+`ClosureTemporalQuery` runs its queries over the base CTEs with `SET LOCAL jit = off` in a short read transaction
+(#2589). The planner overestimated the base by far (the lateral join over `closure_analysis_source`), so PostgreSQL
+compiled every query with JIT: on a copy of the production data about 0.65 s of compilation for a query that runs
+about 1 s, and twice the time for a scope of all hospitals.
+
+The base CTEs do not join `closure_analysis_source` (#2740). Only the interval detail shows the latest recorded and
+changed time of an interval's sources, so `ClosureIntervalDetailQuery` reads them for its one interval. On a copy of
+the production data this makes every query over the base about 45 % faster.
+
+### Data coverage of the imports
+
+With one hospital in scope, the overview shows for allocations and closures which months the completed imports cover, in
+the [shared display](../../03-development/design-guidelines.md#data-coverage-of-a-period), with a table of the gaps
+(`ClosureImportCoverage`). Only the export periods of the imports count:
+
+- A month is covered when the imports cover every day of it, also when it has no records.
+- A gap of at most three days at a month start is bridged ([closure-architecture.md](closure-architecture.md), #1019).
+- The grid runs from the first covered month to the current month, independent of the period of the page.
+
+The period of a closure file runs from its first to its last closure. In a hospital with few closures, a month can
+therefore be "partly covered" although its file is complete.
+
+Two other displays have their own rule, so the same month can look different there:
+
+- *My hospitals* also needs allocations in the month, and it bridges no gap
+  ([my-hospitals.md](../allocation/my-hospitals.md#monthly-coverage)).
+- The [statistics overview](#closures-on-the-statistics-overview) counts a month as soon as a closure import reaches into
+  it.
+
+## Closures on the statistics overview
+
+The section "Capacity and closures" of the overview (`GET /statistics/overview/capacity`, #3199) shows forced
+allocations and, for the viewer's own hospitals, closures. `ClosureOverviewSummaryFactory` builds the closure part from
+the same criteria and the same cache as this page, so the figures are equal:
+
+| Figure | Definition |
+|---|---|
+| Closures | `closureCount`: closure intervals that overlap the period |
+| Closed time | `closedMinutes`: time with at least one closure per hospital, cut to the period |
+| Closed time over time | `closedMinutes` per month, or per day when the period is one month; without the running month |
+
+- **Scope:** only one hospital or "my hospitals", with the access rules of this page. Closure Analytics falls back to
+  the own hospitals in every other scope. The overview leaves the closures out there, because its other figures belong
+  to the wider scope.
+- **Filter drawer:** a closure has no patient, so the closure part is left out while the filter drawer is active.
+- **Missing data (`ClosureMonthCoverage`):** a month has data as soon as the export period of a completed or partial
+  closure import reaches into it. The export period is derived from the first and the last closure of a file, so a check
+  by day would find a gap in almost every month. A closure that runs into the next month therefore also covers that
+  month. A month without data has no value, so the line has a gap, and the card says "Data for 8 of 12 months".
+  If no import reaches into the period, the closure part is left out.
+- **Several hospitals:** a month is marked as incomplete when a hospital lacks it between its own first and last month
+  with data.
+- An import without an export period does not count. This includes a file without a single closure, so it cannot show a
+  month as "0 closures".
+
+## Expected allocation volume
 
 The overview KPI row shows the deviation of observed and expected assignments
 during closures, and that expectation as a share of the hospital's expected
@@ -484,10 +593,12 @@ rest of the overview does not wait for the calculation. Until they arrive, a
 skeleton of both cards shows that they are still loading. The result is cached
 per criteria and stratum in the pool `cache.statistics.closure_volume`
 (`ClosureVolumeBurdenCache`). Every closure analysis or volume rebuild clears the
-pool, so new imports show at once; otherwise an entry lives 24 hours. For a
-period that runs until today the cards can therefore lag up to 24 hours behind
-the current time. After a manual change to the projection tables, clear it with
+pool, so new imports show at once; otherwise an entry lives 90 days (#3205). A
+closure that is still open when the cards are calculated keeps that state until
+the pool is cleared. After a manual change to the projection tables, clear it with
 `php bin/console cache:pool:clear cache.statistics.closure_volume`.
+On the first day of every month and after every deploy the pool is cleared and warmed again for
+all hospitals with closure data (#3205).
 Before the cache is asked, the frame checks with `ClosureTemporalQuery::hasClosures()`
 (an `EXISTS` over the same closures as the KPI row) whether the criteria have a
 closure at all; without one it shows no cards. On a cache miss
@@ -502,7 +613,9 @@ each touched hospital alone, without closure filters and in the default period. 
 the frame does (scope redirect, statistics filter, closure filter), so the warmed keys are the ones the frame
 asks for; users with the same scope share an entry. It stops early while a closure rebuild is pending and
 after 100 distinct criteria, and logs `closure_volume_burden.warmed` with the counts, the duration and the peak
-memory. Other filter combinations stay lazy.
+memory. For the same criteria it also warms the analysis and the duration frame (`ClosureOverviewCache`, #2589) and the closure
+series of the statistics overview (#3199).
+Other filter combinations stay lazy.
 
 The share divides the summed expectation during closures by the summed expected
 volume of the hospitals in scope (#1013). That denominator only counts time
@@ -527,7 +640,7 @@ The primary series is the closed department (`scope = department` in
 the UI. On the event course tab, an optional speciality reference overlay uses
 `scope = speciality` (broader than the closed units). The hospital series is
 context. Every population carries five metrics (ADR 015): SK 1, SK 2, SK 3,
-shock room (`requires_resus`) and cardiac catheter (`requires_cathlab`). Care
+resuscitation room (`requires_resus`) and cardiac catheter (`requires_cathlab`). Care
 levels emergency, inpatient and outpatient close SK 1, SK 2 and SK 3; care level
 `other` is stored as `other` and closes SK1–SK3 only in this evaluation. Shock
 room and cardiac catheter count allocations of every urgency and count as
@@ -622,17 +735,22 @@ Department scope can return more `closure_volume_hour` rows per event than
 speciality scope (one grain per closed department). Overview burden aggregates
 across all filtered events. Before release, compare Symfony profiler timings for
 overview burden, event course, and interval detail against the previous
-speciality read path; `EXPLAIN (ANALYZE)` on `draftsForEvent` and `affectedRows`
+speciality read path; `EXPLAIN (ANALYZE)` on `draftsForEvent` and `burdenTotals`
 should use indexes on `(event_id, scope, …)`. The speciality reference on the
 department course view runs a second `draftsForEvent` (speciality) only to build
 the optional ratio reference line; `volumeSeries=speciality` replaces the primary
 series instead of overlaying it.
 
-Overview burden must not hold the filtered closure hours in memory: a single
-hospital already reaches more than 100,000 rows. `affectedRows` streams them
-ordered by population hour and reference cutoff, and the aggregator keeps only
-the current hour, so the earliest cutoff still wins per population hour. The
-hospital baseline loads hourly counts one hospital at a time, only for its
+Overview burden sums the filtered closure hours in one query
+(`ClosureVolumeProjectionQuery::burdenTotals`, #2740), because a single hospital
+already reaches more than 100,000 rows. Each population hour (hospital,
+speciality, department, metric, wall-clock bucket) counts once: among its rows
+that overlap the period, the one with the earliest reference cutoff. Its observed
+and expected area count with the share of the bucket inside the period, measured
+on the wall clock. A bucket inside the period counts in full, also the repeated
+hour of the fall-back night, whose one bucket holds both passes (#2772). On a
+copy of the production data this is two to three times faster than streaming the
+rows to PHP and summing them there, with the same results. The hospital baseline loads hourly counts one hospital at a time, only for its
 closure data ranges plus the reference weeks around their months, and walks
 those hours with `ClosureVolumeClock::buckets()` instead of a list. Rates are
 resolved once per calendar month and urgency.

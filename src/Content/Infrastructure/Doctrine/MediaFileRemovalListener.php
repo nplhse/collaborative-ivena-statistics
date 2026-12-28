@@ -17,8 +17,6 @@ use Psr\Log\LoggerInterface;
  * The files are collected while Doctrine computes the changes and removed in postFlush, which runs only after a
  * successful commit, so a failed flush never leaves a row without its file. A file that cannot be removed stays as an
  * orphan for the integrity check.
- *
- * @psalm-suppress UnusedClass Registered through its Doctrine listener attributes.
  */
 #[AsDoctrineListener(event: Events::onFlush, connection: 'default')]
 #[AsDoctrineListener(event: Events::postFlush, connection: 'default')]
@@ -27,7 +25,6 @@ final class MediaFileRemovalListener
     /** @var list<string> */
     private array $storageKeys = [];
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private readonly MediaStorage $storage,
         private readonly LoggerInterface $logger,
@@ -60,7 +57,6 @@ final class MediaFileRemovalListener
         }
     }
 
-    /** @psalm-suppress PossiblyUnusedParam Doctrine passes the event arguments. */
     public function postFlush(): void
     {
         $storageKeys = $this->storageKeys;

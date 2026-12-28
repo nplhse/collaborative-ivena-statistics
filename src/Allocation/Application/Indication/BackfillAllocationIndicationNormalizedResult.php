@@ -14,6 +14,7 @@ final readonly class BackfillAllocationIndicationNormalizedResult
         public int $allocationsPrimaryUpdated,
         public int $allocationsSecondaryUpdated,
         public int $projectionRowsUpdated = 0,
+        public int $mciCasesUpdated = 0,
     ) {
     }
 }

@@ -6,6 +6,7 @@ namespace App\User\Infrastructure\Query;
 
 use App\User\Application\PersonalData\PersonalDataCatalog;
 use App\User\Application\PersonalData\PersonalDataCategory;
+use App\User\Application\PersonalData\PersonalDataReferences;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -14,9 +15,12 @@ use Doctrine\DBAL\Connection;
  */
 final readonly class PersonalDataOverviewQuery
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
+    /** Stands for the application where records are counted per plugin key. */
+    private const string APPLICATION = '';
+
     public function __construct(
         private Connection $connection,
+        private PersonalDataReferences $references,
     ) {
     }
 
@@ -31,13 +35,20 @@ final readonly class PersonalDataOverviewQuery
         $categories = [];
         foreach (PersonalDataCatalog::CATEGORIES as $key => $treatment) {
             $categoryRecords = [];
+            $pluginRecords = [];
             foreach (PersonalDataCatalog::TYPES as $type => $category) {
-                if ($category === $key && ($records[$type] ?? 0) > 0) {
-                    $categoryRecords[$type] = $records[$type];
+                if ($category !== $key || !isset($records[$type])) {
+                    continue;
+                }
+                $categoryRecords[$type] = array_sum($records[$type]);
+                foreach ($records[$type] as $plugin => $count) {
+                    if (self::APPLICATION !== $plugin) {
+                        $pluginRecords[$plugin][$type] = $count;
+                    }
                 }
             }
 
-            $categories[] = new PersonalDataCategory($key, $treatment, $values[$key] ?? [], $categoryRecords);
+            $categories[] = new PersonalDataCategory($key, $treatment, $values[$key] ?? [], $categoryRecords, $pluginRecords);
         }
 
         return $categories;
@@ -84,7 +95,8 @@ final readonly class PersonalDataOverviewQuery
                 'roles' => $roles,
                 'responsible_for' => $this->hospitalNames('SELECT name FROM hospital WHERE owner_id = :id ORDER BY name', $userId),
                 'hospital_access' => $this->hospitalNames('SELECT h.name FROM hospital_access_grant g JOIN hospital h ON h.id = g.hospital_id WHERE g.user_id = :id ORDER BY h.name', $userId),
-                'encounter_access' => $this->hospitalNames('SELECT h.name FROM encounter_access_grant g JOIN hospital h ON h.id = g.hospital_id WHERE g.user_id = :id ORDER BY h.name', $userId),
+                // A grant for one plugin names its plugin key (#2900); a grant for all plugins the hospital alone.
+                'encounter_access' => $this->hospitalNames("SELECT h.name || COALESCE(' (' || g.plugin_key || ')', '') FROM encounter_access_grant g JOIN hospital h ON h.id = g.hospital_id WHERE g.user_id = :id ORDER BY h.name, g.plugin_key NULLS FIRST", $userId),
             ],
             'consents' => [
                 'terms' => $this->termsAcceptances($userId),
@@ -123,40 +135,43 @@ final readonly class PersonalDataOverviewQuery
     }
 
     /**
-     * Rows per kind of record that refer to the account, over every foreign key in PersonalDataCatalog::REFERENCES. A
-     * row that refers to the account through several columns of the same kind (created and changed by) counts once.
+     * Rows per kind of record that refer to the account, over every foreign key in PersonalDataReferences (core and
+     * plugins). A row that refers to the account through several columns of the same kind (created and changed by)
+     * counts once.
      *
-     * @return array<string, int>
+     * @return array<string, array<string, int>> kind of record => plugin key or APPLICATION => number above zero
      */
     private function records(int $userId): array
     {
         $columns = [];
-        foreach (PersonalDataCatalog::REFERENCES as $reference => $type) {
+        foreach ($this->references->all() as $reference => $type) {
             [$table, $column] = explode('.', $reference, 2) + [1 => ''];
             $columns[$type][$table][] = $column;
         }
 
+        $plugins = $this->references->pluginTables();
         $parts = [];
         foreach ($columns as $type => $tables) {
             foreach ($tables as $table => $tableColumns) {
                 $parts[] = \sprintf(
-                    'SELECT %s AS type, COUNT(*) AS records FROM %s WHERE %s',
+                    'SELECT %s AS type, %s AS plugin, COUNT(*) AS records FROM %s WHERE %s',
                     $this->connection->quote($type),
+                    $this->connection->quote($plugins[$table] ?? self::APPLICATION),
                     $this->connection->quoteSingleIdentifier($table),
                     implode(' OR ', array_map(fn (string $column): string => $this->connection->quoteSingleIdentifier($column).' = :id', $tableColumns)),
                 );
             }
         }
 
-        /** @var list<array{type: string, records: int|string}> $rows */
+        /** @var list<array{type: string, plugin: string, records: int|string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT type, SUM(records) AS records FROM ('.implode(' UNION ALL ', $parts).') r GROUP BY type',
+            'SELECT type, plugin, SUM(records) AS records FROM ('.implode(' UNION ALL ', $parts).') r GROUP BY type, plugin HAVING SUM(records) > 0 ORDER BY type, plugin',
             ['id' => $userId],
         );
 
         $records = [];
         foreach ($rows as $row) {
-            $records[$row['type']] = (int) $row['records'];
+            $records[$row['type']][$row['plugin']] = (int) $row['records'];
         }
 
         return $records;

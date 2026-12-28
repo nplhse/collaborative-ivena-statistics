@@ -25,7 +25,6 @@ final readonly class RelativeTimestampFormatter
 
     private const int MONTHS_PER_YEAR = 12;
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private TranslatorInterface $translator,
         private ClockInterface $clock,

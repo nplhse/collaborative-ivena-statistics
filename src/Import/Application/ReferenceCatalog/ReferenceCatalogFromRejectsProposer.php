@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Import\Application\ReferenceCatalog;
 
+use App\Allocation\Application\Contracts\ReferenceCatalogEntitiesInterface;
 use App\Allocation\Domain\Entity\Assignment;
+use App\Allocation\Domain\Entity\AssignmentAlias;
 use App\Allocation\Domain\Entity\Department;
 use App\Allocation\Domain\Entity\DepartmentAlias;
 use App\Allocation\Domain\Entity\DispatchArea;
 use App\Allocation\Domain\Entity\Infection;
+use App\Allocation\Domain\Entity\InfectionAlias;
 use App\Allocation\Domain\Entity\Occasion;
+use App\Allocation\Domain\Entity\OccasionAlias;
 use App\Allocation\Domain\Entity\SecondaryTransport;
 use App\Allocation\Domain\Entity\Speciality;
 use App\Allocation\Domain\Entity\SpecialityAlias;
@@ -17,7 +21,6 @@ use App\Import\Application\Analysis\ImportRejectAnalysisReader;
 use App\Import\Application\Analysis\RejectMessageNormalizer;
 use App\Import\Application\Mapping\Cp850MojibakeRepair;
 use App\Import\Application\Mapping\DispatchAreaNameNormalizer;
-use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class ReferenceCatalogFromRejectsProposer
 {
@@ -29,13 +32,14 @@ final readonly class ReferenceCatalogFromRejectsProposer
         'keine',
         'k.a.',
         'k. a.',
+        'i-',
     ];
 
     public function __construct(
         private ImportRejectAnalysisReader $importRejectRepository,
         private RejectMessageNormalizer $messageNormalizer,
         private DispatchAreaNameNormalizer $dispatchAreaNameNormalizer,
-        private EntityManagerInterface $entityManager,
+        private ReferenceCatalogEntitiesInterface $catalog,
     ) {
     }
 
@@ -230,9 +234,9 @@ final readonly class ReferenceCatalogFromRejectsProposer
             'dispatch-area' => $this->nameKeys(DispatchArea::class),
             'department' => $this->nameKeys(Department::class) + $this->aliasKeys(DepartmentAlias::class),
             'speciality' => $this->nameKeys(Speciality::class) + $this->aliasKeys(SpecialityAlias::class),
-            'assignment' => $this->nameKeys(Assignment::class),
-            'occasion' => $this->nameKeys(Occasion::class),
-            'infection' => $this->nameKeys(Infection::class),
+            'assignment' => $this->nameKeys(Assignment::class) + $this->aliasKeys(AssignmentAlias::class),
+            'occasion' => $this->nameKeys(Occasion::class) + $this->aliasKeys(OccasionAlias::class),
+            'infection' => $this->nameKeys(Infection::class) + $this->aliasKeys(InfectionAlias::class),
             'secondary-transport' => $this->nameKeys(SecondaryTransport::class),
         ];
     }
@@ -245,7 +249,7 @@ final readonly class ReferenceCatalogFromRejectsProposer
     private function nameKeys(string $class): array
     {
         $keys = [];
-        foreach ($this->entityManager->getRepository($class)->findBy([]) as $entity) {
+        foreach ($this->catalog->findAll($class) as $entity) {
             $keys[$this->lookupKey((string) $entity->getName())] = true;
         }
 
@@ -253,14 +257,14 @@ final readonly class ReferenceCatalogFromRejectsProposer
     }
 
     /**
-     * @param class-string<DepartmentAlias|SpecialityAlias> $class
+     * @param class-string<AssignmentAlias|DepartmentAlias|InfectionAlias|OccasionAlias|SpecialityAlias> $class
      *
      * @return array<string, true>
      */
     private function aliasKeys(string $class): array
     {
         $keys = [];
-        foreach ($this->entityManager->getRepository($class)->findBy([]) as $alias) {
+        foreach ($this->catalog->findAll($class) as $alias) {
             $keys[$alias->getNormalizedName()] = true;
         }
 

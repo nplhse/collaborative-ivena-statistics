@@ -45,21 +45,11 @@ final class LocaleSwitchController extends AbstractController
 
     private function resolveRedirectTarget(Request $request): string
     {
-        $targetPath = $request->query->getString('_target_path');
-        if ('' !== $targetPath && $this->safeRedirectTargetResolver->isSafe($request, $targetPath)) {
-            return $targetPath;
-        }
+        $home = $this->getUser() instanceof User
+            ? $this->urlGenerator->generate('app_stats_dashboard')
+            : $this->urlGenerator->generate('app_default');
+        $referer = $this->safeRedirectTargetResolver->resolve($request->headers->get('Referer'), $request, $home);
 
-        $referer = $request->headers->get('Referer');
-        if (\is_string($referer) && $this->safeRedirectTargetResolver->isSafe($request, $referer)) {
-            return $referer;
-        }
-
-        $user = $this->getUser();
-        if ($user instanceof User) {
-            return $this->urlGenerator->generate('app_stats_dashboard');
-        }
-
-        return $this->urlGenerator->generate('app_default');
+        return $this->safeRedirectTargetResolver->resolve($request->query->getString('_target_path'), $request, $referer);
     }
 }

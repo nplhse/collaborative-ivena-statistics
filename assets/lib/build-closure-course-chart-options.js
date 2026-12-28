@@ -1,4 +1,7 @@
+import { roundAxis } from './axis-steps.js';
+import { categoryColor } from './chart-colors.js';
 import { lineMarkers, seriesPointCount } from './chart-markers.js';
+import { formatShare } from './format-number.js';
 
 export function formatClosureChartCount(value) {
     const number = Number(value);
@@ -6,16 +9,22 @@ export function formatClosureChartCount(value) {
         return '';
     }
 
-    return new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(number);
+    // The language of the page, like the other statistics numbers (#2998).
+    return new Intl.NumberFormat(
+        (typeof document !== 'undefined' && document.documentElement?.lang) || undefined,
+        {
+            maximumFractionDigits: 1,
+        },
+    ).format(number);
 }
 
 export const BAR_SERIES_KEYS = ['sk1', 'sk2', 'sk3', 'resus', 'cathlab'];
 export const BAR_SERIES_META = {
-    sk1: { name: 'SK1', color: '#e03131' },
-    sk2: { name: 'SK2', color: '#fab005' },
-    sk3: { name: 'SK3', color: '#2f9e44' },
-    resus: { name: 'Schockraum', color: '#f76707' },
-    cathlab: { name: 'Herzkatheter', color: '#7950f2' },
+    sk1: { colorKey: 'urgency-1' },
+    sk2: { colorKey: 'urgency-2' },
+    sk3: { colorKey: 'urgency-3' },
+    resus: { color: '#f76707' },
+    cathlab: { color: '#7950f2' },
 };
 
 export const CLOSURE_ASSIGNMENTS_CHART_LEGEND = {
@@ -57,12 +66,12 @@ export function slotData(values) {
     return (values ?? []).map((value, index) => [index + 0.5, value ?? null]);
 }
 
-function formatOffset(offset) {
+function formatOffset(offset, hourUnit) {
     if (offset === 0) {
-        return '0 h';
+        return `0\u00a0${hourUnit}`;
     }
 
-    return `${offset > 0 ? '+' : '−'}${Math.abs(offset)} h`;
+    return `${offset > 0 ? '+' : '−'}${Math.abs(offset)}\u00a0${hourUnit}`;
 }
 
 function formatClock(value, previous) {
@@ -84,7 +93,7 @@ function slotBoundaries(chartData) {
         const offsets = points.map((point) => Number(point.offset));
         offsets.push(offsets[offsets.length - 1] + 1);
 
-        return { kind: 'offset', values: offsets };
+        return { kind: 'offset', values: offsets, hourUnit: chartData.hourUnit };
     }
     const starts = chartData.starts ?? [];
     const ends = chartData.ends ?? [];
@@ -102,7 +111,7 @@ function slotBoundaries(chartData) {
  * Labels for the slot boundaries; boundaries not in `shown` stay empty. A clock label repeats the
  * date only where it differs from the previous shown label.
  */
-function formatSlotBoundaries({ kind, values }, shown = null) {
+function formatSlotBoundaries({ kind, values, hourUnit }, shown = null) {
     let previous = null;
 
     return values.map((value, index) => {
@@ -110,7 +119,7 @@ function formatSlotBoundaries({ kind, values }, shown = null) {
             return '';
         }
         if (kind === 'offset') {
-            return formatOffset(value);
+            return formatOffset(value, hourUnit);
         }
         if (typeof value !== 'string' || value.length < 16) {
             return '';
@@ -259,10 +268,10 @@ export function closureChartPalette(chartRoot) {
     };
 }
 
-export function barSeriesEntries(barSeries) {
+export function barSeriesEntries(barSeries, names) {
     return BAR_SERIES_KEYS.map((key) => ({
         key,
-        meta: BAR_SERIES_META[key],
+        meta: { ...BAR_SERIES_META[key], name: names[key] },
         data: barSeries[key] ?? [],
     })).filter((entry) => entry.data.length > 0);
 }
@@ -416,41 +425,14 @@ function seriesDataMax(series) {
     return max;
 }
 
-function yAxisMaxWithHeadroom(dataMax) {
-    if (!Number.isFinite(dataMax) || dataMax <= 0) {
-        return undefined;
-    }
-    const padded = dataMax * 1.2;
-    if (padded <= 6) {
-        return Math.ceil(padded * 2) / 2;
-    }
-    if (padded <= 24) {
-        return Math.ceil(padded);
-    }
-
-    return Math.ceil(padded / 5) * 5;
-}
-
-export function assignmentsYAxis(series, title) {
-    const max = yAxisMaxWithHeadroom(seriesDataMax(series));
+/** A value axis with space above the highest value, for the labels of the closure (#3452: round steps). */
+function valueAxis(series, title, decimalsInFloat = 1) {
+    const dataMax = seriesDataMax(series);
 
     return {
-        min: 0,
-        max,
-        forceNiceScale: max === undefined,
-        decimalsInFloat: 1,
-        title: { text: title },
-        labels: { formatter: (value) => formatClosureChartCount(value) },
-    };
-}
-
-function countYAxis(series, title, decimalsInFloat = 1) {
-    const max = yAxisMaxWithHeadroom(seriesDataMax(series));
-
-    return {
-        min: 0,
-        max,
-        forceNiceScale: max === undefined,
+        ...(dataMax > 0
+            ? roundAxis(Math.max(dataMax * 1.2, 0.5), 5)
+            : { min: 0, forceNiceScale: true }),
         decimalsInFloat,
         title: { text: title },
         labels: { formatter: (value) => formatClosureChartCount(value) },
@@ -475,11 +457,11 @@ export function mixedAssignmentYAxes(lineSeries, barEntries, lineAxisLabel, barA
 
     return [
         {
-            ...countYAxis(lineSeries, lineAxisLabel, 2),
+            ...valueAxis(lineSeries, lineAxisLabel, 2),
             seriesName: yAxisSeriesNames(lineNames),
         },
         {
-            ...countYAxis(barSeries, barAxisLabel, 1),
+            ...valueAxis(barSeries, barAxisLabel, 1),
             opposite: true,
             show: barEntries.length > 0,
             seriesName: yAxisSeriesNames(barNames),
@@ -502,7 +484,11 @@ export function profileAssignmentLineSeries(course) {
 }
 
 export function volumeAssignmentChartColors(barEntries) {
-    return ['#1864ab', '#74c0fc', ...barEntries.map((entry) => entry.meta.color)];
+    return ['#1864ab', '#74c0fc', ...barEntries.map((entry) => barColor(entry.meta).fill)];
+}
+
+function barColor(meta) {
+    return meta.colorKey ? categoryColor(meta.colorKey) : { fill: meta.color, outline: null };
 }
 
 export function profileAssignmentChartColors(barEntries) {
@@ -531,8 +517,8 @@ export function assignmentStrokeDash(lineCount, index) {
     return index === 1 ? 6 : index === 2 ? 2 : 0;
 }
 
-export function buildAssignmentMixedSeries(lineSeries, barSeries) {
-    const barEntries = barSeriesEntries(barSeries);
+export function buildAssignmentMixedSeries(lineSeries, barSeries, barNames) {
+    const barEntries = barSeriesEntries(barSeries, barNames);
     const series = [
         ...lineSeries.map((entry) => ({ ...entry, data: slotData(entry.data) })),
         ...barEntries.map((entry) => ({
@@ -556,7 +542,11 @@ export function buildAssignmentMixedChartOptions({
     colorProfile = 'volume',
     tooltip,
 }) {
-    const { series, barEntries } = buildAssignmentMixedSeries(lineSeries, barSeries);
+    const { series, barEntries } = buildAssignmentMixedSeries(
+        lineSeries,
+        barSeries,
+        chartData.barNames,
+    );
     const lineCount = lineSeries.length;
     const { xaxis: closureAnnotations, otherClosureAt } = buildClosureXAxisAnnotations(
         chartData,
@@ -574,6 +564,7 @@ export function buildAssignmentMixedChartOptions({
         colorProfile === 'profile'
             ? profileAssignmentChartColors(barEntries)
             : volumeAssignmentChartColors(barEntries);
+    const outlines = barEntries.map((entry) => barColor(entry.meta).outline);
 
     return {
         otherClosureAt,
@@ -592,8 +583,15 @@ export function buildAssignmentMixedChartOptions({
             },
             series,
             colors,
+            // Lines and bars in their full colour: the urgency looks like in the bars and badges (#2995).
+            fill: { opacity: 1 },
             stroke: {
-                width: series.map((_entry, index) => assignmentStrokeWidth(lineCount, index)),
+                width: [
+                    ...lineSeries.map((_entry, index) => assignmentStrokeWidth(lineCount, index)),
+                    ...outlines.map((outline) => (outline ? 1 : 0)),
+                ],
+                // Bars of a weak colour have an outline (#2995).
+                colors: colors.map((color, index) => outlines[index - lineCount] ?? color),
                 // #1022: hourly counts are drawn point to point; a spline invents peaks between hours.
                 curve: 'straight',
                 dashArray: series.map((_entry, index) => assignmentStrokeDash(lineCount, index)),
@@ -645,7 +643,7 @@ export function volumeRatioSeries(volume) {
     return [
         ...series,
         {
-            name: volume.referenceAreaRatioLabel ?? 'Fachgebiet',
+            name: volume.referenceAreaRatioLabel ?? 'Fachrichtung',
             data: volume.referenceAreaRatio ?? [],
         },
     ];
@@ -681,9 +679,7 @@ export function volumeRatioStrokeDash(volume) {
  * The axis always reaches past 100 % so the expectation line stays visible.
  */
 export function ratioYAxisRange(series) {
-    const dataMax = seriesDataMax(series);
-
-    return { min: 0, max: Math.max(120, Math.ceil((dataMax * 1.1) / 20) * 20), tickAmount: 6 };
+    return roundAxis(Math.max(120, seriesDataMax(series) * 1.1), 6);
 }
 
 export function buildVolumeRatioChartOptions(volume, otherClosures, chartRoot, tooltip) {
@@ -723,7 +719,12 @@ export function buildVolumeRatioChartOptions(volume, otherClosures, chartRoot, t
                 ...ratioYAxisRange(volumeRatioSeries(volume)),
                 decimalsInFloat: 0,
                 ...(volume.ratioAxisLabel ? { title: { text: volume.ratioAxisLabel } } : {}),
-                labels: { formatter: (value) => `${Math.round(Number(value))} %` },
+                labels: {
+                    formatter: (value) =>
+                        formatShare(Math.round(Number(value)), undefined, {
+                            dropZeroFraction: true,
+                        }),
+                },
             },
             annotations: {
                 xaxis: closureAnnotations,

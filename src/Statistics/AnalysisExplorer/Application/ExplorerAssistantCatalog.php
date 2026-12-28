@@ -105,10 +105,13 @@ final class ExplorerAssistantCatalog
     {
         return [
             AnalysisDimensionGrain::Day,
+            AnalysisDimensionGrain::CalendarWeek,
+            AnalysisDimensionGrain::CalendarMonth,
+            AnalysisDimensionGrain::CalendarQuarter,
+            AnalysisDimensionGrain::Year,
             AnalysisDimensionGrain::Week,
             AnalysisDimensionGrain::Month,
             AnalysisDimensionGrain::Quarter,
-            AnalysisDimensionGrain::Year,
         ];
     }
 }

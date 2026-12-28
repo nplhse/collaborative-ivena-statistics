@@ -12,13 +12,11 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class DispatchAreaShapesControllerTest extends WebTestCase
 {
     use DispatchAreaShapes;
-    use Factories;
     use InteractsWithAuthenticatedUser;
 
     private const string URL = '/statistics/geo/dispatch-areas.geojson';

@@ -20,7 +20,6 @@ use Symfony\Component\Security\Core\User\PasswordUpgraderInterface;
  */
 final class UserRepository extends ServiceEntityRepository implements PasswordUpgraderInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod, UnusedParam */
     public function __construct(
         ManagerRegistry $registry,
         private readonly AuditContext $auditContext,
@@ -59,7 +58,7 @@ final class UserRepository extends ServiceEntityRepository implements PasswordUp
             ->select('u.id')
             ->where('u.isEnabled = true')
             ->andWhere('u.deletedAt IS NULL')
-            ->orderBy('u.id', 'ASC')
+            ->orderBy('u.id', \SortDirection::Ascending)
             ->getQuery()
             ->getSingleColumnResult();
 
@@ -177,6 +176,34 @@ final class UserRepository extends ServiceEntityRepository implements PasswordUp
             static fn (User $candidate): bool => $candidate->getId() !== $user->getId()
                 && \in_array(UserRole::ADMIN, $candidate->getRoles(), true),
         );
+    }
+
+    /**
+     * The active administrator with the lowest id: the default author of console commands that write records in the
+     * name of the installation (#3485). Active means the same as in {@see self::hasOtherActiveAdministrator()}.
+     */
+    public function findFirstActiveAdministrator(): ?User
+    {
+        return array_find(
+            $this->findBy(['isEnabled' => true, 'isVerified' => true, 'deletedAt' => null], ['id' => 'ASC']),
+            static fn (User $candidate): bool => \in_array(UserRole::ADMIN, $candidate->getRoles(), true),
+        );
+    }
+
+    /**
+     * Usernames that are $prefix itself or $prefix followed by digits, such as demo, demo2, demo3.
+     *
+     * @return list<string>
+     */
+    public function findUsernamesMatching(string $prefix): array
+    {
+        /** @var list<string> $usernames */
+        $usernames = $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            'SELECT username FROM "user" WHERE username = :name OR username ~ :numbered',
+            ['name' => $prefix, 'numbered' => '^'.preg_quote($prefix).'[0-9]+$'],
+        );
+
+        return $usernames;
     }
 
     #[\Override]

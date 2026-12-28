@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Tests\Unit\Application\Matching;
 
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use Cois\Plugin\EdVisit\Application\Matching\MatchingSettings;
 use Cois\Plugin\EdVisit\Application\Matching\MatchPlanner;
 use Cois\Plugin\EdVisit\Application\Matching\MatchWeights;
@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
  * | 321 × atemproblem      | exact, +1, 12 observations      |
  * | 321 × kollaps          | exact, +2, 9 observations (too few, and no area cell: 0) |
  *
- * Defaults of {@see MatchingTestData}: a visit at 10:05 to an arrival at 10:00 with the same sex and age by ambulance
+ * Defaults of {@see MatchingTestData}: a visit at 10:05 to an arrival at 10:00 with the same gender and age by ambulance
  * scores 4 + 2 + 2 + 1 = 9 points. Score = 2^points / (2^4 + Σ 2^points of the candidates).
  */
 final class MatchPlannerPlausibilityTest extends TestCase
@@ -40,7 +40,7 @@ final class MatchPlannerPlausibilityTest extends TestCase
     {
         // Pass 1: 4 − 2 + 2 + 1 = 5 points, 32 / 48 = 0.6667, a proposal. Pass 2 adds +3 (area cell): 8 points,
         // 256 / 272 = 0.9412 ≥ 0.90, an automatic link; without the bonus it stays 0.6667 < 0.90: decisive.
-        $plan = $this->planner()->plan([self::allocation(1, pzc: 321)], [self::visit(10, sex: Sex::Male, diagram: 'allergie')]);
+        $plan = $this->planner()->plan([self::allocation(1, pzc: 321)], [self::visit(10, gender: Gender::Male, diagram: 'allergie')]);
 
         self::assertCount(1, $plan);
         $link = $plan[0];
@@ -51,7 +51,7 @@ final class MatchPlannerPlausibilityTest extends TestCase
 
     public function testWithoutSnapshotTheSameCaseStaysAProposalOfPassOne(): void
     {
-        $plan = new MatchPlanner(new MatchingSettings())->plan([self::allocation(1, pzc: 321)], [self::visit(10, sex: Sex::Male, diagram: 'allergie')]);
+        $plan = new MatchPlanner(new MatchingSettings())->plan([self::allocation(1, pzc: 321)], [self::visit(10, gender: Gender::Male, diagram: 'allergie')]);
 
         self::assertSame([MatchStatus::Proposed, 1, 5, 0.6667], [$plan[0]->status, $plan[0]->pass, $plan[0]->points, $plan[0]->score]);
         self::assertArrayNotHasKey('plausibility', $plan[0]->contributions);

@@ -37,7 +37,6 @@ final readonly class ExportGrants
         ORDER BY table_name, ordinal_position
         SQL;
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private Connection $connection,
     ) {
@@ -145,6 +144,11 @@ final readonly class ExportGrants
         return $statements;
     }
 
+    /**
+     * A PostgreSQL identifier in double quotes, with its own double quotes doubled.
+     *
+     * @psalm-taint-escape sql
+     */
     private static function quote(string $identifier): string
     {
         return '"'.str_replace('"', '""', $identifier).'"';

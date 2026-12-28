@@ -11,7 +11,6 @@ use App\Statistics\Application\DTO\AllocationStatsProjectionRebuildResult;
 use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 
-/** @psalm-suppress UnusedClass */
 final readonly class AllocationStatsProjectionRebuilder implements AllocationStatsProjectionRebuildInterface
 {
     public function __construct(
@@ -49,7 +48,7 @@ final readonly class AllocationStatsProjectionRebuilder implements AllocationSta
 
     private function deleteRows(int $importId): int
     {
-        $deleted = $this->connection->executeStatement(
+        $deleted = (int) $this->connection->executeStatement(
             'DELETE FROM allocation_stats_projection WHERE import_id = :importId',
             ['importId' => $importId],
         );
@@ -69,7 +68,7 @@ final readonly class AllocationStatsProjectionRebuilder implements AllocationSta
         try {
             $deletedRows = $this->telemetry->measure('projection.delete', fn (): int => $this->deleteRows($importId));
 
-            $insertedRows = $this->telemetry->measure('projection.insert', fn (): int => $this->connection->executeStatement(
+            $insertedRows = $this->telemetry->measure('projection.insert', fn (): int => (int) $this->connection->executeStatement(
                 $this->insertSelectSql(),
                 ['importId' => $importId],
             ));

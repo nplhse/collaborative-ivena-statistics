@@ -184,7 +184,7 @@ final class StatisticsPageViewModelBuilderTest extends DatabaseKernelTestCase
         );
 
         self::assertTrue($model->showUnscopedHint);
-        self::assertSame('All assignments', $model->headingScope);
+        self::assertSame('All allocations', $model->headingScope);
     }
 
     public function testHasNoMyHospitalsMenuEntryWhenHospitalScopesAreNotAllowed(): void

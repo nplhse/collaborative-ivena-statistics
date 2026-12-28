@@ -8,7 +8,7 @@ use App\Encounter\Domain\Enum\EncounterFileRejection;
 
 /**
  * Splits a canonical exchange file into manifest, header and rows: UTF-8, delimiter `;`, LF or CRLF
- * (docs/04-features/encounter/exchange-format.md).
+ * (ADR 026; each schema describes its fields in its own docs).
  *
  * A file whose first line is not an encounter manifest was not written by the data preparation tool;
  * it is treated as a raw HIS export (ADR 026) and rejected before any cell is looked at.
@@ -41,7 +41,8 @@ final class EncounterFileReader
             throw new EncounterFileRejectedException(EncounterFileRejection::EncodingInvalid);
         }
 
-        $header = $this->cells($lines[1] ?? '');
+        // Alias until v1.0.0-rc.1 (#2935): files of older data preparation tools name the column `sex`.
+        $header = array_map(static fn (string $column): string => 'sex' === $column ? 'gender' : $column, $this->cells($lines[1] ?? ''));
         $rows = [];
         $count = \count($lines);
         for ($index = 2; $index < $count; ++$index) {

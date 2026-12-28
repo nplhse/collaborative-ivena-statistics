@@ -13,8 +13,6 @@ use Symfony\Component\Messenger\Middleware\StackInterface;
 
 /**
  * Permanent SMTP 5xx responses (e.g. 554 spam rejection) must not be retried.
- *
- * @psalm-suppress UnusedClass Wired via messenger.bus.default middleware.
  */
 final readonly class SkipPermanentSmtpRetryMiddleware implements MiddlewareInterface
 {

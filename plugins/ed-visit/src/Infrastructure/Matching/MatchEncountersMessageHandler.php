@@ -8,9 +8,6 @@ use Cois\Plugin\EdVisit\Application\Matching\MatchScope;
 use Cois\Plugin\EdVisit\Application\Message\MatchEncountersMessage;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
-/**
- * @psalm-suppress UnusedClass Registered as a message handler.
- */
 #[AsMessageHandler]
 final readonly class MatchEncountersMessageHandler
 {

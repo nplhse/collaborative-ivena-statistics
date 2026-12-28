@@ -10,7 +10,6 @@ use Doctrine\ORM\Query\Parser;
 use Doctrine\ORM\Query\SqlWalker;
 use Doctrine\ORM\Query\TokenType;
 
-/** @psalm-suppress UnusedClass Registered as DQL JSON_GET_TEXT. */
 final class JsonGetTextFunction extends FunctionNode
 {
     /** @psalm-suppress PropertyNotSetInConstructor Set by parse(). */

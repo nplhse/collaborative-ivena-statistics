@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Monitoring\Messenger;
 
+use App\Shared\Application\DateTime\DurationClockInterface;
 use App\Shared\Infrastructure\Monitoring\Metrics\MetricCatalog;
 use App\Shared\Infrastructure\Monitoring\Metrics\OperationalMetrics;
-use Psr\Clock\ClockInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 use Symfony\Component\Messenger\Event\WorkerMessageHandledEvent;
@@ -17,29 +17,36 @@ use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
 /**
  * Feeds MessengerMetricRecorder from the worker events (ADR 019): every message a worker handles counts as one
  * attempt, measured from "received" to "handled" or "failed". Messages handled synchronously are not counted.
+ * The peak memory of an attempt is the process peak between the same two events (#2702).
  *
  * A worker handles one message at a time, so the start of the current attempt is kept in this service.
  * The failure listener runs at the default priority, after Symfony's retry listener (priority 100) decided whether
  * a retry follows.
- *
- * @psalm-suppress UnusedClass Registered via #[AsEventListener].
  */
 final class MessengerMetricSubscriber
 {
-    private ?\DateTimeImmutable $receivedAt = null;
+    private ?int $receivedAt = null;
 
     public function __construct(
         private readonly MessengerMetricRecorder $recorder,
-        private readonly ClockInterface $clock,
+        private readonly DurationClockInterface $durations,
         private readonly ?OperationalMetrics $metrics = null,
     ) {
     }
 
-    /** @psalm-suppress UnusedParam The event type registers the listener; the attempt starts now. */
+    /**
+     * The worker dispatches this event before it passes the message to the bus. For a recorded job,
+     * JobRunMiddleware resets the peak again right before the handler, so job_run keeps the handler's own peak. The
+     * peak read here when the attempt ends still includes the handler; only the time between this event and the
+     * middleware is lost.
+     *
+     * @psalm-suppress UnusedParam The event type registers the listener; the attempt starts now.
+     */
     #[AsEventListener]
     public function onReceived(WorkerMessageReceivedEvent $event): void
     {
-        $this->receivedAt = $this->clock->now();
+        memory_reset_peak_usage();
+        $this->receivedAt = $this->durations->start();
     }
 
     #[AsEventListener]
@@ -52,6 +59,7 @@ final class MessengerMetricSubscriber
             $envelope->getMessage()::class,
             $event->getReceiverName(),
             $elapsedMs,
+            memory_get_peak_usage(true),
             RedeliveryStamp::getRetryCountFromEnvelope($envelope) > 0,
         );
         $this->sendMetrics($event->getReceiverName(), 'handled', $elapsedMs);
@@ -67,6 +75,7 @@ final class MessengerMetricSubscriber
             $envelope->getMessage()::class,
             $event->getReceiverName(),
             $elapsedMs,
+            memory_get_peak_usage(true),
             RedeliveryStamp::getRetryCountFromEnvelope($envelope) + 1,
             $event->willRetry(),
             $this->errorClass($event->getThrowable()),
@@ -87,14 +96,11 @@ final class MessengerMetricSubscriber
     {
         $receivedAt = $this->receivedAt;
         $this->receivedAt = null;
-        if (!$receivedAt instanceof \DateTimeImmutable) {
+        if (null === $receivedAt) {
             return 0;
         }
 
-        $now = $this->clock->now();
-        $seconds = (float) $now->format('U.u') - (float) $receivedAt->format('U.u');
-
-        return max(0, (int) round($seconds * 1000.0));
+        return $this->durations->elapsedMilliseconds($receivedAt);
     }
 
     /**

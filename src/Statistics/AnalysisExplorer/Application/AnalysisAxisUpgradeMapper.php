@@ -25,9 +25,9 @@ final readonly class AnalysisAxisUpgradeMapper
         }
 
         if ($grain->isTemporal()) {
-            return [AnalysisAxisRef::time($grain), AnalysisAxisRef::breakdown($dimensionKey)];
+            return [AnalysisAxisRef::time($grain), AnalysisAxisRef::breakdown($dimensionKey->value)];
         }
 
-        return [AnalysisAxisRef::breakdown($dimensionKey), null];
+        return [AnalysisAxisRef::breakdown($dimensionKey->value), null];
     }
 }

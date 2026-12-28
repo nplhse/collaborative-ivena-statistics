@@ -43,4 +43,16 @@ enum AllocationStatsGenderProjectionCode: int
             self::Other => 'label.gender.other',
         };
     }
+
+    /**
+     * Name of the colour in `assets/styles/domain-colours.css`: the token `--app-<key>` and the class `bg-<key>`.
+     */
+    public function colorKey(): string
+    {
+        return match ($this) {
+            self::Male => 'gender-male',
+            self::Female => 'gender-female',
+            self::Other => 'gender-other',
+        };
+    }
 }

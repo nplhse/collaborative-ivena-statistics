@@ -12,8 +12,6 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * Reads and writes hospital isochrone GeoJSON under var/geo/hospital-isochrones.
- *
- * @psalm-suppress UnusedClass Wired via HospitalIsochroneStoreInterface autowiring.
  */
 final readonly class HospitalIsochroneFileStore implements HospitalIsochroneStoreInterface
 {

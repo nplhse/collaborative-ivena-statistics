@@ -13,7 +13,6 @@ use App\Notification\Application\Definition\NotificationRegistry;
  */
 final readonly class RecipientChannelResolver
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private NotificationRegistry $registry,
         private NotificationPreferenceStoreInterface $preferences,

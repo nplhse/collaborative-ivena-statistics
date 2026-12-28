@@ -15,7 +15,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 final readonly class BackupSources
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         #[Autowire(param: 'app.imports_base_dir')]
         private string $importsDirectory,

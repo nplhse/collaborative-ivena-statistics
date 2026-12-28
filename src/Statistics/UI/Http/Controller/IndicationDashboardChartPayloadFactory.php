@@ -22,6 +22,7 @@ final readonly class IndicationDashboardChartPayloadFactory
                 'labels' => $result->timeSeries->labels,
                 'values' => $result->timeSeries->values,
                 'suppressedLabels' => $result->timeSeries->suppressedLabels,
+                'levels' => $result->timeSeries->levels,
             ],
             'heatmapDayTime' => $this->heatmapPayload($result->dayTimeHeatmap),
             'heatmapShift' => $this->heatmapPayload($result->shiftHeatmap),

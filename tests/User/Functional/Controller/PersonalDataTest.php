@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\User\Functional\Controller;
 
+use App\Allocation\Infrastructure\Factory\HospitalFactory;
+use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayUiAccess;
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * "Your data" in the settings (#1576): the page by category with purpose and what the removal does, and the JSON
@@ -20,8 +23,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class PersonalDataTest extends WebTestCase
 {
-    use Factories;
-
     private KernelBrowser $client;
 
     protected function setUp(): void
@@ -32,7 +33,7 @@ final class PersonalDataTest extends WebTestCase
 
     public function testTheSettingsOverviewLinksToThePage(): void
     {
-        $this->client->loginUser($this->alice());
+        PasswordLogin::loginUser($this->client, $this->alice());
 
         $this->client->request(Request::METHOD_GET, '/settings');
 
@@ -41,7 +42,7 @@ final class PersonalDataTest extends WebTestCase
 
     public function testThePageShowsEveryCategoryWithItsTreatment(): void
     {
-        $this->client->loginUser($this->alice());
+        PasswordLogin::loginUser($this->client, $this->alice());
 
         $this->client->request(Request::METHOD_GET, '/settings/personal-data');
 
@@ -56,9 +57,37 @@ final class PersonalDataTest extends WebTestCase
         self::assertStringNotContainsString($this->passwordHash(), (string) $this->client->getResponse()->getContent());
     }
 
+    /** The role of an installed plugin has the plugin's label, the one of a removed plugin its name (#2887). */
+    public function testPluginRolesAreNamed(): void
+    {
+        $user = UserFactory::createOne(['roles' => ['ROLE_USER', InpatientStayUiAccess::ROLE, 'ROLE_REMOVED_PLUGIN']]);
+        PasswordLogin::loginUser($this->client, $user);
+
+        $this->client->request(Request::METHOD_GET, '/settings/personal-data');
+
+        self::assertSelectorTextSame('[data-testid="personal-data-value-roles"]', 'View inpatient stays (test), ROLE_REMOVED_PLUGIN, User');
+    }
+
+    public function testRecordsOfAPluginNameThePlugin(): void
+    {
+        $alice = $this->alice();
+        $hospitalId = HospitalFactory::createOne()->getId();
+        self::getContainer()->get(Connection::class)->insert('test_hospital_note', ['hospital_id' => $hospitalId, 'author_id' => $alice->getId(), 'note' => 'A note']);
+        PasswordLogin::loginUser($this->client, $alice);
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/settings/personal-data');
+        $entries = $crawler->filter('[data-testid="personal-data-contributions"] [data-testid^="personal-data-records-plugin_entries"]');
+        self::assertSame(['1 entry in plugins: Hospital notes (test)'], $entries->each(static fn (Crawler $entry): string => $entry->text()));
+
+        $this->client->request(Request::METHOD_GET, '/settings/personal-data/download');
+        /** @var array{categories: list<array{category: string, plugin_records: array<string, array<string, int>>}>} $data */
+        $data = json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame(['hospital_notes_test' => ['plugin_entries' => 1]], array_column($data['categories'], 'plugin_records', 'category')['contributions']);
+    }
+
     public function testTheDownloadIsJsonWithoutSecrets(): void
     {
-        $this->client->loginUser($this->alice());
+        PasswordLogin::loginUser($this->client, $this->alice());
 
         $this->client->request(Request::METHOD_GET, '/settings/personal-data/download');
 
@@ -80,7 +109,7 @@ final class PersonalDataTest extends WebTestCase
     {
         $alice = $this->alice();
         self::getContainer()->get(Connection::class)->insert('feedback', ['category' => 'other', 'message' => 'My feedback.', 'status' => 'new', 'created_at' => '2026-11-05 10:00:00', 'submitted_by_id' => $alice->getId(), 'page_url' => '/', 'classification' => 'pending']);
-        $this->client->loginUser($alice);
+        PasswordLogin::loginUser($this->client, $alice);
 
         $this->client->request(Request::METHOD_GET, '/settings/personal-data/texts');
 

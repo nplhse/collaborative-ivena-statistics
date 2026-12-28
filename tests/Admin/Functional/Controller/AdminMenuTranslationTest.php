@@ -8,19 +8,17 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class AdminMenuTranslationTest extends WebTestCase
 {
-    use Factories;
-
     private const array ENGLISH_ONLY_LABELS = [
         'Back to frontend',
         'Management',
-        'Hospital Access',
+        'Permissions',
+        'Pages & help',
         'Allocations',
-        'Assignments',
+        'Assignment types',
         'Dispatch Areas',
         'Indication Normalized',
         'MCI Cases',
@@ -39,7 +37,8 @@ final class AdminMenuTranslationTest extends WebTestCase
     private const array GERMAN_LABELS = [
         'Zurück zur Anwendung',
         'Verwaltung',
-        'Zugriffsberechtigungen',
+        'Berechtigungen',
+        'Seiten & Hilfe',
         'Zuweisungen',
         'Zuweisungstypen',
         'Leitstellenbereiche',

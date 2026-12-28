@@ -20,7 +20,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final readonly class NotificationToastGrouper
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private NotificationRegistry $registry,
         private TranslatorInterface $translator,

@@ -10,7 +10,6 @@ use App\Content\Infrastructure\Factory\PageFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The XML sitemap is delivered to guests. Which pages and posts it lists is covered by XmlSitemapProviderTest.
@@ -18,8 +17,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class XmlSitemapControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testGuestGetsTheXmlSitemap(): void
     {
         $client = self::createClient();

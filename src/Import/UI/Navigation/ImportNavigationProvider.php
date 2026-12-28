@@ -11,8 +11,6 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * The Import entry of the primary menu (ADR 035).
- *
- * @psalm-suppress UnusedClass Tagged via NavigationProviderInterface.
  */
 final readonly class ImportNavigationProvider implements NavigationProviderInterface
 {

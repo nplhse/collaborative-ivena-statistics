@@ -8,8 +8,6 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * One request on the "My requests" page. The title is shown as entered; the status comes translated.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the template.
  */
 final readonly class MyRequestEntry
 {

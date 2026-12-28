@@ -15,17 +15,12 @@ use App\Encounter\Contract\Import\SchemaWriteContext;
  */
 interface EncounterAssignmentsInterface
 {
-    /**
-     * @psalm-suppress PossiblyUnusedMethod Contract for encounter schema plugins (ADR 037); plugins and tests call it.
-     */
     public function find(AssignmentRequest $request): AssignmentResult;
 
     /**
      * Keeps an unassigned record (no candidate, ambiguous, contradictory) with its request and
      * candidates, inside the import's transaction, so that it can be retried and reviewed (#1307).
      * $recordId identifies the record within its schema. Ignores assigned results.
-     *
-     * @psalm-suppress PossiblyUnusedMethod Contract for encounter schema plugins (ADR 037); plugins and tests call it.
      */
     public function recordPending(SchemaWriteContext $context, string $schema, string $recordId, AssignmentRequest $request, AssignmentResult $result): void;
 }

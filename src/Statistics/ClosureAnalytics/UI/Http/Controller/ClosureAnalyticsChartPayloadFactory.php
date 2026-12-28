@@ -4,43 +4,39 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosureAnalytics\UI\Http\Controller;
 
-use App\Shared\Application\Locale\LocaleNumberFormat;
+use App\Shared\Application\Locale\ShareFormatter;
 use App\Statistics\ClosureAnalytics\Application\ClosureDurationFormatter;
+use App\Statistics\ClosureAnalytics\Application\ClosureDurationLabel;
+use App\Statistics\ClosureAnalytics\Application\DTO\ClosureDevelopmentSeries;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureDurationDistributionGroup;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureDurationLoad;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureHeatmapCell;
-use App\Statistics\ClosureAnalytics\Application\DTO\ClosureTimeBucket;
+use App\Statistics\ClosureAnalytics\Application\DTO\ClosureOverviewSummary;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class ClosureAnalyticsChartPayloadFactory
 {
-    public function __construct(private TranslatorInterface $translator)
-    {
+    public function __construct(
+        private TranslatorInterface $translator,
+        private ShareFormatter $shareFormatter,
+        private ClosureDurationLabel $durationLabel,
+    ) {
     }
 
     /**
-     * @param list<ClosureTimeBucket>  $timeSeries
      * @param list<ClosureHeatmapCell> $heatmap
      *
      * @return array<string, mixed>
      */
-    public function dashboard(array $timeSeries, array $heatmap): array
+    public function dashboard(ClosureDevelopmentSeries $development, array $heatmap): array
     {
-        $matrix = array_fill(0, 7, array_fill(0, 12, null));
+        $matrix = array_fill(0, 7, array_fill(0, 12, 0));
         foreach ($heatmap as $cell) {
             $matrix[$cell->weekday - 1][$cell->twoHourSlot] = round($cell->closedMinutes / 60, 2);
         }
 
         return [
-            'timeSeries' => [
-                'labels' => array_map(static fn (ClosureTimeBucket $row): string => $row->key, $timeSeries),
-                'closedHours' => array_map(
-                    static fn (ClosureTimeBucket $row): int => (int) round($row->closedMinutes / 60),
-                    $timeSeries,
-                ),
-                'seriesLabel' => $this->translator->trans('stats.closure.chart.duration', domain: 'statistics'),
-                'tooltipSuffix' => $this->translator->trans('stats.closure.chart.hours', domain: 'statistics'),
-            ],
+            'timeSeries' => $this->development($development),
             'heatmap' => [
                 'rowLabels' => array_map(
                     fn (int $day): string => $this->translator->trans('stats.closure.heatmap.weekday.'.$day, domain: 'statistics'),
@@ -57,12 +53,48 @@ final readonly class ClosureAnalyticsChartPayloadFactory
     }
 
     /**
+     * The development chart of the statistics overview (#3199). It stands next to another chart, so it is compact.
+     *
+     * @return array<string, mixed>
+     */
+    public function overviewSummary(ClosureOverviewSummary $summary): array
+    {
+        return ['timeSeries' => [...$this->development($summary->development), 'compact' => true]];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function development(ClosureDevelopmentSeries $development): array
+    {
+        return [
+            'labels' => $development->labels,
+            'closedHours' => array_map(
+                static fn (?int $minutes): ?int => null === $minutes ? null : (int) round($minutes / 60),
+                $development->closedMinutes,
+            ),
+            'levels' => $development->levels,
+            'levelTexts' => [
+                'missing' => $this->translator->trans('stats.time_series.no_data', domain: 'statistics'),
+                'partial' => $this->translator->trans('stats.time_series.incomplete', domain: 'statistics'),
+            ],
+            'seriesLabel' => $this->translator->trans('stats.closure.chart.duration', domain: 'statistics'),
+            'tooltipSuffix' => $this->translator->trans('stats.closure.chart.hours', domain: 'statistics'),
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function durationLoad(ClosureDurationLoad $load): array
     {
         return [
             'axisLabel' => $this->translator->trans('stats.closure.duration_load.axis_duration', domain: 'statistics'),
+            'units' => [
+                'day' => $this->durationLabel->unit('day'),
+                'hour' => $this->durationLabel->unit('hour'),
+                'minute' => $this->durationLabel->unit('minute'),
+            ],
             'boxName' => $this->translator->trans('stats.closure.duration_load.median', domain: 'statistics'),
             'pointName' => $this->translator->trans('stats.closure.duration_load.individual_values', domain: 'statistics'),
             'outlierName' => $this->translator->trans('stats.closure.duration_load.outliers', domain: 'statistics'),
@@ -95,9 +127,9 @@ final readonly class ClosureAnalyticsChartPayloadFactory
             'key' => $key,
             'name' => $this->translator->trans($label, domain: 'statistics'),
             'seconds' => $seconds,
-            'duration' => ClosureDurationFormatter::humanize(ClosureDurationFormatter::minutesFromSeconds($seconds)),
+            'duration' => $this->durationLabel->format(ClosureDurationFormatter::minutesFromSeconds($seconds)),
             'percent' => $percent,
-            'percentLabel' => LocaleNumberFormat::percent($percent, 1, $this->translator->getLocale()),
+            'percentLabel' => $this->shareFormatter->format($percent, $this->translator->getLocale(), short: true),
         ];
     }
 
@@ -145,6 +177,6 @@ final readonly class ClosureAnalyticsChartPayloadFactory
 
     private function humanize(int|float $seconds): string
     {
-        return ClosureDurationFormatter::humanize(ClosureDurationFormatter::minutesFromSeconds($seconds));
+        return $this->durationLabel->format(ClosureDurationFormatter::minutesFromSeconds($seconds));
     }
 }

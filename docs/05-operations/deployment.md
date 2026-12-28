@@ -85,13 +85,13 @@ Further reading:
 
 On the server:
 
-- PHP 8.4+ and PostgreSQL 18+ (same as the web application)
+- The PHP and PostgreSQL versions the application supports: the `php` constraint in `composer.json` and the PostgreSQL major version in `compose.yaml`. Which versions production should run and when they change is recorded in [ADR 053](../02-architecture/decisions/053-platform-support-policy.md). Moving to a new PostgreSQL major version: [backup-restore.md](backup-restore.md#upgrading-the-postgresql-major-version).
 - Document root pointing at `public/` under the Deployer `current` symlink
 - Server `.env.local` (shared across releases via Deployer)
 
-Required variables: see [../06-reference/configuration.md](../06-reference/configuration.md). At minimum set `APP_ENV=prod`, `APP_DEBUG=0`, `APP_SECRET`, `DATABASE_URL`, `MAILER_DSN`, `MAILER_FROM`, `APP_URL`, and `MESSENGER_TRANSPORT_DSN`.
+Required variables: see [../06-reference/configuration.md](../06-reference/configuration.md). At minimum set `APP_ENV=prod`, `APP_DEBUG=0`, `APP_SECRET`, `DATABASE_URL`, `MAILER_DSN`, `MAILER_FROM`, `DEFAULT_URI`, and `MESSENGER_TRANSPORT_DSN`.
 
-Also set `SYMFONY_TRUSTED_HOSTS` to the host of `APP_URL`. Password reset and e-mail verification links are built from the host of the request, so the application should only answer to its own host. Set `SYMFONY_TRUSTED_PROXIES` only when a reverse proxy in front of PHP forwards the client address in `X-Forwarded-For`, and then to exactly that proxy's address or range. Rate limits per IP address, such as the one of the public `/monitoring/csp-report` endpoint, depend on it: without the setting behind a proxy all visitors share the proxy's address and one limit; with too broad a setting a client can send its own `X-Forwarded-For` and get a new limit with every request.
+Also set `SYMFONY_TRUSTED_HOSTS` to the host of `DEFAULT_URI`. Password reset and e-mail verification links are built from the host of the request, so the application should only answer to its own host. Set `SYMFONY_TRUSTED_PROXIES` only when a reverse proxy in front of PHP forwards the client address in `X-Forwarded-For`, and then to exactly that proxy's address or range. Rate limits per IP address, such as the one of the public `/monitoring/csp-report` endpoint, depend on it: without the setting behind a proxy all visitors share the proxy's address and one limit; with too broad a setting a client can send its own `X-Forwarded-For` and get a new limit with every request.
 
 Run database migrations so the `messenger_messages` table exists (included in the default deploy workflow).
 
@@ -111,7 +111,7 @@ Manual checks that `app:check:environment` cannot perform:
 
 - [ ] `APP_ENV=prod` and `APP_DEBUG=0` in `shared/.env.local`
 - [ ] `APP_HASH_KEY` backed up together with `shared/.env.local`; a new installation generates it once, an existing one keeps its value (never change it, see [secrets and rotation](../06-reference/configuration.md#secrets-and-rotation))
-- [ ] `SYMFONY_TRUSTED_HOSTS` matches the host of `APP_URL`: `curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: other.invalid' https://<APP_URL>/health` returns `400` (or the web server refuses the host before PHP)
+- [ ] `SYMFONY_TRUSTED_HOSTS` matches the host of `DEFAULT_URI`: `curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: other.invalid' <DEFAULT_URI>/health` returns `400` (or the web server refuses the host before PHP)
 - [ ] Client IP is the visitor's, not a proxy's: change your language in the account settings, then compare `clientIp` in the metadata of the newest audit entry with your public IP (logins are not audited, see [audit-log.md](audit-log.md)); if it is a proxy address, set `SYMFONY_TRUSTED_PROXIES`
 - [ ] Messenger worker running: `systemctl --user status messenger` — see [messenger-workers.md](messenger-workers.md)
 - [ ] Queue consumers active: `php bin/console messenger:stats`
@@ -119,7 +119,7 @@ Manual checks that `app:check:environment` cannot perform:
 - [ ] Transactional mail works (registration or password reset test) — see [transactional-mail.md](transactional-mail.md)
 - [ ] Sentry receives a test event (if `SENTRY_DSN` is set) — see [observability-sentry.md](observability-sentry.md)
 - [ ] Session cookies are HTTPS-only in prod (`Secure`, `HttpOnly`, `SameSite=Lax` in `framework.yaml`; requires HTTPS via Nelmio forced SSL)
-- [ ] CSP header present (enforced, not report-only): `curl -sI https://<APP_URL>/login | grep -i content-security-policy` — see [content-security-policy.md](content-security-policy.md#verification)
+- [ ] CSP header present (enforced, not report-only): `curl -sI <DEFAULT_URI>/login | grep -i content-security-policy` — see [content-security-policy.md](content-security-policy.md#verification)
 - [ ] With `SENTRY_DSN` set: the CSP header contains `report-uri /monitoring/csp-report` and a test violation appears in Sentry — see [content-security-policy.md#sentry-integration](content-security-policy.md#sentry-integration)
 - [ ] Backups scheduled on Uberspace (cron — see [backup-restore.md](backup-restore.md))
 - [ ] Sentry Uptime Monitor on `GET /health` — see [health-check.md](health-check.md)
@@ -160,7 +160,7 @@ Do not use demo-fixture accounts in production. After setup, existing users can 
 
    Edit `hosts.yaml` with your hostname, `remote_user`, `deploy_path`, and `web_url`. The real `hosts.yaml` is gitignored.
 
-   Set `web_url` to the same public HTTPS URL you will use for **`APP_URL`** in server `shared/.env.local` (see [transactional-mail.md](transactional-mail.md)).
+   Set `web_url` to the same public HTTPS URL you will use for **`DEFAULT_URI`** in server `shared/.env.local` (see [transactional-mail.md](transactional-mail.md)).
 
 3. Deploy:
 
@@ -187,10 +187,12 @@ Typical order (Symfony recipe plus project tasks):
 3. **`maintenance:on`** — `app:maintenance on` of the new release: from now on only administrators can use the application ([maintenance mode](#maintenance-mode))
 4. **`messenger:stop`** — `systemctl --user stop messenger.service`, so no worker or scheduler runs during the migrations. With the PHP extension `pcntl` the worker finishes its current message first (up to `TimeoutStopSec`); without it the message is interrupted and delivered again. If the deploy fails after this step, the worker is started again on the previous release
 5. Database migrations, then **`research:grant-export-access`** — `app:research:grant-export-access --apply` limits the export role of data extract requests to the allowlisted columns (#1636, [ADR 049](../02-architecture/decisions/049-column-privileges-for-the-export-role.md)); without `RESEARCH_DATABASE_URL` it does nothing
-6. Symlink switch to the new release (`current`)
-7. **`messenger:restart`** — `systemctl --user restart messenger.service`
-8. **`maintenance:off-after-deploy`** — `app:maintenance off`, unless the deploy runs with `-o keep_maintenance=true`. A failed deploy leaves the maintenance mode on
-9. Cleanup: releases beyond `keep_releases` (2) are deleted. Files that must survive a release change belong in `shared/`.
+6. **`plugin:status`** — `app:plugin:status --strict` checks the installed plugins and stores their keys and data tables ([plugins.md](plugins.md#apppluginstatus)). It runs after the migrations, because a plugin with new migrations is a problem. When it finds a problem, the deploy fails before the switch: the old release stays active, but the migrations have already run and the maintenance mode stays on. Fix the reported problem and deploy again
+7. Symlink switch to the new release (`current`)
+8. **`messenger:restart`** — `systemctl --user restart messenger.service`
+9. **`statistics:warm-caches`**: `app:statistics:warm-caches --apply` queues the warming of the default statistics views, because a release starts with an empty cache (#3205). The worker computes them in the background
+10. **`maintenance:off-after-deploy`** — `app:maintenance off`, unless the deploy runs with `-o keep_maintenance=true`. A failed deploy leaves the maintenance mode on
+11. Cleanup: releases beyond `keep_releases` (2) are deleted. Files that must survive a release change belong in `shared/`.
 
 **First deploy:** If the systemd unit does not exist yet, `messenger:restart` fails. Either create the unit first (see [messenger-workers.md](messenger-workers.md)) or set `messenger_restart_on_deploy: false` in `hosts.yaml` until the worker is ready.
 
@@ -202,7 +204,7 @@ Typical order (Symfony recipe plus project tasks):
 | Restart worker | `systemctl --user restart messenger` |
 | Queue stats | `cd <deploy_path>/current && php bin/console messenger:stats` |
 | Failed messages | `php bin/console messenger:failed:show` |
-| Retry failed | `php bin/console messenger:failed:retry` |
+| Retry failed | `php bin/console messenger:failed:retry`; check the queue with `messenger:failed:show` first: failed mail keeps its recipient, so drop mail to removed accounts with `messenger:failed:remove <id>` ([personal data inventory](../04-features/user/personal-data-inventory.md#outside-the-database)) |
 | Deprecation notices | `tail <deploy_path>/current/var/log/deprecation-*.log` (JSON, one file per day, the last 7 kept; not on stderr, so they stay out of command, cron and web server output, #1708) |
 
 See [health-check.md](health-check.md) for the `/health` endpoint and [backup-restore.md](backup-restore.md) for backups.
@@ -213,8 +215,10 @@ While the maintenance mode is on, only signed-in administrators can use the appl
 another user (#1680, [ADR 046](../02-architecture/decisions/046-maintenance-mode-by-flag-file.md)). Everyone else gets
 a 503 with `Retry-After: 300` and a short page that maintenance work is in progress. `/health`, the sign-in with its
 second factor, logout, the cookie and language choice and media files stay reachable. Administrators see a red banner
-with the start time in the application; in the admin, the health check `maintenance` shows `on`, and `/health`
-reports `degraded`.
+with the start time in the application; in the admin, the health check `maintenance` shows `on`. `/health` answers
+503 with the status `maintenance`, so the uptime monitor reports a maintenance that lasts longer than its failure
+tolerance, and `app:maintenance on` and `off` log `maintenance.enabled` and `maintenance.disabled` to Sentry Logs
+([ADR 056](../02-architecture/decisions/056-health-status-in-sentry.md)).
 
 The switch is the file `shared/var/maintenance/enabled`, shared between releases, so the old and the new release see
 it at the same time. Console commands and the Messenger worker are not affected.
@@ -225,6 +229,22 @@ it at the same time. Console commands and the Messenger worker are not affected.
 | On / off on the server | `php bin/console app:maintenance on` / `off` |
 | On / off from the local machine | `vendor/bin/dep maintenance:on` / `maintenance:off` |
 | Deploy and keep it on for one-time commands | `vendor/bin/dep deploy -o keep_maintenance=true` |
+| Read-only mode on the server | `php bin/console app:maintenance read-only` (back to the normal mode: `on`) |
+| Read-only mode from the local machine | `vendor/bin/dep maintenance:read-only` |
+
+**Read-only mode.** A second mode for plugin operations (ADR 046, amendment of
+[ADR 057](../02-architecture/decisions/057-plugins-as-separate-packages.md)): administrators get past the maintenance
+page as in the normal mode, but only with reading requests (GET, HEAD). Every other request, for example a saved form,
+gets a 503 page "Changes are not possible right now"; background requests get an empty 503. The sign-in with its
+second factor, logout and the cookie and language choice stay possible. The banner says "Read-only mode", the health
+check `maintenance` shows `read-only`, and switching to it logs `maintenance.read_only_enabled`. The mode is the file
+`shared/var/maintenance/read-only` next to `enabled`; it counts only while `enabled` exists, and the start time stays
+the one of `enabled`. Console commands and the worker are not affected. It refuses changes by the HTTP method: records
+that the application writes along a reading request (usage analytics, sessions) are still written. Interactive Live
+components in the admin do not work, because they also send POST requests to render. `app:maintenance on`, and so
+the `maintenance:on` task of a regular deploy, switches back to the normal mode. The release that brings the
+read-only mode does not know the file yet while it is deployed, so the first read-only mode needs this release
+already in place.
 
 A regular deploy switches it on before the migrations and off after the switch, so users are kept out only for the
 migrations and the data steps. Keep it on when an upgrade guide lists one-time commands: run them, check the

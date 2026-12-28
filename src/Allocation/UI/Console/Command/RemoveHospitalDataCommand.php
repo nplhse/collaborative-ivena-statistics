@@ -24,7 +24,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 )]
 final readonly class RemoveHospitalDataCommand
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private HospitalLookupInterface $hospitalLookup,
         private HospitalDataRemover $remover,

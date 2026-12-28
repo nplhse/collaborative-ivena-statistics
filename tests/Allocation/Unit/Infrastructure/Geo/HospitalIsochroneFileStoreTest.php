@@ -116,7 +116,7 @@ final class HospitalIsochroneFileStoreTest extends TestCase
     public function testWriteThrowsWhenHospitalCannotBePathed(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Hospital is missing a public id or state id.');
+        $this->expectExceptionMessageIsOrContains('Hospital is missing a public id or state id.');
 
         $this->store->writeForHospital(new Hospital()->setName('Klinik'), [
             'type' => 'FeatureCollection',

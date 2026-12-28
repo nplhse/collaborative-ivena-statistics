@@ -59,8 +59,6 @@ final readonly class BenchmarkingCacheWarmer
      *                              soon as the projection is at another version.
      *
      * @return int the number of reports built, including those already in the cache
-     *
-     * @psalm-suppress PossiblyUnusedReturnValue Production callers ignore the result; tests assert it.
      */
     public function warm(int $limit = self::MAX_USERS, ?string $version = null): int
     {
@@ -121,11 +119,15 @@ final readonly class BenchmarkingCacheWarmer
     }
 
     /**
-     * The filter of the request as {@see \App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver} reads it.
+     * The filter of the request as {@see \App\Statistics\Benchmarking\UI\Http\Controller\BenchmarkingFilterValueResolver} reads it.
      */
     private function filter(Request $request, ?User $user): StatisticsFilter
     {
-        return $this->filterFactory->createFromInput($this->filterInputFactory->fromQuery($request->query, $user), $user);
+        return $this->filterFactory->createFromInput(
+            $this->filterInputFactory->fromQuery($request->query, $user),
+            $user,
+            HospitalPermission::Benchmarking,
+        );
     }
 
     /**

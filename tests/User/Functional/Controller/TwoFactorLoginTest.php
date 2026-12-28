@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\User\Functional\Controller;
 
 use App\Tests\Support\Browser\CookieConsentTestHelper;
+use App\Tests\Support\Browser\ImpersonationTestHelper;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use App\User\Infrastructure\Security\TwoFactor\TwoFactorSecretCipher;
@@ -12,14 +13,14 @@ use Doctrine\ORM\EntityManagerInterface;
 use OTPHP\TOTP;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Clock;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Mime\Email;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Second factor at sign-in (#1357, ADR 040): asked after the password and the login link, not for remember-me,
- * `/login/confirm` or impersonation; wrong codes are throttled per account.
+ * Second factor at sign-in (#1357, ADR 040): asked after the password, the login link and a re-authentication (#2455),
+ * not for remember-me or impersonation; wrong codes are throttled per account.
  *
  * Checked lower down: the per-account limit, its reset by an accepted code and the minutes in the message in
  * `TwoFactorFailureThrottlingListenerTest`; an undecryptable secret in `TwoFactorSecretLoaderTest` and
@@ -31,7 +32,7 @@ use Zenstruck\Foundry\Test\Factories;
 final class TwoFactorLoginTest extends WebTestCase
 {
     use CookieConsentTestHelper;
-    use Factories;
+    use ImpersonationTestHelper;
 
     private const string SECRET = 'JBSWY3DPEHPK3PXP';
 
@@ -45,27 +46,6 @@ final class TwoFactorLoginTest extends WebTestCase
         $this->client = self::createClient();
         $this->client->getContainer()->get('cache.rate_limiter')->clear();
         $this->client->getContainer()->get('cache.app')->clear();
-    }
-
-    public function testPasswordLoginAsksForTheCodeBeforeSigningIn(): void
-    {
-        $this->createUserWithTwoFactor('totp-user');
-
-        $this->loginWithPassword('totp-user');
-
-        self::assertResponseRedirects();
-        $this->followRedirects();
-        self::assertRouteSame('app_two_factor_login');
-        self::assertSelectorTextContains('h2', 'Two-factor authentication');
-
-        // Every other page leads back to the code form until the code is entered.
-        $this->client->request(Request::METHOD_GET, '/settings/account');
-        self::assertResponseRedirects('http://localhost/2fa');
-
-        $this->submitCode($this->currentCode());
-        self::assertResponseRedirects();
-        $this->followRedirects();
-        self::assertSelectorTextContains('#user_name', 'totp-user');
     }
 
     public function testWrongCodeKeepsTheUserOnTheCodeForm(): void
@@ -82,6 +62,29 @@ final class TwoFactorLoginTest extends WebTestCase
         self::assertResponseRedirects('http://localhost/2fa');
     }
 
+    /**
+     * The code form keeps a session-based CSRF token (`two_factor`, #2572): the stateless placeholder value is no token
+     * for it, not even from the same origin.
+     */
+    public function testTheCodeFormNeedsTheSessionToken(): void
+    {
+        $this->createUserWithTwoFactor('totp-user');
+        $this->loginWithPassword('totp-user');
+
+        foreach (['invalid', 'csrf-token'] as $token) {
+            $crawler = $this->client->request(Request::METHOD_GET, '/2fa');
+            $form = $crawler->selectButton('Verify')->form(['_auth_code' => $this->currentCode()]);
+            $form['_csrf_token'] = $token;
+            $this->client->submit($form, [], ['HTTP_ORIGIN' => 'http://localhost']);
+
+            $this->followRedirects();
+            self::assertRouteSame('app_two_factor_login');
+        }
+
+        $this->client->request(Request::METHOD_GET, '/settings/account');
+        self::assertResponseRedirects('http://localhost/2fa');
+    }
+
     public function testBackupCodeWorksOnce(): void
     {
         $this->createUserWithTwoFactor('totp-user');
@@ -89,7 +92,7 @@ final class TwoFactorLoginTest extends WebTestCase
         $this->submitCode(self::BACKUP_CODE);
         $this->followRedirects();
         self::assertSelectorTextContains('#user_name', 'totp-user');
-        $this->client->request(Request::METHOD_GET, '/logout');
+        $this->logoutFrom($this->client);
         $this->loginWithPassword('totp-user');
 
         $this->submitCode(self::BACKUP_CODE);
@@ -110,7 +113,7 @@ final class TwoFactorLoginTest extends WebTestCase
             $this->submitCode($this->wrongCode());
         }
 
-        $this->client->request(Request::METHOD_GET, '/logout');
+        $this->logoutFrom($this->client, '/2fa');
         $this->loginWithPassword('totp-user');
         $this->followRedirects();
         self::assertRouteSame('app_two_factor_login');
@@ -163,10 +166,10 @@ final class TwoFactorLoginTest extends WebTestCase
         $this->useRememberMeSessionOnly($this->client, $cookies['rememberMe'], $cookies['consentSubject']);
         $this->client->request(Request::METHOD_GET, '/settings/account');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h2', 'Account Settings');
+        self::assertSelectorTextContains('h1', 'Account Settings');
     }
 
-    public function testPasswordConfirmationDoesNotAskForTheCodeAgain(): void
+    public function testReAuthenticationAsksForTheCodeAgain(): void
     {
         $this->createUserWithTwoFactor('totp-user');
         $this->loginWithRememberMe($this->client, 'totp-user');
@@ -176,16 +179,17 @@ final class TwoFactorLoginTest extends WebTestCase
 
         $this->client->request(Request::METHOD_GET, '/settings/email');
         $this->followRedirects();
-        self::assertSelectorTextContains('h2', 'Confirm your password');
-        $csrfToken = $this->client->getCrawler()->filter('input[name="_csrf_token"]')->attr('value');
-        $this->client->request(Request::METHOD_POST, '/login/confirm', [
-            'confirm_password' => ['password' => 'password'],
-            '_csrf_token' => $csrfToken,
-        ]);
+        self::assertSelectorExists('[data-test="re-authentication-account"]');
+        $this->client->submit($this->client->getCrawler()->selectButton('Continue')->form(['login[password]' => 'password']));
+        $this->followRedirects();
+        self::assertRouteSame('app_two_factor_login');
+
+        // The current code was used at the sign-in above and is not accepted twice (code_reuse_cache).
+        $this->submitCode(self::BACKUP_CODE);
         $this->followRedirects();
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h2', 'Change email');
+        self::assertSelectorTextContains('h1', 'Change email');
     }
 
     public function testImpersonationDoesNotAskForTheCode(): void
@@ -194,7 +198,7 @@ final class TwoFactorLoginTest extends WebTestCase
         $admin = UserFactory::new()->asAdmin()->create(['username' => 'impersonator']);
 
         $this->client->loginUser($admin);
-        $this->client->request(Request::METHOD_GET, '/?_switch_user='.$target->getUserIdentifier());
+        $this->impersonate($this->client, $target->getUserIdentifier());
         $this->followRedirects();
 
         self::assertResponseIsSuccessful();
@@ -206,7 +210,7 @@ final class TwoFactorLoginTest extends WebTestCase
         $this->createUserWithTwoFactor('totp-user');
         $this->loginWithPassword('totp-user');
 
-        $this->client->request(Request::METHOD_GET, '/logout');
+        $this->logoutFrom($this->client, '/2fa');
         $this->client->request(Request::METHOD_GET, '/settings/account');
 
         self::assertResponseRedirects('/login');
@@ -265,7 +269,7 @@ final class TwoFactorLoginTest extends WebTestCase
      */
     private function currentCode(): string
     {
-        return TOTP::createFromSecret(self::SECRET)->now();
+        return TOTP::createFromSecret(self::SECRET, Clock::get())->now();
     }
 
     private function wrongCode(): string

@@ -13,8 +13,6 @@ use Cois\Plugin\EdVisit\Domain\Enum\PlausibilityCellSource;
  *
  * The counts and the estimate stay internal (ADR 033, Privacy): they are written to the cell and read by the lookup
  * rule and the tests, never shown on a page.
- *
- * @psalm-suppress PossiblyUnusedProperty The estimate is read by the tests to check the arithmetic before rounding.
  */
 final readonly class PlausibilityLearnedCell
 {

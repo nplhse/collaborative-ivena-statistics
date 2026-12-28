@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit\Tests\Integration\Infrastructure\Matching;
 
 use App\Allocation\Domain\Enum\AllocationGender;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalogCuration;
 use Cois\Plugin\EdVisit\Application\Contract\PlausibilityRepositoryInterface;
 use Cois\Plugin\EdVisit\Application\Plausibility\PlausibilityLookup;
@@ -18,10 +17,10 @@ use Cois\Plugin\EdVisit\Domain\Entity\MtsAlias;
 use Cois\Plugin\EdVisit\Domain\Entity\PlausibilitySnapshot;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCatalogKind;
+use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Matcher 1.2.0 with the plausibility table against the database (ADR 030 amendment, ADR 033, #1154).
@@ -36,7 +35,6 @@ final class EncounterMatcherPlausibilityTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
     use EncounterDataFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     #[\Override]
@@ -46,11 +44,11 @@ final class EncounterMatcherPlausibilityTest extends KernelTestCase
         self::mockTime('2026-11-14 09:00:00');
     }
 
-    public function testWithoutActiveSnapshotTheSexMismatchStaysAProposal(): void
+    public function testWithoutActiveSnapshotTheGenderMismatchStaysAProposal(): void
     {
         $hospital = $this->encounterHospital();
         $this->allocationAt($hospital, $this->encounterImport($hospital, 'IVENA', ImportType::ALLOCATION), '10:00', pzc: 711);
-        $this->visitAt($hospital, $this->encounterImport($hospital, 'ED'), '10:07', sex: Sex::Male, diagram: 'urologisches_problem');
+        $this->visitAt($hospital, $this->encounterImport($hospital, 'ED'), '10:07', gender: Gender::Male, diagram: 'urologisches_problem');
 
         $result = $this->matchDay($hospital);
 
@@ -67,14 +65,14 @@ final class EncounterMatcherPlausibilityTest extends KernelTestCase
         $snapshot = $this->activateSeed();
         $hospital = $this->encounterHospital();
         $this->allocationAt($hospital, $this->encounterImport($hospital, 'IVENA', ImportType::ALLOCATION), '10:00', pzc: 711);
-        $this->visitAt($hospital, $this->encounterImport($hospital, 'ED'), '10:07', sex: Sex::Male, diagram: 'urologisches_problem');
+        $this->visitAt($hospital, $this->encounterImport($hospital, 'ED'), '10:07', gender: Gender::Male, diagram: 'urologisches_problem');
 
         $result = $this->matchDay($hospital);
 
         self::assertSame([1, 0, 1], [$result->autoAccepted, $result->proposed, $result->plausibilityDecisive]);
         $match = $this->onlyMatch();
         self::assertSame([MatchStatus::AutoAccepted, 2, 8, 0.9412], [$match->getStatus(), $match->getPass(), $match->getPoints(), $match->getScore()]);
-        self::assertSame(['time' => 4, 'sex' => -2, 'age' => 2, 'arrival_route' => 1, 'physician' => 0, 'work_accident' => 0, 'plausibility' => 3], $match->getContributions());
+        self::assertSame(['time' => 4, 'gender' => -2, 'age' => 2, 'arrival_route' => 1, 'physician' => 0, 'work_accident' => 0, 'plausibility' => 3], $match->getContributions());
         self::assertSame($snapshot->getId(), $match->getPlausibilitySnapshot()?->getId());
         self::assertSame(['area', true], [$match->getPlausibilityLevel(), $match->isPlausibilityDecisive()]);
     }
@@ -105,7 +103,7 @@ final class EncounterMatcherPlausibilityTest extends KernelTestCase
 
         $hospital = $this->encounterHospital();
         $this->allocationAt($hospital, $this->encounterImport($hospital, 'IVENA', ImportType::ALLOCATION), '10:00', AllocationGender::FEMALE, pzc: 711);
-        $this->visitAt($hospital, $this->encounterImport($hospital, 'ED'), '10:07', sex: Sex::Male, diagram: $alias->getCode());
+        $this->visitAt($hospital, $this->encounterImport($hospital, 'ED'), '10:07', gender: Gender::Male, diagram: $alias->getCode());
 
         $this->matchDay($hospital);
 

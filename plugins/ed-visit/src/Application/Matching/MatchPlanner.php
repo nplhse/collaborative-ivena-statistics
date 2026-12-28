@@ -29,7 +29,7 @@ use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
  * PZC × MTS diagram cell from the given snapshot ({@see PlausibilityBonus}), at most {@see MatchWeights::$plausibilityCap},
  * as contribution `plausibility` (0 included). It competes like any other point. A pair is marked decisive when its
  * score with the bonus removed from every candidate of the allocation stays below the threshold of its status
- * (auto-accept for an automatic link, proposal for a proposal). Example: a sex mismatch with everything else matching
+ * (auto-accept for an automatic link, proposal for a proposal). Example: a gender mismatch with everything else matching
  * scores 4 − 2 + 2 + 1 = 5 points (0.6667, a proposal); +3 gives 8 points, 256 / 272 = 0.9412, an automatic link
  * decided by the bonus.
  *

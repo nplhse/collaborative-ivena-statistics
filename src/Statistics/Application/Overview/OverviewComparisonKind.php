@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\Application\Overview;
 
 /**
- * Which previous period the overview compares with; also the suffix of its translation key.
+ * Which previous period the overview compares with; also the suffix of its translation keys.
  */
 enum OverviewComparisonKind: string
 {

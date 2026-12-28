@@ -20,7 +20,7 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Small, explicit fixtures for encounter access tests: users, hospitals, hospital grants and
- * encounter grants. Needs a booted kernel and Foundry's Factories trait.
+ * encounter grants. Needs a booted kernel and Foundry's PHPUnit extension.
  */
 trait EncounterTestFixtures
 {
@@ -42,13 +42,17 @@ trait EncounterTestFixtures
         return $this->user(['ROLE_USER', 'ROLE_ADMIN']);
     }
 
-    private function hospital(?User $owner): Hospital
+    /**
+     * @param string|null $name a fixed name for tests that search by name; the factory's random names can contain each other
+     */
+    private function hospital(?User $owner, ?string $name = null): Hospital
     {
         return HospitalFactory::createOne([
             'owner' => $owner,
             'createdBy' => UserFactory::createOne(),
             'state' => StateFactory::createOne(),
             'dispatchArea' => DispatchAreaFactory::createOne(),
+            ...(null !== $name ? ['name' => $name] : []),
         ]);
     }
 
@@ -64,14 +68,16 @@ trait EncounterTestFixtures
 
     /**
      * @param list<EncounterGrantAction> $actions
+     * @param string|null                $pluginKey null for a grant for all plugins
      */
-    private function encounterGrant(Hospital $hospital, User $user, array $actions): EncounterAccessGrant
+    private function encounterGrant(Hospital $hospital, User $user, array $actions, ?string $pluginKey = null): EncounterAccessGrant
     {
         $em = $this->entityManager();
         $grant = new EncounterAccessGrant(
             $em->getReference(Hospital::class, (int) $hospital->getId()),
             $em->getReference(User::class, (int) $user->getId()),
             $actions,
+            pluginKey: $pluginKey,
         );
         $em->persist($grant);
         $em->flush();

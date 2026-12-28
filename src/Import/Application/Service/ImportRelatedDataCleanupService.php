@@ -189,13 +189,9 @@ final readonly class ImportRelatedDataCleanupService implements FailedImportRunD
         $this->fileStorage->delete($rejectFilePath, 'import.reject_file.deleted', $importId);
     }
 
-    public function deleteSourceFile(Import $import): void
+    public function deleteSourceFile(?string $filePath, int $importId): void
     {
-        $this->fileStorage->delete(
-            $import->getFilePath(),
-            'import.source_file.deleted',
-            (int) $import->getId(),
-        );
+        $this->fileStorage->delete($filePath, 'import.source_file.deleted', $importId);
     }
 
     /** @return list<int> */
@@ -223,7 +219,7 @@ SQL,
 
         $placeholders = implode(', ', array_fill(0, \count($assessmentIds), '?'));
 
-        return $this->connection->executeStatement(
+        return (int) $this->connection->executeStatement(
             'DELETE FROM assessment WHERE id IN ('.$placeholders.')',
             $assessmentIds,
         );

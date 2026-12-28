@@ -3,7 +3,7 @@
 {% block content_title %}{{ 'import_quality.title'|trans({}, 'admin') }}{% endblock %}
 
 {% macro rate(value) %}
-    {% if value is null %}<span class="text-secondary">–</span>{% else %}{{ value|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }} %{% endif %}
+    {% if value is null %}<span class="text-secondary">–</span>{% else %}{{ value|format_share(short: true) }}{% endif %}
 {% endmacro %}
 
 {% macro value_label(value) %}
@@ -14,7 +14,7 @@
     {% endif %}
 {% endmacro %}
 
-{% macro reason_actions(reason, value, scope, catalog_cruds, prefill_parameter) %}
+{% macro reason_actions(reason, value, scope, catalog_cruds, alias_cruds, prefill_parameter) %}
     {% set filter_query = {
         rejectField: reason.field,
         rejectReason: reason.reason,
@@ -31,6 +31,14 @@
                             variant="outline"
                             icon="fas fa-plus"
                             data-import-quality-action="create">{{ 'import_quality.action.create'|trans({}, 'admin') }}</twig:ea:Button>
+        {% endif %}
+        {% if value is not null and not value.masked and alias_cruds[reason.field] is defined %}
+            <twig:ea:Button htmlElement="a"
+                            href="{{ ea_url().unsetAll().setController(alias_cruds[reason.field]).setAction('new').set(prefill_parameter, value.value) }}"
+                            size="sm"
+                            variant="outline"
+                            icon="fas fa-tag"
+                            data-import-quality-action="alias">{{ 'import_quality.action.alias'|trans({}, 'admin') }}</twig:ea:Button>
         {% endif %}
         <twig:ea:Button htmlElement="a"
                         href="{{ path('app_import_index', filter_query) }}"
@@ -71,15 +79,21 @@
             </select>
             <twig:ea:Button type="submit" size="sm">{{ 'import_quality.filter.apply'|trans({}, 'admin') }}</twig:ea:Button>
         </form>
-        <div class="btn-group" role="group" aria-label="{{ 'import_quality.period.label'|trans({}, 'admin') }}">
-            {% for period in periods %}
-                <twig:ea:Button htmlElement="a"
-                                href="{{ path('app_admin_dashboard_operations_import_quality_index', base_query|merge({period: period.value})) }}"
-                                color="{{ period == scope.period ? 'primary' : 'default' }}"
-                                size="sm"
-                                aria-current="{{ period == scope.period ? 'true' : 'false' }}">{{ 'import_quality.period.days'|trans({days: period.value}, 'admin') }}</twig:ea:Button>
-            {% endfor %}
-        </div>
+        {% set switchChoices = [] %}
+        {% for period in periods %}
+            {% set switchChoices = switchChoices|merge([{
+                label: 'import_quality.period.days'|trans({days: period.value}, 'admin'),
+                active: period == scope.period,
+                href: path('app_admin_dashboard_operations_import_quality_index', base_query|merge({period: period.value})),
+            }]) %}
+        {% endfor %}
+        <twig:ChoiceSwitch
+            label="{{ 'import_quality.period.label'|trans({}, 'admin') }}"
+            :choices="switchChoices"
+            menuButtonClass="btn-secondary"
+            activeClass="btn-primary"
+            inactiveClass="btn-secondary"
+        />
     </div>
 
     <p class="text-secondary small">
@@ -132,7 +146,7 @@
                                 <td class="text-end fw-semibold">{{ reason.rows|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
                                 <td class="text-end">{{ reason.importCount }}</td>
                                 <td class="text-end">{{ reason.hospitalCount }}</td>
-                                <td>{{ _self.reason_actions(reason, null, scope, catalog_cruds, prefill_parameter) }}</td>
+                                <td>{{ _self.reason_actions(reason, null, scope, catalog_cruds, alias_cruds, prefill_parameter) }}</td>
                             </tr>
                             {% for value in reason.values %}
                                 <tr class="small" data-import-quality-value="{{ value.masked ? '' : value.value }}">
@@ -144,7 +158,7 @@
                                     <td class="text-end">{{ value.rows|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
                                     <td class="text-end">{{ value.importCount }}</td>
                                     <td></td>
-                                    <td>{{ _self.reason_actions(reason, value, scope, catalog_cruds, prefill_parameter) }}</td>
+                                    <td>{{ _self.reason_actions(reason, value, scope, catalog_cruds, alias_cruds, prefill_parameter) }}</td>
                                 </tr>
                             {% endfor %}
                             <tr class="small">
@@ -167,48 +181,6 @@
                             </tr>
                         </tbody>
                     {% endfor %}
-                </table>
-            </div>
-        {% endif %}
-    </div>
-
-    <div class="card mb-4" data-testid="import-quality-latest">
-        <div class="card-header">{{ 'import_quality.section.latest'|trans({count: latest_limit}, 'admin') }}</div>
-        {% set latest = report.latestImports(latest_limit) %}
-        {% if latest is empty %}
-            <div class="card-body text-secondary">{{ 'import_quality.empty.imports'|trans({}, 'admin') }}</div>
-        {% else %}
-            <div class="table-responsive">
-                <table class="table mb-0 align-middle">
-                    <thead>
-                        <tr>
-                            <th>{{ 'import_quality.table.import'|trans({}, 'admin') }}</th>
-                            <th>{{ 'import_quality.table.hospital'|trans({}, 'admin') }}</th>
-                            <th>{{ 'import_quality.table.status'|trans({}, 'admin') }}</th>
-                            <th>{{ 'import_quality.table.export_period'|trans({}, 'admin') }}</th>
-                            <th class="text-end">{{ 'import_quality.table.rows_read'|trans({}, 'admin') }}</th>
-                            <th class="text-end">{{ 'import_quality.table.rows_passed'|trans({}, 'admin') }}</th>
-                            <th class="text-end">{{ 'import_quality.table.rows_rejected'|trans({}, 'admin') }}</th>
-                            <th class="text-end">{{ 'import_quality.table.rejection_rate'|trans({}, 'admin') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for import in latest %}
-                            <tr data-import-quality-import="{{ import.id }}">
-                                <th scope="row" class="fw-normal">
-                                    <a href="{{ ea_url().unsetAll().setController('App\\Admin\\UI\\Http\\Controller\\Import\\ImportCrudController').setAction('detail').setEntityId(import.id) }}">{{ import.name }}</a>
-                                    <div class="small text-secondary">{{ import.createdAt|date('d.m.Y H:i') }}</div>
-                                </th>
-                                <td>{{ import.hospitalName }}</td>
-                                <td>{{ ('import.status.label.' ~ import.status|lower)|trans({}, 'import') }}</td>
-                                <td class="text-nowrap">{{ import.exportStartsAt ? import.exportStartsAt|date('d.m.Y') : '–' }} – {{ import.exportEndsAt ? import.exportEndsAt|date('d.m.Y') : '–' }}</td>
-                                <td class="text-end">{{ import.rowCount|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
-                                <td class="text-end">{{ import.rowsPassed|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
-                                <td class="text-end{{ import.rowsRejected > 0 ? ' text-danger' : '' }}">{{ import.rowsRejected|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</td>
-                                <td class="text-end">{{ _self.rate(import.rejectionRate) }}</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
                 </table>
             </div>
         {% endif %}

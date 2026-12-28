@@ -1,1 +1,2 @@
-{{ block.data.html|default('')|raw }}
+{# The page title is the only h1 (#2999). Older rich text may have one; it keeps its size. #}
+{{ block.data.html|default('')|replace({'<h1': '<h2 class="h1"', '</h1>': '</h2>'})|raw }}

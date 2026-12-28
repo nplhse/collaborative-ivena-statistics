@@ -98,6 +98,26 @@ final readonly class GenericAllocationAnalysisQuery
     }
 
     /**
+     * Cases per hospital of the query's population, each allocation counted once (#2905).
+     *
+     * @return array<int, int> hospital id => cases
+     */
+    public function casesByHospital(AnalysisQuery $query): array
+    {
+        if ($this->hasEmptyHospitalScope($query)) {
+            return [];
+        }
+
+        [$sql, $params, $types] = $this->sqlBuilder->buildCasesByHospital($query);
+        $cases = [];
+        foreach ($this->connection->executeQuery($sql, $params, $types)->fetchAllAssociative() as $row) {
+            $cases[(int) $row['hospital_id']] = (int) $row['cases'];
+        }
+
+        return $cases;
+    }
+
+    /**
      * @return list<string>
      */
     private function sqlMetricKeys(AnalysisQuery $query): array
@@ -132,6 +152,47 @@ final readonly class GenericAllocationAnalysisQuery
         $metrics['count'] ??= 0;
 
         return $metrics;
+    }
+
+    /**
+     * Cases per hospital in the scope and in all assignments, read in one statement (ADR 058, #2836).
+     *
+     * @return array<int, array{scope: int, all: int}> hospital id => cases, only hospitals with cases in all assignments
+     */
+    public function casesPerHospitalWithAllAssignments(AnalysisQuery $query): array
+    {
+        if ($this->hasEmptyHospitalScope($query)) {
+            return [];
+        }
+
+        [$sql, $params, $types] = $this->sqlBuilder->buildCasesPerHospitalWithAllAssignments($query);
+        $cases = [];
+        foreach ($this->connection->executeQuery($sql, $params, $types)->fetchAllAssociative() as $row) {
+            $cases[(int) $row['hospital_id']] = ['scope' => (int) $row['in_scope'], 'all' => (int) $row['in_all']];
+        }
+
+        return $cases;
+    }
+
+    /**
+     * The data basis per hospital (ADR 059): allocations of the scope with its filters, evaluated allocations, and the
+     * total in all assignments (equal to the total unless it is read as well).
+     *
+     * @return array<int, array{total: int, included: int, all: int}> hospital id => counts
+     */
+    public function dataBasis(AnalysisQuery $query, bool $withAllAssignments): array
+    {
+        if ($this->hasEmptyHospitalScope($query)) {
+            return [];
+        }
+
+        [$sql, $params, $types] = $this->sqlBuilder->buildDataBasis($query, $withAllAssignments);
+        $counts = [];
+        foreach ($this->connection->executeQuery($sql, $params, $types)->fetchAllAssociative() as $row) {
+            $counts[(int) $row['hospital_id']] = ['total' => (int) $row['total'], 'included' => (int) $row['included'], 'all' => (int) $row['in_all']];
+        }
+
+        return $counts;
     }
 
     private function hasEmptyHospitalScope(AnalysisQuery $query): bool

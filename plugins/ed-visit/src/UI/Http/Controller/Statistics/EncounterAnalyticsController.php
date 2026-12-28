@@ -7,10 +7,12 @@ namespace Cois\Plugin\EdVisit\UI\Http\Controller\Statistics;
 use App\Allocation\Application\Contracts\HospitalLookupInterface;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Security\EncounterAttribute;
+use App\Encounter\Application\Security\EncounterGrantSubject;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Application\StatisticsQueryKeys;
+use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\Application\TimeSeries\TimeSeriesAxisFiller;
 use App\Statistics\Application\TimeSeries\TimeSeriesGrainResolver;
 use App\Statistics\UI\Http\Controller\AnalysisContextScopeMode;
@@ -23,6 +25,7 @@ use Cois\Plugin\EdVisit\Application\Overview\EncounterOverviewFactory;
 use Cois\Plugin\EdVisit\Application\Overview\EncounterPeriod;
 use Cois\Plugin\EdVisit\Application\Overview\TimeGrain;
 use Cois\Plugin\EdVisit\Application\Review\ReviewPeriod;
+use Cois\Plugin\EdVisit\EdVisitBundle;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -94,7 +97,7 @@ final class EncounterAnalyticsController extends AbstractController
         unset($tabQuery['tab']);
 
         $hospital = $this->hospitalLookup->findById($requested);
-        $canReview = $hospital instanceof Hospital && $this->isGranted(EncounterAttribute::REVIEW, $hospital);
+        $canReview = $hospital instanceof Hospital && $this->isGranted(EncounterAttribute::REVIEW, new EncounterGrantSubject($hospital, EdVisitBundle::pluginKey()));
 
         return $this->render('@EdVisit/encounter_analytics/index.html.twig', [
             'hospitalId' => $requested,
@@ -146,7 +149,7 @@ final class EncounterAnalyticsController extends AbstractController
             $hospital = substr($scope, \strlen(StatisticsFilterScope::Hospital->value) + 1);
         }
 
-        return ctype_digit($hospital) ? (int) $hospital : 0;
+        return StatisticsQueryValue::parsePositiveInt($hospital) ?? 0;
     }
 
     private function isCanonical(Request $request): bool

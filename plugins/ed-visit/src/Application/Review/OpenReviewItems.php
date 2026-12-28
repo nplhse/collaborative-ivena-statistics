@@ -14,7 +14,6 @@ use Cois\Plugin\EdVisit\Application\Contract\MatchSwapFinderInterface;
  */
 final readonly class OpenReviewItems
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private MatchReviewReaderInterface $review,
         private MatchSwapFinderInterface $swaps,

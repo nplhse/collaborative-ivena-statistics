@@ -10,8 +10,9 @@ use Doctrine\DBAL\Connection;
 
 /**
  * The personal data overview lists every place that stores data of an account (#1576, ADR 052). A new column of
- * `user` or a new foreign key to `user` fails here until it is added to PersonalDataCatalog and to
- * docs/04-features/user/personal-data-inventory.md; a removed one fails until it leaves the catalog.
+ * `user` fails here until it is added to PersonalDataCatalog and to docs/04-features/user/personal-data-inventory.md;
+ * a removed one fails until it leaves the list. New foreign keys to `user` are checked by PersonalDataReferenceCheck
+ * in `app:plugin:status --strict` (#2893); those of a plugin table belong in the plugin's dataTables() (#2888).
  */
 final class PersonalDataCatalogTest extends DatabaseKernelTestCase
 {
@@ -25,23 +26,6 @@ final class PersonalDataCatalogTest extends DatabaseKernelTestCase
         sort($listed);
 
         self::assertSame($columns, $listed, 'Add the column to PersonalDataCatalog::ACCOUNT_COLUMNS and the personal data inventory.');
-    }
-
-    public function testEveryForeignKeyToTheAccountIsListed(): void
-    {
-        /** @var list<string> $references */
-        $references = self::getContainer()->get(Connection::class)->fetchFirstColumn(
-            "SELECT DISTINCT t.relname || '.' || a.attname
-             FROM pg_constraint c
-             JOIN pg_class t ON t.oid = c.conrelid
-             JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
-             WHERE c.contype = 'f' AND c.confrelid = '\"user\"'::regclass
-             ORDER BY 1",
-        );
-        $listed = array_keys(PersonalDataCatalog::REFERENCES);
-        sort($listed);
-
-        self::assertSame($references, $listed, 'Add the reference to PersonalDataCatalog::REFERENCES and the personal data inventory.');
     }
 
     public function testEveryKindAndCategoryIsShown(): void

@@ -14,7 +14,6 @@ use App\Import\Domain\Enum\AllocationRowType;
 use App\Import\Infrastructure\Mapping\MciCaseImportFactory;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
-/** @psalm-suppress UnusedClass */
 final readonly class MciCaseRowProcessor implements AllocationRowProcessorInterface
 {
     public function __construct(

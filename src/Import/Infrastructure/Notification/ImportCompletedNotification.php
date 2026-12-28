@@ -12,8 +12,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
 
 /**
  * An import run finished as completed or partial (ADR 016, step 3b).
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: 'import.completed',

@@ -3,29 +3,19 @@
 {% block title %}{{ 'title.import.new'|trans({}, 'import') }} - {{ parent() }}{% endblock %}
 
 {% block page_header %}
-        <div class="container-xl">
+    <twig:PageHeader :title="'title.import.new'|trans({}, 'import')">
+        <twig:block name="breadcrumbs">
             <twig:Breadcrumbs
                 :items="[
                     { label: t('title.import.index', {}, 'import'), path: path('app_import_index') },
                     { label: t('title.import.new', {}, 'import') }
                 ]"
             />
-
-            <div class="page-header d-print-none">
-                <div class="row align-items-center">
-                    <div class="col">
-                        {% block page_intro %}
-                            <h2 class="page-title">
-                                {% block page_title %}{{ 'title.import.new'|trans({}, 'import') }}{% endblock %}
-                            </h2>
-                        {% endblock %}
-                    </div>
-                    <div class="col-auto ms-auto">
-                        <twig:Content:HelpLink key="import.status" />
-                    </div>
-                </div>
-            </div>
-        </div>
+        </twig:block>
+        <twig:block name="utilityActions">
+            <twig:Content:HelpLink key="import.status" />
+        </twig:block>
+    </twig:PageHeader>
 {% endblock %}
 
 {% block page_content %}

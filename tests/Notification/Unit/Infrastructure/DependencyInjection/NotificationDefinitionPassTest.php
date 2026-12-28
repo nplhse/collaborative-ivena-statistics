@@ -54,7 +54,7 @@ final class NotificationDefinitionPassTest extends TestCase
         $container = $this->container(InAppTestNotification::class, DuplicateTypeTestNotification::class);
 
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('Notification type "test.in_app" is declared by both');
+        $this->expectExceptionMessageIsOrContains('Notification type "test.in_app" is declared by both');
 
         new NotificationDefinitionPass()->process($container);
     }
@@ -64,7 +64,7 @@ final class NotificationDefinitionPassTest extends TestCase
         $container = $this->container(ToastWithoutInAppTestNotification::class);
 
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('toast is available without in_app');
+        $this->expectExceptionMessageIsOrContains('toast is available without in_app');
 
         new NotificationDefinitionPass()->process($container);
     }
@@ -74,7 +74,7 @@ final class NotificationDefinitionPassTest extends TestCase
         $container = $this->container(NotExtendingAppNotification::class);
 
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('must extend');
+        $this->expectExceptionMessageIsOrContains('must extend');
 
         new NotificationDefinitionPass()->process($container);
     }
@@ -85,7 +85,7 @@ final class NotificationDefinitionPassTest extends TestCase
         $container->setDefinition('app.missing_notification', new Definition('App\Tests\DoesNotExist'))->addTag(NotificationDefinitionPass::TAG);
 
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('has no loadable class');
+        $this->expectExceptionMessageIsOrContains('has no loadable class');
 
         new NotificationDefinitionPass()->process($container);
     }
@@ -95,7 +95,7 @@ final class NotificationDefinitionPassTest extends TestCase
         $container = $this->container(MissingAttributeTestNotification::class);
 
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('has no #[NotificationDefinition] attribute');
+        $this->expectExceptionMessageIsOrContains('has no #[NotificationDefinition] attribute');
 
         new NotificationDefinitionPass()->process($container);
     }

@@ -11,6 +11,7 @@ use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Domain\ValueObject\ImportDataCoverage;
+use App\Import\Domain\ValueObject\ImportFileFormatProfile;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Tests\Support\Content\HelpPages;
 use App\User\Domain\Entity\User;
@@ -20,13 +21,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ShowImportControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testShowDisplaysImportDetails(): void
     {
         $client = self::createClient();
@@ -36,8 +34,7 @@ final class ShowImportControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, \sprintf('/import/%d', $importId));
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('#import-id');
-        self::assertSelectorTextContains('#import-id', '#'.$importId);
+        self::assertSelectorTextContains('h1', '#'.$importId);
         self::assertSelectorTextContains('body', $name);
         self::assertSelectorTextContains('body', $hospitalName);
         self::assertSelectorTextContains('.datagrid', 'CSV');
@@ -95,6 +92,9 @@ final class ShowImportControllerTest extends WebTestCase
             382,
             'Closure upload',
         );
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->find(Import::class, $importId)?->applyFormatProfile(new ImportFileFormatProfile('UTF-8', false, ['crlf' => 0, 'lf' => 0, 'cr' => 0], 0, 0, 0, 382, 0, 1, 1, null, 13, 0, [], 0, 43));
+        $em->flush();
 
         $client->loginUser($owner);
         $client->request(Request::METHOD_GET, \sprintf('/import/%d', $importId));
@@ -102,6 +102,7 @@ final class ShowImportControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Closure list');
         self::assertSelectorTextContains('#import-imported-records', '382 Closures imported');
+        self::assertSelectorTextSame('#import-repaired-records', '43');
         self::assertSelectorTextNotContains('body', 'Deduplicated');
         self::assertSelectorTextContains('body', 'All closure intervals and related data will be removed.');
         self::assertSelectorNotExists('a[href*="/explore/allocation"]');
@@ -135,7 +136,7 @@ final class ShowImportControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-testid="import-data-coverage-period"]', '01.09.2026 – 07.09.2026');
         self::assertSelectorTextContains('[data-testid="import-data-coverage-days"]', '4 of 7 days');
-        self::assertCount(2, $client->getCrawler()->filter('[data-testid="import-data-coverage-gap"]'));
+        self::assertCount(2, $client->getCrawler()->filter('[data-testid="coverage-gap"]'));
         self::assertSelectorExists('[data-testid="import-data-coverage-heatmap"]');
         self::assertSelectorExists('.import-coverage-calendar [title="03.09.2026: no records"]');
         self::assertSelectorNotExists('[data-testid="import-data-coverage-fallback"]');
@@ -275,5 +276,23 @@ final class ShowImportControllerTest extends WebTestCase
         $em->flush();
 
         return [$freshOwner, (int) $import->getId(), $name, $hospitalName, $hospitalId];
+    }
+
+    #[DataProvider('pathsWithoutAnImport')]
+    public function testAnIdThatCannotExistIsNotFound(string $path): void
+    {
+        $client = self::createClient();
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]));
+
+        $client->request(Request::METHOD_GET, $path);
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function pathsWithoutAnImport(): iterable
+    {
+        yield 'above the range of the database' => ['/import/99999999999'];
+        yield 'no number' => ['/import/abc'];
     }
 }

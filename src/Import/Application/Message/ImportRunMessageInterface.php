@@ -13,8 +13,7 @@ interface ImportRunMessageInterface
 {
     public function getImportId(): int;
 
-    /** Null for legacy messages dispatched before import runs existed. */
-    public function getRunId(): ?string;
+    public function getRunId(): string;
 
     /** Type of the import the message processes; names the job of the run when Messenger gives up (ADR 018). */
     public function getImportType(): ImportType;

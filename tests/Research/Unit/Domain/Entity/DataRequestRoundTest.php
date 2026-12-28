@@ -73,7 +73,7 @@ final class DataRequestRoundTest extends TestCase
         $round = $request->openRound(RoundKind::Initial, [1], null, new \DateTimeImmutable('2026-12-01 09:00'), new \DateTimeImmutable('2026-12-15 09:00'));
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('Only eligible members vote in this round.');
+        $this->expectExceptionMessageIsOrContains('Only eligible members vote in this round.');
 
         $round->castVote($notEligible, VoteChoice::Approve, new \DateTimeImmutable('2026-12-01 10:00'));
     }
@@ -85,7 +85,7 @@ final class DataRequestRoundTest extends TestCase
         $round->close(RoundOutcome::Rejected, new \DateTimeImmutable('2026-12-01 10:00'));
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('The voting round is closed.');
+        $this->expectExceptionMessageIsOrContains('The voting round is closed.');
 
         $round->castVote($member, VoteChoice::Approve, new \DateTimeImmutable('2026-12-01 10:00'));
     }
@@ -106,7 +106,7 @@ final class DataRequestRoundTest extends TestCase
         $draft = new DataRequest($this->user(100), $this->content(), new \DateTimeImmutable('2026-12-01 09:00'));
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('The Board votes only on a submitted version.');
+        $this->expectExceptionMessageIsOrContains('The Board votes only on a submitted version.');
 
         $draft->openRound(RoundKind::Initial, [2], null, new \DateTimeImmutable('2026-12-01 09:00'), new \DateTimeImmutable('2026-12-15 09:00'));
     }
@@ -116,7 +116,7 @@ final class DataRequestRoundTest extends TestCase
         [$request] = $this->submitted();
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('A voting round needs at least one eligible member.');
+        $this->expectExceptionMessageIsOrContains('A voting round needs at least one eligible member.');
 
         $request->openRound(RoundKind::Initial, [], null, new \DateTimeImmutable('2026-12-01 09:00'), new \DateTimeImmutable('2026-12-15 09:00'));
     }
@@ -127,7 +127,7 @@ final class DataRequestRoundTest extends TestCase
         $request->openRound(RoundKind::Initial, [1], null, new \DateTimeImmutable('2026-12-01 09:00'), new \DateTimeImmutable('2026-12-15 09:00'));
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('A voting round is still open.');
+        $this->expectExceptionMessageIsOrContains('A voting round is still open.');
 
         $request->openRound(RoundKind::Initial, [1], null, new \DateTimeImmutable('2026-12-01 09:00'), new \DateTimeImmutable('2026-12-15 09:00'));
     }
@@ -153,7 +153,7 @@ final class DataRequestRoundTest extends TestCase
         $request->exclude($member, 'Advises the applicant.', null, new \DateTimeImmutable('2026-12-01 09:00'));
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('The member is already excluded.');
+        $this->expectExceptionMessageIsOrContains('The member is already excluded.');
 
         $request->exclude($member, 'Again', null, new \DateTimeImmutable('2026-12-01 09:00'));
     }
@@ -163,7 +163,7 @@ final class DataRequestRoundTest extends TestCase
         $request = new DataRequest($this->user(100), $this->content(), new \DateTimeImmutable('2026-12-01 09:00'));
 
         $this->expectException(DataRequestException::class);
-        $this->expectExceptionMessage('The current version is still open; change it instead.');
+        $this->expectExceptionMessageIsOrContains('The current version is still open; change it instead.');
 
         $request->addVersion($this->content(), null, new \DateTimeImmutable('2026-12-01 09:00'));
     }

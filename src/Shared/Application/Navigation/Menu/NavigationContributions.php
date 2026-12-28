@@ -113,7 +113,6 @@ final readonly class NavigationContributions
                     continue;
                 }
 
-                /** @var bool $hasVisibleChildren */
                 $hasVisibleChildren = $walk($item->id);
                 if (!$item->isLink() && !$hasVisibleChildren) {
                     $visibility[$item->id] = NavigationVisibility::NoVisibleChildren;

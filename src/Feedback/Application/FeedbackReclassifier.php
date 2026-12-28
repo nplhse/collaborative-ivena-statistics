@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Feedback\Application;
 
+use App\Feedback\Application\Contract\FeedbackEntriesInterface;
 use App\Feedback\Domain\Entity\Feedback;
 use App\Feedback\Domain\Enum\FeedbackClassification;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,9 +25,9 @@ final readonly class FeedbackReclassifier
 {
     public const string REASON = 'reclassified';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by Symfony DI container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private FeedbackEntriesInterface $feedbacks,
         private FeedbackSpamChecker $checker,
         private ClockInterface $clock,
         #[Autowire(param: 'app.feedback.spam.history_days')]
@@ -40,7 +41,7 @@ final readonly class FeedbackReclassifier
      */
     public function reclassify(bool $apply): array
     {
-        $entries = $this->entityManager->getRepository(Feedback::class)->findBy([], ['id' => 'ASC']);
+        $entries = $this->feedbacks->findAllOldestFirst();
         $now = $this->clock->now();
 
         /** @var array<string, list<int>> $emailTimes */

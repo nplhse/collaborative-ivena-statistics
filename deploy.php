@@ -122,6 +122,12 @@ task('messenger:restart-after-failure', function () {
     invoke('messenger:restart');
 });
 
+// Every release starts with an empty var/cache (#3205). Only queues the work; the worker of the new release computes it.
+desc('Queue the warming of the default statistics views');
+task('statistics:warm-caches', function () {
+    run('cd {{release_or_current_path}} && {{bin/console}} app:statistics:warm-caches --apply {{console_options}}');
+});
+
 // Maintenance mode (#1680, ADR 046): on before the migrations, off after the switch to the new release.
 // `dep deploy -o keep_maintenance=true` keeps it on for one-time commands; switch it off with `dep maintenance:off`.
 // A failed deploy leaves it on: the old release then keeps users away from a half-migrated schema.
@@ -130,6 +136,12 @@ set('keep_maintenance', false);
 desc('Switch the maintenance mode on: only administrators can use the application');
 task('maintenance:on', function () {
     run('cd {{release_or_current_path}} && {{bin/console}} app:maintenance on {{console_options}}');
+    set('maintenance_switched_on_by_deploy', true);
+});
+
+desc('Switch the maintenance mode to read-only: administrators can read but not change anything');
+task('maintenance:read-only', function () {
+    run('cd {{release_or_current_path}} && {{bin/console}} app:maintenance read-only {{console_options}}');
     set('maintenance_switched_on_by_deploy', true);
 });
 
@@ -161,6 +173,13 @@ task('maintenance:report-after-failure', function () {
 desc('Limit the export role of data extract requests to the allowlisted columns');
 task('research:grant-export-access', function () {
     run('cd {{release_or_current_path}} && {{bin/console}} app:research:grant-export-access --apply {{console_options}}');
+});
+
+// After the migrations, because a plugin with new migrations is a problem (#3107). Also stores the plugin keys and the
+// data tables of each plugin.
+desc('Check the installed plugins and store their data tables');
+task('plugin:status', function () {
+    run('cd {{release_or_current_path}} && {{bin/console}} app:plugin:status --strict {{console_options}}');
 });
 
 desc('Reset OPcache after deploy');
@@ -242,7 +261,9 @@ before('deploy:publish', 'database:migrate');
 before('database:migrate', 'messenger:stop');
 before('database:migrate', 'maintenance:on');
 after('database:migrate', 'research:grant-export-access');
+after('research:grant-export-access', 'plugin:status');
 after('deploy:publish', 'messenger:restart');
+after('deploy:publish', 'statistics:warm-caches');
 after('deploy:publish', 'maintenance:off-after-deploy');
 after('deploy:info', 'sentry:deploy-started');
 after('deploy:publish', 'sentry:release');

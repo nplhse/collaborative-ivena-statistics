@@ -7,11 +7,16 @@ namespace App\Tests\User\Unit\Domain\Validator;
 use App\User\Domain\Validator\UserPasswordConstraints;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\NotCompromisedPassword;
+use Symfony\Component\Validator\Constraints\NotCompromisedPasswordValidator;
 use Symfony\Component\Validator\Constraints\PasswordStrength;
 use Symfony\Component\Validator\Constraints\PasswordStrengthValidator;
+use Symfony\Component\Validator\ConstraintValidatorFactory;
+use Symfony\Component\Validator\Validation;
 
 final class UserPasswordConstraintsTest extends TestCase
 {
@@ -37,6 +42,31 @@ final class UserPasswordConstraintsTest extends TestCase
         self::assertSame([8, 4096], [$constraints[1]->min, $constraints[1]->max]);
         self::assertInstanceOf(PasswordStrength::class, $constraints[2]);
         self::assertSame(PasswordStrength::STRENGTH_WEAK, $constraints[2]->minScore);
+    }
+
+    /**
+     * @return iterable<string, array{string, MockResponse, int}>
+     */
+    public static function leakServiceAnswers(): iterable
+    {
+        $leaked = strtoupper(substr(sha1('super-secret-password'), 5)).":3\r\n";
+        $unreachable = ['error' => 'Could not resolve host.'];
+
+        yield 'leaked password' => ['super-secret-password', new MockResponse($leaked), 1];
+        yield 'service not reachable, strong password' => ['super-secret-password', new MockResponse('', $unreachable), 0];
+        yield 'service not reachable, weak password' => ['12345678', new MockResponse('', $unreachable), 1];
+    }
+
+    #[DataProvider('leakServiceAnswers')]
+    public function testOnlyTheOtherRulesApplyWhenTheLeakServiceIsNotReachable(string $password, MockResponse $response, int $violations): void
+    {
+        $validator = Validation::createValidatorBuilder()
+            ->setConstraintValidatorFactory(new ConstraintValidatorFactory([
+                NotCompromisedPasswordValidator::class => new NotCompromisedPasswordValidator(new MockHttpClient($response)),
+            ]))
+            ->getValidator();
+
+        self::assertCount($violations, $validator->validate($password, UserPasswordConstraints::forPlainPassword()));
     }
 
     /**

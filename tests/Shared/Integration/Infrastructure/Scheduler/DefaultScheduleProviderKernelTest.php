@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Shared\Integration\Infrastructure\Scheduler;
 
+use App\Allocation\Application\Message\DeleteUnusedReferringTermsMessage;
 use App\Analytics\Application\Message\AggregateDailyAnalyticsMessage;
 use App\Content\Application\Message\CheckMediaIntegrityMessage;
 use App\Content\Application\Message\CleanUpReactionsMessage;
+use App\Content\Application\Message\RefreshPageStatisticsMessage;
 use App\Encounter\Application\Message\CleanUpEncountersMessage;
 use App\Encounter\Application\Message\DeleteExpiredEncounterSourceFilesMessage;
 use App\Engagement\Application\Message\SendMonthlySubmissionRemindersMessage;
@@ -24,12 +26,15 @@ use App\Shared\Application\Audit\Message\EraseExpiredAuditConnectionDataMessage;
 use App\Shared\Application\Monitoring\Message\CleanUpMonitoringMessage;
 use App\Shared\Application\Monitoring\Message\SampleMessengerQueuesMessage;
 use App\Shared\Application\Monitoring\Message\SchedulerHeartbeatMessage;
+use App\Shared\Application\Monitoring\Message\WatchHealthMessage;
 use App\Shared\Infrastructure\Scheduler\DefaultScheduleProvider;
 use App\Statistics\Application\Message\CheckOverviewMaterializedViews;
 use App\Statistics\Application\Message\RebuildClosureVolumeProjection;
+use App\Statistics\Application\Message\RefreshStatisticsCaches;
 use App\Storage\Application\Message\MeasureStorageMessage;
 use App\User\Application\Message\AggregateLoginFailuresMessage;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Messenger\RunCommandMessage;
 use Symfony\Component\Scheduler\Generator\MessageContext;
 use Symfony\Component\Scheduler\RecurringMessage;
 use Symfony\Component\Scheduler\Trigger\CronExpressionTrigger;
@@ -58,6 +63,7 @@ final class DefaultScheduleProviderKernelTest extends KernelTestCase
                 SampleMessengerQueuesMessage::class,
                 CleanUpMonitoringMessage::class,
                 SchedulerHeartbeatMessage::class,
+                WatchHealthMessage::class,
                 EraseExpiredAuditConnectionDataMessage::class,
                 DeleteExpiredEncounterSourceFilesMessage::class,
                 CleanUpEncountersMessage::class,
@@ -68,8 +74,12 @@ final class DefaultScheduleProviderKernelTest extends KernelTestCase
                 DeleteExpiredImportRawDataMessage::class,
                 CheckMediaIntegrityMessage::class,
                 CleanUpReactionsMessage::class,
+                RefreshPageStatisticsMessage::class,
                 AggregateLoginFailuresMessage::class,
+                DeleteUnusedReferringTermsMessage::class,
                 CheckOverviewMaterializedViews::class,
+                RunCommandMessage::class,
+                RefreshStatisticsCaches::class,
             ],
             $this->messageClasses($recurringMessages),
         );

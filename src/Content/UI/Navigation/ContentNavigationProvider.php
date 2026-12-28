@@ -18,8 +18,6 @@ use Symfony\Component\Translation\TranslatableMessage;
  * The header pages come from {@see PageNavigationProvider}, which loads the published pages once per
  * request; a page that does not exist, is not published or is guest-only for a signed-in user is not
  * returned. Page entries link by URL and never become active, as before.
- *
- * @psalm-suppress UnusedClass Tagged via NavigationProviderInterface.
  */
 final readonly class ContentNavigationProvider implements NavigationProviderInterface
 {

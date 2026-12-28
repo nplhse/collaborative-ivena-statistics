@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Statistics\Infrastructure\Query\Overview;
 
-use App\Statistics\Infrastructure\MaterializedView\MaterializedViewRefresher;
 use App\Statistics\Infrastructure\MaterializedView\StatisticsMaterializedViewGroups;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
@@ -20,7 +19,6 @@ final class OverviewMaterializedViewsInstaller
 
     public function __construct(
         private readonly Connection $connection,
-        private readonly MaterializedViewRefresher $materializedViewRefresher,
         #[Autowire(param: 'kernel.environment')]
         private readonly string $kernelEnvironment,
     ) {
@@ -88,21 +86,6 @@ SQL);
         $this->connection->executeStatement('CREATE UNIQUE INDEX idx_mv_projection_hospital_dimensions_hospital ON mv_projection_hospital_dimensions (hospital_id)');
 
         self::$ensured = true;
-    }
-
-    public function refreshIfInstalled(): void
-    {
-        $this->ensureInstalled();
-
-        $overviewViews = StatisticsMaterializedViewGroups::viewsForGroup(StatisticsMaterializedViewGroups::OVERVIEW);
-        if (!$this->isMaterializedViewInstalled($overviewViews[0])) {
-            return;
-        }
-
-        $this->materializedViewRefresher->refresh(
-            [StatisticsMaterializedViewGroups::OVERVIEW],
-            concurrently: false,
-        );
     }
 
     private function isMaterializedViewInstalled(string $viewName): bool

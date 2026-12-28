@@ -43,4 +43,17 @@ final class PageContentTextTest extends TestCase
             ['type' => 'child_pages', 'data' => ['numbered' => true]],
         ]));
     }
+
+    public function testKeepsEntriesAndImageCaptionsOfAFeaturesBlock(): void
+    {
+        self::assertSame('Strengths Explore Filter records. Overview chart Trends', PageContentText::extract([
+            ['type' => 'features', 'data' => [
+                'title' => 'Strengths',
+                'layout' => 'list',
+                'mediaPosition' => 'right',
+                'items' => [['icon' => 'tabler:compass', 'title' => 'Explore', 'text' => 'Filter records.']],
+                'media' => [['mediaId' => 3, 'src' => '/media/x.png', 'alt' => 'Overview chart', 'caption' => 'Trends']],
+            ]],
+        ]));
+    }
 }

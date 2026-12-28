@@ -46,6 +46,7 @@ final class PageContentBlockErrorsTest extends KernelTestCase
         yield 'known custom highlight icon' => [1, self::highlight('custom', 'tabler:info-circle'), []];
         yield 'icon of a highlight with an automatic icon is not checked' => [1, self::highlight('auto', self::UNKNOWN_ICON), []];
         yield 'unknown icon of the second card' => [2, self::cards('tabler:user', self::UNKNOWN_ICON), ['Block 2 card 2: '.$unknownIcon]];
+        yield 'unknown icon of a features entry' => [1, self::block('features', ['items' => [['icon' => self::UNKNOWN_ICON, 'title' => 'Entry']]]), ['Block 1 item 1: '.$unknownIcon]];
         yield 'known card icons' => [1, self::cards('tabler:user', 'tabler:info-circle'), []];
     }
 

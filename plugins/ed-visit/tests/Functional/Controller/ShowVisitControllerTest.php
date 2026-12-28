@@ -7,15 +7,12 @@ namespace Cois\Plugin\EdVisit\Tests\Functional\Controller;
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Entity\Encounter;
-use App\Encounter\Domain\Enum\AnchorSource;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\Fixtures\Plugin\InpatientStay\Entity\InpatientStay;
-use App\Tests\Support\Encounter\EffectiveAssignments;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use App\Tests\Support\Translation\AssertsNoMissingTranslations;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
@@ -24,6 +21,7 @@ use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Cois\Plugin\EdVisit\Domain\Entity\InitialVitals;
 use Cois\Plugin\EdVisit\Domain\Entity\Triage;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Domain\Enum\CareLevel;
 use Cois\Plugin\EdVisit\Domain\Enum\Disposition;
@@ -31,13 +29,15 @@ use Cois\Plugin\EdVisit\Domain\Enum\IsolationCode;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
 use Cois\Plugin\EdVisit\Domain\Enum\VitalsReference;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitDataFixtures;
+use Cois\Plugin\EdVisit\Tests\Support\EffectiveAssignments;
+use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Doctrine\DBAL\ParameterType;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Detail page of one ED visit (#1178), on 12 October 2026:
@@ -50,9 +50,9 @@ use Zenstruck\Foundry\Test\Factories;
 final class ShowVisitControllerTest extends WebTestCase
 {
     use AssertsNoMissingTranslations;
+    use EdVisitDataFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     private KernelBrowser $client;
@@ -88,7 +88,7 @@ final class ShowVisitControllerTest extends WebTestCase
             visitFingerprint: hash('sha256', 'detail|linked'),
             caseKey: hash('sha256', 'detail|linked'),
             age: 70,
-            sex: Sex::Female,
+            gender: Gender::Female,
             times: new EncounterTimes(
                 edAdmissionAt: new \DateTimeImmutable('2026-10-12 10:07'),
                 firstAssessmentContactAt: new \DateTimeImmutable('2026-10-12 10:12'),
@@ -102,7 +102,7 @@ final class ShowVisitControllerTest extends WebTestCase
             isolation: [IsolationCode::Mrsa],
         ));
         $pendingId = $this->visitAt($this->hospital, $visits, '14:20');
-        $minimalId = $this->visitAt($this->hospital, $visits, null, '13:31', Sex::Male, 47);
+        $minimalId = $this->visitAt($this->hospital, $visits, null, '13:31', Gender::Male, 47);
 
         $this->pair($this->linkedAllocation, $linkedId, MatchStatus::AutoAccepted, 0.9697);
         $this->pair($this->firstProposal, $pendingId, MatchStatus::Proposed, 0.71);
@@ -121,7 +121,7 @@ final class ShowVisitControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-testid="encounter-visit-title"]', 'ED visit of 12.10.2026, 10:07');
         self::assertSame('linked', $crawler->filter('[data-testid="encounter-visit-link-state"]')->attr('data-state'));
         self::assertSame('automatic', $crawler->filter('[data-testid="encounter-visit-link-state"]')->attr('data-origin'));
-        self::assertSelectorTextContains('[data-testid="encounter-visit-link-agreement"]', 'Agreement 96 %');
+        self::assertSelectorTextContains('[data-testid="encounter-visit-link-agreement"]', 'Agreement 96%');
         self::assertSame('/explore/allocation/'.$this->linkedAllocation->getPublicId(), $crawler->filter('[data-testid="encounter-visit-case-file"]')->attr('href'));
         self::assertStringNotContainsString('10:00', $crawler->filter('[data-testid="encounter-visit-link"]')->text(), 'The allocation card shows no timestamps.');
         self::assertSame(

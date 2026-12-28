@@ -27,12 +27,10 @@ use App\Tests\Statistics\Support\InsertsProjectionRowsTrait;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class IsochroneOriginBandQueryTest extends KernelTestCase
 {
-    use Factories;
     use InsertsProjectionRowsTrait;
 
     public function testGroupsByTenMinuteBandsAndRespectsIndicationFilter(): void

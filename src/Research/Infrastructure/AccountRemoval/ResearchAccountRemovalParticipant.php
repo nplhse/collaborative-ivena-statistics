@@ -6,6 +6,7 @@ namespace App\Research\Infrastructure\AccountRemoval;
 
 use App\Research\Application\DataRequest\DataRequestReleaseService;
 use App\Research\Application\DataRequest\DataRequestService;
+use App\Research\Application\DataRequest\DataRequestWorkflow;
 use App\Research\Infrastructure\Repository\DataRequestRepository;
 use App\Shared\Application\AccountRemoval\AccountRemovalAfterCommitInterface;
 use App\Shared\Application\AccountRemoval\AccountRemovalParticipantInterface;
@@ -26,8 +27,6 @@ use Symfony\Contracts\Service\ResetInterface;
  *
  * The export archives of the withdrawn requests are removed only after the removal has committed (#2504), so a
  * rollback leaves them in place.
- *
- * @psalm-suppress UnusedClass Tagged via AccountRemovalParticipantInterface.
  */
 #[AsTaggedItem(priority: -100)]
 final class ResearchAccountRemovalParticipant implements AccountRemovalParticipantInterface, AccountRemovalAfterCommitInterface, ResetInterface
@@ -62,7 +61,7 @@ final class ResearchAccountRemovalParticipant implements AccountRemovalParticipa
 
         $withdrawn = 0;
         foreach ($this->requests->findForRequester($user) as $request) {
-            if ($this->stateMachine->can($request, 'withdraw')) {
+            if ($this->stateMachine->can($request, DataRequestWorkflow::WITHDRAW)) {
                 $this->archives = [...$this->archives, ...$this->requestService->withdrawKeepingArchives($user, $request)];
                 ++$withdrawn;
             }

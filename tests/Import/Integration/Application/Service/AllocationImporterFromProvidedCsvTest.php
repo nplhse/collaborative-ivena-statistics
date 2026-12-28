@@ -20,6 +20,7 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Allocation\Infrastructure\Repository\AllocationRepository;
 use App\Allocation\Infrastructure\Repository\MciCaseRepository;
 use App\Import\Application\Factory\AllocationImporterFactory;
+use App\Import\Application\ShortName\ShortNameRowCheck;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Infrastructure\Adapter\SplCsvRejectWriter;
@@ -110,7 +111,7 @@ final class AllocationImporterFromProvidedCsvTest extends DatabaseKernelTestCase
         $reader = $this->reader($projectDir.'/tests/Import/Fixtures/'.$fixtureFile);
         $rejectWriter = $this->startedRejectWriter();
 
-        $summary = self::getContainer()->get(AllocationImporterFactory::class)->create($reader, $rejectWriter)->import($this->import);
+        $summary = self::getContainer()->get(AllocationImporterFactory::class)->create($reader, $rejectWriter, $this->ownShortNames())->import($this->import);
 
         self::assertSame(5, $summary->total);
         self::assertSame(4, $summary->ok);
@@ -141,7 +142,7 @@ final class AllocationImporterFromProvidedCsvTest extends DatabaseKernelTestCase
         $row = '"Test Area";"1";"Testkrankenhaus Musterstadt, Teststraße 1, 12345 Musterstadt";"KH Test";"07.01.2025";"13:14";"W";"74";"S+";"H+";"R+";"B-";"";"Schwanger";"N+";"Boden";"07.01.2025";"10:19";"332731";"Innere Medizin";"Kardiologie";"Ja";"Häuslicher Einsatz";"RD";"Noro";"332 STEMI / "OMI"";"";""';
         $reader = $this->reader($this->writeCsv(self::OMI_HEADER."\n".$row."\n"));
 
-        $summary = self::getContainer()->get(AllocationImporterFactory::class)->create($reader, $this->startedRejectWriter())->import($this->import);
+        $summary = self::getContainer()->get(AllocationImporterFactory::class)->create($reader, $this->startedRejectWriter(), $this->ownShortNames())->import($this->import);
 
         self::assertSame(1, $summary->total);
         self::assertSame(1, $summary->ok);
@@ -157,7 +158,7 @@ final class AllocationImporterFromProvidedCsvTest extends DatabaseKernelTestCase
         $row = '"Test Area";"1";"Testkrankenhaus Musterstadt, Teststraße 1, 12345 Musterstadt";"KH Test";"07.01.2025";"13:14";"W";"74";"S+";"H+";"R+";"B-";"";"Schwanger";"N+";"Boden";"07.01.2025";"10:19";"332731";"Innere Medizin";"Kardiologie";"Ja";"Häuslicher Einsatz";"RD";"Noro";"332 STEMI / \\OMI\\"""";"";""';
         $reader = $this->reader($this->writeCsv(self::OMI_HEADER."\n".$row."\n"));
 
-        $summary = self::getContainer()->get(AllocationImporterFactory::class)->create($reader, $this->startedRejectWriter())->import($this->import);
+        $summary = self::getContainer()->get(AllocationImporterFactory::class)->create($reader, $this->startedRejectWriter(), $this->ownShortNames())->import($this->import);
 
         self::assertSame(1, $summary->total);
         self::assertSame(1, $summary->ok);
@@ -168,13 +169,34 @@ final class AllocationImporterFromProvidedCsvTest extends DatabaseKernelTestCase
         self::assertSame(IndicationKey::hashFrom('332', 'STEMI / "OMI"'), $raw->getHash());
     }
 
-    private function reader(string $path): SplCsvRowReader
+    /**
+     * An IVENA export in the DOS code page CP850 (ä = 0x84): its umlauts survive, so the columns "Ansteckungsfähig"
+     * and "Sekundäranlass" are read and values with umlauts match the catalog (#2653).
+     */
+    public function testCp850ExportKeepsItsUmlauts(): void
+    {
+        $row = '"Test Area";"1";"Testkrankenhaus Musterstadt";"KH Rüsselsheim";"07.01.2025";"13:14";"W";"74";"S+";"H+";"R+";"B-";"";"Schwanger";"N+";"Boden";"07.01.2025";"10:19";"332731";"Innere Medizin";"Kardiologie";"Ja";"Häuslicher Einsatz";"RD";"Noro";"332 STEMI";"";"";"Kapazitätsengpass"';
+        $csv = iconv('UTF-8', 'CP850', self::OMI_HEADER.';"Sekundäranlass"'."\n".$row."\n");
+        self::assertIsString($csv);
+        $reader = $this->reader($this->writeCsv($csv), encodingHint: 'auto');
+
+        $summary = self::getContainer()->get(AllocationImporterFactory::class)->create($reader, $this->startedRejectWriter(), $this->ownShortNames())->import($this->import);
+
+        self::assertSame(1, $summary->ok);
+        self::assertSame(0, $summary->rejected);
+        $allocation = $this->onlyAllocation();
+        self::assertSame('Häuslicher Einsatz', $allocation->getOccasion()?->getName());
+        self::assertSame('Noro', $allocation->getInfection()?->getName());
+        self::assertSame('Kapazitätsengpass', $allocation->getSecondaryTransport()?->getName());
+    }
+
+    private function reader(string $path, string $encodingHint = 'UTF-8'): SplCsvRowReader
     {
         return new SplCsvRowReader(
             new \SplFileObject($path, 'r'),
             new EncodingDetector(),
             new SplCsvStreamFactory(new NullLogger()),
-            encodingHint: 'UTF-8',
+            encodingHint: $encodingHint,
             delimiter: ';',
             enclosure: '"',
         );
@@ -209,5 +231,13 @@ final class AllocationImporterFromProvidedCsvTest extends DatabaseKernelTestCase
         self::assertCount(1, $allocations);
 
         return $allocations[0];
+    }
+
+    /** The short names of the sample files belong to the hospital of the import. */
+    private function ownShortNames(): ShortNameRowCheck
+    {
+        $hospitalId = (int) $this->import->getHospital()?->getId();
+
+        return new ShortNameRowCheck($hospitalId, ['kh test' => $hospitalId, 'kh rüsselsheim' => $hospitalId]);
     }
 }

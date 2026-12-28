@@ -12,6 +12,7 @@ use App\Shared\Infrastructure\Monitoring\Sentry\SentryMonitoringSettings;
 use App\Shared\Infrastructure\Monitoring\Sentry\SentryRequestPath;
 use App\Shared\Infrastructure\Monitoring\Sentry\SentryTraceUserPolicy;
 use App\Shared\Infrastructure\Repository\CookieConsentRepository;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -21,17 +22,13 @@ use Sentry\ClientBuilder;
 use Sentry\Event;
 use Sentry\State\Hub;
 use Sentry\State\Scope;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
-use Zenstruck\Foundry\Test\Factories;
 
-final class SentryRequestContextSubscriberTest extends KernelTestCase
+final class SentryRequestContextSubscriberTest extends DatabaseKernelTestCase
 {
-    use Factories;
-
     private string $subject = '';
 
     private SentryTraceUserPolicy $policy;

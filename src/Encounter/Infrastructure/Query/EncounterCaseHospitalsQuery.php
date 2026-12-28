@@ -8,12 +8,8 @@ use App\Encounter\Application\Contract\EncounterCaseHospitalsReaderInterface;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
-/**
- * @psalm-suppress UnusedClass Wired as the only implementation of EncounterCaseHospitalsReaderInterface.
- */
 final readonly class EncounterCaseHospitalsQuery implements EncounterCaseHospitalsReaderInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private Connection $connection,
     ) {

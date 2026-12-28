@@ -12,7 +12,9 @@ use App\Import\Application\Message\ImportAllocationsMessage;
 use App\Import\Application\Message\ImportClosuresMessage;
 use App\Import\Application\MessageHandler\ImportAllocationsMessageHandler;
 use App\Import\Application\MessageHandler\ImportClosuresMessageHandler;
+use App\Import\Application\Service\ImportRunLifecycle;
 use App\Import\Domain\Entity\Import;
+use App\Import\Domain\Enum\ImportRunTrigger;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Tests\DataFixtures\Support\GeneratedDataQueries;
@@ -94,9 +96,9 @@ final class DemoMonthCsvRoundTripTest extends KernelTestCase
         self::assertCount(2, $files, 'an allocation and a closure file');
         [$allocationFile, $closureFile] = $files;
         $uploadedAllocations = $this->upload($allocationFile, ImportType::ALLOCATION, $hospital, $owner);
-        self::getContainer()->get(ImportAllocationsMessageHandler::class)(new ImportAllocationsMessage($uploadedAllocations));
+        self::getContainer()->get(ImportAllocationsMessageHandler::class)(new ImportAllocationsMessage($uploadedAllocations, $this->uploadRun($uploadedAllocations)));
         $uploadedClosures = $this->upload($closureFile, ImportType::CLOSURE, $hospital, $owner);
-        self::getContainer()->get(ImportClosuresMessageHandler::class)(new ImportClosuresMessage($uploadedClosures));
+        self::getContainer()->get(ImportClosuresMessageHandler::class)(new ImportClosuresMessage($uploadedClosures, $this->uploadRun($uploadedClosures)));
 
         self::assertStringEndsWith('_allocations.csv', $allocationFile);
         self::assertStringEndsWith('_closures.csv', $closureFile);
@@ -294,5 +296,10 @@ final class DemoMonthCsvRoundTripTest extends KernelTestCase
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
 
         return $entityManager;
+    }
+
+    private function uploadRun(int $importId): string
+    {
+        return self::getContainer()->get(ImportRunLifecycle::class)->register($importId, ImportRunTrigger::Upload)->getId()->toRfc4122();
     }
 }

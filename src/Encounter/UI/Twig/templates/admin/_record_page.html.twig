@@ -1,0 +1,7 @@
+{# @var field \EasyCorp\Bundle\EasyAdminBundle\Dto\FieldDto #}
+{# Page of the encounter's records, from the first schema that links it (EncounterLinkProviderInterface). #}
+{% if field.value is empty %}
+    <span class="text-body-secondary">—</span>
+{% else %}
+    <a href="{{ field.value }}">{{ 'encounter.admin.list.record_page.open'|trans({}, 'encounter') }}</a>
+{% endif %}

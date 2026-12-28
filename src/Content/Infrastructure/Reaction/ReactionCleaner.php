@@ -17,15 +17,12 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
  * Deletes reactions whose target was deleted (#467). Targets are referenced without a foreign key, so their
  * reactions stay behind until this runs; they are never shown, because only reactions of displayed targets are read.
  * Reactions of a target type without provider are left alone: a removed provider is a code change, not a deletion.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for ReactionCleanerInterface.
  */
 #[AsAlias(ReactionCleanerInterface::class)]
 final readonly class ReactionCleaner implements ReactionCleanerInterface
 {
     private const int BATCH_SIZE = 500;
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private Connection $connection,
         private ReactionTargetRegistry $targets,

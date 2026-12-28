@@ -12,12 +12,14 @@ use App\Import\Domain\Enum\ImportType;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Import\Infrastructure\Repository\ImportRepository;
 use App\Tests\Support\Import\RefusingImportDataRemover;
+use App\Tests\Support\Security\CsrfTokens;
+use App\Tests\Support\Security\PasswordLogin;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Clock;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Deleting a single import. The owner deleting an import from its page is told by `DeleteImportStoryTest`.
@@ -25,7 +27,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DeleteImportControllerTest extends WebTestCase
 {
-    use Factories;
+    use CsrfTokens;
 
     protected function tearDown(): void
     {
@@ -40,7 +42,7 @@ final class DeleteImportControllerTest extends WebTestCase
     {
         $client = self::createClient();
         [$owner, $importId] = $this->createImportForOwner();
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
         $crawler = $client->request(Request::METHOD_GET, '/import/'.$importId);
 
         $client->submit($crawler->filter('#import-delete-modal form')->form());
@@ -57,7 +59,7 @@ final class DeleteImportControllerTest extends WebTestCase
         $client = self::createClient();
         [$owner, $importId] = $this->createImportForOwner();
         RefusingImportDataRemover::refuse($importId);
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
         $crawler = $client->request(Request::METHOD_GET, '/import/'.$importId);
 
         $client->submit($crawler->filter('#import-delete-modal form')->form());
@@ -65,6 +67,20 @@ final class DeleteImportControllerTest extends WebTestCase
         self::assertResponseRedirects('/import/'.$importId);
         $client->followRedirect();
         self::assertSelectorTextContains('.alert-danger, .alert-error, [role="alert"]', RefusingImportDataRemover::REASON);
+        self::assertNotNull(self::getContainer()->get(ImportRepository::class)->find($importId));
+    }
+
+    /** #2455: deleting needs a recent sign-in; an older one confirms the password on the login page first. */
+    public function testAnOlderSignInConfirmsThePasswordBeforeTheDeletion(): void
+    {
+        $client = self::createClient();
+        [$owner, $importId] = $this->createImportForOwner();
+        PasswordLogin::loginUser($client, $owner, Clock::get()->now()->modify('-2 hours -1 second'));
+        $crawler = $client->request(Request::METHOD_GET, '/import/'.$importId);
+
+        $client->submit($crawler->filter('#import-delete-modal form')->form());
+
+        self::assertResponseRedirects('/login');
         self::assertNotNull(self::getContainer()->get(ImportRepository::class)->find($importId));
     }
 
@@ -78,11 +94,11 @@ final class DeleteImportControllerTest extends WebTestCase
             'roles' => ['ROLE_USER', 'ROLE_PARTICIPANT'],
         ]);
 
-        $client->loginUser($intruder);
+        PasswordLogin::loginUser($client, $intruder);
         $client->request(
             Request::METHOD_POST,
             '/import/'.$importId.'/delete',
-            ['_token' => 'unused-token'],
+            ['_token' => $this->csrfToken($client, 'import_delete_'.$importId)],
         );
 
         self::assertResponseStatusCodeSame(403);
@@ -94,7 +110,7 @@ final class DeleteImportControllerTest extends WebTestCase
         $client = self::createClient();
         [$owner, $importId] = $this->createImportForOwner();
 
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
 
         $client->request(
             Request::METHOD_POST,
@@ -111,7 +127,7 @@ final class DeleteImportControllerTest extends WebTestCase
         $client = self::createClient();
         [$owner, $importId] = $this->createImportForOwner(ImportStatus::RUNNING);
 
-        $client->loginUser($owner);
+        PasswordLogin::loginUser($client, $owner);
         $client->request(Request::METHOD_GET, '/import/'.$importId);
 
         self::assertResponseIsSuccessful();

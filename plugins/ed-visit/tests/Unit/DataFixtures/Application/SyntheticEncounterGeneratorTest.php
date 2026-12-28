@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Cois\Plugin\EdVisit\Tests\Unit\DataFixtures\Application;
 
 use App\DataFixtures\Generator\Infrastructure\Random\RandomStreams;
-use App\Tests\Support\Encounter\HandMadeAllocations;
 use Cois\Plugin\EdVisit\DataFixtures\Application\AllocationSnapshot;
 use Cois\Plugin\EdVisit\DataFixtures\Application\EncounterShares;
 use Cois\Plugin\EdVisit\DataFixtures\Application\GeneratedEncounters;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticEncounterGenerator;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticVisit;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticVisitKind;
+use Cois\Plugin\EdVisit\Tests\Support\HandMadeAllocations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -67,10 +67,10 @@ final class SyntheticEncounterGeneratorTest extends TestCase
         }
     }
 
-    public function testALinkedVisitCarriesTheSexAndWorkAccidentOfItsAllocation(): void
+    public function testALinkedVisitCarriesTheGenderAndWorkAccidentOfItsAllocation(): void
     {
         foreach ($this->linkedVisits() as [$visit, $allocation]) {
-            self::assertSame($allocation->gender, $visit->cells['sex']);
+            self::assertSame($allocation->gender, $visit->cells['gender']);
             self::assertSame($allocation->isWorkAccident ? '1' : '', $visit->cells['work_accident']);
         }
     }

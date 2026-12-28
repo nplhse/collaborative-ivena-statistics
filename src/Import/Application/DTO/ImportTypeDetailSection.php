@@ -7,8 +7,6 @@ namespace App\Import\Application\DTO;
 /**
  * Template and context of the section an import type extension adds to the import detail page, and the links to
  * the import's records it adds to the actions.
- *
- * @psalm-suppress PossiblyUnusedProperty Consumed by the import detail template.
  */
 final readonly class ImportTypeDetailSection
 {

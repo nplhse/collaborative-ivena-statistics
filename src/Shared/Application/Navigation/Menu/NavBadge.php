@@ -8,8 +8,6 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * A small label next to a navigation entry, for example "Beta". The provider chooses label and colour.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the navigation components.
  */
 final readonly class NavBadge
 {

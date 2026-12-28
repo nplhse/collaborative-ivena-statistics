@@ -44,4 +44,15 @@ final class ExplorerEditFormFilterFieldMapperTest extends TestCase
 
         self::assertSame(7, $merged->filterIndicationId);
     }
+
+    public function testMergeSubmittedFiltersReplacesOnlyTheSubmittedPluginFilters(): void
+    {
+        $current = new ExplorerEditFormData(pluginFilters: ['stay.class' => 'short', 'stay.linkage' => 'linked', 'visit.mode' => 'walk_in']);
+
+        $merged = $this->mapper->mergeSubmittedFilters($current, [
+            'pluginFilters' => ['stay-class' => 'long', 'stay-linkage' => ''],
+        ]);
+
+        self::assertSame(['stay.class' => 'long', 'stay.linkage' => null, 'visit.mode' => 'walk_in'], $merged->pluginFilters);
+    }
 }

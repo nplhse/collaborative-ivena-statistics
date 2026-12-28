@@ -75,4 +75,15 @@ final class ChartPrimaryBucketLimiterTest extends TestCase
         self::assertSame($values, $limitedValues);
         self::assertSame([], $limitedSeries);
     }
+
+    public function testNumericLabelsKeepTheirValuesAndABucketWithoutAValueStaysWithoutOne(): void
+    {
+        $limiter = new ChartPrimaryBucketLimiter($this->createStub(TranslatorInterface::class));
+
+        self::assertSame(
+            [['8', '9'], [], [['name' => 'A', 'data' => [30, 20]], ['name' => 'B', 'data' => [null, 4]]]],
+            $limiter->limit(['7', '8', '9'], [], [['name' => 'A', 'data' => [5, 30, 20]], ['name' => 'B', 'data' => [1, null, 4]]], 2, false),
+        );
+        self::assertSame([['9', '7'], [20, null], []], $limiter->limit(['7', '8', '9'], [null, null, 20], [], 2, false));
+    }
 }

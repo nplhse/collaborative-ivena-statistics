@@ -59,6 +59,44 @@ The interface is added when a test needs it, not ahead of time, and only for the
 
 Alternatives considered: keeping persistence tests on the database only (simple, but keeps application logic slow to test and pushes the suite towards database tests), and repository interfaces everywhere (rejected above). Sources: Symfony's guide on testing Doctrine repositories against a real database, and the "don't mock what you don't own" rule.
 
+## Amendment (December 2026, #2569): reads from the application layer
+
+Application services read through a repository or a query class in `Infrastructure/`, not through
+`EntityManagerInterface::getRepository()`, `EntityManagerInterface::find()`, `ManagerRegistry::getRepository()` or a
+DBAL `Connection`. Doctrine is allowed in the domain and application layers (ADR 007), but the SQL and the query
+belong in the infrastructure layer.
+
+- **Where Deptrac allows the dependency** (for example `Analytics_Application` and `Shared_Application` on their own
+  infrastructure, or `Import_Application` on `Allocation_Infrastructure`), the service depends on the concrete
+  repository or query class, without an interface ("no repository interfaces by default").
+- **Where Deptrac forbids it** (most contexts on their own infrastructure), the read goes through a narrow interface
+  in the owning context's `Application/Contract/`, with only the methods the service uses. A repository or a query
+  class in `Infrastructure/` implements it and is wired with `#[AsAlias]`. Reading through the entity manager instead
+  would be a dependency the layer rule forbids.
+- **Examples:** `ContentIconUsageQueryInterface` and `ContentIconUsageQuery` for `app:content:check-icons` (#2569);
+  `AnalyticsRetentionQuery`, used directly by `AnalyticsRawRetentionService` (#2748).
+- **Existing reads** through `getRepository()`, `find()` or DBAL in application services are moved to these classes
+  in #2748, one context at a time. This includes availability checks such as `SELECT 1` in the health check.
+- **Loading the entity a service is about to change** counts as a read. A lookup such as
+  `getRepository()->findOneBy()` or `EntityManagerInterface::find()` before a write goes through a contract like any
+  other read.
+- **Writes** (`persist`, `remove`, `flush`, `wrapInTransaction()`) stay allowed through `EntityManagerInterface` in
+  application services. The entity manager is Doctrine's unit of work: it saves the changes of one use case together
+  and keeps transactions across several entities simple. Hiding it behind write contracts would need one interface per
+  entity and an own transaction abstraction, which contradicts "no repository interfaces by default" (#2748).
+  Bulk writes through DBAL (`executeStatement()`, own transactions) stay allowed for the same reason: through the ORM
+  they would be much slower.
+- **Reads inside a transaction or row lock the service opened itself** may use that entity manager or connection
+  directly. Example: the import run lifecycle reloads the locked import and run on the entity manager that holds the
+  lock, and resets that manager after a failure. There the read is part of the write and of the application logic;
+  a contract on another manager would read stale or closed state (#2748).
+- **Checked by PHPStan:** `ApplicationReadRule` (`tests/PHPStan/Rules`) reports `getRepository()`, `find()` on the
+  entity manager and reading methods of a DBAL connection in application namespaces. The allowed exceptions above are
+  listed per file in `phpstan.dist.neon` with their reason; a new exception needs its own entry there (#2748).
+
+This does not contradict "no repository interfaces by default": an interface exists only where the layer rule needs
+it, and it describes what the application layer needs, not the whole repository.
+
 ## Consequences
 
 **Positive:**
@@ -78,6 +116,9 @@ Alternatives considered: keeping persistence tests on the database only (simple,
 - **Repository interfaces everywhere** — rejected; little test/isolation benefit given Doctrine-centric design
 - **Keep growing repositories** — rejected; `AllocationRepository` size already harms changeability
 - **Full CQRS framework / separate read DB** — rejected as operational and conceptual overhead for current scale
+- **Write contracts for the application layer** (December 2026, #2748) — rejected; about 50 application services
+  write through the entity manager, and an interface per entity plus a transaction abstraction would rebuild what
+  Doctrine already does without a gain in isolation
 - **Immediate global DTO/Contract rename** — rejected; noisy diff without behavioral gain
 
 ## References

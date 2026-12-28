@@ -16,7 +16,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Access rules of the endpoint. Which step can be marked and that marking twice stores one entry is covered by
@@ -25,8 +24,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class CompleteOnboardingStepControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testParticipantCanMarkAvailableStepComplete(): void
     {
         $client = self::createClient();

@@ -17,7 +17,6 @@ final class ExportVoter extends Voter
 {
     public const string EXPORT = 'EXPORT';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly ExportAccessService $exportAccessService,
     ) {

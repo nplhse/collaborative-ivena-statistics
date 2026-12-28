@@ -153,8 +153,8 @@ SQL,
             <<<SQL
 SELECT m.id, m.status, m.conflict, false AS open_conflict, m.score, m.points, m.pass, m.time_anchor,
        m.time_difference_minutes, m.decided_at, u.username AS decided_by,
-       a.id AS allocation_id, a.arrival_at, a.gender, a.age AS allocation_age,
-       e.id AS encounter_id, {$this->anchor()} AS anchor_at, e.sex, e.age AS encounter_age, v.arrival_route
+       a.id AS allocation_id, a.arrival_at, a.gender AS allocation_gender, a.age AS allocation_age,
+       e.id AS encounter_id, {$this->anchor()} AS anchor_at, e.gender AS encounter_gender, e.age AS encounter_age, v.arrival_route
 FROM encounter_match m
 JOIN allocation a ON a.id = m.allocation_id
 JOIN encounter e ON e.id = m.encounter_id
@@ -235,8 +235,8 @@ SELECT m.id, m.status, m.conflict, m.previously_confirmed, m.score, m.points, m.
            SELECT 1 FROM encounter_match m WHERE m.allocation_id = a.id AND {$this->openConflict()}
        ) AS open_conflict,
        (SELECT COUNT(*) FROM encounter_match p WHERE p.allocation_id = a.id AND p.status = 'proposed') AS proposals,
-       a.id AS allocation_id, a.arrival_at, a.gender, a.age AS allocation_age,
-       e.id AS encounter_id, {$this->anchor()} AS anchor_at, e.sex, e.age AS encounter_age, v.arrival_route
+       a.id AS allocation_id, a.arrival_at, a.gender AS allocation_gender, a.age AS allocation_age,
+       e.id AS encounter_id, {$this->anchor()} AS anchor_at, e.gender AS encounter_gender, e.age AS encounter_age, v.arrival_route
 FROM best m
 JOIN allocation a ON a.id = m.allocation_id
 JOIN encounter e ON e.id = m.encounter_id
@@ -324,15 +324,15 @@ SQL,
     /**
      * Visits without effective link, by matching anchor; with the allocation of their best open proposal.
      *
-     * @return list<array{encounter_id: int, visit_uid: string, anchor_at: \DateTimeImmutable, substitute: bool, sex: string, age: int, arrival_route: string, arrival_mode: ?string, proposal_allocation_id: ?int}>
+     * @return list<array{encounter_id: int, visit_uid: string, anchor_at: \DateTimeImmutable, substitute: bool, gender: string, age: int, arrival_route: string, arrival_mode: ?string, proposal_allocation_id: ?int}>
      */
     #[\Override]
     public function unlinkedVisits(int $hospitalId, ReviewPeriod $period, ?ArrivalRoute $route, int $offset, int $limit): array
     {
-        /** @var list<array{id: int|string, visit_uid: string, anchor_at: string, substitute: bool, sex: string, age: int|string, arrival_route: string, arrival_mode: ?string, proposal_allocation_id: int|string|null}> $rows */
+        /** @var list<array{id: int|string, visit_uid: string, anchor_at: string, substitute: bool, gender: string, age: int|string, arrival_route: string, arrival_mode: ?string, proposal_allocation_id: int|string|null}> $rows */
         $rows = $this->connection->fetchAllAssociative(
             <<<SQL
-SELECT e.id, v.visit_uid, {$this->anchor()} AS anchor_at, v.ed_admission_at IS NULL AS substitute, e.sex, e.age, v.arrival_route, v.arrival_mode,
+SELECT e.id, v.visit_uid, {$this->anchor()} AS anchor_at, v.ed_admission_at IS NULL AS substitute, e.gender, e.age, v.arrival_route, v.arrival_mode,
        (SELECT m.allocation_id FROM encounter_match m WHERE m.encounter_id = e.id AND m.status = 'proposed'
         ORDER BY m.score DESC, m.allocation_id LIMIT 1) AS proposal_allocation_id
 FROM encounter e JOIN ed_visit v ON v.encounter_id = e.id
@@ -349,7 +349,7 @@ SQL,
             'visit_uid' => $row['visit_uid'],
             'anchor_at' => new \DateTimeImmutable($row['anchor_at']),
             'substitute' => (bool) $row['substitute'],
-            'sex' => $row['sex'],
+            'gender' => $row['gender'],
             'age' => (int) $row['age'],
             'arrival_route' => $row['arrival_route'],
             'arrival_mode' => $row['arrival_mode'],
@@ -553,11 +553,11 @@ SQL,
             'decided_by' => \is_string($row['decided_by']) ? $row['decided_by'] : null,
             'allocation_id' => (int) $row['allocation_id'],
             'arrival_at' => new \DateTimeImmutable((string) $row['arrival_at']),
-            'gender' => (string) $row['gender'],
+            'allocation_gender' => (string) $row['allocation_gender'],
             'allocation_age' => (int) $row['allocation_age'],
             'encounter_id' => (int) $row['encounter_id'],
             'anchor_at' => new \DateTimeImmutable((string) $row['anchor_at']),
-            'sex' => (string) $row['sex'],
+            'encounter_gender' => (string) $row['encounter_gender'],
             'encounter_age' => (int) $row['encounter_age'],
             'arrival_route' => (string) $row['arrival_route'],
         ];

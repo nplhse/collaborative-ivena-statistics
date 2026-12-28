@@ -10,10 +10,11 @@ use Cois\Plugin\EdVisit\Domain\Enum\CareLevel;
 use Cois\Plugin\EdVisit\Domain\Enum\Disposition;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
+use Psr\Clock\ClockInterface;
 
 /**
- * Builds the descriptive overview of one hospital (#1055) from the raw counts of the reader and
- * applies small-cell suppression (ADR 012). Access is checked by the caller (VIEW_AGGREGATES).
+ * Builds the descriptive overview of one hospital (#1055) from the counts of the reader. Access is checked by the
+ * caller (VIEW_AGGREGATES).
  */
 final readonly class EncounterOverviewFactory
 {
@@ -24,9 +25,9 @@ final readonly class EncounterOverviewFactory
 
     public const string OTHER = 'other';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private EncounterOverviewReaderInterface $reader,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -68,6 +69,10 @@ final readonly class EncounterOverviewFactory
             period: $period,
             coverage: $coverage,
             allTimeCoverage: $allTime,
+            coverageCalendar: EncounterCoverageCalendar::fromVisits(
+                $this->reader->visitsByBucket($hospitalId, EncounterPeriod::allTime(), TimeGrain::Month),
+                $this->clock->now(),
+            ),
             routeLink: $this->routeLink($routeLinkCounts, $this->reader->bonusDecidedLinksByRoute($hospitalId, $period)),
             categories: $this->ordered($this->reader->visitsByCategory($hospitalId, $period), array_map(static fn (MtsCategory $category): string => $category->value, MtsCategory::cases()), $visits),
             diagrams: $diagrams,

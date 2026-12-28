@@ -30,7 +30,6 @@ final readonly class ValidationItemRestorer
     public const string DROPPED = 'dropped';
     public const string RESTORED = 'restored';
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EntityManagerInterface $entityManager,
     ) {

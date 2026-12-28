@@ -12,7 +12,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Removed accounts in the admin user list (ADR 052): hidden unless the filter "Removed account" asks for them, and not
@@ -21,8 +20,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class RemovedAccountListTest extends WebTestCase
 {
-    use Factories;
-
     private KernelBrowser $client;
 
     private User $admin;

@@ -6,12 +6,12 @@ namespace App\Import\Application\Service;
 
 use App\Allocation\Application\Service\HospitalPermissionAccess;
 use App\Allocation\Domain\Enum\HospitalPermission;
+use App\Import\Application\Contracts\ImportRunLookupInterface;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Entity\ImportRun;
 use App\Import\Domain\Enum\ImportRunReasonCode;
 use App\Import\Domain\Enum\ImportRunTrigger;
 use App\User\Domain\Entity\User;
-use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -28,19 +28,18 @@ final readonly class ImportRunPermissionCheck
 {
     public function __construct(
         private HospitalPermissionAccess $hospitalPermissionAccess,
-        private ManagerRegistry $managerRegistry,
+        private ImportRunLookupInterface $runs,
     ) {
     }
 
     /**
-     * For a message handler: the run's trigger and initiator decide. A message queued before import runs existed has
-     * no run and is checked like an upload.
+     * For a message handler: the run's trigger and initiator decide.
      *
      * @return ImportRunReasonCode|null why the run may not process the import, or null if it may
      */
-    public function failureForRun(Import $import, ?Uuid $runId): ?ImportRunReasonCode
+    public function failureForRun(Import $import, Uuid $runId): ?ImportRunReasonCode
     {
-        $run = $runId instanceof Uuid ? $this->managerRegistry->getManagerForClass(ImportRun::class)?->find(ImportRun::class, $runId) : null;
+        $run = $this->runs->findById($runId);
         $trigger = $run instanceof ImportRun ? $run->getTrigger() : ImportRunTrigger::Upload;
 
         return match ($trigger) {

@@ -1,7 +1,13 @@
 import { LIGHT_CHART_COLORS } from './chart-colors.js';
 import { ANALYSIS_CHART_HEIGHT_PROFILE_EXPLORER } from './analysis-chart-height-profile.js';
 import { buildHeatmapSeries, heatmapColumnIndexFromSeriesIndex } from './build-heatmap-series.js';
-import { escapeTooltipSeriesName, escapeTooltipTitle } from './escaped-chart-labels.js';
+import {
+    escapeTooltipSeriesName,
+    escapeTooltipTitle,
+    tooltipLabelLookup,
+} from './escaped-chart-labels.js';
+import { mergeGapLabels } from './gap-labels.js';
+import { formatShare } from './format-number.js';
 
 const ANALYSIS_CHART_FONT_FAMILY =
     "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
@@ -20,24 +26,45 @@ function resolveAnalysisChartFontFamily() {
     return ANALYSIS_CHART_FONT_FAMILY;
 }
 
-const HEATMAP_COLORS = ['#2fb344', '#74b816', '#f59f00', '#f76707', '#d63939'];
+/**
+ * One hue from light to dark (Tabler primary): the colour shows "more or less", not a rating (#1022, #3011).
+ * Neighbouring levels differ by the same contrast (1.45:1), and so does the lowest level from an empty cell in light mode.
+ * The legend (@Statistics/_heatmap_legend.html.twig) shows the same colours.
+ */
+export const HEATMAP_COLORS = ['#abd0fd', '#79aeef', '#468ee1', '#1a71cb', '#17589e'];
 
 /**
- * One hue from light to dark (Tabler primary) for heatmaps whose colour shows "more or less", not a rating (#1022).
- * The closure heatmap legend (_heatmap_legend.html.twig) shows the same colours.
+ * Colours of a difference between two sides in percentage points (#3460): orange is lower, blue is higher. Below 0.2
+ * points the sides count as about equal. The strong colours start at half of the largest difference, but not below
+ * 0.5 points, so that small differences look small.
+ *
+ * @param {number} maxAbsDelta largest difference in either direction, with one decimal like all differences
+ * @param {import('./chart-colors.js').ChartColors} [colors]
  */
-export const HEATMAP_SINGLE_HUE_COLORS = ['#d2e1f3', '#a6c4e7', '#6f9fd8', '#3d7cc9', '#1a569d'];
+export function buildDifferenceHeatmapColorScale(maxAbsDelta, colors = LIGHT_CHART_COLORS) {
+    const max = Math.max(maxAbsDelta, 1);
+    // The limits lie between two values with one decimal, so no value belongs to two ranges.
+    const equal = 0.15;
+    const strong = Math.ceil(max * 5 - 1e-9) / 10 - 0.05;
+
+    return {
+        min: -max,
+        max,
+        ranges: [
+            { from: -max, to: -strong, color: colors.muchLower },
+            { from: -strong, to: -equal, color: colors.lower },
+            { from: -equal, to: equal, color: colors.aboutEqual },
+            { from: equal, to: strong, color: colors.higher },
+            { from: strong, to: max, color: colors.muchHigher },
+        ],
+    };
+}
 
 /**
  * @param {number[][]} matrix
  * @param {string} [emptyColor] colour of cells without cases, see chart-colors.js
- * @param {string[]} [palette] five colours from the lowest to the highest quintile
  */
-export function buildHeatmapColorScale(
-    matrix,
-    emptyColor = LIGHT_CHART_COLORS.emptyCell,
-    palette = HEATMAP_COLORS,
-) {
+export function buildHeatmapColorScale(matrix, emptyColor = LIGHT_CHART_COLORS.emptyCell) {
     const values = matrix
         .flat()
         .filter((value) => value > 0)
@@ -52,7 +79,7 @@ export function buildHeatmapColorScale(
     const max = values[values.length - 1];
 
     if (min === max) {
-        ranges.push({ from: min, to: max, color: palette[2] });
+        ranges.push({ from: min, to: max, color: HEATMAP_COLORS[2] });
         return { min: 0, max, ranges };
     }
 
@@ -79,13 +106,13 @@ export function buildHeatmapColorScale(
     const intervalCount = breaks.length - 1;
     for (let i = 0; i < intervalCount; i += 1) {
         const colorIndex = Math.min(
-            palette.length - 1,
-            Math.floor((i / intervalCount) * palette.length),
+            HEATMAP_COLORS.length - 1,
+            Math.floor((i / intervalCount) * HEATMAP_COLORS.length),
         );
         ranges.push({
             from: breaks[i],
             to: breaks[i + 1],
-            color: palette[colorIndex],
+            color: HEATMAP_COLORS[colorIndex],
         });
     }
 
@@ -102,18 +129,20 @@ export function buildAnalysisHeatmapOptions(data, buildOptions = {}) {
     const columnLabels = Array.isArray(data.columnLabels) ? data.columnLabels : [];
     const matrix = Array.isArray(data.matrix) ? data.matrix : [];
     // #1859: hidden cells are null in the matrix and named in a parallel row × column list.
-    const suppressedLabels = Array.isArray(data.suppressedLabels) ? data.suppressedLabels : [];
+    // #2996: `absentLabels` names the cells without a value.
+    const suppressedLabels = rowLabels.map((_label, row) =>
+        mergeGapLabels(data.suppressedLabels?.[row], data.absentLabels?.[row]),
+    );
 
     if (rowLabels.length === 0 || columnLabels.length === 0) {
         return null;
     }
 
-    const colorScale = buildHeatmapColorScale(
-        matrix,
-        (buildOptions.colors ?? LIGHT_CHART_COLORS).emptyCell,
-    );
+    const colors = buildOptions.colors ?? LIGHT_CHART_COLORS;
+    const colorScale = buildHeatmapColorScale(matrix, colors.emptyCell);
     const series = buildHeatmapSeries(columnLabels, rowLabels, matrix);
     const chartFontFamily = resolveAnalysisChartFontFamily();
+    const tooltipLabel = tooltipLabelLookup(data.tooltipLabels);
     const profile = buildOptions.chartHeightProfile ?? '';
     const chartHeight =
         profile === ANALYSIS_CHART_HEIGHT_PROFILE_EXPLORER
@@ -127,7 +156,7 @@ export function buildAnalysisHeatmapOptions(data, buildOptions = {}) {
             toolbar: { show: false },
             fontFamily: chartFontFamily,
         },
-        colors: [HEATMAP_COLORS[0]],
+        colors: [colors.hiddenCell],
         plotOptions: {
             heatmap: {
                 radius: 2,
@@ -158,9 +187,13 @@ export function buildAnalysisHeatmapOptions(data, buildOptions = {}) {
             },
         },
         tooltip: {
-            x: { formatter: escapeTooltipTitle },
+            // ApexCharts hides the title of a heatmap tooltip by default; without it the row is missing.
+            x: {
+                show: true,
+                formatter: (label) => escapeTooltipTitle(tooltipLabel(label)),
+            },
             y: {
-                title: { formatter: escapeTooltipSeriesName },
+                title: { formatter: (name) => escapeTooltipSeriesName(tooltipLabel(name)) },
                 formatter: (value, { seriesIndex, dataPointIndex } = {}) => {
                     const columnIndex = heatmapColumnIndexFromSeriesIndex(
                         seriesIndex,
@@ -177,8 +210,7 @@ export function buildAnalysisHeatmapOptions(data, buildOptions = {}) {
                     }
 
                     if (data.percentScale === true || data.valueFormat === 'percent') {
-                        const rounded = Math.round(numeric * 100) / 100;
-                        return `${rounded}%`;
+                        return formatShare(numeric);
                     }
 
                     return numeric.toLocaleString();

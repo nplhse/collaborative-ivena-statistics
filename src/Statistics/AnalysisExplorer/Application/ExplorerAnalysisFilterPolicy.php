@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\AnalysisExplorer\Application;
 
 use App\Statistics\AnalysisExplorer\Domain\AnalysisViewConfig;
+use App\Statistics\AnalysisExplorer\Domain\DataSourceCapabilities;
 use App\Statistics\AnalysisExplorer\Domain\DTO\AnalysisAxisRef;
 use App\Statistics\AnalysisExplorer\Domain\ExplorerAnalysisFilterCatalog;
 use App\Statistics\GenericAnalysis\Domain\DTO\AnalysisFilter;
@@ -36,11 +37,14 @@ final readonly class ExplorerAnalysisFilterPolicy
     }
 
     /**
+     * Leaves out every filter the analysis cannot use: a filter on an axis dimension, and a plugin filter whose
+     * dimension or bucket the capabilities do not hold, for example because the viewer has no grant (ADR 059).
+     *
      * @param list<AnalysisFilter> $filters
      *
      * @return list<AnalysisFilter>
      */
-    public function sanitizeForConfig(AnalysisViewConfig $config, array $filters): array
+    public function sanitizeForConfig(AnalysisViewConfig $config, array $filters, DataSourceCapabilities $capabilities): array
     {
         $axisKeys = [$config->rowAxis->toRegistryKey()];
         if ($config->columnAxis instanceof AnalysisAxisRef) {
@@ -51,7 +55,8 @@ final readonly class ExplorerAnalysisFilterPolicy
 
         return array_values(array_filter(
             $this->excludeAxisDimensions($filters, $config->rowAxis, $config->columnAxis),
-            static fn (AnalysisFilter $filter): bool => \in_array($filter->dimensionKey, $allowed, true),
+            static fn (AnalysisFilter $filter): bool => \in_array($filter->dimensionKey, $allowed, true)
+                || (\is_string($filter->value) && isset($capabilities->pluginBuckets[$filter->dimensionKey][$filter->value])),
         ));
     }
 }

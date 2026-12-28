@@ -12,8 +12,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
  *
  * pg_restore reads the whole archive structure, so a truncated or damaged dump fails here. No database
  * connection is needed for the listing.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for DumpReaderInterface.
  */
 #[AsAlias(DumpReaderInterface::class)]
 final readonly class PostgresDumpReader implements DumpReaderInterface

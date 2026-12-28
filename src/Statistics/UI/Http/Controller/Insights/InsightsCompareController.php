@@ -19,6 +19,7 @@ use App\Statistics\Application\StatisticsContextFactory;
 use App\Statistics\Application\StatisticsDrawerFilterFactory;
 use App\Statistics\Application\StatisticsPeriodResolver;
 use App\Statistics\Application\StatisticsScopeResolver;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevels;
 use App\Statistics\UI\Http\Controller\InsightCompareChartPayloadFactory;
 use App\Statistics\UI\Http\Controller\InsightComparePickerViewModelFactory;
 use App\Statistics\UI\Http\Controller\InsightCompareUrlHelper;
@@ -51,6 +52,7 @@ final class InsightsCompareController extends AbstractController
         private readonly ComparisonPrivacyGate $comparisonPrivacyGate,
         private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
         private readonly CellSuppressionViewer $cellSuppressionViewer,
+        private readonly TimeSeriesDataLevels $dataLevels,
     ) {
     }
 
@@ -164,7 +166,10 @@ final class InsightsCompareController extends AbstractController
             $this->chromeFactory->drawerVars($request, 'app_stats_insights_compare', $hiddenDrawerKeys),
             [
                 'report' => $report,
+                'comparePeriods' => ['a' => $filter->period->value, 'b' => $comparisonFilter->period->value],
                 'comparisonWithheld' => $comparisonWithheld,
+                'sideAIncomplete' => !$comparisonWithheld && $this->dataLevels->isIncomplete($scopeA, $periodA, $this->cellSuppressionViewer->context($user)),
+                'sideBIncomplete' => !$comparisonWithheld && $this->dataLevels->isIncomplete($scopeB, $periodB, $this->cellSuppressionViewer->context($user)),
                 'chartPayload' => $this->chartPayloadFactory->create($report),
                 'comparePicker' => $comparePicker,
                 'insightDashboardUrlA' => $this->compareUrlHelper->buildDashboardUrl($request, $subjectA),

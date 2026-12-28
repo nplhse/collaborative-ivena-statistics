@@ -8,10 +8,12 @@ use App\Statistics\Application\Mapping\AllocationStatsHospitalTierProjectionCode
 use App\Statistics\CaseFlow\Application\CaseFlowPrivacyPolicy;
 use App\Statistics\CaseFlow\Application\CaseFlowPrivacySuppressor;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowMapFeature;
+use App\Statistics\CaseFlow\Application\DTO\CaseFlowOriginSlice;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowDestinationPoolRow;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowOriginRow;
 use App\Statistics\GeographicMap\Application\DTO\GeographicHospitalPin;
 use App\Statistics\GeographicMap\Infrastructure\Query\GeographicDestinationHospitalRow;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class CaseFlowPrivacySuppressorTest extends TestCase
@@ -32,7 +34,7 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
             new CaseFlowOriginRow(3, 'Kassel', 8, 2),
         ];
 
-        $slices = $this->suppressor->suppressOriginDistribution($rows, 113);
+        $slices = $this->suppressor->suppressOriginDistribution($rows, 113, null);
 
         self::assertCount(2, $slices);
         self::assertSame('Frankfurt', $slices[0]->originName);
@@ -51,6 +53,7 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
             $rows,
             55,
             static fn (int $id, string $name): string => strtolower($name),
+            null,
         );
 
         self::assertCount(1, $features);
@@ -58,7 +61,7 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
         self::assertSame(50, $features[0]->caseCount);
         self::assertSame('frankfurt', $features[0]->geoFeatureKey);
         // 50 of 55: the share stays against all origin rows, including the one left out.
-        self::assertSame(90.9, $features[0]->sharePercent);
+        self::assertSame(90.9, round($features[0]->sharePercent, 1));
     }
 
     /**
@@ -73,17 +76,66 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
             new CaseFlowOriginRow(3, 'Fulda', 4, 1),
         ];
 
-        $slices = $this->suppressor->suppressOriginDistribution($rows, 84);
+        $slices = $this->suppressor->suppressOriginDistribution($rows, 84, null);
         $features = $this->suppressor->buildMapFeatures(
             $rows,
             84,
             static fn (int $id, string $name): string => strtolower($name),
+            null,
         );
 
         self::assertSame(CaseFlowPrivacyPolicy::OTHER_ORIGIN_KEY, $slices[2]->originName);
         self::assertSame(4, $slices[2]->caseCount);
         self::assertSame(['Kassel', 'Marburg'], array_map(static fn (CaseFlowMapFeature $feature): string => $feature->originName, $features));
         self::assertNotContains(3, array_map(static fn (CaseFlowMapFeature $feature): int => $feature->dispatchAreaId, $features));
+    }
+
+    /**
+     * #3292: Kassel sent 50 cases to hospital 1 only, Marburg 30 cases to the hospitals 1, 2 and 3. Total 80.
+     *
+     * @param list<int>|null           $ownHospitalIds
+     * @param list<array{string, int}> $expectedBars
+     * @param list<string>             $expectedAreas
+     */
+    #[DataProvider('viewersOfASingleHospitalOrigin')]
+    public function testAnOriginWithTooFewHospitalsIsNotNamed(?array $ownHospitalIds, array $expectedBars, array $expectedAreas): void
+    {
+        $rows = [
+            new CaseFlowOriginRow(1, 'Kassel', 50, 20, [1], [1]),
+            new CaseFlowOriginRow(2, 'Marburg', 30, 5, [1, 2, 3], [1]),
+        ];
+
+        $bars = $this->suppressor->suppressOriginDistribution($rows, 80, $ownHospitalIds);
+        $features = $this->suppressor->buildMapFeatures($rows, 80, static fn (int $id, string $name): string => $name, $ownHospitalIds);
+
+        self::assertSame($expectedBars, array_map(static fn (CaseFlowOriginSlice $slice): array => [$slice->originName, $slice->caseCount], $bars));
+        self::assertSame($expectedAreas, array_map(static fn (CaseFlowMapFeature $feature): string => $feature->originName, $features));
+    }
+
+    /**
+     * @return iterable<string, array{list<int>|null, list<array{string, int}>, list<string>}>
+     */
+    public static function viewersOfASingleHospitalOrigin(): iterable
+    {
+        yield 'no own hospital' => [[], [['Marburg', 30], [CaseFlowPrivacyPolicy::OTHER_ORIGIN_KEY, 50]], ['Marburg']];
+        yield 'owner of hospital 1' => [[1], [['Kassel', 50], ['Marburg', 30]], ['Kassel', 'Marburg']];
+        yield 'administrator' => [null, [['Kassel', 50], ['Marburg', 30]], ['Kassel', 'Marburg']];
+    }
+
+    /**
+     * #3292: both origins have 40 cases from three hospitals. The 20 emergencies of Kassel went to one hospital, those
+     * of Marburg to three.
+     */
+    public function testAnInsightNamesAnOriginOnlyWhenItsEmergenciesPassTheCellRule(): void
+    {
+        $rows = [
+            new CaseFlowOriginRow(1, 'Kassel', 40, 20, [1, 2, 3], [1]),
+            new CaseFlowOriginRow(2, 'Marburg', 40, 20, [1, 2, 3], [1, 2, 3]),
+        ];
+        $names = static fn (array $origins): array => array_map(static fn (CaseFlowOriginRow $row): string => $row->originName, $origins);
+
+        self::assertSame(['Marburg'], $names($this->suppressor->originsWithShownEmergencies($rows, [])));
+        self::assertSame(['Kassel', 'Marburg'], $names($this->suppressor->originsWithShownEmergencies($rows, null)));
     }
 
     public function testSuppressDestinationPoolsMergesSmallPools(): void
@@ -96,10 +148,9 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
             new CaseFlowDestinationPoolRow('1', 5, 1),
         ];
 
-        /** @var array<string, string> $labelKeysByPoolKey */
         $labelKeysByPoolKey = [
-            (string) AllocationStatsHospitalTierProjectionCode::Full->value => 'stats.case_flow.tier.full',
-            (string) AllocationStatsHospitalTierProjectionCode::Basic->value => 'stats.case_flow.tier.basic',
+            AllocationStatsHospitalTierProjectionCode::Full->value => 'stats.case_flow.tier.full',
+            AllocationStatsHospitalTierProjectionCode::Basic->value => 'stats.case_flow.tier.basic',
         ];
 
         $slices = $this->suppressor->suppressDestinationPools($rows, $labelKeysByPoolKey);
@@ -134,10 +185,9 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
             new CaseFlowDestinationPoolRow('1', 25, 2),
         ];
 
-        /** @var array<string, string> $labelKeysByPoolKey */
         $labelKeysByPoolKey = [
-            (string) AllocationStatsHospitalTierProjectionCode::Full->value => 'stats.case_flow.tier.full',
-            (string) AllocationStatsHospitalTierProjectionCode::Basic->value => 'stats.case_flow.tier.basic',
+            AllocationStatsHospitalTierProjectionCode::Full->value => 'stats.case_flow.tier.full',
+            AllocationStatsHospitalTierProjectionCode::Basic->value => 'stats.case_flow.tier.basic',
         ];
 
         $slices = $this->suppressor->suppressDestinationPools($rows, $labelKeysByPoolKey);
@@ -332,7 +382,7 @@ final class CaseFlowPrivacySuppressorTest extends TestCase
                 ['Zeta Other', null, null, false],
             ],
             array_map(
-                static fn (GeographicHospitalPin $pin): array => [$pin->name, $pin->caseCount, $pin->sharePercent, $pin->insideSelectedArea],
+                static fn (GeographicHospitalPin $pin): array => [$pin->name, $pin->caseCount, null === $pin->sharePercent ? null : round($pin->sharePercent, 1), $pin->insideSelectedArea],
                 $pinSet->pins,
             ),
         );

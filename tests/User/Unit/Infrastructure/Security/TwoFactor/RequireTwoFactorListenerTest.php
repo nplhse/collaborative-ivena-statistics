@@ -52,12 +52,13 @@ final class RequireTwoFactorListenerTest extends TestCase
         yield 'administrator with two-factor' => ['admin-with-two-factor', self::request(), null];
         yield 'plain user' => ['user', self::request(), null];
         yield 'code form of the sign-in' => ['two-factor-pending', self::request(), null];
-        yield 'impersonating administrator' => ['impersonating-admin', self::request(), '/app_default?_switch_user=_exit'];
+        yield 'impersonating administrator' => ['impersonating-admin', self::request(), '/app_impersonation_end_required'];
+        yield 'the page that ends the impersonation' => ['impersonating-admin', self::request(route: 'app_impersonation_end_required'), null];
         yield 'impersonated by an administrator with two-factor' => ['impersonating-admin-with-two-factor', self::request(), null];
         yield 'the setup' => ['admin', self::request(route: 'app_settings_two_factor'), null];
         yield 'the first code' => ['admin', self::request(route: 'app_settings_two_factor_enable', method: Request::METHOD_POST), null];
         yield 'the backup codes' => ['admin', self::request(route: 'app_settings_two_factor_backup_codes'), null];
-        yield 'the password confirmation' => ['admin', self::request(route: 'app_confirm_password', method: Request::METHOD_POST), null];
+        yield 'the re-authentication on the login page' => ['admin', self::request(route: 'app_login', method: Request::METHOD_POST), null];
         yield 'the terms of use' => ['admin', self::request(route: 'app_terms_accept', method: Request::METHOD_POST), null];
         yield 'logout' => ['admin', self::request(route: 'app_logout'), null];
         yield 'language switch' => ['admin', self::request(route: 'app_locale_switch'), null];

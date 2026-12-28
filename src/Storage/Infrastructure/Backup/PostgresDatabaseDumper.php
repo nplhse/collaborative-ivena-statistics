@@ -16,8 +16,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
  * A read-only REPEATABLE READ transaction exports its snapshot with pg_export_snapshot(); pg_dump reads exactly
  * that snapshot (--snapshot), and the row counts and executed migrations are read inside the same transaction.
  * Dump and manifest therefore describe the same state, while the application keeps running.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for DatabaseDumperInterface.
  */
 #[AsAlias(DatabaseDumperInterface::class)]
 final readonly class PostgresDatabaseDumper implements DatabaseDumperInterface

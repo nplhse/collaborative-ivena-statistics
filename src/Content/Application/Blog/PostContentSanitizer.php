@@ -12,7 +12,6 @@ final readonly class PostContentSanitizer
 {
     public const int PLAIN_PREVIEW_MAX_LENGTH = 260;
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         #[Autowire(service: 'html_sanitizer.sanitizer.page_richtext')]
         private HtmlSanitizerInterface $pageRichtextSanitizer,

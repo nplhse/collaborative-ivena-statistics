@@ -16,8 +16,6 @@ use Symfony\Component\Security\Core\User\UserInterface;
  * never samples uptime checks, notification polling and public pages, and keeps the global rate for everything else.
  * Once a traces_sampler is set, Sentry ignores traces_sample_rate, so this sampler applies it itself.
  * Only traces are affected: errors on unsampled routes are still reported.
- *
- * @psalm-suppress UnusedClass Registered as sentry.callback.traces_sampler.
  */
 final readonly class SentryTracesSampler
 {

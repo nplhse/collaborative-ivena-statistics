@@ -26,8 +26,6 @@
             </li>
         {% endfor %}
     </ul>
-{% elseif column.key == 'open' %}
-    <a class="btn btn-sm" href="{{ path('app_tools_encounter_assignments_conflict', {id: context.hospital_id, pendingId: row.id}) }}" data-test="encounter-assignment-open">{{ 'encounter.assignment.action.open'|trans({}, d) }}</a>
 {% elseif column.key == 'decided' %}
     <span data-test="encounter-assignment-deferred-decision">
         {{ row.decidedBy ?? 'encounter.assignment.decided_by_unknown'|trans({}, d) }}

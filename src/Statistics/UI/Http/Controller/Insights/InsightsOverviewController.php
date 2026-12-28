@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Statistics\UI\Http\Controller\Insights;
 
 use App\Statistics\Application\DTO\StatisticsContext;
+use App\Statistics\Application\DTO\StatisticsDrawerFilter;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\Insights\InsightDimensionKey;
 use App\Statistics\Application\Insights\InsightDimensionProviderInterface;
@@ -12,7 +13,7 @@ use App\Statistics\Application\Insights\InsightDimensionRegistry;
 use App\Statistics\Application\Insights\InsightValueDirectoryService;
 use App\Statistics\Application\Insights\InsightValueRow;
 use App\Statistics\Application\StatisticsContextFactory;
-use App\Statistics\Application\StatisticsDrawerFilterFactory;
+use App\Statistics\UI\Http\Controller\StatisticsDrawerFilterValueResolver;
 use App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver;
 use App\Statistics\UI\Http\Controller\StatisticsPublicScopeRedirector;
 use App\Statistics\UI\Http\Navigation\ComparisonWidenUrlBuilder;
@@ -38,7 +39,6 @@ final class InsightsOverviewController extends AbstractController
         private readonly InsightDimensionRegistry $registry,
         private readonly InsightValueDirectoryService $directoryService,
         private readonly StatisticsNavigationUrlBuilder $navigationUrlBuilder,
-        private readonly StatisticsDrawerFilterFactory $drawerFilterFactory,
         private readonly ComparisonWidenUrlBuilder $comparisonWidenUrlBuilder,
     ) {
     }
@@ -48,6 +48,7 @@ final class InsightsOverviewController extends AbstractController
         Request $request,
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
+        #[ValueResolver(StatisticsDrawerFilterValueResolver::class)] StatisticsDrawerFilter $drawerFilter,
     ): Response {
         $publicRedirect = $this->publicScopeRedirector->maybeRedirectPayload($request, $filter);
         if (null !== $publicRedirect) {
@@ -55,7 +56,7 @@ final class InsightsOverviewController extends AbstractController
         }
 
         // #1041: every list counts the cases the drawer keeps. Several dimensions share the page, so no field is hidden.
-        $context = $this->statisticsContextFactory->create($user, $filter, drawerFilter: $this->drawerFilterFactory->fromRequest($request));
+        $context = $this->statisticsContextFactory->create($user, $filter, drawerFilter: $drawerFilter);
         $featured = $this->registry->featured();
         $groupsProvider = $this->registry->get(InsightDimensionKey::IndicationGroups);
         // #1857: each list is checked on its own cases; a withheld list renders a placeholder (rows null).

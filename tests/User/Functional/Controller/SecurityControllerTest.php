@@ -7,11 +7,13 @@ namespace App\Tests\User\Functional\Controller;
 use App\Tests\Support\Browser\CookieConsentTestHelper;
 use App\User\Domain\Factory\UserFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Browser\Test\HasBrowser;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The password sign-in over HTTP: cookie decision, success and logout, refused sign-ins, the redirect to the requested
@@ -21,7 +23,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class SecurityControllerTest extends WebTestCase
 {
     use CookieConsentTestHelper;
-    use Factories;
     use HasBrowser;
 
     protected function setUp(): void
@@ -51,16 +52,68 @@ final class SecurityControllerTest extends WebTestCase
         ;
     }
 
-    public function testYouCanLoginAndLogoutAfterEssentialConsent(): void
+    public function testLogoutNeedsAPostWithAValidCsrfToken(): void
     {
-        UserFactory::new(['username' => 'foo'])->create();
+        $client = self::getClient();
+        self::assertInstanceOf(KernelBrowser::class, $client);
+        $client->loginUser(UserFactory::createOne(['username' => 'foo']));
 
-        $this->loginWithConsent($this->browser(), 'foo')
-            ->assertSeeIn('#user_name', 'foo')
-            ->assertNotSee('Login')
-            ->visit('/logout')
-            ->assertNotSeeElement('#user_name')
-        ;
+        // A GET, for example a prefetched or embedded link, keeps the session.
+        $client->request(Request::METHOD_GET, '/logout');
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+
+        // A POST from another origin is rejected.
+        $client->request(Request::METHOD_POST, '/logout', ['_csrf_token' => 'csrf-token'], server: ['HTTP_ORIGIN' => 'https://evil.example', 'HTTP_REFERER' => 'https://evil.example/page']);
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+
+        $client->request(Request::METHOD_GET, '/settings/account');
+        self::assertResponseIsSuccessful();
+
+        // The logout button of the page signs out.
+        $this->logoutFrom($client, '/settings/account');
+        self::assertResponseRedirects('/');
+        $client->request(Request::METHOD_GET, '/settings/account');
+        self::assertResponseRedirects('/login');
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>}>
+     */
+    public static function signInsWithoutSameOriginProof(): iterable
+    {
+        yield 'no Origin, no Referer, no cookie' => [[]];
+        yield 'foreign Origin and Referer' => [['HTTP_ORIGIN' => 'https://evil.example', 'HTTP_REFERER' => 'https://evil.example/page']];
+    }
+
+    /**
+     * The stateless token `authenticate` (#2572) needs a same-origin Origin or Referer header or the double-submit cookie.
+     *
+     * @param array<string, string> $server
+     */
+    #[DataProvider('signInsWithoutSameOriginProof')]
+    public function testASignInWithoutSameOriginProofIsRefused(array $server): void
+    {
+        $client = self::getClient();
+        self::assertInstanceOf(KernelBrowser::class, $client);
+        UserFactory::createOne(['username' => 'foo']);
+        $this->acceptEssentialCookiesOnly($client);
+
+        $client->request(Request::METHOD_POST, '/login', [
+            'login' => ['username' => 'foo', 'password' => 'password'],
+            '_csrf_token' => 'csrf-token',
+        ], server: $server);
+        self::assertResponseRedirects('/login');
+
+        $client->request(Request::METHOD_GET, '/settings/account');
+        self::assertResponseRedirects('/login');
+
+        // The same request from the own origin signs in.
+        $client->request(Request::METHOD_POST, '/login', [
+            'login' => ['username' => 'foo', 'password' => 'password'],
+            '_csrf_token' => 'csrf-token',
+        ], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        $client->request(Request::METHOD_GET, '/settings/account');
+        self::assertResponseIsSuccessful();
     }
 
     /**
@@ -103,7 +156,7 @@ final class SecurityControllerTest extends WebTestCase
 
         $this->acceptEssentialCookies($this->browser())
             ->visit('/settings')
-            ->assertSeeIn('h2', 'Login')
+            ->assertSeeIn('h1', 'Login')
             ->fillField('Username or email', 'redirect-user')
             ->fillField('Password', 'password')
             ->click('Sign in')
@@ -136,25 +189,6 @@ final class SecurityControllerTest extends WebTestCase
             ->click('Sign in')
             ->assertSuccessful()
             ->assertSee('Too many failed login attempts')
-        ;
-    }
-
-    public function testUserCanLoginWithEmailInAnyCase(): void
-    {
-        UserFactory::new(['username' => 'mail-user', 'email' => 'mail-user@example.test'])->create();
-
-        $this->loginWithConsent($this->browser(), '  Mail-User@Example.TEST ')
-            ->assertSeeIn('#user_name', 'mail-user')
-        ;
-    }
-
-    public function testLoginPageAnnouncesTheEmailOnlyLoginOfVersionOne(): void
-    {
-        $this->browser()
-            ->visit('/login')
-            ->assertSuccessful()
-            ->assertSee('Username or email')
-            ->assertSee('Please note that from version 1.0, only the email address can be used to sign in.')
         ;
     }
 

@@ -15,13 +15,13 @@ use Doctrine\ORM\Mapping as ORM;
  * Import and hospital are ids without foreign keys, so runs stay readable after either is deleted.
  * The migration creates idx_job_run_job_started with started_at DESC; Doctrine does not model the order.
  *
- * @psalm-suppress ClassMustBeFinal
- * @psalm-suppress UnusedClass Doctrine-mapped; written via DBAL.
+ * @psalm-suppress ClassMustBeFinal Not final: Doctrine may generate proxies for entities.
  */
 #[ORM\Entity(readOnly: true)]
 #[ORM\Table(name: 'job_run')]
 #[ORM\Index(name: 'idx_job_run_job_started', columns: ['job', 'started_at'])]
 #[ORM\Index(name: 'idx_job_run_import', columns: ['import_id'])]
+#[ORM\Index(name: 'idx_job_run_correlation', columns: ['correlation_id'])]
 #[ORM\Index(name: 'idx_job_run_running', columns: ['job'], options: ['where' => "((status)::text = 'running'::text)"])]
 class JobRun
 {
@@ -36,6 +36,10 @@ class JobRun
 
     #[ORM\Column(nullable: true)]
     private ?int $hospitalId = null;
+
+    /** Correlation id of the Messenger message the run belongs to (#2701): a message id or `import-batch-<id>`. */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $correlationId = null;
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $finishedAt = null;
@@ -56,10 +60,9 @@ class JobRun
     private ?string $errorMessage = null;
 
     /** @var array<string, mixed> */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '{}'])]
     private array $metrics = [];
 
-    /** @psalm-suppress PossiblyUnusedMethod Rows are written via DBAL; tests build runs directly. */
     public function __construct(
         #[ORM\Id]
         #[ORM\Column(length: 36)]
@@ -75,7 +78,6 @@ class JobRun
     ) {
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by EasyAdmin. */
     public function getId(): string
     {
         return $this->id;
@@ -96,7 +98,6 @@ class JobRun
         return $this->status;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by EasyAdmin. */
     public function getAttempt(): int
     {
         return $this->attempt;
@@ -112,31 +113,31 @@ class JobRun
         return $this->importRunId;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by EasyAdmin. */
     public function getHospitalId(): ?int
     {
         return $this->hospitalId;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by EasyAdmin. */
+    public function getCorrelationId(): ?string
+    {
+        return $this->correlationId;
+    }
+
     public function getStartedAt(): \DateTimeImmutable
     {
         return $this->startedAt;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by EasyAdmin. */
     public function getFinishedAt(): ?\DateTimeImmutable
     {
         return $this->finishedAt;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by EasyAdmin. */
     public function getDurationMs(): ?int
     {
         return $this->durationMs;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by EasyAdmin. */
     public function getPeakMemoryBytes(): ?int
     {
         return null === $this->peakMemoryBytes ? null : (int) $this->peakMemoryBytes;
@@ -156,13 +157,11 @@ class JobRun
         return array_values(array_filter(array_map(trim(...), explode(',', $this->thresholdsExceeded)), static fn (string $kind): bool => '' !== $kind));
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by EasyAdmin. */
     public function getErrorClass(): ?string
     {
         return $this->errorClass;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by EasyAdmin. */
     public function getErrorMessage(): ?string
     {
         return $this->errorMessage;

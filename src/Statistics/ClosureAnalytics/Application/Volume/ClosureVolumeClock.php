@@ -141,28 +141,4 @@ final class ClosureVolumeClock
             yield $previous;
         }
     }
-
-    public static function overlapSeconds(
-        \DateTimeImmutable $start,
-        \DateTimeImmutable $end,
-        ?\DateTimeImmutable $from,
-        ?\DateTimeImmutable $toExclusive,
-    ): int {
-        $start = self::wall($start);
-        $end = self::wall($end);
-        if ($from instanceof \DateTimeImmutable) {
-            $bound = self::wall($from);
-            if ($bound > $start) {
-                $start = $bound;
-            }
-        }
-        if ($toExclusive instanceof \DateTimeImmutable) {
-            $bound = self::wall($toExclusive);
-            if ($bound < $end) {
-                $end = $bound;
-            }
-        }
-
-        return max(0, $end->getTimestamp() - $start->getTimestamp());
-    }
 }

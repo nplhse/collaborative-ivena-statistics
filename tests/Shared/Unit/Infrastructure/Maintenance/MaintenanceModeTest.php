@@ -19,6 +19,7 @@ final class MaintenanceModeTest extends TestCase
     protected function tearDown(): void
     {
         @unlink($this->flagFile);
+        @unlink(\dirname($this->flagFile).'/read-only');
         @rmdir(\dirname($this->flagFile));
         @rmdir(\dirname($this->flagFile, 2));
     }
@@ -73,5 +74,60 @@ final class MaintenanceModeTest extends TestCase
         $mode->enable();
 
         self::assertSame(1_764_150_000, $mode->enabledSince()?->getTimestamp());
+    }
+
+    public function testReadOnlyNeedsBothFilesAndKeepsTheStartTime(): void
+    {
+        $mode = new MaintenanceMode($this->flagFile);
+        $mode->enable();
+        touch($this->flagFile, 1_764_150_000);
+
+        $mode->enableReadOnly();
+
+        self::assertTrue($mode->isEnabled());
+        self::assertTrue($mode->isReadOnly());
+        self::assertSame(1_764_150_000, $mode->enabledSince()?->getTimestamp());
+    }
+
+    public function testReadOnlyCanBeSwitchedOnFromNormalOperation(): void
+    {
+        $mode = new MaintenanceMode($this->flagFile);
+
+        $mode->enableReadOnly();
+
+        self::assertTrue($mode->isEnabled());
+        self::assertTrue($mode->isReadOnly());
+    }
+
+    public function testSwitchingOnTheNormalModeEndsTheReadOnlyMode(): void
+    {
+        $mode = new MaintenanceMode($this->flagFile);
+        $mode->enableReadOnly();
+
+        $mode->enable();
+
+        self::assertTrue($mode->isEnabled());
+        self::assertFalse($mode->isReadOnly());
+    }
+
+    public function testALeftOverReadOnlyFileWithoutFlagFileIsNoMaintenance(): void
+    {
+        $mode = new MaintenanceMode($this->flagFile);
+        $mode->enableReadOnly();
+        unlink($this->flagFile);
+
+        self::assertFalse($mode->isEnabled());
+        self::assertFalse($mode->isReadOnly());
+    }
+
+    public function testSwitchingOffEndsBothModes(): void
+    {
+        $mode = new MaintenanceMode($this->flagFile);
+        $mode->enableReadOnly();
+
+        $mode->disable();
+
+        self::assertFalse($mode->isEnabled());
+        self::assertFileDoesNotExist(\dirname($this->flagFile).'/read-only');
     }
 }

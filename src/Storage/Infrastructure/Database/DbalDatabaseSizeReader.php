@@ -13,8 +13,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 /**
  * pg_database_size() of the current database. Other platforms are not supported and report a failure,
  * so the measurement marks the database as unavailable instead of counting 0.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for DatabaseSizeReaderInterface.
  */
 #[AsAlias(DatabaseSizeReaderInterface::class)]
 final readonly class DbalDatabaseSizeReader implements DatabaseSizeReaderInterface

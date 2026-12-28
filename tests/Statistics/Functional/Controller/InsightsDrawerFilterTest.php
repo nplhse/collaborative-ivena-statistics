@@ -58,6 +58,25 @@ final class InsightsDrawerFilterTest extends DashboardControllerTestCase
         self::assertSelectorTextContains('[data-testid="stats-indication-kpi"]', '100');
     }
 
+    public function testADashboardWithoutCasesShowsOneNoteInsteadOfTheCards(): void
+    {
+        $client = $this->createClientAsAdministrator();
+        [$alpha] = $this->arrangeCases();
+
+        $client->request(Request::METHOD_GET, \sprintf('/statistics/insights/specialities/%d?scope=public&period=month&year=2025&month=5', $alpha));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-testid="stats-insights-empty"]', 'No cases for this selection');
+        self::assertSelectorTextContains('[data-testid="stats-insights-empty"]', 'There are no allocations for “Kardio”');
+        self::assertSelectorExists('[data-testid="stats-insights-empty"] a[href="/statistics/?scope=public&period=month&year=2025&month=5"]');
+        self::assertSelectorNotExists('[data-testid="stats-indication-dashboard"]');
+
+        $client->request(Request::METHOD_GET, \sprintf('/statistics/insights/specialities/%d?%s&urgency=3', $alpha, self::PERIOD));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-testid="stats-insights-empty"]', 'Reset filters');
+    }
+
     public function testTheListIsWithheldWhenTheFilterLeavesOneHospital(): void
     {
         $client = $this->createClientAsRoleUser();
@@ -83,6 +102,26 @@ final class InsightsDrawerFilterTest extends DashboardControllerTestCase
         self::assertSelectorExists('[data-testid="stats-comparison-withheld"]');
         self::assertSelectorExists('[data-testid="stats-insights-teaser-withheld-specialities"]');
         self::assertSelectorTextNotContains('[data-testid="stats-insights-teasers"]', 'Kardio');
+    }
+
+    /** #3288: Kardio has 3 cases in 2 hospitals, Neuro 4 cases in 3 hospitals; which cells hide is InsightValueDirectoryServiceTest. */
+    public function testTheListAndTheOverviewShowTextsInsteadOfSmallCells(): void
+    {
+        $client = $this->createClientAsRoleUser();
+        $this->arrangeCases();
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/insights/specialities?'.self::PERIOD);
+        self::assertResponseIsSuccessful();
+        $rows = $crawler->filter('[data-testid="stats-insights-directory"] tbody tr')->each(
+            static fn ($row): string => (string) preg_replace('/\s+/', ' ', trim($row->text())),
+        );
+        self::assertSame(['1 Neuro < 10 —', '2 Kardio < 3 hospitals —'], $rows);
+        self::assertSelectorExists('[data-testid="stats-insights-directory"] [data-testid="stats-cell-suppression-note"]');
+
+        $client->request(Request::METHOD_GET, '/statistics/insights?'.self::PERIOD);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-testid="stats-insights-teaser-specialities"] ul', 'Kardio < 3 hospitals');
+        self::assertSelectorExists('[data-testid="stats-cell-suppression-note"]');
     }
 
     /**

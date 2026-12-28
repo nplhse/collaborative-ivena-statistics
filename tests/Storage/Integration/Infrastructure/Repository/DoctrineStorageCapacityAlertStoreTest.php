@@ -12,14 +12,11 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class DoctrineStorageCapacityAlertStoreTest extends KernelTestCase
 {
     use StorageCapacityAlertStoreContract;
-
-    use Factories;
 
     private EntityManagerInterface $entityManager;
 

@@ -27,7 +27,6 @@ final readonly class PendingImportUploadStore
 
     private const string TOKEN_PATTERN = '/^[0-9a-f]{32}$/';
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         #[Autowire(param: 'app.imports_base_dir')]
         private string $baseDir,

@@ -32,7 +32,7 @@ final readonly class PreparedLocationPreparer
         private HospitalIsochroneProviderInterface $isochroneProvider,
         private PreparedLocationStoreInterface $store,
         private ClockInterface $clock,
-        private OpenRouteServiceCallPacer $pacer = new OpenRouteServiceCallPacer(),
+        private OpenRouteServiceCallPacer $pacer,
     ) {
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application;
 
+use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Statistics\Application\Cohort\HospitalCohortEligibilityChecker;
 use App\Statistics\Application\Cohort\HospitalCohortKey;
 use App\Statistics\Application\Cohort\HospitalCohortResolver;
@@ -31,8 +32,11 @@ final readonly class StatisticsFilterFactory
     ) {
     }
 
-    public function createFromInput(StatisticsFilterInput $input, ?User $user): StatisticsFilter
-    {
+    public function createFromInput(
+        StatisticsFilterInput $input,
+        ?User $user,
+        HospitalPermission $hospitalPermission = HospitalPermission::Statistics,
+    ): StatisticsFilter {
         $normalized = $this->normalizeScopeInput(
             $input->scope,
             $input->hospital,
@@ -52,16 +56,16 @@ final readonly class StatisticsFilterFactory
             $scope = StatisticsFilterScope::Public;
         }
 
-        $hospitalId = $this->parsePositiveInt($normalized['hospital']);
-        $stateId = $this->parsePositiveInt($normalized['state']);
-        $dispatchAreaId = $this->parsePositiveInt($normalized['dispatch_area']);
+        $hospitalId = StatisticsQueryValue::parsePositiveInt($normalized['hospital']);
+        $stateId = StatisticsQueryValue::parsePositiveInt($normalized['state']);
+        $dispatchAreaId = StatisticsQueryValue::parsePositiveInt($normalized['dispatch_area']);
         if (StatisticsFilterScope::Hospital === $scope && (null === $hospitalId || $hospitalId <= 0)) {
             $scope = StatisticsFilterScope::MyHospitals;
             $hospitalId = null;
         }
 
-        if (StatisticsFilterScope::Hospital === $scope && $user instanceof User && null !== $hospitalId && !$this->hospitalAccess->canSelectHospitalScope($user, $hospitalId)) {
-            if ($this->hospitalAccess->canUseMyHospitalsScope($user)) {
+        if (StatisticsFilterScope::Hospital === $scope && $user instanceof User && null !== $hospitalId && !$this->hospitalAccess->canSelectHospitalScope($user, $hospitalId, $hospitalPermission)) {
+            if ($this->hospitalAccess->canUseMyHospitalsScope($user, $hospitalPermission)) {
                 $scope = StatisticsFilterScope::MyHospitals;
             } else {
                 $scope = StatisticsFilterScope::Public;
@@ -83,7 +87,7 @@ final readonly class StatisticsFilterFactory
         if (StatisticsFilterScope::HospitalCohort !== $scope) {
             $cohortType = null;
         } elseif (!$cohortType instanceof HospitalCohortKey) {
-            $scope = $user instanceof User && $this->hospitalAccess->canUseMyHospitalsScope($user)
+            $scope = $user instanceof User && $this->hospitalAccess->canUseMyHospitalsScope($user, $hospitalPermission)
                 ? StatisticsFilterScope::MyHospitals
                 : StatisticsFilterScope::Public;
         } else {
@@ -119,8 +123,8 @@ final readonly class StatisticsFilterFactory
             $requiresPublicRedirect = true;
         }
 
-        $referenceYear = $this->parsePositiveInt($input->year);
-        $referenceMonth = $this->parsePositiveInt($input->month);
+        $referenceYear = $this->parseYear($input->year);
+        $referenceMonth = StatisticsQueryValue::parsePositiveInt($input->month);
         $referenceQuarter = $this->parseQuarter($input->quarter);
 
         if (StatisticsFilterPeriod::Year === $period) {
@@ -145,14 +149,14 @@ final readonly class StatisticsFilterFactory
             $referenceQuarter = null;
         }
 
-        if (StatisticsFilterScope::MyHospitals === $scope && (!$user instanceof User || !$this->hospitalAccess->canUseMyHospitalsScope($user))) {
+        if (StatisticsFilterScope::MyHospitals === $scope && (!$user instanceof User || !$this->hospitalAccess->canUseMyHospitalsScope($user, $hospitalPermission))) {
             $scope = StatisticsFilterScope::Public;
             if ($explicitMyHospitalsInUrl) {
                 $requiresPublicRedirect = true;
             }
         }
 
-        if (StatisticsFilterScope::Hospital === $scope && $user instanceof User && null !== $hospitalId && !$this->hospitalAccess->canSelectHospitalScope($user, $hospitalId)) {
+        if (StatisticsFilterScope::Hospital === $scope && $user instanceof User && null !== $hospitalId && !$this->hospitalAccess->canSelectHospitalScope($user, $hospitalId, $hospitalPermission)) {
             $scope = StatisticsFilterScope::Public;
             $hospitalId = null;
             $requiresPublicRedirect = true;
@@ -175,6 +179,7 @@ final readonly class StatisticsFilterFactory
             $requiresPublicRedirect,
             $stateId,
             $dispatchAreaId,
+            $hospitalPermission,
         );
     }
 
@@ -259,20 +264,19 @@ final readonly class StatisticsFilterFactory
         return HospitalCohortKey::tryFrom($raw);
     }
 
-    private function parsePositiveInt(mixed $value): ?int
+    /**
+     * A period ends on the first day of the next year, and dates are written with four digits.
+     */
+    private function parseYear(mixed $value): ?int
     {
-        if (null === $value || '' === $value) {
-            return null;
-        }
+        $year = StatisticsQueryValue::parsePositiveInt($value);
 
-        $int = (int) $value;
-
-        return $int > 0 ? $int : null;
+        return null !== $year && $year < 9999 ? $year : null;
     }
 
     private function parseQuarter(mixed $value): ?int
     {
-        $parsed = $this->parsePositiveInt($value);
+        $parsed = StatisticsQueryValue::parsePositiveInt($value);
         if (null === $parsed) {
             return null;
         }

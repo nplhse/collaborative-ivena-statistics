@@ -16,9 +16,9 @@ final class MessengerMonitoringTransportsTest extends TestCase
 {
     public function testTheTransportListMatchesTheMessengerConfiguration(): void
     {
-        /** @var array{framework: array{messenger: array{transports: array<string, mixed>}}} $config */
+        /** @var array{messenger: array{transports: array<string, mixed>}} $config */
         $config = Yaml::parseFile(\dirname(__DIR__, 5).'/config/packages/messenger.yaml');
-        $transports = $config['framework']['messenger']['transports'];
+        $transports = $config['messenger']['transports'];
         unset($transports['sync']);
         // The failure transport is a DSN string; the others name their Doctrine queue.
         $queues = array_map(

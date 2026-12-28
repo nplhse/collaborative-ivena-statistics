@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Encounter\Contract\Plugin;
 
+use App\Plugin\Contract\PluginBundleInterface;
+
 /**
- * Marks a Symfony bundle that contributes encounter schemas (ADR 037). Encounter imports the bundle's
- * `config/routes.php` (if it has one), so enabling the bundle in `config/bundles.php` needs no route file in
- * the application. The bundle registers its services, Doctrine mapping and migrations path itself.
+ * Marks the bundle of a plugin that contributes encounter schemas (ADR 037): a plugin bundle (ADR 057) whose routes
+ * the application imports like those of every plugin. The bundle registers its services, Doctrine mapping and
+ * migrations path itself.
  */
-interface EncounterPluginBundleInterface
+interface EncounterPluginBundleInterface extends PluginBundleInterface
 {
 }

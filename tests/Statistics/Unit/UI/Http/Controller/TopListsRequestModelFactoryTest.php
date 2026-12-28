@@ -8,6 +8,7 @@ use App\Statistics\Application\TopList\TopListLimitPolicy;
 use App\Statistics\Application\TopList\TopListPageSizePolicy;
 use App\Statistics\UI\Http\Controller\TopListsRequestModelFactory;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\InputBag;
 
 final class TopListsRequestModelFactoryTest extends TestCase
 {
@@ -15,9 +16,9 @@ final class TopListsRequestModelFactoryTest extends TestCase
     {
         $factory = $this->factory();
 
-        $model = $factory->fromQuery([
+        $model = $factory->fromQuery(new InputBag([
             'limit' => '10',
-        ], 'top_diagnoses');
+        ]), 'top_diagnoses');
 
         self::assertSame('top_diagnoses', $model->topListKey);
         self::assertSame(10, $model->limit->queryValue());
@@ -30,19 +31,19 @@ final class TopListsRequestModelFactoryTest extends TestCase
     {
         $factory = $this->factory();
 
-        self::assertSame(25, $factory->fromQuery(['limit' => 'invalid'], 'top_diagnoses')->limit->queryValue());
-        self::assertSame(25, $factory->fromQuery([], 'top_diagnoses')->limit->queryValue());
+        self::assertSame(25, $factory->fromQuery(new InputBag(['limit' => 'invalid']), 'top_diagnoses')->limit->queryValue());
+        self::assertSame(25, $factory->fromQuery(new InputBag([]), 'top_diagnoses')->limit->queryValue());
     }
 
     public function testParsesAllLimitCompareAndPage(): void
     {
         $factory = $this->factory();
 
-        $model = $factory->fromQuery([
+        $model = $factory->fromQuery(new InputBag([
             'limit' => 'all',
             'page' => '3',
             'compare' => '1',
-        ], 'top_diagnoses');
+        ]), 'top_diagnoses');
 
         self::assertTrue($model->limit->isAll);
         self::assertSame(3, $model->page);
@@ -54,10 +55,10 @@ final class TopListsRequestModelFactoryTest extends TestCase
     {
         $factory = $this->factory();
 
-        self::assertSame(50, $factory->fromQuery(['per_page' => '50'], 'top_diagnoses')->pageSize);
-        self::assertSame(100, $factory->fromQuery(['per_page' => '100'], 'top_diagnoses')->pageSize);
-        self::assertSame(25, $factory->fromQuery(['per_page' => '10'], 'top_diagnoses')->pageSize);
-        self::assertSame(25, $factory->fromQuery(['per_page' => 'invalid'], 'top_diagnoses')->pageSize);
+        self::assertSame(50, $factory->fromQuery(new InputBag(['per_page' => '50']), 'top_diagnoses')->pageSize);
+        self::assertSame(100, $factory->fromQuery(new InputBag(['per_page' => '100']), 'top_diagnoses')->pageSize);
+        self::assertSame(25, $factory->fromQuery(new InputBag(['per_page' => '10']), 'top_diagnoses')->pageSize);
+        self::assertSame(25, $factory->fromQuery(new InputBag(['per_page' => 'invalid']), 'top_diagnoses')->pageSize);
     }
 
     private function factory(): TopListsRequestModelFactory

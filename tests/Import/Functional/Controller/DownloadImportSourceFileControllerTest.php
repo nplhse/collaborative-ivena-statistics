@@ -26,7 +26,6 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Download of the original file of an import. Who may download it is covered by `ImportVoterTest` (DOWNLOAD_SOURCE),
@@ -35,8 +34,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DownloadImportSourceFileControllerTest extends WebTestCase
 {
-    use Factories;
-
     private const string CONTENT = "col1;col2\nvalue1;value2\n";
 
     /** @var list<string> */

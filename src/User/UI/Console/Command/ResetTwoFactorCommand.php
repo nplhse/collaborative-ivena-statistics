@@ -16,8 +16,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * Last resort when an administrator lost the authenticator app and the backup codes and no other administrator can
  * reset it in the user list (#1357, ADR 040). Writes an audit entry and tells the user by mail.
- *
- * @psalm-suppress UnusedClass
  */
 #[AsCommand(
     name: 'app:user:reset-two-factor',

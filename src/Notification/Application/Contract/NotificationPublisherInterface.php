@@ -15,6 +15,5 @@ use App\Notification\Application\Publishing\NotificationRequest;
  */
 interface NotificationPublisherInterface
 {
-    /** @psalm-suppress PossiblyUnusedMethod Port for producing contexts; the first caller arrives with step 3b of ADR 016. */
     public function publish(NotificationRequest $request): void;
 }

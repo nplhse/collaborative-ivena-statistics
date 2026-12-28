@@ -20,7 +20,6 @@ use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Administrators review hospital assignment requests (#975) through the detail page and its forms.
@@ -28,8 +27,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class HospitalAssignmentRequestCrudControllerTest extends WebTestCase
 {
-    use Factories;
-
     private KernelBrowser $client;
     private User $requester;
     private User $owner;

@@ -14,8 +14,6 @@ use Symfony\Component\Mailer\Event\SentMessageEvent;
  * Counts mails handed to the mail server and failed attempts (#974), for transactional and notification mails alike.
  * A failed attempt is retried by Messenger (`async_mail`); the retries show in `messenger.messages`. Nothing of the
  * mail (recipient, subject, kind) is sent.
- *
- * @psalm-suppress UnusedClass
  */
 final readonly class MailMetricSubscriber
 {

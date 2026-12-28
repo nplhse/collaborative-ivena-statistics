@@ -9,7 +9,7 @@ use App\Allocation\Domain\Entity\Occasion;
 use App\Allocation\Domain\Enum\AllocationGender;
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Kpi\Infrastructure\Repository\KpiDailyRepository;
-use App\Shared\Application\Locale\LocaleNumberFormat;
+use App\Shared\Application\Locale\ShareFormatter;
 use App\Statistics\Application\CellSuppression\CellSuppressionContext;
 use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
 use App\Statistics\Application\CellSuppression\CellSuppressionReason;
@@ -54,20 +54,6 @@ final readonly class MonthlyReportBuilder
     /** Months in the sparkline of the allocation tile, the report month included (#1239). */
     public const int TREND_MONTHS = 6;
 
-    /** @var array<string, string> */
-    private const array GENDER_BAR_CLASSES = [
-        'M' => 'bg-primary',
-        'F' => 'bg-pink',
-        'X' => 'bg-purple',
-    ];
-
-    /** @var array<int, string> */
-    private const array URGENCY_BAR_CLASSES = [
-        1 => 'bg-red',
-        2 => 'bg-yellow',
-        3 => 'bg-green',
-    ];
-
     public function __construct(
         private MonthlyReportPeriodResolver $periodResolver,
         private StatisticsScopeResolver $scopeResolver,
@@ -84,6 +70,7 @@ final readonly class MonthlyReportBuilder
         private UrlGeneratorInterface $urlGenerator,
         private StatisticsSourceDataProbe $sourceDataProbe,
         private CellSuppressionLabel $cellSuppressionLabel,
+        private ShareFormatter $shareFormatter,
     ) {
     }
 
@@ -132,6 +119,7 @@ final readonly class MonthlyReportBuilder
         );
         $previous = $cells?->with($previousOverviewMetrics->hospitalsByCell);
         $totalHidden = $current?->reason('scoped_total', $allocationCount);
+        $transportValuesHidden = $current?->reason('transport_valid', $overviewMetrics->transportValid);
         $previousTotalHidden = $previous?->reason('scoped_total', $previousOverviewMetrics->scopedTotal);
         $yearAgoTotalHidden = null;
         if ($cells instanceof CellSuppressionContext && $hasData) {
@@ -170,11 +158,12 @@ final readonly class MonthlyReportBuilder
         $resusHidden = $current?->reason('resus', $overviewMetrics->resus);
 
         // #1788: a month without allocations has no share, not 0 %.
+        // #2998: shares stay unrounded for the formatter; changes are taken between the rounded shares, as shown.
         $withPhysicianPercent = $hasData
-            ? round(100 * $overviewMetrics->withPhysician / $allocationCount, 1)
+            ? (float) (100 * $overviewMetrics->withPhysician / $allocationCount)
             : null;
         $resusPercent = $hasData
-            ? round(100 * $overviewMetrics->resus / $allocationCount, 1)
+            ? (float) (100 * $overviewMetrics->resus / $allocationCount)
             : null;
 
         $topDiagnoses = $hasData ? $this->mapTopRows(
@@ -267,16 +256,22 @@ final readonly class MonthlyReportBuilder
                     1,
                 );
                 $withPhysicianMomPercent = !$physicianHidden instanceof CellSuppressionReason && !$previous?->reason('with_physician', $previousOverviewMetrics->withPhysician) instanceof CellSuppressionReason
-                    ? round($withPhysicianPercent - $previousWithPhysicianPercent, 1)
+                    ? round(round($withPhysicianPercent, 1) - $previousWithPhysicianPercent, 1)
                     : null;
                 $resusMomPercent = !$resusHidden instanceof CellSuppressionReason && !$previous?->reason('resus', $previousOverviewMetrics->resus) instanceof CellSuppressionReason
-                    ? round($resusPercent - $previousResusPercent, 1)
+                    ? round(round($resusPercent, 1) - $previousResusPercent, 1)
                     : null;
             }
 
+            // #2790: the mean follows the month's case count, so a hidden count hides the mean and its change. #2869:
+            // it also needs enough values, in both months for the change.
             if (
                 null !== $overviewMetrics->meanTransportMinutes
                 && null !== $previousOverviewMetrics->meanTransportMinutes
+                && !$totalHidden instanceof CellSuppressionReason
+                && !$previousTotalHidden instanceof CellSuppressionReason
+                && !$transportValuesHidden instanceof CellSuppressionReason
+                && !$previous?->reason('transport_valid', $previousOverviewMetrics->transportValid) instanceof CellSuppressionReason
             ) {
                 $meanTransportMomMinutes = round(
                     $overviewMetrics->meanTransportMinutes - $previousOverviewMetrics->meanTransportMinutes,
@@ -317,7 +312,7 @@ final readonly class MonthlyReportBuilder
             allocationCount: $allocationCount,
             withPhysicianPercent: $withPhysicianPercent,
             withPhysicianMomPercent: $withPhysicianMomPercent,
-            meanTransportMinutes: $hasData ? $overviewMetrics->meanTransportMinutes : null,
+            meanTransportMinutes: $hasData && !$totalHidden instanceof CellSuppressionReason && !$transportValuesHidden instanceof CellSuppressionReason ? $overviewMetrics->meanTransportMinutes : null,
             meanTransportMomMinutes: $meanTransportMomMinutes,
             resusPercent: $resusPercent,
             resusMomPercent: $resusMomPercent,
@@ -357,6 +352,7 @@ final readonly class MonthlyReportBuilder
             allocationCountSuppressionLabel: $this->label($totalHidden),
             withPhysicianSuppressionLabel: $this->label($physicianHidden),
             resusSuppressionLabel: $this->label($resusHidden),
+            meanTransportSuppressionLabel: $this->label($totalHidden) ?? $this->observationsLabel($transportValuesHidden),
         );
     }
 
@@ -730,14 +726,14 @@ final readonly class MonthlyReportBuilder
         $rank = 1;
         foreach ($rows as $index => $row) {
             $reason = $hidden['row.'.$index] ?? null;
-            $share = $total > 0 ? round(100 * $row['count'] / $total, 1) : 0.0;
+            $share = $total > 0 ? (float) (100 * $row['count'] / $total) : 0.0;
             $mapped[] = $reason instanceof CellSuppressionReason
                 ? new MonthlyReportTopRow($rank, $row['label'], 0, '—', $this->label($reason))
                 : new MonthlyReportTopRow(
                     $rank,
                     $row['label'],
                     $row['count'],
-                    LocaleNumberFormat::percent($share, 1, $locale),
+                    $this->shareFormatter->format($share, $locale, short: true),
                 );
             ++$rank;
         }
@@ -766,14 +762,15 @@ final readonly class MonthlyReportBuilder
         $segments = [];
         foreach (AllocationUrgency::cases() as $case) {
             $segments[] = $this->distributionSegment(
-                $this->translator->trans('stats.closed_department.urgency.sk'.$case->value, [], 'statistics', $locale),
+                $this->translator->trans($case->label(), [], 'messages', $locale),
                 $urgencyCounts[$case->value] ?? 0,
                 $total,
                 $previousUrgencyCounts[$case->value] ?? 0,
                 $previousTotal,
-                self::URGENCY_BAR_CLASSES[$case->value] ?? 'bg-secondary',
+                'bg-urgency-'.$case->value,
                 $hidden[$keyPrefix.$case->value] ?? null,
                 isset($previousHidden[$keyPrefix.$case->value]),
+                $this->translator->trans($case->codeLabel(), [], 'messages', $locale),
             );
         }
 
@@ -806,7 +803,7 @@ final readonly class MonthlyReportBuilder
                 $total,
                 $previousGenderCounts[$case->value] ?? 0,
                 $previousTotal,
-                self::GENDER_BAR_CLASSES[$case->value] ?? 'bg-secondary',
+                'bg-'.$case->colorKey(),
                 $hidden['gender.'.$case->value] ?? null,
                 isset($previousHidden['gender.'.$case->value]),
             );
@@ -846,12 +843,13 @@ final readonly class MonthlyReportBuilder
         string $barClass,
         ?CellSuppressionReason $hidden = null,
         bool $previousHidden = false,
+        ?string $shortLabel = null,
     ): MonthlyReportSegment {
         if ($hidden instanceof CellSuppressionReason) {
-            return new MonthlyReportSegment($label, 0, 0.0, $barClass, null, $this->label($hidden));
+            return new MonthlyReportSegment($label, 0, 0.0, $barClass, null, $this->label($hidden), $shortLabel);
         }
 
-        $percent = $total > 0 ? round(100 * $count / $total, 1) : 0.0;
+        $percent = $total > 0 ? (float) (100 * $count / $total) : 0.0;
         $previousPercent = $previousTotal > 0 && !$previousHidden
             ? round(100 * $previousCount / $previousTotal, 1)
             : null;
@@ -861,13 +859,19 @@ final readonly class MonthlyReportBuilder
             $count,
             $percent,
             $barClass,
-            null !== $previousPercent ? round($percent - $previousPercent, 1) : null,
+            null !== $previousPercent ? round(round($percent, 1) - $previousPercent, 1) : null,
+            shortLabel: $shortLabel,
         );
     }
 
     private function label(?CellSuppressionReason $reason): ?string
     {
         return $reason instanceof CellSuppressionReason ? $this->cellSuppressionLabel->label($reason) : null;
+    }
+
+    private function observationsLabel(?CellSuppressionReason $reason): ?string
+    {
+        return $reason instanceof CellSuppressionReason ? $this->cellSuppressionLabel->observationsLabel($reason) : null;
     }
 
     /**

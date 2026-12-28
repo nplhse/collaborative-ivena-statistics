@@ -18,7 +18,9 @@ Source: CSV or plain-text files (`.csv`, `.txt`) uploaded through the import UI.
 
 Excel files (`.xls`, `.xlsx`) are **not** supported. The importer reads rows via `SplCsvRowReader`; users must export spreadsheet data as CSV first.
 
-The reader accepts UTF-8 (with or without byte order mark) and ISO-8859-1 (`EncodingDetector`), and LF, CRLF or CR
+The reader accepts UTF-8 (with or without byte order mark), ISO-8859-1 and the DOS code page CP850 (`EncodingDetector`;
+a file that is not UTF-8 counts as CP850 when its first 8 KB spell more German umlauts in CP850 than in ISO-8859-1,
+#2653), and LF, CRLF or CR
 line endings. A file that ends its lines with CR only (classic Mac, some macOS tools; #2338) is recognised by its first
 line break (`SplCsvStreamFactory::usesCrLineEndings()`, first 8 KB) and read through the stream filter
 `CrLineEndingFilter` after the conversion to UTF-8, which turns every lone CR into LF; a CR at the end of a read chunk
@@ -64,6 +66,32 @@ The file input uses `accept=".csv,.txt"`. Windows may report CSV exports as `app
 
 User-facing messages are in the `validators` domain (`validation.import.*`); help text on the form uses `label.import.helpFile` in the `import` domain.
 
+## Shared source files
+
+Allocation and closure imports with the same content share one stored file (#2648, ADR 055). Every upload is stored
+first, and the submission leads to the processing page without waiting for other imports (#3275). When the worker
+starts to process the import, `ImportFileSharing::useFileOfOlderImport()` compares the SHA-256 checksum
+(`import.file_checksum`) with the older imports of the same type whose raw data is still there. When one of their files
+still exists, the import refers to it from then on (`import.file_path`), and its own file is deleted (log
+`import.upload.duplicate_discarded`, with the id of this import) unless another import uses it. So the first file
+stays, and the later copy goes. There is no time window: any such stored file counts. The import itself stays, so the
+same file uploaded twice for the same hospital still gives two imports. An import for another hospital starts with a
+copy of the source file and is treated the same way. Encounter uploads are never shared; their files follow their own
+deletion rules ([encounter README](../encounter/README.md#upload-file-retention)). Files stored twice before #2648 stay
+until the newer import is processed again.
+
+A stored file is used by every import with its path whose raw data has not been removed. It is deleted only when the
+last of them goes: [deleting an import](#deletion-cleanup) (also through hospital data removal) and the
+[raw data retention](../../05-operations/import-raw-data-retention.md) keep a file that another import still uses. The
+import page names the other imports of the file (linked when the user may view them, otherwise counted), and the
+delete dialog says that the file stays.
+
+The worker, the deletion of an import and the raw data retention check for other users of a file, change the database
+and delete the file under one application-wide lock (`ImportFileSharing::whileLocked()`, #3275). Otherwise a file
+could be deleted while another import starts to use it. Whoever finds the lock taken waits and then continues; creating
+an import does not need the lock. It is a PostgreSQL advisory lock (`app.lock.store`), so it applies to the web
+application and all workers.
+
 ## Background upload
 
 The file field of the upload form is a drop area around the native file input (#977). Selecting or dropping a file uploads it at once, while the user fills in the rest of the form; the submission then sends only a token. Without JavaScript the form is the plain file upload it was before.
@@ -76,6 +104,24 @@ The file field of the upload form is a drop area around the native file input (#
 6. **Cleanup:** the hourly scheduler job `import_pending_upload_purge` deletes pending files older than 24 hours (`PendingImportUploadStore::RETENTION_HOURS`, by file time), metric `deleted_files` ([messenger-monitoring.md](../../05-operations/messenger-monitoring.md#scheduler-jobs-in-the-run-log)).
 
 Automatic detection of the file format and preselection of the import type are not part of this; see #1005.
+
+## Processing page and expected duration
+
+After the submission the user is on `/import/{id}/processing`, which polls the status of the import. While the import is
+not finished, the page shows how long the processing will probably take (#3365):
+
+- **Estimate:** `ImportDurationForecastQuery` reads the last 50 successful runs (`completed`, `partial`) of the same
+  import type. The estimate is the median processing time (`started_at` to `finished_at`) of the five runs with the most
+  similar file size, shown in whole minutes, rounded up. With fewer than five runs there is no estimate.
+- **Late:** the page says that the import takes longer than usual and that the data is stored safely. This text appears
+  after twice the estimated time, but not before one minute; without an estimate it appears after five minutes. The
+  time counts from the request of the current run, so it includes the time in the queue.
+- **Limit:** the estimate does not include the time in the queue. One worker processes all messages one after another
+  ([messenger workers](../../05-operations/messenger-workers.md)).
+
+When an existing import is processed again, the import keeps the result of the previous run until a worker starts the new
+one. `ImportCurrentStatus` therefore reports the import as pending while its current run is open, so the page waits for
+the new run (#3451). The import list and the detail page still show the previous result during that time.
 
 ## Import options and the target hospital override
 
@@ -113,7 +159,8 @@ The first option is **Override target hospital** (#878). It lets a real allocati
 - `ImportAllocationsMessageHandler`
 - `ImportClosuresMessageHandler`
 - `ImportRunLifecycle`, `ImportRunCommitGuard`, `ImportRunErrorClassifier` (see [import-runs.md](import-runs.md))
-- `AllocationImporter`
+- `AllocationImporter`, `ClosureImporter`, `SingleShortNameAssigner`, `ShortNameRowCheck` (which rows belong to the hospital,
+  by their [IVENA short name](../allocation/hospital-short-names.md#checking-import-rows), #2647, #2669, #3404)
 - `RuleBasedRowTypeDetector`
 - `ImportRequeueBatchOrchestrator`
 - `ImportAllowedFileTypes`, `ImportUploadGuard`, `ImportSourceFile` / `ImportSourceFileValidator` (upload validation)
@@ -151,12 +198,32 @@ them. The facts go into one reject (`FORMAT_UNSUPPORTED | Unsupported file layou
 | header columns … | records with another column count … | first at record …`, records counted with the header as
 record 1), which shows in the reject list of the import. Empty files keep the existing `no_rows` result.
 
-A legacy message without run id ([import-runs.md](import-runs.md#legacy-messages-and-deployment)) runs the same check
-(#2337): the import fails with the same reject before the rows of an earlier run are removed, only without an
-`ImportRun`.
-
 The same read records the [format profile](format-profile.md) of the file on the import (#1993), whether the check
 passes or not.
+
+### Ignored columns
+
+Allocation exports carry many columns the importer leaves out on purpose
+(`ImportFileStructureCheck::KNOWN_IGNORED_HEADERS`, #2331). The format profile does not list them as unknown. By
+normalized header name:
+
+- hospital address and supply area: `krankenhaus`, `khs_versorgungsgebiet`;
+- derived calendar fields: `datum`, `uhrzeit`, `erstellungsdatum`, and `tag_`, `wochentag_`, `monat_`, `monatsname_`,
+  `jahr_`, `stunde_` and `minute_` each of `erstellungsdatum` and `eintreffzeit`;
+- facility, practice and accessibility fields: `art_der_einrichtung`, `typ`, `partnerpraxisnummer`, `praxis_typ`,
+  `praxis_art`, `praxis_kooperationsform`, `praxis_oeffnungszeiten`, `barrierefreiheit`,
+  `bemerkungen_zu_barrierefreiheit`, `mehrsprachigkeit`;
+- identifiers and personal references, never read: `disponent`, `funkrufname`, `funkrufname_leitstelle`,
+  `kfz_kennzeichen`, `kis_nr`, `leitstelle_tel`, `vak_nr`, `vak_nr_leitstelle`, `plt_nr`, `transportnummer`,
+  `masterfall_id`, `smed_url`;
+- process and clinical fields that no analysis uses yet: `fms_status_0`, `fms_status_3`, `fms_status_4`,
+  `fms_status_7`, `fms_status_8`, `transportbereit`, `transportprioritaet`, `patientenankunft`, `bestaetigt_am`,
+  `alarmierungsbestaetigung`, `qualifiziert_gesichtet`, `assessment_vorhanden`, `pzc_synonym`, `pzc_text`,
+  `manv_abschnitt`, `manv_patientenablage_zeitpunkt`, `arztbegleitung_notwendig` (older exports:
+  `arztbegleitung_erforderlich`), `gewichtsklasse`, `polizeibegleitet`, `patienten_uebergabepunkt_puep`,
+  `schockraum_2`, `schockraum_art`.
+
+Reading one of them later is a change of its own; the list only says that a column is known.
 
 ## Allocation rows: incomplete source values
 
@@ -179,6 +246,39 @@ Some IVENA exports leave fields empty (#127). The allocation mapper and `Allocat
 - **Still rejected, with a message that names the cause** (`import.reject.*` in the `validators` domain): no valid
   PZC (urgency and indication code are derived from it), no indication text, and no department that can be derived.
 
+### Values of other federal states
+
+Exports from outside Hesse fill some columns differently (first seen in an export from Bavaria):
+
+- **Transport type:** the vehicle types `RTW`, `KTW`, `NAW`, `ITW` and `MZF` count as ground transport, like `Boden`.
+- **Infection:** `I-` means "not infectious" and is stored as no infection, like `k.A.` and `Keine` (#3413). MCI rows
+  use the same rule.
+- **ABCD:** the levels carry a number (`A1-Frei`) and other names. They are stored as the existing levels:
+
+| Column | Value in the export → stored level |
+|---|---|
+| Airway | `A1-Frei` → free, `A2-Gefährdet` → at risk, `A3-Gesichert` → intubated |
+| Breathing | `B1-Unbeeinträchtigt` → spontaneous, `B2-Beeinträchtigt` → insufficient, `B3-NIV` → NIV, `B3-INV` → invasive |
+| Circulation | `C1-Stabil` → stable, `C2-Stabil nach Therapie` and `C3-Katech.` → stable with medication, `C4-Instabil unter Therapie` → unstable |
+| Disability | `D1-Wach` → awake, `D2-Getrübt` → GCS below 15, `Bewusstlos` → GCS below 9, `D4-Sed/Nark` → anesthetized |
+
+  Some levels are only the closest match: `A3-Gesichert` can also be a supraglottic airway, and `D4-Sed/Nark` can also be a
+  sedation. An unknown value is logged and stored as no level.
+- **Empty columns for physician, ventilation and CPR** are derived for allocations. A recorded value always wins, also
+  a recorded "no":
+
+| Flag | "Yes" when its column is empty and |
+|---|---|
+| With physician | the transport type is `NAW` |
+| Ventilated | Breathing is `B3-INV` or `B3-NIV` |
+| CPR | the normalized indication has code 131 to 134, and the transport type is `RTW`, `KTW` or `NAW` |
+
+The first two rules are in `FlagsFromOtherColumns`, the CPR rule is in `AllocationCprFromIndicationResolver`. The CPR rule
+does not apply to `Boden` and `Luft`, because these exports record CPR and an empty column means "no". An indication text
+without a normalized indication gives "no" until it is assigned and the import is reprocessed. The application does not
+store whether a "yes" was recorded or derived. MCI rows keep an empty column as unknown. Shock and work accident cannot be
+derived: an empty column is stored as "no".
+
 Imports rejected before this change keep their rejects until they are reprocessed ([Reprocessing](#reprocessing)).
 
 ## Order and error handling
@@ -186,6 +286,8 @@ Imports rejected before this change keep their rejects until they are reprocesse
 - Previous run data may be cleaned up before a re-run
 - Missing file / invalid preconditions end the run as `failed` with a reason code and mark the import as failed
 - Row-level business errors become rejects
+- Allocation and closure rows whose IVENA short name is unknown or belongs to another hospital are skipped and counted on the
+  import, not rejected ([hospital-short-names.md](../allocation/hospital-short-names.md#checking-import-rows))
 - Non-retryable errors end the run as `failed`; retryable database errors (connection loss, deadlock, lock timeout) are rethrown so Messenger retries the run. Details: [import-runs.md](import-runs.md#errors)
 
 ## Deletion cleanup
@@ -197,9 +299,10 @@ When an import is deleted (UI, admin or a [bulk deletion](bulk-actions.md#delete
 - Rows other contexts stored for the import, through `ImportDataRemoverInterface` implementations
   ([extension point](../../02-architecture/extension-points.md#import-data-removers)); today the encounters the import
   created ([encounter README](../encounter/README.md#model)) and the encounter links of its allocations or
-  visits ([matching](../encounter/README.md#matching))
+  visits ([matching](../../../plugins/ed-visit/docs/matching.md))
 - Batch-run history entries for that import
-- The uploaded source file under `var/imports/...`
+- The uploaded source file under `var/imports/...`, unless another import still uses it
+  ([shared source files](#shared-source-files))
 - The reject CSV file, if one was written during processing
 
 A data remover can refuse the deletion (`ImportDeletionRefusedException`,
@@ -224,7 +327,7 @@ An existing import can be processed again from its stored source file with **Rep
 > import's allocations and restores them after the next successful run for the new allocation with the same key
 > (hospital, IVENA case id hash, event data); the matcher recreates the automatic links
 > ([ADR 050](../../02-architecture/decisions/050-carry-over-of-match-decisions-on-reprocess.md),
-> [encounter README](../encounter/README.md#carry-over-on-reprocess)). Decisions of allocations whose key changed
+> [encounter README](../../../plugins/ed-visit/docs/matching.md#carry-over-on-reprocess)). Decisions of allocations whose key changed
 > are dropped; the import page shows how many were restored, dropped or ambiguous to people who may review the
 > hospital's matches. Deleting an import still removes everything.
 
@@ -309,7 +412,7 @@ Example: uploads on 1 July, 1 August, 1 September and 1 October have gaps of 31,
 
 Administrators and the owner of the import's hospital can download the original uploaded file from the import detail page (`/import/{id}`), for example to keep a copy before the hospital leaves the platform (#1569). The file is served through `DownloadImportSourceFileController` at `/import/{id}/source-file` — not via a public path under `var/imports/`.
 
-- Access requires `ImportVoter::DOWNLOAD_SOURCE`. For allocation and closure imports it is granted to `ROLE_ADMIN` and to the hospital owner. It is not granted to the creator of the import or to other users with grants, because source files hold the IVENA free text and the case number in clear. For encounter imports it is granted to users with the encounter grant `UPLOAD` (or `ROLE_ADMIN`) while the file is kept ([encounter README](../encounter/README.md#upload-file-retention)).
+- Access requires `ImportVoter::DOWNLOAD_SOURCE`. For allocation and closure imports it is granted to `ROLE_ADMIN` and to the hospital owner. It is not granted to the creator of the import or to other users with grants, because source files hold the IVENA free text and the case number in clear. An import created with "import for another hospital" is marked (`import.copied_from_other_hospital`) and grants its file only to `ROLE_ADMIN` and to a hospital owner who created the copy: it uses the complete file of the original import, with the rows of the other hospitals (#3287). Only the uploader of the original file can create a copy, so this owner knows the file (#3403). For encounter imports it is granted to users with the encounter grant `UPLOAD` (or `ROLE_ADMIN`) while the file is kept ([encounter README](../encounter/README.md#upload-file-retention)).
 - The download link is shown only when the voter grants access and the file is still stored; otherwise the card says that the original file is no longer stored.
 - Source files and rejected rows are deleted after the raw data retention period (12 months after the upload, `auto_purge` off until v1.0); the card then says when and why, and the import can no longer be reprocessed ([import-raw-data-retention.md](../../05-operations/import-raw-data-retention.md), #1574).
 - Requesting the download of a missing file redirects to the import detail page with the same message.

@@ -13,13 +13,10 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class IndicationSubjectResolverTest extends KernelTestCase
 {
-    use Factories;
-
     public function testResolveSingleReturnsIndicationSubject(): void
     {
         self::bootKernel();

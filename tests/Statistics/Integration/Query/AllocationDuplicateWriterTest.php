@@ -20,13 +20,10 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class AllocationDuplicateWriterTest extends KernelTestCase
 {
-    use Factories;
-
     private AllocationDuplicateWriter $writer;
 
     private Connection $connection;

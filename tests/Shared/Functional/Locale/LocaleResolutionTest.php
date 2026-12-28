@@ -11,7 +11,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Wiring of locale resolution and the locale switch over HTTP. The account locale is checked on more than one request:
@@ -26,13 +25,11 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class LocaleResolutionTest extends WebTestCase
 {
-    use Factories;
-
     public function testGuestWithGermanBrowserGetsGermanLocale(): void
     {
         $client = self::createClient();
 
-        $client->request(Request::METHOD_GET, '/', server: [
+        $client->request(Request::METHOD_GET, '/login', server: [
             'HTTP_Accept-Language' => 'de-DE,de;q=0.9',
         ]);
 
@@ -112,7 +109,7 @@ final class LocaleResolutionTest extends WebTestCase
         $client = self::createClient();
         $client->getCookieJar()->set($this->createLocaleCookie('en'));
 
-        $client->request(Request::METHOD_GET, '/', server: ['HTTP_Accept-Language' => 'de-DE,de;q=0.9']);
+        $client->request(Request::METHOD_GET, '/login', server: ['HTTP_Accept-Language' => 'de-DE,de;q=0.9']);
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('html[lang="en"]');

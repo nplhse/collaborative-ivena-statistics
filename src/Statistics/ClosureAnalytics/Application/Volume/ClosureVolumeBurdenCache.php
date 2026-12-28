@@ -14,11 +14,13 @@ use Symfony\Contracts\Cache\ItemInterface;
 
 /**
  * Keeps the overview burden per criteria and stratum, since one calculation can take seconds.
- * Every closure rebuild clears it; the lifetime bounds how far an open period lags behind "now".
+ * Every closure rebuild clears it. A deploy and the first day of a month compute the results again, because an open
+ * period lags behind "now" until then.
  */
 final readonly class ClosureVolumeBurdenCache
 {
-    private const int TTL_SECONDS = 86400;
+    /** 90 days, like the results of the projection (#3205): the results depend on imported data. */
+    private const int TTL_SECONDS = 90 * 86400;
 
     public function __construct(
         private ClosureVolumeReadModel $readModel,

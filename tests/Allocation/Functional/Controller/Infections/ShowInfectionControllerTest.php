@@ -9,13 +9,11 @@ use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ShowInfectionControllerTest extends WebTestCase
 {
     use InteractsWithAuthenticatedUser;
-    use Factories;
 
     public function testDetailPageShowsInfectionCatalogModules(): void
     {
@@ -25,7 +23,7 @@ final class ShowInfectionControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/explore/infection/'.$infection->getPublicIdString());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#infection-name', 'MRSA');
+        self::assertSelectorTextContains('h1', 'MRSA');
         self::assertSelectorExists('[data-testid="catalog-detail"]');
         self::assertSelectorExists('[data-testid="catalog-actions"]');
 

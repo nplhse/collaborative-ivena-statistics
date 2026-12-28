@@ -11,14 +11,12 @@ use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ShowStateControllerTest extends WebTestCase
 {
     use DispatchAreaShapes;
     use InteractsWithAuthenticatedUser;
-    use Factories;
 
     public function testTheListShowsTheStates(): void
     {
@@ -41,7 +39,7 @@ final class ShowStateControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/explore/state/'.$state->getPublicIdString());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#state-name', 'Hessen');
+        self::assertSelectorTextContains('h1', 'Hessen');
         self::assertSelectorTextContains('.list-inline-item', 'State');
         self::assertSelectorExists('[data-testid="catalog-detail"]');
         self::assertSelectorNotExists('[data-testid="catalog-description"]');

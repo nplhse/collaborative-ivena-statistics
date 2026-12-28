@@ -6,6 +6,7 @@ namespace App\Tests\Allocation\Functional\Controller\Allocations;
 
 use App\Allocation\Domain\Enum\AllocationUrgency;
 use App\Allocation\Infrastructure\Factory\AllocationFactory;
+use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\IndicationNormalizedFactory;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,7 +23,10 @@ final class ListAllocationsFilterEdgesTest extends ListAllocationsControllerTest
         ]);
         $this->seedDependencies();
 
-        AllocationFactory::createOne(['urgency' => AllocationUrgency::EMERGENCY]);
+        AllocationFactory::createOne([
+            'urgency' => AllocationUrgency::EMERGENCY,
+            'hospital' => HospitalFactory::createOne(['owner' => $user]),
+        ]);
 
         $client->loginUser($user);
         $crawler = $client->request(
@@ -32,8 +36,11 @@ final class ListAllocationsFilterEdgesTest extends ListAllocationsControllerTest
 
         self::assertResponseIsSuccessful();
         $filterAlert = $crawler->filter('.alert.alert-info')->text();
-        self::assertStringContainsString('Dringlichkeit: Notfallversorgung', $filterAlert);
+        self::assertStringContainsString('Dringlichkeit: SK1 (Notfallversorgung)', $filterAlert);
         self::assertStringNotContainsString('allocation.urgency.', $filterAlert);
+
+        $badge = $crawler->filter('tbody .badge [title="SK1 (Notfallversorgung)"]');
+        self::assertSame('SK1', $badge->filter('[aria-hidden]')->text());
     }
 
     public function testSecondaryIndicationSelectKeepsSelectedCatalogIdThatIsNotInOccurrenceList(): void
@@ -57,5 +64,18 @@ final class ListAllocationsFilterEdgesTest extends ListAllocationsControllerTest
             $unusedIndication->getId(),
         ));
         self::assertSame([], $this->extractAllocationIds($crawler));
+    }
+
+    /** PostgreSQL would refuse the query, so the list drops the value like any other invalid filter (#3156). */
+    public function testAnIdAboveTheRangeOfTheDatabaseSetsNoFilter(): void
+    {
+        $client = $this->createClientAsAdministrator();
+        $this->seedDependencies();
+        AllocationFactory::createOne();
+
+        $crawler = $client->request(Request::METHOD_GET, '/explore/allocation?department=99999999999&infection=99999999999');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $this->extractAllocationIds($crawler));
     }
 }

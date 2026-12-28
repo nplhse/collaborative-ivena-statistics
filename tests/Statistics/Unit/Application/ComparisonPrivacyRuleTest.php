@@ -40,4 +40,31 @@ final class ComparisonPrivacyRuleTest extends TestCase
     {
         self::assertSame($expected, ComparisonPrivacyRule::isShown($casesByHospital, [1, 2]));
     }
+
+    /**
+     * Hospitals 1 and 2 are the viewer's own; the scope holds 10, 20 and 30 with 10 cases each.
+     *
+     * @return iterable<string, array{array<int, array{scope: int, all: int}>, ?bool}>
+     */
+    public static function remainders(): iterable
+    {
+        $scope = [10 => ['scope' => 10, 'all' => 10], 20 => ['scope' => 10, 'all' => 10], 30 => ['scope' => 10, 'all' => 10]];
+
+        yield 'empty remainder' => [$scope, true];
+        yield 'remainder with one foreign hospital' => [$scope + [40 => ['scope' => 0, 'all' => 5]], false];
+        yield 'remainder with three foreign hospitals' => [$scope + [40 => ['scope' => 0, 'all' => 5], 50 => ['scope' => 0, 'all' => 5], 60 => ['scope' => 0, 'all' => 5]], true];
+        // Foreign remainder 90 + 5 + 5: the largest holds 90 %.
+        yield 'remainder dominated by one foreign hospital' => [$scope + [40 => ['scope' => 0, 'all' => 90], 50 => ['scope' => 0, 'all' => 5], 60 => ['scope' => 0, 'all' => 5]], false];
+        yield 'own hospital and one foreign hospital in the remainder' => [$scope + [1 => ['scope' => 0, 'all' => 5], 40 => ['scope' => 0, 'all' => 5]], false];
+        yield 'scope fails the rule itself' => [[10 => ['scope' => 10, 'all' => 10], 20 => ['scope' => 10, 'all' => 10], 30 => ['scope' => 0, 'all' => 5]], false];
+        yield 'only own hospitals in the scope' => [[1 => ['scope' => 10, 'all' => 10], 40 => ['scope' => 0, 'all' => 5]], true];
+        yield 'more cases in the scope than in all assignments' => [[10 => ['scope' => 10, 'all' => 9]] + $scope, null];
+    }
+
+    /** @param array<int, array{scope: int, all: int}> $cases */
+    #[DataProvider('remainders')]
+    public function testChecksTheRemainderAgainstAllAssignments(array $cases, ?bool $expected): void
+    {
+        self::assertSame($expected, ComparisonPrivacyRule::isShownWithRemainder($cases, [1, 2]));
+    }
 }

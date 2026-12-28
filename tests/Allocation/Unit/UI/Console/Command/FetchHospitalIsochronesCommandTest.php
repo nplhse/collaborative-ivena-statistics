@@ -12,11 +12,13 @@ use App\Allocation\Application\Contracts\StateLookupInterface;
 use App\Allocation\Application\Hospital\DTO\HospitalIsochroneFetchOutcome;
 use App\Allocation\Application\Hospital\HospitalGeoScopeResolver;
 use App\Allocation\Application\Hospital\HospitalIsochroneFetchService;
+use App\Allocation\Application\Hospital\OpenRouteServiceCallPacer;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\State;
 use App\Allocation\UI\Console\Command\FetchHospitalIsochronesCommand;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -142,6 +144,7 @@ final class FetchHospitalIsochronesCommandTest extends TestCase
             new HospitalGeoScopeResolver($lookup, $this->createStub(DispatchAreaLookupInterface::class), $states),
             $client,
             $store,
+            new OpenRouteServiceCallPacer(new MockClock()),
         )));
     }
 

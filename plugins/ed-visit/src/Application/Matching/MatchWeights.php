@@ -22,7 +22,7 @@ namespace Cois\Plugin\EdVisit\Application\Matching;
  * | `time.near` | −20 … −6 or +16 … +30 min | +2 | **+3** | +3 |
  * | `time.late` | +31 … +45 min | 0 | 0 | 0 |
  * | `time.outside` | otherwise (pass 2 only) | −2 | −2 | −2 |
- * | `sex.equal` / `sex.unknown` / `sex.different` | equal / one side diverse or unknown / male vs female | +2 / 0 / −4 | +2 / 0 / **−2** | +2 / 0 / −2 |
+ * | `gender.equal` / `gender.unknown` / `gender.different` | equal / one side diverse or unknown / male vs female | +2 / 0 / −4 | +2 / 0 / **−2** | +2 / 0 / −2 |
  * | `age.0` … `age.2`, `age.more` | age difference 0, 1, 2, more | +2, +1, 0, −2 | same | same |
  * | `arrival_route.ems` / `.unknown` / `.self` | arrival route of the visit | +1 / 0 / −2 | same | same |
  * | `physician.both` / `.mismatch` / `.none` | physician vehicle ↔ IVENA "with physician" | +2 / −1 / 0 | same | same |
@@ -49,9 +49,9 @@ final readonly class MatchWeights
         'time.near' => 2,
         'time.late' => 0,
         'time.outside' => -2,
-        'sex.equal' => 2,
-        'sex.unknown' => 0,
-        'sex.different' => -4,
+        'gender.equal' => 2,
+        'gender.unknown' => 0,
+        'gender.different' => -4,
         'age.0' => 2,
         'age.1' => 1,
         'age.2' => 0,
@@ -71,7 +71,7 @@ final readonly class MatchWeights
     public const int NO_MATCH_POINTS_1_1 = 4;
 
     /**
-     * v1 with `time.near` 2 → 3 and `sex.different` −4 → −2 (ADR 030, validation of October 2026).
+     * v1 with `time.near` 2 → 3 and `gender.different` −4 → −2 (ADR 030, validation of October 2026).
      *
      * @var array<string, int>
      */
@@ -80,9 +80,9 @@ final readonly class MatchWeights
         'time.near' => 3,
         'time.late' => 0,
         'time.outside' => -2,
-        'sex.equal' => 2,
-        'sex.unknown' => 0,
-        'sex.different' => -2,
+        'gender.equal' => 2,
+        'gender.unknown' => 0,
+        'gender.different' => -2,
         'age.0' => 2,
         'age.1' => 1,
         'age.2' => 0,
@@ -112,9 +112,9 @@ final readonly class MatchWeights
         'time.near' => 3,
         'time.late' => 0,
         'time.outside' => -2,
-        'sex.equal' => 2,
-        'sex.unknown' => 0,
-        'sex.different' => -2,
+        'gender.equal' => 2,
+        'gender.unknown' => 0,
+        'gender.different' => -2,
         'age.0' => 2,
         'age.1' => 1,
         'age.2' => 0,

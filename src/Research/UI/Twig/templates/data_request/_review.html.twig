@@ -15,7 +15,7 @@
 
 {% if dataRequest.wasSubmitted %}
     <div class="card mb-3" data-testid="data-request-review">
-        <div class="card-header"><h3 class="card-title">{{ 'data_request.review.title'|trans({}, 'research') }}</h3></div>
+        <div class="card-header"><h2 class="card-title">{{ 'data_request.review.title'|trans({}, 'research') }}</h2></div>
         <div class="card-body">
             {% if dataRequest.handbackMessage and (own or canResolve or canSeeVotes) %}
                 <div class="alert alert-warning" role="note" data-testid="data-request-handback">
@@ -103,7 +103,7 @@
     {% set fixedActions = canVote or canCheck or canResolve or ownActions or canExcludeSelf or canExcludeOthers %}
     {# Actions that belong to one tab show only with it; without any other action the card shows only then too. #}
     <div class="card mb-3{{ fixedActions ? '' : ' d-none' }}" data-testid="data-request-actions" data-data-request-tabs-target="actionsCard" data-fixed-actions="{{ fixedActions ? 1 : 0 }}">
-        <div class="card-header"><h3 class="card-title">{{ 'data_request.actions.title'|trans({}, 'research') }}</h3></div>
+        <div class="card-header"><h2 class="card-title">{{ 'data_request.actions.title'|trans({}, 'research') }}</h2></div>
         <div class="card-body">
             {% if canVote %}
                 {% set ownVote = openRound.voteOf(app.user) %}

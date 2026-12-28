@@ -18,12 +18,12 @@ use App\Allocation\Infrastructure\Factory\StateFactory;
 use App\Allocation\Infrastructure\Repository\MciCaseRepository;
 use App\Allocation\UI\Http\DTO\MciCaseQueryParametersDTO;
 use App\Import\Infrastructure\Factory\ImportFactory;
+use App\Tests\Support\Foundry\CreatesDataForTheClass;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use App\Tests\Support\Pagination\PaginatesQueries;
 use App\User\Domain\Factory\UserFactory;
+use DAMA\DoctrineTestBundle\PHPUnit\ShareSetUpBeforeClassChanges;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The filters of the MCI case list (#1348). Fixture, one case per column; flags not listed are false:
@@ -44,20 +44,21 @@ use Zenstruck\Foundry\Test\Factories;
  * | infection             | Covid                 | –                     | –                  |
  * | arrival at            | 2024-01-15            | 2024-03-01            | 2024-06-01         |
  */
-#[ResetDatabase]
-final class MciCaseListFilterTest extends KernelTestCase
+#[ShareSetUpBeforeClassChanges]
+final class MciCaseListFilterTest extends DatabaseKernelTestCase
 {
-    use Factories;
+    use CreatesDataForTheClass;
     use PaginatesQueries;
 
     /** @var array<string, int> */
-    private array $references = [];
+    private static array $references = [];
 
     #[\Override]
-    protected function setUp(): void
+    public static function setUpBeforeClass(): void
     {
-        self::bootKernel();
-        $this->seed();
+        self::createDataForTheClass(static function (): void {
+            self::seed();
+        });
     }
 
     /**
@@ -67,7 +68,7 @@ final class MciCaseListFilterTest extends KernelTestCase
     #[DataProvider('filterProvider')]
     public function testAFilterKeepsOnlyTheMatchingCases(\Closure $query, array $expected): void
     {
-        $rows = $this->paginateQuery(self::getContainer()->get(MciCaseRepository::class)->listQuery($query($this->references)))->getItems();
+        $rows = $this->paginateQuery(self::getContainer()->get(MciCaseRepository::class)->listQuery($query(self::$references)))->getItems();
 
         /** @var list<array{mciTitle: string}> $rows */
         $titles = array_map(static fn (array $row): string => substr($row['mciTitle'], 0, 1), $rows);
@@ -110,7 +111,7 @@ final class MciCaseListFilterTest extends KernelTestCase
         ];
     }
 
-    private function seed(): void
+    private static function seed(): void
     {
         $user = UserFactory::createOne(['username' => 'mci-filter-user']);
         $hessen = StateFactory::createOne(['name' => 'Hessen']);
@@ -132,7 +133,7 @@ final class MciCaseListFilterTest extends KernelTestCase
         $covid = InfectionFactory::createOne(['name' => 'Covid']);
         $indication = IndicationNormalizedFactory::createOne(['code' => 4242, 'createdBy' => $user]);
 
-        $this->references = [
+        self::$references = [
             'Alpha import' => (int) $imports['A']->getId(),
             'Beta' => (int) $hospitals['B']->getId(),
             'Hessen' => (int) $hessen->getId(),

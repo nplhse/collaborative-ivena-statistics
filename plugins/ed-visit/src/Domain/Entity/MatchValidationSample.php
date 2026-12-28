@@ -57,7 +57,7 @@ class MatchValidationSample
     private array $scoreBands;
 
     /** @var array<string, int> population per cell ("stratum" or "stratum|band") when drawn */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true])]
+    #[ORM\Column(type: Types::JSONB)]
     private array $population;
 
     #[ORM\ManyToOne]

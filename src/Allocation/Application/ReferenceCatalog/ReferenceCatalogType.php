@@ -142,4 +142,9 @@ enum ReferenceCatalogType: string
 
         return $ordered;
     }
+
+    public function hasAliases(): bool
+    {
+        return \in_array($this, [self::Department, self::Speciality, self::Assignment, self::Occasion, self::Infection], true);
+    }
 }

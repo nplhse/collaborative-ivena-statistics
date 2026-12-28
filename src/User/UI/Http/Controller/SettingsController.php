@@ -22,14 +22,20 @@ use App\User\UI\Form\SettingsProfileType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\ExpressionLanguage\Expression;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\RateLimit;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\Exception\RateLimitExceededException;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class SettingsController extends AbstractController
@@ -44,6 +50,7 @@ final class SettingsController extends AbstractController
         private readonly TwoFactorAvailability $twoFactorAvailability,
         private readonly TwoFactorRecommendationQuery $twoFactorRecommendation,
         private readonly KeyedHash $keyedHash,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -198,7 +205,7 @@ final class SettingsController extends AbstractController
      * Opt-in for the login link (#1355). Not offered to administrators; they sign in with their password only.
      */
     #[Route('/settings/login-link', name: 'app_settings_login_link', methods: ['POST'])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[IsGranted('IS_AUTHENTICATED_RECENTLY')]
     public function loginLink(Request $request): RedirectResponse
     {
         $user = $this->requireUser();
@@ -230,11 +237,18 @@ final class SettingsController extends AbstractController
         return $this->redirectToRoute('app_settings_login_link_show');
     }
 
+    /**
+     * A new address is kept as pending until the link sent to it is opened (#2712, `EmailChangeController`); the
+     * current address keeps working for sign-in and mail, and it is told about the change.
+     */
     #[Route('/settings/email', name: 'app_settings_email')]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
-    public function email(Request $request): Response
+    #[IsGranted('IS_AUTHENTICATED_RECENTLY')]
+    #[RateLimit('email_change', key: new Expression('"email_change_" ~ args["user"].getId()'), methods: ['POST'])]
+    public function email(Request $request, #[CurrentUser] User $user, ?RateLimitExceededException $rateLimited = null): Response
     {
-        $user = $this->requireUser();
+        if ($rateLimited instanceof RateLimitExceededException) {
+            return $this->emailChangeRateLimited();
+        }
 
         $form = $this->createForm(SettingsEmailType::class, [
             'email' => $user->getEmail(),
@@ -246,21 +260,33 @@ final class SettingsController extends AbstractController
             $data = $form->getData();
 
             $newEmail = mb_strtolower(trim($data['email']));
-            if ($newEmail !== $user->getEmail()) {
-                $user->setEmail($newEmail);
-                $user->setIsVerified(false);
-                $this->auditContext->beginIntent('user.settings.email_changed', []);
-                try {
-                    $this->entityManager->flush();
-                } finally {
-                    $this->auditContext->endIntent();
-                }
-                $this->emailVerifier->sendEmailConfirmation('app_verify_email', $user);
+            if ($newEmail !== $user->getEmail() && $this->isEmailOfAnotherAccount($newEmail, $user)) {
+                $form->get('email')->addError(new FormError($this->translator->trans('validation.settings.email_taken', [], 'user')));
+
+                return $this->render('@User/settings/email.html.twig', ['emailForm' => $form], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
             }
 
-            $this->addFlash('success', new TranslatableMessage('flash.settings.email.updated_verify_required', domain: 'user'));
+            $hadPendingEmail = null !== $user->getPendingEmail();
+            $user->requestEmailChange($newEmail);
 
-            return $this->redirectToRoute('app_settings_account');
+            if (null === $user->getPendingEmail()) {
+                if ($hadPendingEmail) {
+                    $this->flushWithIntent('user.settings.email_change_cancelled');
+                    $this->addFlash('success', new TranslatableMessage('flash.settings.email.change_cancelled', domain: 'user'));
+                } else {
+                    $this->addFlash('info', new TranslatableMessage('flash.settings.email.unchanged', domain: 'user'));
+                }
+
+                return $this->redirectToRoute('app_settings_email');
+            }
+
+            $this->flushWithIntent('user.settings.email_change_requested');
+            $this->emailVerifier->sendEmailChangeConfirmation($user);
+            $this->emailVerifier->sendEmailChangeNotice($user);
+
+            $this->addFlash('success', new TranslatableMessage('flash.settings.email.change_requested', ['email' => $newEmail], 'user'));
+
+            return $this->redirectToRoute('app_settings_email');
         }
 
         return $this->render('@User/settings/email.html.twig', [
@@ -268,8 +294,50 @@ final class SettingsController extends AbstractController
         ]);
     }
 
+    #[Route('/settings/email/resend', name: 'app_settings_email_resend', methods: ['POST'])]
+    #[RateLimit('email_change', key: new Expression('"email_change_" ~ args["user"].getId()'))]
+    public function resendEmailChange(Request $request, #[CurrentUser] User $user, ?RateLimitExceededException $rateLimited = null): RedirectResponse
+    {
+        if ($rateLimited instanceof RateLimitExceededException) {
+            return $this->emailChangeRateLimited();
+        }
+
+        if (!$this->isCsrfTokenValid('resend_email_change', (string) $request->request->get('_csrf_token'))) {
+            throw $this->createAccessDeniedException('flash.security.invalid_csrf');
+        }
+
+        $pendingEmail = $user->getPendingEmail();
+        if (null === $pendingEmail) {
+            return $this->redirectToRoute('app_settings_email');
+        }
+
+        $this->emailVerifier->sendEmailChangeConfirmation($user);
+        $this->addFlash('success', new TranslatableMessage('flash.settings.email.change_link_resent', ['email' => $pendingEmail], 'user'));
+
+        return $this->redirectToRoute('app_settings_email');
+    }
+
+    #[Route('/settings/email/cancel', name: 'app_settings_email_cancel', methods: ['POST'])]
+    public function cancelEmailChange(Request $request): RedirectResponse
+    {
+        $user = $this->requireUser();
+
+        if (!$this->isCsrfTokenValid('cancel_email_change', (string) $request->request->get('_csrf_token'))) {
+            throw $this->createAccessDeniedException('flash.security.invalid_csrf');
+        }
+
+        if (null !== $user->getPendingEmail()) {
+            $user->cancelEmailChange();
+            $this->flushWithIntent('user.settings.email_change_cancelled');
+        }
+
+        $this->addFlash('success', new TranslatableMessage('flash.settings.email.change_cancelled', domain: 'user'));
+
+        return $this->redirectToRoute('app_settings_email');
+    }
+
     #[Route('/settings/password', name: 'app_settings_password')]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[IsGranted('IS_AUTHENTICATED_RECENTLY')]
     public function password(
         Request $request,
     ): Response {
@@ -316,6 +384,10 @@ final class SettingsController extends AbstractController
         Request $request,
     ): Response {
         $user = $this->requireUser();
+        // This form does not ask for the current password, so it is only for passwords marked as expired (#3290).
+        if (!$user->isCredentialsExpired()) {
+            return $this->redirectToRoute('app_settings_password');
+        }
 
         $form = $this->createForm(ForceChangePasswordType::class);
         $form->handleRequest($request);
@@ -343,6 +415,33 @@ final class SettingsController extends AbstractController
         return $this->render('@User/settings/force_password_change.html.twig', [
             'passwordForm' => $form,
         ]);
+    }
+
+    /**
+     * The email change form and the resend of its link share one limit per account (#2786), because both send mails.
+     */
+    private function emailChangeRateLimited(): RedirectResponse
+    {
+        $this->addFlash('warning', new TranslatableMessage('flash.settings.email.resend_rate_limited', domain: 'user'));
+
+        return $this->redirectToRoute('app_settings_email');
+    }
+
+    private function isEmailOfAnotherAccount(string $email, User $user): bool
+    {
+        $owner = $this->entityManager->getRepository(User::class)->findOneBy(['email' => $email]);
+
+        return $owner instanceof User && $owner !== $user;
+    }
+
+    private function flushWithIntent(string $intent): void
+    {
+        $this->auditContext->beginIntent($intent, []);
+        try {
+            $this->entityManager->flush();
+        } finally {
+            $this->auditContext->endIntent();
+        }
     }
 
     private function requireUser(): User

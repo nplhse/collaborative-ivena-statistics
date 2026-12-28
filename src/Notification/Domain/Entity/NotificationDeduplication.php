@@ -11,9 +11,6 @@ use Doctrine\ORM\Mapping as ORM;
 /**
  * Duplicate protection per recipient and key, kept apart from the inbox entry (ADR 016).
  * Rows are claimed by the publisher via DBAL.
- *
- * @psalm-suppress ClassMustBeFinal
- * @psalm-suppress UnusedClass Doctrine-mapped; written via DBAL by the publisher.
  */
 #[ORM\Entity(readOnly: true)]
 #[ORM\Table(name: 'notification_deduplication')]

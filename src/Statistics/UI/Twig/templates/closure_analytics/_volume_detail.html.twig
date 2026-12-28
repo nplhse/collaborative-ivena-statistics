@@ -16,7 +16,7 @@
         </div>
     {% endif %}
     <div class="mb-3">
-        <h3 class="mb-0">{{ 'stats.closure.volume.detail_title'|trans({}, 'statistics') }}</h3>
+        <h2 class="h3 mb-0">{{ 'stats.closure.volume.detail_title'|trans({}, 'statistics') }}</h2>
         <p class="text-muted small mb-0 mt-2">
             {% if volumeSeriesScope.value|default('department') == 'speciality' %}
                 {{ 'stats.closure.volume.detail_series_lead_speciality'|trans({}, 'statistics') }}
@@ -60,7 +60,7 @@
                         {% if volumeDetail.during is null or volumeDetail.during.relativeDeviation is null %}
                             {{ 'stats.closure.volume.relative_unavailable'|trans({}, 'statistics') }}
                         {% else %}
-                            {{ volumeDetail.during.relativeDeviation > 0 ? '+' : '' }}{{ ((volumeDetail.during.relativeDeviation * 100)|round(1) + 0)|format_number({fraction_digit: 1, rounding_mode: 'halfup'}) }} %
+                            {{ volumeDetail.during.relativeDeviation > 0 ? '+' : '' }}{{ (volumeDetail.during.relativeDeviation|round(3) + 0)|format_percent_number({fraction_digit: 1}) }}
                         {% endif %}
                     </div>
                 </div></div>
@@ -68,6 +68,13 @@
         </div>
 
         {% set volumeChartLabels = {
+            barNames: {
+                sk1: 'label.urgency.code.emergency'|trans({}, 'messages'),
+                sk2: 'label.urgency.code.inpatient'|trans({}, 'messages'),
+                sk3: 'label.urgency.code.outpatient'|trans({}, 'messages'),
+                resus: 'stats.closure.volume.stratum.resus'|trans({}, 'statistics'),
+                cathlab: 'stats.closure.volume.stratum.cathlab'|trans({}, 'statistics'),
+            },
             observedLabel: 'stats.closure.volume.observed.legend'|trans({}, 'statistics'),
             expectedLabel: 'stats.closure.volume.expected.legend'|trans({}, 'statistics'),
             areaRatioLabel: 'stats.closure.volume.area_ratio'|trans({}, 'statistics'),

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Import\Application\DTO;
 
+use App\Import\Domain\ValueObject\ImportShortNameReport;
+
 final readonly class ImportSummary
 {
     public function __construct(
@@ -12,6 +14,8 @@ final readonly class ImportSummary
         public int $rejected,
         /** @var array<string, int> reject category (RowRejectException::reasonCategory()) => rows */
         public array $rejectReasons = [],
+        /** Rows of other hospitals (not imported, not in total) and unknown short names (#2647); null outside allocations. */
+        public ?ImportShortNameReport $shortNameReport = null,
     ) {
     }
 

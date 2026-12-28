@@ -44,6 +44,7 @@ final class OwnHospitalAllocationsExportFilterMapper
             occasion: $this->emptyToNull($data->occasion),
             departmentWasClosed: $data->departmentWasClosed ? 1 : null,
             transportType: $this->emptyToNull($data->transportType),
+            vehicle: $this->emptyToNull($data->vehicle),
             includeIndicationRaw: $data->includeIndicationRaw,
         );
     }

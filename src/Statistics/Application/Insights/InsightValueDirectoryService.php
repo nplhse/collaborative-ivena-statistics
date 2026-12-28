@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace App\Statistics\Application\Insights;
 
 use App\Allocation\Application\Explore\ExploreShowUrlResolver;
-use App\Shared\Application\Locale\LocaleNumberFormat;
+use App\Shared\Application\Locale\ShareFormatter;
+use App\Statistics\Application\CellSuppression\CellSuppression;
+use App\Statistics\Application\CellSuppression\CellSuppressionLabel;
+use App\Statistics\Application\CellSuppression\CellSuppressionReason;
+use App\Statistics\Application\CellSuppression\CellSuppressionViewer;
 use App\Statistics\Application\ComparisonPrivacyGate;
 use App\Statistics\Application\DTO\StatisticsContext;
 use App\Statistics\Application\StatisticsPeriodResolver;
@@ -28,6 +32,9 @@ final readonly class InsightValueDirectoryService
         private PaginatorInterface $paginator,
         private ComparisonPrivacyGate $comparisonPrivacyGate,
         private StatisticsScopeResolver $scopeResolver,
+        private ShareFormatter $shareFormatter,
+        private CellSuppressionViewer $cellSuppressionViewer,
+        private CellSuppressionLabel $cellSuppressionLabel,
     ) {
     }
 
@@ -78,15 +85,19 @@ final readonly class InsightValueDirectoryService
         $sort = 'alpha' === $sort ? 'alpha' : 'frequency';
 
         $entities = $provider->listEntities($search);
-        $countsById = $this->countsById($provider, $context);
+        $cells = $this->cellsById($provider, $context);
+        // Before search and paging: the hidden cells must not depend on the rows a request shows.
+        $hidden = $this->hiddenCells($provider, $context, $cells);
         $totalAllocations = $this->totalAllocations($provider, $context);
 
         $rows = [];
         foreach ($entities as $entity) {
-            $count = $countsById[$entity['id']] ?? 0;
-            $shareDisplay = $totalAllocations > 0
-                ? LocaleNumberFormat::percent(100 * $count / $totalAllocations, 1, $request->getLocale())
-                : LocaleNumberFormat::percent(0.0, 1, $request->getLocale());
+            $count = $cells[$entity['id']]['cases'] ?? 0;
+            $shareDisplay = $this->shareFormatter->format(
+                $totalAllocations > 0 ? (float) (100 * $count / $totalAllocations) : 0.0,
+                $request->getLocale(),
+                short: true,
+            );
 
             $rows[] = new InsightValueRow(
                 $entity['id'],
@@ -146,17 +157,20 @@ final readonly class InsightValueDirectoryService
                 continue;
             }
 
+            // The order follows the exact counts; ranks stay (#1858).
+            $reason = $hidden[$row->id] ?? null;
             $ranked[] = new InsightValueRow(
                 $row->id,
                 $row->label,
-                $row->count,
+                $reason instanceof CellSuppressionReason ? null : $row->count,
                 $row->url,
                 $row->code,
                 $row->publicId,
-                $row->shareDisplay,
+                $reason instanceof CellSuppressionReason ? null : $row->shareDisplay,
                 $rankStart + $index,
                 $row->contextLabel,
                 $row->exploreUrl,
+                $reason instanceof CellSuppressionReason ? $this->cellSuppressionLabel->label($reason) : null,
             );
         }
 
@@ -164,18 +178,37 @@ final readonly class InsightValueDirectoryService
     }
 
     /**
-     * @return array<int, int>
+     * The small-cell rule (#1858, #3288). The values of a dimension add up to its total, so they are one partition.
+     * Indication groups overlap: each of them is checked on its own.
+     *
+     * @param array<int, array{cases: int, hospitalIds: list<int>}> $cells
+     *
+     * @return array<int, CellSuppressionReason>
      */
-    private function countsById(InsightDimensionProviderInterface $provider, StatisticsContext $context): array
+    private function hiddenCells(InsightDimensionProviderInterface $provider, StatisticsContext $context, array $cells): array
     {
+        $ownHospitalIds = $this->cellSuppressionViewer->ownHospitalIds($context->user);
+        if (null === $ownHospitalIds) {
+            return [];
+        }
+
+        return InsightDimensionKey::IndicationGroups === $provider->key()
+            ? CellSuppression::partitions($cells, [], $ownHospitalIds)
+            : CellSuppression::partition($cells, $ownHospitalIds);
+    }
+
+    /**
+     * @return array<int, array{cases: int, hospitalIds: list<int>}>
+     */
+    private function cellsById(InsightDimensionProviderInterface $provider, StatisticsContext $context): array
+    {
+        $cells = [];
         if (InsightDimensionKey::IndicationGroups === $provider->key()) {
-            $data = $this->topIndicationGroupsQuery->fetch($context, self::COUNT_FETCH_LIMIT);
-            $counts = [];
-            foreach ($data['rows'] as $row) {
-                $counts[$row['groupId']] = $row['count'];
+            foreach ($this->topIndicationGroupsQuery->fetch($context, self::COUNT_FETCH_LIMIT)['rows'] as $row) {
+                $cells[$row['groupId']] = ['cases' => $row['count'], 'hospitalIds' => $row['hospitalIds']];
             }
 
-            return $counts;
+            return $cells;
         }
 
         $data = $this->topEntityQuery->fetch(
@@ -185,16 +218,13 @@ final readonly class InsightValueDirectoryService
             $provider->entityFqcn(),
             requireJoinedEntity: true,
         );
-
-        $counts = [];
         foreach ($data['rows'] as $row) {
-            if (null === $row['entityId']) {
-                continue;
+            if (null !== $row['entityId']) {
+                $cells[$row['entityId']] = ['cases' => $row['count'], 'hospitalIds' => $row['hospitalIds']];
             }
-            $counts[$row['entityId']] = $row['count'];
         }
 
-        return $counts;
+        return $cells;
     }
 
     private function totalAllocations(InsightDimensionProviderInterface $provider, StatisticsContext $context): int

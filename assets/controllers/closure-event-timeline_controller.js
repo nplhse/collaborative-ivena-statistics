@@ -1,74 +1,41 @@
 import { Controller } from '@hotwired/stimulus';
 
+const SPACE_BEFORE_SEGMENT = 16;
+
 export default class extends Controller {
     static targets = ['scroller'];
 
-    static values = {
-        eventKey: String,
-    };
-
     connect() {
-        this.revealed = window.sessionStorage.getItem(this.storageKey()) === '1';
+        this.revealed = false;
         this.revealOnce();
     }
 
     revealOnce() {
-        if (this.revealed || !this.hasScrollerTarget || this.scrollerTarget.clientWidth === 0) {
-            return;
-        }
-
         window.requestAnimationFrame(() => {
-            if (this.revealed || this.scrollerTarget.clientWidth === 0) {
-                return;
-            }
-            const moved = this.reveal();
-            if (!moved) {
+            // In a hidden tab the timeline has no width yet. The detail controller calls again when the tab is shown.
+            if (this.revealed || !this.hasScrollerTarget || this.scrollerTarget.clientWidth === 0) {
                 return;
             }
             this.revealed = true;
-            window.sessionStorage.setItem(this.storageKey(), '1');
+            this.reveal();
         });
     }
 
     reveal() {
-        if (!this.hasScrollerTarget) {
-            return false;
-        }
-
         const scroller = this.scrollerTarget;
         const segment = scroller.querySelector('.closure-timeline-segment--current');
         if (!segment) {
-            return false;
+            return;
         }
 
-        const label = scroller.querySelector('.closure-timeline-label');
-        const labelWidth = label ? label.getBoundingClientRect().width : 0;
-        const scrollerRect = scroller.getBoundingClientRect();
-        const segmentRect = segment.getBoundingClientRect();
-        if (segmentRect.width <= 0) {
-            return false;
-        }
+        const labelWidth = scroller
+            .querySelector('.closure-timeline-label')
+            .getBoundingClientRect().width;
+        const segmentLeft =
+            segment.getBoundingClientRect().left -
+            scroller.getBoundingClientRect().left +
+            scroller.scrollLeft;
 
-        const segmentLeft = segmentRect.left - scrollerRect.left + scroller.scrollLeft;
-        const viewport = scroller.clientWidth;
-        const visible = viewport - labelWidth;
-        let next = scroller.scrollLeft;
-        if (segmentRect.width >= visible) {
-            next = segmentLeft - labelWidth;
-        } else if (segmentLeft - scroller.scrollLeft < labelWidth) {
-            next = segmentLeft - labelWidth;
-        } else if (segmentLeft + segmentRect.width - scroller.scrollLeft > viewport) {
-            next = segmentLeft + segmentRect.width - viewport;
-        }
-
-        scroller.scrollLeft = Math.max(0, next);
-
-        return true;
-    }
-
-    storageKey() {
-        const key = this.eventKeyValue || window.location.pathname;
-
-        return `closure-event-timeline:${key}`;
+        scroller.scrollLeft = segmentLeft - labelWidth - SPACE_BEFORE_SEGMENT;
     }
 }

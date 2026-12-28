@@ -30,13 +30,11 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ShowHospitalControllerTest extends WebTestCase
 {
     use DispatchAreaShapes;
-    use Factories;
     use InteractsWithAuthenticatedUser;
 
     public function testShowDisplaysHospitalDetails(): void
@@ -77,7 +75,7 @@ final class ShowHospitalControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
 
-        self::assertSelectorTextContains('#hospital-name', 'St. Test Hospital');
+        self::assertSelectorTextContains('h1', 'St. Test Hospital');
         self::assertSelectorTextContains('#hospital-created-by', 'area-user');
         self::assertSelectorTextContains('#hospital-owned-by', 'owner-user');
         self::assertSelectorTextContains('#hospital-created-at', '02.01.2025');
@@ -266,6 +264,10 @@ final class ShowHospitalControllerTest extends WebTestCase
         self::assertSelectorExists('[data-testid="catalog-coverage-year-heatmap"]');
         self::assertSelectorExists('.catalog-year-heatmap-cell.is-sensitive');
         self::assertSelectorNotExists('[data-testid="catalog-coverage-year-link"]');
+        // #2823: without View only the presence of a year shows, no count and no data period.
+        self::assertSelectorExists('.catalog-year-heatmap-cell.is-sensitive svg[aria-label="Data available"]');
+        self::assertSelectorNotExists('[data-testid="catalog-coverage-metrics"]');
+        self::assertSelectorExists('[data-testid="catalog-coverage-sensitive-hidden"]');
     }
 
     public function testAdminSeesEditButtonOnForeignHospitalShowPage(): void

@@ -18,8 +18,6 @@ use Symfony\Component\Translation\TranslatableMessage;
  * one entry by its route name (own route or detail route); frames, exports and other non-page routes are
  * left out, they mark only the area. The Insights dimensions share one route and are told apart by the
  * `dimension` parameter.
- *
- * @psalm-suppress UnusedClass Tagged via NavigationProviderInterface.
  */
 final readonly class StatisticsNavigationProvider implements NavigationProviderInterface
 {
@@ -89,7 +87,7 @@ final readonly class StatisticsNavigationProvider implements NavigationProviderI
     {
         return [
             // Overview
-            $this->entry('dashboard', 'overview', 'link.stats.dashboard', 'app_stats_dashboard', 'tabler:dashboard', -100, ['app_stats_overview_self_benchmark', 'app_stats_overview_top_reports']),
+            $this->entry('dashboard', 'overview', 'link.stats.dashboard', 'app_stats_dashboard', 'tabler:dashboard', -100, ['app_stats_overview_capacity', 'app_stats_overview_self_benchmark', 'app_stats_overview_top_reports', 'app_stats_overview_widgets']),
             $this->entry('reports', 'overview', 'link.stats.reports', 'app_stats_reports', 'tabler:report-analytics', 10, ['app_stats_reports_show']),
             $this->entry('top-lists', 'overview', 'link.stats.top_lists', 'app_stats_top_lists', 'tabler:list-numbers', 20, ['app_stats_top_lists_show']),
 

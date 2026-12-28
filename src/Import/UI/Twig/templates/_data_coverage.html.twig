@@ -72,10 +72,10 @@
                             <div class="import-coverage-week">
                                 <span class="import-coverage-month" aria-hidden="true">{{ week.month ? week.month|format_date(pattern: 'MMM', timezone: 'UTC') : '' }}</span>
                                 {% for cell in week.days %}
-                                    {% if cell.kind == 'outside' %}
-                                        <span class="import-coverage-cell is-outside"></span>
+                                    {% if cell.state is null %}
+                                        <span class="coverage-cell"></span>
                                     {% else %}
-                                        <span class="import-coverage-cell is-{{ cell.kind }}{{ cell.level > 0 ? ' is-level-' ~ cell.level : '' }}"
+                                        <span class="coverage-cell is-{{ cell.state.value }}{{ cell.level > 0 ? ' is-level-' ~ cell.level : '' }}"
                                               title="{{ cellKey|trans({day: cell.day, count: cell.count}, 'import') }}"></span>
                                     {% endif %}
                                 {% endfor %}
@@ -83,51 +83,20 @@
                         {% endfor %}
                     </div>
                 </div>
-                <div class="import-coverage-legend text-secondary small mt-2">
-                    <span class="import-coverage-legend-scale">
-                        {{ 'import.coverage.heatmap.legend.less'|trans({}, 'import') }}
-                        {% for level in 1..4 %}
-                            <span class="import-coverage-cell is-data is-level-{{ level }}"></span>
-                        {% endfor %}
-                        {{ 'import.coverage.heatmap.legend.more'|trans({}, 'import') }}
-                    </span>
-                    {% if coverage.detectsGaps %}
-                        <span><span class="import-coverage-cell is-gap"></span> {{ 'import.coverage.heatmap.legend.gap'|trans({}, 'import') }}</span>
-                    {% else %}
-                        <span><span class="import-coverage-cell is-none"></span> {{ 'import.coverage.heatmap.legend.none'|trans({}, 'import') }}</span>
-                    {% endif %}
-                </div>
+                <twig:CoverageLegend
+                    class="mt-2"
+                    quantity="{{ ('import.coverage.heatmap.quantity.' ~ (isClosure ? 'closure' : 'allocation'))|trans({}, 'import') }}"
+                    noRecordsLabel="{{ 'import.coverage.heatmap.legend.none'|trans({}, 'import') }}"
+                    :states="[coverage.detectsGaps ? 'gap' : 'no-records']"
+                />
             {% endif %}
         </div>
 
         {% if coverage.detectsGaps %}
             <div class="mt-4" data-testid="import-data-coverage-gaps">
-                {% if coverage.hasGaps %}
-                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                        <span class="fw-medium">
-                            <twig:ux:icon name="tabler:alert-triangle" class="w-3 h-3 text-warning" />
-                            {{ 'import.coverage.gaps.title'|trans({}, 'import') }}
-                        </span>
-                        <span class="badge bg-yellow-lt">{{ 'import.coverage.gaps.summary'|trans({count: coverage.gaps|length, days: coverage.gapDays}, 'import') }}</span>
-                    </div>
-                    {{ include('@Import/_data_coverage_gaps_table.html.twig', {gaps: coverage.visibleGaps, withHeader: true}) }}
-                    {% if coverage.collapsedGaps is not empty %}
-                        <details class="import-coverage-gaps-details">
-                            <summary class="btn btn-link px-0 py-1">
-                                <span class="import-coverage-gaps-details__show">{{ 'import.coverage.gaps.show_all'|trans({count: coverage.gaps|length}, 'import') }}</span>
-                                <span class="import-coverage-gaps-details__hide">{{ 'import.coverage.gaps.show_less'|trans({}, 'import') }}</span>
-                            </summary>
-                            <div class="import-coverage-gaps-details__rows">
-                                {{ include('@Import/_data_coverage_gaps_table.html.twig', {gaps: coverage.collapsedGaps, withHeader: false}) }}
-                            </div>
-                        </details>
-                    {% endif %}
+                <twig:CoverageGaps :gaps="coverage.gaps" emptyText="{{ 'import.coverage.gaps.none'|trans({}, 'import') }}" />
+                {% if coverage.gaps is not empty %}
                     <div class="text-secondary small mt-2">{{ 'import.coverage.gaps.hint'|trans({}, 'import') }}</div>
-                {% else %}
-                    <div class="text-secondary">
-                        <twig:ux:icon name="tabler:circle-check" class="w-3 h-3 text-success" />
-                        {{ 'import.coverage.gaps.none'|trans({}, 'import') }}
-                    </div>
                 {% endif %}
             </div>
         {% endif %}

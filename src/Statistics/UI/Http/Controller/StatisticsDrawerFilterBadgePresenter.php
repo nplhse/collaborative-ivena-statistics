@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Statistics\UI\Http\Controller;
 
 use App\Allocation\Application\Filter\OptionalRelationFilter;
+use App\Statistics\Application\StatisticsQueryKeys;
+use App\Statistics\Application\StatisticsQueryValue;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class StatisticsDrawerFilterBadgePresenter
@@ -26,19 +28,6 @@ final readonly class StatisticsDrawerFilterBadgePresenter
         'isInfectious' => 'label.is_infectious',
         'infection' => 'label.infection',
         'departmentWasClosed' => 'field.departmentWasClosed',
-    ];
-
-    /** @var list<string> */
-    private const array BOOLEAN_KEYS = [
-        'requiresResus',
-        'requiresCathlab',
-        'isVentilated',
-        'isShock',
-        'isCPR',
-        'isPregnant',
-        'isWorkAccident',
-        'isInfectious',
-        'departmentWasClosed',
     ];
 
     /** @var list<string> */
@@ -88,8 +77,8 @@ final readonly class StatisticsDrawerFilterBadgePresenter
      */
     private function valueLabel(string $key, string $raw, array $choices): string
     {
-        if (\in_array($key, self::BOOLEAN_KEYS, true)) {
-            return filter_var($raw, FILTER_VALIDATE_BOOLEAN)
+        if (\in_array($key, StatisticsQueryKeys::DRAWER_FLAGS, true)) {
+            return StatisticsQueryValue::optionalFlag($raw)
                 ? $this->translator->trans('label.yes', [], 'messages')
                 : $this->translator->trans('label.no', [], 'messages');
         }

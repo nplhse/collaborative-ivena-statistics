@@ -107,7 +107,12 @@ fi
 echo
 echo "Dependencies"
 take vendor || true
-(cd "$target" && composer install --no-interaction --no-progress --quiet)
+# Composer and the console scripts it starts (Symfony Flex passes the limit on) need more than PHP's default of 128M (#3050).
+if ! output=$(cd "$target" && COMPOSER_MEMORY_LIMIT=2G composer install --no-interaction --no-progress 2>&1); then
+    printf '%s\n' "$output" >&2
+    echo "composer install failed, the worktree is incomplete. Fix the cause and run the script again." >&2
+    exit 1
+fi
 report synced "vendor (composer install)"
 
 if take node_modules; then

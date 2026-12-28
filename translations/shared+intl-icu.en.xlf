@@ -43,7 +43,7 @@
       </trans-unit>
       <trans-unit id="tFESRQ5" resname="cookie.preferences.intro">
         <source>cookie.preferences.intro</source>
-        <target>Choose which optional cookie categories may be used.</target>
+        <target>Which optional cookies the platform may use.</target>
       </trans-unit>
       <trans-unit id="CkyPrefAnaTxEn" resname="cookie.preferences.analytics.text">
         <source>cookie.preferences.analytics.text</source>
@@ -77,10 +77,6 @@
         <source>flash.cookies.updated</source>
         <target>Cookie preferences updated.</target>
       </trans-unit>
-      <trans-unit id="IlEDRed" resname="help.search_no_results">
-        <source>help.search_no_results</source>
-        <target>Try adjusting your search or filter to find what you're looking for.</target>
-      </trans-unit>
       <trans-unit id="z3o4rg_" resname="link.about">
         <source>link.about</source>
         <target>About</target>
@@ -91,7 +87,7 @@
       </trans-unit>
       <trans-unit id="DPbhibY" resname="link.assignments">
         <source>link.assignments</source>
-        <target>Assignments</target>
+        <target>Assignment types</target>
       </trans-unit>
       <trans-unit id="emRWlOT" resname="link.cookie_preferences">
         <source>link.cookie_preferences</source>
@@ -253,6 +249,22 @@
         <source>maintenance.banner.text</source>
         <target>Maintenance mode on since {since}</target>
       </trans-unit>
+      <trans-unit id="ShrAFF10E2D" resname="maintenance.banner.read_only">
+        <source>maintenance.banner.read_only</source>
+        <target>Read-only mode since {since}: changes are not possible right now.</target>
+      </trans-unit>
+      <trans-unit id="ShrF3BC72D9" resname="maintenance.read_only.title">
+        <source>maintenance.read_only.title</source>
+        <target>Changes are not possible right now</target>
+      </trans-unit>
+      <trans-unit id="Shr13C3F85C" resname="maintenance.read_only.text">
+        <source>maintenance.read_only.text</source>
+        <target>The platform is in read-only mode for maintenance. Your change was not saved. Please try again later.</target>
+      </trans-unit>
+      <trans-unit id="Shr76CB6D0F" resname="maintenance.read_only.back">
+        <source>maintenance.read_only.back</source>
+        <target>Back</target>
+      </trans-unit>
       <trans-unit id="DTlK4ob" resname="maintenance.page.retry">
         <source>maintenance.page.retry</source>
         <target>Try again</target>
@@ -287,7 +299,7 @@
       </trans-unit>
       <trans-unit id="statsCdaNav01" resname="link.stats.closed_department_assignments">
         <source>link.stats.closed_department_assignments</source>
-        <target>Forced assignments</target>
+        <target>Forced allocations</target>
       </trans-unit>
       <trans-unit id="statsHp01" resname="link.stats.hospital_population">
         <source>link.stats.hospital_population</source>
@@ -353,17 +365,13 @@
         <source>print.action</source>
         <target>Print</target>
       </trans-unit>
-      <trans-unit id="PrintPrintedAtEn" resname="print.printed_at">
-        <source>print.printed_at</source>
-        <target>Printed on {date}</target>
-      </trans-unit>
       <trans-unit id="SitemapTitleEn" resname="sitemap.title">
         <source>sitemap.title</source>
         <target>Sitemap</target>
       </trans-unit>
       <trans-unit id="SitemapIntroEn" resname="sitemap.intro">
         <source>sitemap.intro</source>
-        <target>Overview of available pages and features in this application.</target>
+        <target>All areas and pages of the platform at a glance.</target>
       </trans-unit>
       <trans-unit id="SitemapEmptyEn" resname="sitemap.empty">
         <source>sitemap.empty</source>
@@ -387,7 +395,7 @@
       </trans-unit>
       <trans-unit id="ToolsIntroEn" resname="tools.intro">
         <source>tools.intro</source>
-        <target>Interactive workflows: review and validate matches and prepare data.</target>
+        <target>Workflows to check assignments and to prepare data.</target>
       </trans-unit>
       <trans-unit id="ToolsEmptyEn" resname="tools.empty">
         <source>tools.empty</source>
@@ -493,6 +501,10 @@
         <source>empty.filtered.cta</source>
         <target>Reset filters</target>
       </trans-unit>
+      <trans-unit id="emptySearchCtaEn" resname="empty.search.cta">
+        <source>empty.search.cta</source>
+        <target>Reset search</target>
+      </trans-unit>
       <trans-unit id="emptyCatTitle" resname="empty.catalog.title">
         <source>empty.catalog.title</source>
         <target>Nothing here yet</target>
@@ -516,6 +528,10 @@
       <trans-unit id="lblDataTableColumnsEn" resname="label.data_table.columns">
         <source>label.data_table.columns</source>
         <target>Columns</target>
+      </trans-unit>
+      <trans-unit id="lblDataTableShowDetailsOfEn" resname="label.data_table.show_details_of">
+        <source>label.data_table.show_details_of</source>
+        <target>Show details of {name}</target>
       </trans-unit>
       <trans-unit id="lblDataTablePositionEn" resname="label.data_table.position">
         <source>label.data_table.position</source>
@@ -609,6 +625,14 @@
         <source>label.data_table.row_actions</source>
         <target>Actions</target>
       </trans-unit>
+      <trans-unit id="lblDtRowActionsMoreEn" resname="label.data_table.row_actions_more">
+        <source>label.data_table.row_actions_more</source>
+        <target>More actions</target>
+      </trans-unit>
+      <trans-unit id="lblDtRowActionOfEn" resname="label.data_table.row_action_of">
+        <source>label.data_table.row_action_of</source>
+        <target>{action}: {name}</target>
+      </trans-unit>
       <trans-unit id="lblDtRowShowEn" resname="label.data_table.row_show">
         <source>label.data_table.row_show</source>
         <target>Show details</target>
@@ -644,6 +668,10 @@
       <trans-unit id="CkyMonLocEn" resname="cookie.monitoring.location">
         <source>cookie.monitoring.location</source>
         <target>{location, select, eu {servers in the EU} us {servers in the USA} other {servers run by the operator}}</target>
+      </trans-unit>
+      <trans-unit id="SharedNavSkip01En" resname="nav.skip_to_content">
+        <source>nav.skip_to_content</source>
+        <target>Skip to content</target>
       </trans-unit>
       <trans-unit id="SharedNavSidebar01En" resname="nav.sidebar.label">
         <source>nav.sidebar.label</source>
@@ -729,6 +757,14 @@
         <source>my_requests.empty</source>
         <target>No requests yet.</target>
       </trans-unit>
+      <trans-unit id="KpiIqrLabelEn" resname="kpi.interquartile_range.label">
+        <source>kpi.interquartile_range.label</source>
+        <target>IQR {from} – {to}</target>
+      </trans-unit>
+      <trans-unit id="KpiIqrHelpEn" resname="kpi.interquartile_range.help">
+        <source>kpi.interquartile_range.help</source>
+        <target>Interquartile range: the middle half of all values lies in this range.</target>
+      </trans-unit>
       <trans-unit id="KpiValWithheldEn" resname="kpi.value.withheld">
         <source>kpi.value.withheld</source>
         <target>not shown</target>
@@ -736,6 +772,14 @@
       <trans-unit id="lblChartCardWithheldEn" resname="label.chart_card.withheld">
         <source>label.chart_card.withheld</source>
         <target>Chart is not shown.</target>
+      </trans-unit>
+      <trans-unit id="lblChartCardAllHiddenEn" resname="label.chart_card.all_hidden">
+        <source>label.chart_card.all_hidden</source>
+        <target>All values hidden</target>
+      </trans-unit>
+      <trans-unit id="lblChartCardAllHiddenReasonEn" resname="label.chart_card.all_hidden_reason">
+        <source>label.chart_card.all_hidden_reason</source>
+        <target>Too few cases or hospitals to show values here.</target>
       </trans-unit>
       <trans-unit id="lblChartCardDownloadEn" resname="label.chart_card.download">
         <source>label.chart_card.download</source>
@@ -776,6 +820,10 @@
       <trans-unit id="lazyFrameFailed1" resname="label.lazy_frame.failed">
         <source>label.lazy_frame.failed</source>
         <target>This section could not be loaded. Reload the page to try again.</target>
+      </trans-unit>
+      <trans-unit id="mapFailed1" resname="label.map.failed">
+        <source>label.map.failed</source>
+        <target>The map could not be loaded. Reload the page to try again.</target>
       </trans-unit>
       <trans-unit id="sharedRedaction01" resname="redaction.field.text">
         <source>redaction.field.text</source>
@@ -840,6 +888,102 @@
       <trans-unit id="sharedRedaction17" resname="redaction.note">
         <source>redaction.note</source>
         <target>Redacted by an administrator.</target>
+      </trans-unit>
+      <trans-unit id="desc1988f6ed58" resname="my_requests.description">
+        <source>my_requests.description</source>
+        <target>Your requests from all areas with their current status.</target>
+      </trans-unit>
+      <trans-unit id="sharedNumber1En" resname="number.share.below">
+        <source>number.share.below</source>
+        <target>less than {share}</target>
+      </trans-unit>
+      <trans-unit id="sharedNumber2En" resname="number.share.above">
+        <source>number.share.above</source>
+        <target>more than {share}</target>
+      </trans-unit>
+      <trans-unit id="emptyStateNext04" resname="tools.empty_cta">
+        <source>tools.empty_cta</source>
+        <target>Go to the home page</target>
+      </trans-unit>
+      <trans-unit id="emptyStateNext21" resname="empty.explore.cta">
+        <source>empty.explore.cta</source>
+        <target>Open Explore</target>
+      </trans-unit>
+      <trans-unit id="emptyStateNext22" resname="empty.tools.cta">
+        <source>empty.tools.cta</source>
+        <target>Show all tools</target>
+      </trans-unit>
+      <trans-unit id="coverage1" resname="coverage.state.covered">
+        <source>coverage.state.covered</source>
+        <target>Covered</target>
+      </trans-unit>
+      <trans-unit id="coverage2" resname="coverage.state.partial">
+        <source>coverage.state.partial</source>
+        <target>Partly covered</target>
+      </trans-unit>
+      <trans-unit id="coverage3" resname="coverage.state.no-records">
+        <source>coverage.state.no-records</source>
+        <target>No records</target>
+      </trans-unit>
+      <trans-unit id="coverage4" resname="coverage.state.gap">
+        <source>coverage.state.gap</source>
+        <target>Possible gap</target>
+      </trans-unit>
+      <trans-unit id="coverage5" resname="coverage.state.not-delivered">
+        <source>coverage.state.not-delivered</source>
+        <target>No data yet</target>
+      </trans-unit>
+      <trans-unit id="coverage6" resname="coverage.state.in-progress">
+        <source>coverage.state.in-progress</source>
+        <target>Current month</target>
+      </trans-unit>
+      <trans-unit id="coverage7" resname="coverage.legend.less">
+        <source>coverage.legend.less</source>
+        <target>Less</target>
+      </trans-unit>
+      <trans-unit id="coverage8" resname="coverage.legend.more">
+        <source>coverage.legend.more</source>
+        <target>More</target>
+      </trans-unit>
+      <trans-unit id="coverage9" resname="coverage.gaps.days">
+        <source>coverage.gaps.days</source>
+        <target>{count, plural, one {# day} other {# days}}</target>
+      </trans-unit>
+      <trans-unit id="coverage10" resname="coverage.gaps.title">
+        <source>coverage.gaps.title</source>
+        <target>Possible gaps</target>
+      </trans-unit>
+      <trans-unit id="coverage11" resname="coverage.gaps.summary">
+        <source>coverage.gaps.summary</source>
+        <target>{count, plural, one {# gap} other {# gaps}} · {days, plural, one {# day} other {# days}} without data</target>
+      </trans-unit>
+      <trans-unit id="coverage12" resname="coverage.gaps.show_all">
+        <source>coverage.gaps.show_all</source>
+        <target>Show all {count} gaps</target>
+      </trans-unit>
+      <trans-unit id="coverage13" resname="coverage.gaps.show_less">
+        <source>coverage.gaps.show_less</source>
+        <target>Show less</target>
+      </trans-unit>
+      <trans-unit id="coverage14" resname="coverage.gaps.column.from">
+        <source>coverage.gaps.column.from</source>
+        <target>From</target>
+      </trans-unit>
+      <trans-unit id="coverage15" resname="coverage.gaps.column.to">
+        <source>coverage.gaps.column.to</source>
+        <target>To</target>
+      </trans-unit>
+      <trans-unit id="coverage16" resname="coverage.gaps.column.days">
+        <source>coverage.gaps.column.days</source>
+        <target>Duration</target>
+      </trans-unit>
+      <trans-unit id="printRetrievedAt" resname="print.retrieved_at">
+        <source>print.retrieved_at</source>
+        <target>Retrieved on {date, date, ::yMMMd}</target>
+      </trans-unit>
+      <trans-unit id="printPage" resname="print.page">
+        <source>print.page</source>
+        <target>Page</target>
       </trans-unit>
     </body>
   </file>

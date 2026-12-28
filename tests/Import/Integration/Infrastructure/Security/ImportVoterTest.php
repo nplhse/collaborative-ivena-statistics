@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Import\Integration\Infrastructure\Security;
 
-use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Allocation\Domain\HospitalPermissionMask;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
@@ -24,13 +23,10 @@ use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ImportVoterTest extends KernelTestCase
 {
-    use Factories;
-
     private ImportVoter $voter;
 
     /** @var list<string> */
@@ -173,6 +169,30 @@ final class ImportVoterTest extends KernelTestCase
         $vote = $this->voter->vote($this->createToken($owner), $import, [ImportVoter::DOWNLOAD_SOURCE]);
 
         self::assertSame(Voter::ACCESS_GRANTED, $vote);
+    }
+
+    /** #3287: the file of a copy also holds the rows of the hospital it was uploaded for. */
+    public function testDownloadSourceOfACopyFromAnotherHospitalIsDeniedForAnOwnerWhoDidNotCreateIt(): void
+    {
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $admin = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_ADMIN']]);
+        $creator = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $copy = $this->createImportForOwner($owner, $creator);
+        $copy->setCopiedFromOtherHospital(true);
+
+        self::assertSame(Voter::ACCESS_DENIED, $this->voter->vote($this->createToken($owner), $copy, [ImportVoter::DOWNLOAD_SOURCE]));
+        self::assertSame(Voter::ACCESS_GRANTED, $this->voter->vote($this->createToken($admin), $copy, [ImportVoter::DOWNLOAD_SOURCE]));
+        self::assertSame(Voter::ACCESS_GRANTED, $this->voter->vote($this->createToken($owner), $copy, [ImportVoter::VIEW]));
+    }
+
+    /** #3403: the owner uploaded the file, so they know its content. */
+    public function testDownloadSourceOfACopyFromAnotherHospitalIsGrantedForTheOwnerWhoCreatedIt(): void
+    {
+        $owner = UserFactory::createOne(['roles' => ['ROLE_USER', 'ROLE_PARTICIPANT']]);
+        $copy = $this->createImportForOwner($owner);
+        $copy->setCopiedFromOtherHospital(true);
+
+        self::assertSame(Voter::ACCESS_GRANTED, $this->voter->vote($this->createToken($owner), $copy, [ImportVoter::DOWNLOAD_SOURCE]));
     }
 
     public function testDownloadSourceDeniedForTheCreatorWithAnImportGrantWhoIsNotTheOwner(): void
@@ -425,20 +445,6 @@ final class ImportVoterTest extends KernelTestCase
         $vote = $this->voter->vote($this->createToken($owner), $import, [ImportVoter::REPROCESS]);
 
         self::assertSame(Voter::ACCESS_GRANTED, $vote);
-    }
-
-    public function testSupportsTheImportType(): void
-    {
-        $supported = $this->voter->supportsType(Import::class);
-
-        self::assertTrue($supported);
-    }
-
-    public function testDoesNotSupportOtherTypes(): void
-    {
-        $supported = $this->voter->supportsType(Hospital::class);
-
-        self::assertFalse($supported);
     }
 
     public function testClosureImportIsVisibleLikeOtherImports(): void

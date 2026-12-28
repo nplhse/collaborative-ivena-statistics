@@ -13,8 +13,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 /**
  * Daily scheduler job `statistics_mv_consistency` (#578, ADR 019 job run log): refreshes drifted overview views and
  * fails the run when a refresh fails.
- *
- * @psalm-suppress UnusedClass Registered via #[AsMessageHandler].
  */
 #[AsMessageHandler]
 final readonly class CheckOverviewMaterializedViewsHandler

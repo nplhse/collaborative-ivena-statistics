@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Import\Application\Service;
 
 use App\Import\Application\Contracts\FailedImportRowsReaderInterface;
+use App\Import\Application\Contracts\ImportLookupInterface;
 use App\Import\Application\DTO\FailedImportRowsAction;
 use App\Import\Application\DTO\FailedImportRowsCandidate;
 use App\Import\Application\DTO\ImportDataRemoval;
@@ -23,6 +24,7 @@ final readonly class FailedImportRowsDiscarder
         private ImportFileStorage $fileStorage,
         private ImportRelatedDataCleanupService $cleanup,
         private EntityManagerInterface $em,
+        private ImportLookupInterface $imports,
     ) {
     }
 
@@ -72,7 +74,7 @@ final readonly class FailedImportRowsDiscarder
                 continue;
             }
 
-            $import = $this->em->find(Import::class, $candidate->importId);
+            $import = $this->imports->findById($candidate->importId);
             if (!$import instanceof Import) {
                 continue;
             }

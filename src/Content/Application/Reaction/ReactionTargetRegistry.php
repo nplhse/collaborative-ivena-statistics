@@ -16,8 +16,6 @@ final readonly class ReactionTargetRegistry
 
     /**
      * @param iterable<ReactionTargetProviderInterface> $providers
-     *
-     * @psalm-suppress PossiblyUnusedMethod Symfony autowires this service
      */
     public function __construct(
         #[AutowireIterator(ReactionTargetProviderInterface::TAG)]

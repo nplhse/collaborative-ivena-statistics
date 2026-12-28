@@ -11,8 +11,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
 
 /**
  * An administrator approved or rejected the requester's hospital assignment request (#975).
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: self::TYPE,

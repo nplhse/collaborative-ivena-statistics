@@ -188,7 +188,7 @@ final class BackupVerifierTest extends TestCase
     public function testFailsWithoutTheRestoreTool(): void
     {
         $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage('pg_restore could not be run (local mode).');
+        $this->expectExceptionMessageIsOrContains('pg_restore could not be run (local mode).');
 
         $this->verify(preflight: static fn (): never => throw new BackupFailed('pg_restore could not be run (local mode).'));
     }

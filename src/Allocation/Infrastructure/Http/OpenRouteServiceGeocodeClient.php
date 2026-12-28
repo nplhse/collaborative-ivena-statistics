@@ -16,8 +16,6 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * OpenRouteService Pelias structured geocode. Used by the geocode command only.
- *
- * @psalm-suppress UnusedClass Wired via HospitalGeocodeClientInterface autowiring.
  */
 final readonly class OpenRouteServiceGeocodeClient implements HospitalGeocodeClientInterface
 {

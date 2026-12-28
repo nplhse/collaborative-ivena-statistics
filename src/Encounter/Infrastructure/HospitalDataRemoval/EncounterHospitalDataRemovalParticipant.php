@@ -15,6 +15,8 @@ use App\Shared\Application\HospitalDataRemoval\HospitalDataRemovalParticipantInt
 use App\Shared\Infrastructure\Audit\AuditPersonalValueEraser;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Removes the hospital's encounter data (#1539, ADR 052 section 9), which an import deletion alone leaves behind:
@@ -28,8 +30,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
  * section 9). Those of the encounter imports (of every import type) and the plugin rows are cleared first, because
  * deleting the imports already takes them (ON DELETE CASCADE); the plugins clear theirs through
  * EncounterHospitalDataRemoverInterface::clearAuditChangesForHospital().
- *
- * @psalm-suppress UnusedClass Tagged via HospitalDataRemovalParticipantInterface.
  */
 #[AsTaggedItem(priority: 200)]
 final readonly class EncounterHospitalDataRemovalParticipant implements HospitalDataRemovalParticipantInterface
@@ -43,9 +43,6 @@ final readonly class EncounterHospitalDataRemovalParticipant implements Hospital
         'encounter_grants' => 'encounter_access_grant',
     ];
 
-    /**
-     * @psalm-suppress PossiblyUnusedMethod Wired by the container.
-     */
     public function __construct(
         private Connection $connection,
         private EncounterImportRepository $encounterImports,
@@ -60,6 +57,12 @@ final readonly class EncounterHospitalDataRemovalParticipant implements Hospital
     public function key(): string
     {
         return 'encounters';
+    }
+
+    #[\Override]
+    public function label(): TranslatableInterface
+    {
+        return new TranslatableMessage('hospital_data_removal.step.encounters', [], 'allocation');
     }
 
     #[\Override]
@@ -102,7 +105,7 @@ final readonly class EncounterHospitalDataRemovalParticipant implements Hospital
         $grantIds = $this->connection->fetchFirstColumn('SELECT id FROM encounter_access_grant WHERE hospital_id = :hospital', ['hospital' => $hospitalId]);
         $this->auditEraser->clearChangesOfEntitiesSelectedBy(EncounterKeyState::class, 'SELECT id FROM encounter_key_state WHERE hospital_id = :hospital', ['hospital' => $hospitalId]);
         foreach (self::TABLES as $item => $table) {
-            $removed[$item] = $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE hospital_id = :hospital', $table), ['hospital' => $hospitalId]);
+            $removed[$item] = (int) $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE hospital_id = :hospital', $table), ['hospital' => $hospitalId]);
         }
         $this->auditEraser->clearChangesOfEntities(EncounterAccessGrant::class, $grantIds);
 

@@ -13,6 +13,7 @@ use App\Statistics\UI\Http\Controller\AnalysisContextViewModelFactory;
 use App\Statistics\UI\Http\Controller\OverviewPeriodViewModelFactory;
 use App\Statistics\UI\Http\Controller\StatisticsFilterValueResolver;
 use App\Tests\Fixtures\Plugin\InpatientStay\Entity\InpatientStay;
+use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayTestBundle;
 use App\User\Domain\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -47,7 +48,7 @@ final class InpatientStayStatisticsController extends AbstractController
         #[CurrentUser] ?User $user,
         #[ValueResolver(StatisticsFilterValueResolver::class)] StatisticsFilter $filter,
     ): Response {
-        $hospitals = array_column($this->access->hospitalsWithViewCases(), 'name', 'id');
+        $hospitals = array_column($this->access->hospitalsWithViewCases(InpatientStayTestBundle::pluginKey()), 'name', 'id');
         if ([] === $hospitals) {
             throw $this->createAccessDeniedException();
         }

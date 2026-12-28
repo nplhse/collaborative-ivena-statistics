@@ -16,6 +16,17 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class TransportTimeProfileAssembler
 {
+    /** Bucket names for the chart axis: seven names with a unit do not fit side by side, so the axis title has the unit (#3298). */
+    private const array SHORT_BUCKET_LABELS = [
+        'under_10' => '<10',
+        '10_20' => '10–20',
+        '20_30' => '20–30',
+        '30_40' => '30–40',
+        '40_50' => '40–50',
+        '50_60' => '50–60',
+        'over_60' => '>60',
+    ];
+
     public function __construct(
         private TranslatorInterface $translator,
     ) {
@@ -139,10 +150,13 @@ final readonly class TransportTimeProfileAssembler
     ): array {
         $buckets = StatisticsTransportTimeBucketSql::DISPLAY_BUCKET_KEYS;
         $labels = [];
+        $axisLabels = [];
         $counts = [];
         $volume = $this->volumeByBucket($slice);
         foreach ($buckets as $bucket) {
-            $labels[] = $bucketLabels[$bucket] ?? $bucket;
+            $label = $bucketLabels[$bucket] ?? $bucket;
+            $labels[] = $label;
+            $axisLabels[$label] = self::SHORT_BUCKET_LABELS[$bucket];
             $counts[] = $volume[$bucket];
         }
 
@@ -167,17 +181,18 @@ final readonly class TransportTimeProfileAssembler
                 'valueLabel' => $casesLabel,
                 'xAxisLabel' => $axisLabel,
                 'yAxisLabel' => $casesLabel,
+                'axisLabels' => $axisLabels,
             ],
             'gender' => $this->percentStackedSpec(
                 $labels,
                 $this->withNoCasesLabels($this->genderSeries($slice, $volume, $buckets, $locale), $volume, $buckets, $locale),
                 $axisLabel,
-            ),
+            ) + ['axisLabels' => $axisLabels],
             'urgency' => $this->percentStackedSpec(
                 $labels,
                 $this->withNoCasesLabels($this->urgencySeries($slice, $volume, $buckets, $locale), $volume, $buckets, $locale),
                 $axisLabel,
-            ),
+            ) + ['axisLabels' => $axisLabels],
         ];
     }
 
@@ -215,7 +230,8 @@ final readonly class TransportTimeProfileAssembler
                     if (null !== $cell->suppressionLabel) {
                         continue;
                     }
-                    $percents[$bucket] = $cell->percent ?? 0.0;
+                    // #2998: the insights compare the shares as they are shown.
+                    $percents[$bucket] = round($cell->percent ?? 0.0, 1);
                 }
 
                 return $percents;
@@ -266,7 +282,7 @@ final readonly class TransportTimeProfileAssembler
         return [
             'id' => (string) ($cell->entityId ?? $label),
             'label' => $label,
-            'percent' => $percent,
+            'percent' => round($percent, 1),
             'rank' => $rank,
         ];
     }
@@ -371,7 +387,8 @@ final readonly class TransportTimeProfileAssembler
         foreach (AllocationUrgency::cases() as $urgency) {
             $label = $this->translator->trans($urgency->label(), [], 'messages', $locale);
             $counts = $this->dimensionCounts($slice->urgencyByBucket, (string) $urgency->value);
-            $rows[] = $this->rateRow((string) $urgency->value, $label, $counts, $volume, $knownTotal, $buckets);
+            $code = $this->translator->trans($urgency->codeLabel(), [], 'messages', $locale);
+            $rows[] = $this->rateRow((string) $urgency->value, $label, $counts, $volume, $knownTotal, $buckets, $code);
         }
 
         return $rows;
@@ -412,6 +429,7 @@ final readonly class TransportTimeProfileAssembler
         array $volume,
         int $knownTotal,
         array $buckets,
+        ?string $shortLabel = null,
     ): TransportTimeProfileMatrixRow {
         $overallCount = array_sum($countsByBucket);
         $overallPercent = TransportTimeProfileMath::percent($overallCount, $knownTotal);
@@ -438,7 +456,7 @@ final readonly class TransportTimeProfileAssembler
             );
         }
 
-        return new TransportTimeProfileMatrixRow($key, $label, 'percent', $cells, $overallPercent);
+        return new TransportTimeProfileMatrixRow($key, $label, 'percent', $cells, $overallPercent, $shortLabel);
     }
 
     /**
@@ -558,7 +576,7 @@ final readonly class TransportTimeProfileAssembler
                     entityId: $cell->entityId,
                 );
             }
-            $rows[] = new TransportTimeProfileMatrixRow($row->key, $row->label, $row->kind, $cells, $row->overallPercent);
+            $rows[] = new TransportTimeProfileMatrixRow($row->key, $row->label, $row->kind, $cells, $row->overallPercent, $row->shortLabel);
         }
 
         return new TransportTimeProfileMatrixSection($section->key, $section->titleKey, $rows);
@@ -590,8 +608,8 @@ final readonly class TransportTimeProfileAssembler
     }
 
     /**
-     * @param list<string>                                                                            $labels
-     * @param list<array{name: string, data: list<float|null>, suppressedLabels?: list<string|null>}> $series
+     * @param list<string>                                                                                               $labels
+     * @param list<array{name: string, colorKey?: string, data: list<float|null>, suppressedLabels?: list<string|null>}> $series
      *
      * @return array<string, mixed>
      */
@@ -612,7 +630,7 @@ final readonly class TransportTimeProfileAssembler
      * @param array<string, int> $volume
      * @param list<string>       $buckets
      *
-     * @return list<array{name: string, data: list<float|null>}>
+     * @return list<array{name: string, colorKey: string, data: list<float|null>}>
      */
     private function genderSeries(
         TransportTimeProfileSliceData $slice,
@@ -624,6 +642,7 @@ final readonly class TransportTimeProfileAssembler
         foreach (AllocationStatsGenderProjectionCode::cases() as $code) {
             $series[] = [
                 'name' => $this->translator->trans($code->labelTranslationKey(), [], 'messages', $locale),
+                'colorKey' => $code->colorKey(),
                 'data' => $this->percentSeries($this->dimensionCounts($slice->genderByBucket, (string) $code->value), $volume, $buckets),
             ];
         }
@@ -632,6 +651,7 @@ final readonly class TransportTimeProfileAssembler
         if (array_sum($unknown) > 0) {
             $series[] = [
                 'name' => $this->translator->trans('stats.indication.gender.unknown', [], 'statistics', $locale),
+                'colorKey' => 'gender-unknown',
                 'data' => $this->percentSeries($unknown, $volume, $buckets),
             ];
         }
@@ -643,7 +663,7 @@ final readonly class TransportTimeProfileAssembler
      * @param array<string, int> $volume
      * @param list<string>       $buckets
      *
-     * @return list<array{name: string, data: list<float|null>}>
+     * @return list<array{name: string, colorKey: string, data: list<float|null>}>
      */
     private function urgencySeries(
         TransportTimeProfileSliceData $slice,
@@ -654,7 +674,8 @@ final readonly class TransportTimeProfileAssembler
         $series = [];
         foreach (AllocationUrgency::cases() as $urgency) {
             $series[] = [
-                'name' => $this->translator->trans($urgency->label(), [], 'messages', $locale),
+                'name' => $this->translator->trans($urgency->codeLabel(), [], 'messages', $locale),
+                'colorKey' => 'urgency-'.$urgency->value,
                 'data' => $this->percentSeries(
                     $this->dimensionCounts($slice->urgencyByBucket, (string) $urgency->value),
                     $volume,
@@ -688,11 +709,11 @@ final readonly class TransportTimeProfileAssembler
      * The chart turns a point without value into 0 unless it carries a label (#1858). A bucket without cases keeps
      * its null share and names "No cases" in the tooltip instead (#2156).
      *
-     * @param list<array{name: string, data: list<float|null>}> $series
-     * @param array<string, int>                                $volume
-     * @param list<string>                                      $buckets
+     * @param list<array{name: string, colorKey?: string, data: list<float|null>}> $series
+     * @param array<string, int>                                                   $volume
+     * @param list<string>                                                         $buckets
      *
-     * @return list<array{name: string, data: list<float|null>, suppressedLabels?: list<string|null>}>
+     * @return list<array{name: string, colorKey?: string, data: list<float|null>, suppressedLabels?: list<string|null>}>
      */
     private function withNoCasesLabels(array $series, array $volume, array $buckets, string $locale): array
     {

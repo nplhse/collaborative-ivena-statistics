@@ -9,13 +9,11 @@ use App\Tests\Support\Security\InteractsWithAuthenticatedUser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ListSecondaryTransportsControllerTest extends WebTestCase
 {
     use InteractsWithAuthenticatedUser;
-    use Factories;
 
     public function testTableWithResultsIsShown(): void
     {
@@ -27,7 +25,7 @@ final class ListSecondaryTransportsControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertPageTitleContains('Secondary Transports');
-        self::assertSelectorTextContains('h2', 'Secondary Transports');
+        self::assertSelectorTextContains('h1', 'Secondary Transports');
         self::assertSelectorExists('table.table tbody');
         self::assertSelectorTextContains('table.table thead th:nth-child(1)', 'Name');
         self::assertSelectorTextContains('table.table thead th:nth-child(2)', 'Last changed at');

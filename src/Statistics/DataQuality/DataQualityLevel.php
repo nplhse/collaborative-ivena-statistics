@@ -77,6 +77,19 @@ enum DataQualityLevel: string
         return self::High;
     }
 
+    public static function fromTemporalCoverageRatio(float $ratio): self
+    {
+        if ($ratio < DataQualityThresholds::TEMPORAL_COVERAGE_LOW_MAX) {
+            return self::Low;
+        }
+
+        if ($ratio < DataQualityThresholds::TEMPORAL_COVERAGE_HIGH_MIN) {
+            return self::Medium;
+        }
+
+        return self::High;
+    }
+
     public static function fromShareRatio(float $ratio): self
     {
         if ($ratio < DataQualityThresholds::SHARE_LOW_MAX) {

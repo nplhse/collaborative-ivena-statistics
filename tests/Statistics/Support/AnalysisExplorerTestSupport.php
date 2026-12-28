@@ -39,17 +39,18 @@ use App\Statistics\GenericAnalysis\Application\HospitalPopulationModifier;
 use App\Statistics\GenericAnalysis\Application\MetricCompatibilityChecker;
 use App\Statistics\GenericAnalysis\Application\MetricValueFormatter;
 use App\Statistics\GenericAnalysis\Application\RelativeDistributionCalculator;
+use App\Statistics\GenericAnalysis\Infrastructure\Query\AllocationPopulationSqlBuilder;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationAnalysisQuery;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationAnalysisSqlBuilder;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationDistributionSqlBuilder;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAnalysisScopeSqlFilter;
 use App\Statistics\GenericAnalysis\Registry\DimensionRegistry;
+use App\Statistics\GenericAnalysis\Registry\MeasureRegistry;
 use App\Statistics\GenericAnalysis\Registry\MetricRegistry;
 use App\Statistics\HospitalPopulation\Application\DescriptiveStatisticsCalculator;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Translation\Translator;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -59,12 +60,15 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 trait AnalysisExplorerTestSupport
 {
+    use ExplorerDimensionLabelTestSupport;
+
     protected function createAllocationsCapabilitiesProvider(): AllocationsCapabilitiesProvider
     {
         return new AllocationsCapabilitiesProvider(
             $this->createDimensionPolicy(),
             $this->createExplorerMetricCatalog(),
             $this->createExplorerMetricCapabilityPolicy(),
+            $this->explorerPluginDimensions(),
         );
     }
 
@@ -98,14 +102,6 @@ trait AnalysisExplorerTestSupport
         $hospitalAccess->method('isAdminHospitalScopeUser')->willReturn(true);
 
         return $hospitalAccess;
-    }
-
-    protected function createSecurityWithoutUser(): Security&Stub
-    {
-        $security = $this->createStub(Security::class);
-        $security->method('getUser')->willReturn(null);
-
-        return $security;
     }
 
     protected function createMetricRegistry(): MetricRegistry
@@ -181,6 +177,8 @@ trait AnalysisExplorerTestSupport
         );
 
         return new ExplorerChartPresenter(
+            $this->explorerDimensionLabels($translator),
+            $this->explorerMetricLabels($translator),
             $this->createExplorerMetricKeyMapper(),
             $metricRegistry,
             new ChartPrimaryBucketLimiter($translator),
@@ -221,9 +219,10 @@ trait AnalysisExplorerTestSupport
     protected function createExplorerResultsTablePresenter(TranslatorInterface $translator): ExplorerResultsTablePresenter
     {
         $metricRegistry = $this->createMetricRegistry();
-        $metricValueFormatter = new MetricValueFormatter($metricRegistry, new Translator('de'));
+        $metricValueFormatter = new MetricValueFormatter(new Translator('de'));
 
         return new ExplorerResultsTablePresenter(
+            $this->explorerDimensionLabels($translator),
             $translator,
             $this->createExplorerMetricKeyMapper(),
             $metricRegistry,
@@ -231,6 +230,7 @@ trait AnalysisExplorerTestSupport
             new ExplorerTablePercentHelper($metricRegistry, $metricValueFormatter),
             $this->createExplorerMetricSummabilityPolicy(),
             $this->createExplorerMetricProfileRegistry(),
+            new DimensionRegistry(),
         );
     }
 
@@ -262,9 +262,8 @@ trait AnalysisExplorerTestSupport
             new GenericAllocationAnalysisQuery(
                 $connection,
                 new GenericAllocationAnalysisSqlBuilder(
-                    $dimensionRegistry,
+                    new AllocationPopulationSqlBuilder($dimensionRegistry, new GenericAnalysisScopeSqlFilter(), new MeasureRegistry()),
                     $metricRegistry,
-                    new GenericAnalysisScopeSqlFilter(),
                 ),
                 $metricRegistry,
             ),
@@ -280,8 +279,7 @@ trait AnalysisExplorerTestSupport
                 $connection,
                 $this->createExplorerQueryMapperRegistry(),
                 new GenericAllocationDistributionSqlBuilder(
-                    $dimensionRegistry,
-                    new GenericAnalysisScopeSqlFilter(),
+                    new AllocationPopulationSqlBuilder($dimensionRegistry, new GenericAnalysisScopeSqlFilter(), new MeasureRegistry()),
                 ),
                 $distributionResultMapper,
                 $profileRegistry,

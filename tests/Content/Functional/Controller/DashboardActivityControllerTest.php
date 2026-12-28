@@ -18,7 +18,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The activity preview on the dashboard. Which activities it contains and how posts are previewed is covered by
@@ -28,8 +27,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class DashboardActivityControllerTest extends WebTestCase
 {
-    use Factories;
-
     public function testEmptyStateForAuthenticatedUser(): void
     {
         $client = self::createClient();

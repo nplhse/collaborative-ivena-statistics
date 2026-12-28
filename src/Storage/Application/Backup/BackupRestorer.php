@@ -33,7 +33,6 @@ final readonly class BackupRestorer
 {
     private const string SUFFIX = 'Ymd\THis\Z';
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private BackupVerifier $verifier,
         private DatabaseRestorerInterface $database,
@@ -59,12 +58,15 @@ final readonly class BackupRestorer
             throw $failure->inStep(RestoreStep::Preflight);
         }
 
-        $migrations = MigrationState::compare($manifest->database->executedMigrations, $this->migrations->available());
+        $migrations = MigrationState::compare($manifest->database->executedMigrations, $this->migrations->available(), $this->migrations->namespaces());
         if ($migrations->isNewer()) {
             throw new BackupFailed(sprintf('The backup holds %d migration(s) this application does not know, e.g. %s.', \count($migrations->unknown), implode(', ', \array_slice($migrations->unknown, -3))), sprintf('The backup was made with %s. Restore it with that version or a newer one.', $manifest->appVersion), RestoreStep::Preflight);
         }
 
         $warnings = [];
+        if ([] !== $migrations->removedPlugin) {
+            $warnings[] = sprintf('The backup holds %d migration(s) of plugins that are not installed (%s). Their tables are restored as they are; reinstall the plugin or purge its data.', \count($migrations->removedPlugin), implode(', ', $migrations->removedPluginNamespaces()));
+        }
         if ($migrations->isOlder()) {
             $warnings[] = sprintf('The backup is %d migration(s) behind this application. Run "php bin/console doctrine:migrations:migrate" after the restore.', \count($migrations->pending));
         }

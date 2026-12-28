@@ -82,7 +82,7 @@ final class AnalysisExplorerShellEdgeCasesTest extends AnalysisExplorerShellTest
         ]));
 
         self::assertSame('bar', $testComponent->component()->appliedConfigState['presentation']['chartType'] ?? null);
-        self::assertSame('month', $testComponent->component()->appliedConfigState['query']['rows']['grain'] ?? null);
+        self::assertSame('calendar_month', $testComponent->component()->appliedConfigState['query']['rows']['grain'] ?? null);
     }
 
     public function testApplyEditShowsEmptyStateWhenNoData(): void
@@ -111,8 +111,8 @@ final class AnalysisExplorerShellEdgeCasesTest extends AnalysisExplorerShellTest
             ->render();
 
         self::assertFalse($testComponent->component()->hasChart);
-        self::assertGreaterThan(0, $render->crawler()->filter('[data-testid="stats-analysis-explorer-chart-empty"]')->count());
-        self::assertGreaterThan(0, $render->crawler()->filter('[data-testid="stats-analysis-explorer-table-empty"]')->count());
+        self::assertCount(1, $render->crawler()->filter('[data-testid="stats-analysis-explorer-chart-empty"]'));
+        self::assertCount(0, $render->crawler()->filter('[data-testid="stats-analysis-explorer-table"]'));
     }
 
     public function testSetChartRowLimitUpdatesAppliedStateWithoutRerunningAnalysis(): void

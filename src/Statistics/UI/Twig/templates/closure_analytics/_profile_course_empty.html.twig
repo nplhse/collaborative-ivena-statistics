@@ -4,11 +4,6 @@
     icon="tabler:chart-line"
 >
     <twig:block name="actions">
-        <button type="button" class="btn btn-primary" data-controller="click-proxy" data-click-proxy-target-value="#statistics-analysis-context-trigger" data-action="click-proxy#click">
-            {{ 'empty.context.cta'|trans({}, 'shared') }}
-        </button>
-        <button type="button" class="btn" data-controller="click-proxy" data-click-proxy-target-value="[data-testid=&quot;statistics-filters-drawer-trigger&quot;]" data-action="click-proxy#click">
-            {{ 'stats.closure.profile.course.empty.filters'|trans({}, 'statistics') }}
-        </button>
+        {{ include('@Statistics/closure_analytics/_empty_actions.html.twig') }}
     </twig:block>
 </twig:EmptyState>

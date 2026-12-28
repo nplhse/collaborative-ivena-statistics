@@ -18,9 +18,6 @@ use Psr\Clock\ClockInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Uid\Uuid;
 
-/**
- * @psalm-suppress UnusedClass
- */
 #[AsDoctrineListener(event: Events::onFlush, priority: -100, connection: 'default')]
 #[AsDoctrineListener(event: Events::postFlush, priority: -100, connection: 'default')]
 final class AuditingDoctrineSubscriber

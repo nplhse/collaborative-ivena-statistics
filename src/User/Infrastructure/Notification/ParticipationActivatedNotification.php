@@ -12,8 +12,6 @@ use App\Notification\Domain\Enum\NotificationChannel;
 /**
  * An administrator activated the user's participation (ADR 016). The email is mandatory and is the
  * welcome mail ({@see ParticipationWelcomeEmailCustomizer}).
- *
- * @psalm-suppress UnusedClass Collected by NotificationDefinitionPass through #[NotificationDefinition].
  */
 #[NotificationDefinition(
     type: 'participation.activated',

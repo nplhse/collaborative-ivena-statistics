@@ -17,7 +17,7 @@ $config = RectorConfig::configure()
         __DIR__.'/plugins',
     ])
     ->withPhpSets(
-        php84: true
+        php85: true
     )
     ->withPreparedSets(
         codeQuality: true,
@@ -25,6 +25,9 @@ $config = RectorConfig::configure()
     )
     ->withComposerBased(
         symfony: true,
+        phpunit: true,
+        doctrine: true,
+        twig: true,
     )
     ->withSets([
         SymfonySetList::CONFIGS,
@@ -38,6 +41,8 @@ $config = RectorConfig::configure()
         __DIR__.'/tests/PHPStan/Unit/Rules/data',
         // Migrations of encounter schema plugins stay as generated, like the application's (not in the paths).
         __DIR__.'/plugins/*/migrations',
+        // The plugin contract names the classes as text: with ::class it would depend on every released context (#2882).
+        Rector\Php55\Rector\String_\StringClassNameToClassConstantRector::class => [__DIR__.'/src/Plugin/Contract/PluginApiSurface.php'],
         Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector::class => [$entityPath, $pluginEntityPath],
         Rector\Php81\Rector\Property\ReadOnlyPropertyRector::class => [$entityPath, $pluginEntityPath],
         Rector\TypeDeclaration\Rector\Property\TypedPropertyFromAssignsRector::class => [$entityPath, $pluginEntityPath],

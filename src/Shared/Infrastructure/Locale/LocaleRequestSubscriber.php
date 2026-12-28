@@ -19,8 +19,6 @@ use Symfony\Component\Translation\LocaleSwitcher;
  * (priority 8) loads the signed-in user from the session only afterwards, so the stored account locale is applied
  * in a second step right after the firewall (priority 7), which also switches the translator and the other
  * locale-aware services. Listeners that render pages later (maintenance page, terms, two-factor) see the final locale.
- *
- * @psalm-suppress UnusedClass
  */
 final readonly class LocaleRequestSubscriber
 {

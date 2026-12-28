@@ -18,8 +18,6 @@ use Doctrine\ORM\EntityManagerInterface;
  * milestones (user_import_milestone) and finished batches (import_batch_run). Milestones from the
  * migration backfill have no run and are never announced. Batches whose last item finished without
  * completing the batch (e.g. a crash after closing the dispatch phase) are completed here.
- *
- * @psalm-suppress UnusedClass Tagged via NotificationReconcilerInterface.
  */
 final readonly class ImportNotificationReconciler implements NotificationReconcilerInterface
 {

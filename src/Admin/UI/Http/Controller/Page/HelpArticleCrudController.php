@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Admin\UI\Http\Controller\Page;
 
+use App\Admin\UI\Form\ContentIconType;
 use App\Content\Application\Contract\HelpFeedbackStatsQueryInterface;
 use App\Content\Domain\Entity\Page;
 use App\Content\Domain\Enum\PageKey;
@@ -15,7 +16,10 @@ use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Asset;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Assets;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
@@ -27,6 +31,8 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\ChoiceFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -60,7 +66,14 @@ final class HelpArticleCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(new TranslatableMessage('label.help_article', domain: 'content'))
             ->setEntityLabelInPlural(new TranslatableMessage('label.help_articles', domain: 'content'))
             ->setSearchFields(['id', 'helpKey', 'translations.title', 'translations.path'])
-            ->setDefaultSort(['parent' => 'ASC', 'sortOrder' => 'ASC', 'id' => 'ASC']);
+            ->setDefaultSort(['parent' => 'ASC', 'sortOrder' => 'ASC', 'id' => 'ASC'])
+            ->addFormTheme('@Admin/form/content_icon_theme.html.twig');
+    }
+
+    #[\Override]
+    public function configureAssets(Assets $assets): Assets
+    {
+        return $assets->addAssetMapperEntry(Asset::new('admin-page-form')->onlyOnForms());
     }
 
     #[\Override]
@@ -101,6 +114,14 @@ final class HelpArticleCrudController extends AbstractCrudController
     }
 
     #[\Override]
+    public function configureFilters(Filters $filters): Filters
+    {
+        return $filters
+            ->add(EntityFilter::new('parent', new TranslatableMessage('label.help_parent', domain: 'content')))
+            ->add(ChoiceFilter::new('visibility', new TranslatableMessage('label.visibility', domain: 'messages'))->setTranslatableChoices($this->visibilityChoices()));
+    }
+
+    #[\Override]
     public function configureFields(string $pageName): iterable
     {
         // Virtual fields: a generic Field on a mapped property is replaced by its guessed type, which drops the template.
@@ -121,14 +142,12 @@ final class HelpArticleCrudController extends AbstractCrudController
             ->setRequired(false)
             ->setHelp(new TranslatableMessage('label.help_key_help', domain: 'content'));
         yield TextField::new('icon', new TranslatableMessage('label.page_icon', domain: 'content'))
+            ->setFormType(ContentIconType::class)
             ->setRequired(false)
             ->hideOnIndex()
             ->setHelp(new TranslatableMessage('label.page_icon_help', domain: 'content'));
         yield ChoiceField::new('visibility', 'label.visibility')
-            ->setChoices([
-                'label.public' => Page::VISIBILITY_PUBLIC,
-                'label.authenticated' => Page::VISIBILITY_AUTHENTICATED,
-            ]);
+            ->setTranslatableChoices($this->visibilityChoices());
         yield IntegerField::new('sortOrder', 'label.sort_order');
         yield Field::new('helpfulVotes', new TranslatableMessage('label.help_feedback', domain: 'content'))
             ->setVirtual(true)
@@ -154,5 +173,16 @@ final class HelpArticleCrudController extends AbstractCrudController
         $counts = $this->feedbackStats->countsByPage()[$page->getId() ?? 0] ?? ['helpful' => 0, 'unhelpful' => 0];
 
         return \sprintf('👍 %d · 👎 %d', $counts['helpful'], $counts['unhelpful']);
+    }
+
+    /**
+     * @return array<string, TranslatableMessage> label by visibility
+     */
+    private function visibilityChoices(): array
+    {
+        return [
+            Page::VISIBILITY_PUBLIC => new TranslatableMessage('label.public', domain: 'messages'),
+            Page::VISIBILITY_AUTHENTICATED => new TranslatableMessage('label.authenticated', domain: 'user'),
+        ];
     }
 }

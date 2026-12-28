@@ -14,8 +14,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 /**
  * pg_total_relation_size() of the user tables, largest first. Reads the catalog only, no table data.
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for DatabaseTableSizeReaderInterface.
  */
 #[AsAlias(DatabaseTableSizeReaderInterface::class)]
 final readonly class DbalDatabaseTableSizeReader implements DatabaseTableSizeReaderInterface

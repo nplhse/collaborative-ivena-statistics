@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Shared\Functional\Controller;
 
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use App\Tests\Support\Foundry\DatabaseWebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -13,12 +13,12 @@ use Symfony\Component\HttpFoundation\Request;
  * Moved to lower levels: what is stored for a decision, including that a performance choice is dropped while Sentry
  * is not used: Integration/Consent/CookieConsentServiceTest. Labels and notices: `make lint-trans`.
  */
-final class CookieConsentControllerTest extends WebTestCase
+final class CookieConsentControllerTest extends DatabaseWebTestCase
 {
-    public function testHomeSetsSubjectCookieAndShowsBannerForm(): void
+    public function testAPageSetsSubjectCookieAndShowsBannerForm(): void
     {
         $client = self::createClient();
-        $crawler = $client->request(Request::METHOD_GET, '/');
+        $crawler = $client->request(Request::METHOD_GET, '/login');
 
         self::assertResponseIsSuccessful();
         self::assertTrue($client->getResponse()->headers->has('Set-Cookie'));
@@ -34,7 +34,7 @@ final class CookieConsentControllerTest extends WebTestCase
     public function testBannerPostAcceptAllPersistsAnalyticsConsent(): void
     {
         $client = self::createClient();
-        $crawler = $client->request(Request::METHOD_GET, '/');
+        $crawler = $client->request(Request::METHOD_GET, '/login');
 
         self::assertResponseIsSuccessful();
         $token = $crawler->filter('input[name="cookie_consent_banner[_token]"]')->first()->attr('value');
@@ -44,12 +44,12 @@ final class CookieConsentControllerTest extends WebTestCase
         $client->request(Request::METHOD_POST, '/cookies/banner', [
             'cookie_consent_banner' => [
                 '_token' => $token,
-                'target' => '/',
+                'target' => '/login',
                 'all' => '',
             ],
         ]);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects('/login');
         $crawlerAfter = $client->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawlerAfter->filter('form[action="/cookies/banner"]'));

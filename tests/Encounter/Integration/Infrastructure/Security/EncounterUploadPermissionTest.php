@@ -12,17 +12,15 @@ use App\User\Domain\Entity\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Upload permission of a stored user outside a request (ADR 028): the beta role (also reached through
- * ROLE_ADMIN) and the UPLOAD grant for the hospital, or ROLE_ADMIN.
+ * ROLE_ADMIN) and the UPLOAD grant for the hospital and the plugin, or ROLE_ADMIN (#2900).
  */
 #[ResetDatabase]
 final class EncounterUploadPermissionTest extends KernelTestCase
 {
     use EncounterTestFixtures;
-    use Factories;
 
     private const array BETA = ['ROLE_USER', 'ROLE_PARTICIPANT', 'ROLE_ENCOUNTER_BETA'];
 
@@ -57,7 +55,7 @@ final class EncounterUploadPermissionTest extends KernelTestCase
         $user = $this->user($roles);
         $this->grant($this->hospital, $user, $actions);
 
-        $allows = $this->permission()->allows($user, $this->hospital);
+        $allows = $this->permission()->allows($user, $this->hospital, 'ed_visit');
 
         self::assertSame($expected, $allows);
     }
@@ -67,9 +65,33 @@ final class EncounterUploadPermissionTest extends KernelTestCase
         $user = $this->user();
         $this->grant($this->hospital($this->user()), $user, [EncounterGrantAction::Upload]);
 
-        $allows = $this->permission()->allows($user, $this->hospital);
+        $allows = $this->permission()->allows($user, $this->hospital, 'ed_visit');
 
         self::assertFalse($allows);
+    }
+
+    /**
+     * @return iterable<string, array{string|null, string|null, bool}>
+     */
+    public static function plugins(): iterable
+    {
+        yield 'grant for all plugins, upload for a plugin' => [null, 'ed_visit', true];
+        yield 'grant for all plugins, upload of a removed plugin' => [null, null, true];
+        yield 'grant for the plugin' => ['ed_visit', 'ed_visit', true];
+        yield 'grant for another plugin' => ['inpatient_stay', 'ed_visit', false];
+        yield 'grant for a plugin, upload of a removed plugin' => ['ed_visit', null, false];
+    }
+
+    #[DataProvider('plugins')]
+    public function testTheUploadGrantMustApplyToThePluginOfTheImport(?string $grantPlugin, ?string $importPlugin, bool $expected): void
+    {
+        $user = $this->user();
+        $this->hospitalGrant($this->hospital, $user);
+        $this->encounterGrant($this->hospital, $user, [EncounterGrantAction::Upload], $grantPlugin);
+
+        $allows = $this->permission()->allows($user, $this->hospital, $importPlugin);
+
+        self::assertSame($expected, $allows);
     }
 
     /**

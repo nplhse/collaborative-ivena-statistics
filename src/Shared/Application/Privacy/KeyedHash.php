@@ -15,7 +15,6 @@ final readonly class KeyedHash
 {
     public const string UNKNOWN = 'unknown';
 
-    /** @psalm-suppress PossiblyUnusedMethod Built by the container. */
     public function __construct(
         #[Autowire(param: 'kernel.secret')]
         private string $secret,

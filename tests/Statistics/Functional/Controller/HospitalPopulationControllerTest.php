@@ -22,12 +22,10 @@ use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class HospitalPopulationControllerTest extends WebTestCase
 {
-    use Factories;
     use InteractsWithAuthenticatedUser;
 
     public function testDefaultUrlRendersParticipationSection(): void
@@ -47,6 +45,7 @@ final class HospitalPopulationControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-hospital-population-participation"]');
         $this->assertSelectorExists('[data-testid="stats-hospital-population-dispatch-areas-kpi"]');
         $this->assertSelectorExists('[data-testid="stats-hospital-population-map"]');
+        $this->assertSelectorTextSame('template[data-hospital-population-map-target="error"]', 'The map could not be loaded. Reload the page to try again.');
         $this->assertSelectorExists('.hospital-population-map-frame');
         $this->assertSelectorNotExists('.case-flow-map-square');
         $this->assertSelectorExists('[data-testid="stats-hospital-population-regional-coverage"]');
@@ -113,7 +112,7 @@ final class HospitalPopulationControllerTest extends WebTestCase
             '[data-testid="stats-hospital-population-coverage"]',
             'Positive delta indicates overrepresentation',
         );
-        $this->assertSelectorExists('[aria-label*="versus the population share"]');
+        $this->assertSelectorExists('.visually-hidden:contains("versus the population share")');
         $this->assertSelectorNotExists('[data-testid="stats-hospital-population-participation"]');
         $this->assertSelectorNotExists('[data-controller="hospital-population-charts"]');
         self::assertSame('page', $crawler->filter('[data-testid="stats-hospital-population-tab-coverage"]')->attr('aria-current'));
@@ -226,6 +225,23 @@ final class HospitalPopulationControllerTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/statistics/hospital-population/foobar');
 
         $this->assertResponseStatusCodeSame(404);
+    }
+
+    public function testCategoriesAreNamedInTheLanguageOfTheUser(): void
+    {
+        $client = self::createClient();
+        $this->seedHospitals();
+        HospitalFactory::createOne(['tier' => null, 'size' => HospitalSize::MEDIUM, 'location' => HospitalLocation::MIXED]);
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER'], 'locale' => 'de']));
+
+        $crawler = $client->request(Request::METHOD_GET, '/statistics/hospital-population/coverage');
+
+        $names = static fn (string $table): array => $crawler
+            ->filter(sprintf('[data-testid="stats-hospital-population-coverage-%s"] tbody tr td:first-child', $table))
+            ->each(static fn ($node): string => trim((string) $node->text()));
+        self::assertSame(['Basisversorgung', 'Erweiterte Versorgung', 'Umfassende Versorgung', 'Unbekannt'], $names('tier'));
+        self::assertSame(['Klein', 'Mittel', 'Groß'], $names('size'));
+        self::assertSame(['Ländlich', 'Gemischt', 'Städtisch'], $names('location'));
     }
 
     private function seedHospitals(): void

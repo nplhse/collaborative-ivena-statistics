@@ -10,8 +10,6 @@ namespace App\Admin\Application\Audit;
  * - `session`: items written in the same authenticated session (same session reference) — evidence.
  * - `inferred`: items without a session reference, at most AuditActivityGrouper::MAX_GAP apart — a guess,
  *   always shown as such.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the audit timeline template.
  */
 final readonly class AuditActivityGroup
 {
@@ -35,13 +33,11 @@ final readonly class AuditActivityGroup
     ) {
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by the audit timeline template. */
     public function isInferred(): bool
     {
         return self::INFERRED === $this->kind;
     }
 
-    /** @psalm-suppress PossiblyUnusedMethod Read by the audit timeline template. */
     public function entryCount(): int
     {
         return array_sum(array_map(

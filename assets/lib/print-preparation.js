@@ -34,14 +34,10 @@ export function restoreChartsAfterPrint(root) {
     }
 }
 
-/** The page may have been open for a while: the printout names the moment of printing. */
-export function updatePrintTime(root, now, locale) {
-    const text = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'long' }).format(
-        now,
-    );
-
-    for (const element of root.querySelectorAll('[data-print-time]')) {
-        element.textContent = text;
+/** Leaflet keeps the width of the screen. print.css needs that width to centre the map on the paper. */
+export function rememberMapWidths(root) {
+    for (const map of root.querySelectorAll('.leaflet-container')) {
+        map.style.setProperty('--print-map-width', `${map.clientWidth}px`);
     }
 }
 
@@ -66,10 +62,37 @@ export async function loadPendingFrames(root, timeoutMs = FRAME_TIMEOUT_MS) {
     clearTimeout(timer);
 }
 
+/**
+ * Texts of the page footer in print.css (#1403). Its margin boxes only take CSS strings, so the title, the scope and the
+ * period of the page are copied from the document. Read at printing, because the Analysis Explorer changes them.
+ */
+export function setPageFooter(root) {
+    const header = root.querySelector('.print-header');
+    if (!header) {
+        return;
+    }
+
+    const context = root.querySelector('[data-print-context]');
+    const title = root.querySelector('h1')?.textContent || root.title;
+    const line = [title, context?.dataset.printContext || context?.textContent]
+        .map((text) => (text ?? '').replace(/\s+/g, ' ').trim())
+        .filter((text) => text !== '')
+        .join(' · ');
+    const style = root.documentElement.style;
+    style.setProperty('--print-footer-page', cssString(line));
+    style.setProperty('--print-footer-origin', cssString(header.dataset.printFooter));
+    style.setProperty('--print-page-label', cssString(header.dataset.printPageLabel));
+}
+
+function cssString(text) {
+    return `"${text.replace(/["\\]/g, '\\$&')}"`;
+}
+
 export function installPrintPreparation(target, root) {
     target.addEventListener('beforeprint', () => {
         fitChartsToPaper(root);
-        updatePrintTime(root, new Date(), root.documentElement.lang || undefined);
+        rememberMapWidths(root);
+        setPageFooter(root);
     });
     target.addEventListener('afterprint', () => restoreChartsAfterPrint(root));
 }

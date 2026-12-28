@@ -78,6 +78,7 @@ final class AnalysisExplorerController extends AbstractController
             $guided = $this->assistantConfigResolver->resolve(
                 $this->assistantQueryFactory->fromRequest($request),
                 $pageContext->filter,
+                $user,
             );
             // #1796: a guide link that cannot be opened shows the standard analysis silently.
             if ($guided instanceof AnalysisViewConfig) {
@@ -130,6 +131,8 @@ final class AnalysisExplorerController extends AbstractController
 
         return $this->renderExplorer($pageContext, array_merge(
             $this->buildViewPresentation($loadResult->view, $user),
+            // The page shows another analysis than the stored one, so saving would overwrite the stored one.
+            $loadResult->usedFallback ? ['canSave' => false] : [],
             [
                 'explorerAppliedConfigState' => $this->mergeChartTopQueryOverride($request, $loadResult->state),
                 'initialConfigWarning' => $initialConfigWarning,
@@ -292,25 +295,17 @@ final class AnalysisExplorerController extends AbstractController
 
         return $this->explorerConfigMapper->mergeChartRowLimitIntoState(
             $state,
-            ExplorerChartRowLimit::fromValue($request->query->getString(ExplorerQueryKeys::CHART_TOP)),
+            ExplorerChartRowLimit::fromValue(StatisticsQueryValue::text($request->query, ExplorerQueryKeys::CHART_TOP)),
         );
     }
 
     private function resolveDataSource(Request $request): AnalysisDataSourceKey
     {
-        $raw = $request->query->getString(ExplorerQueryKeys::DATA_SOURCE, AnalysisDataSourceKey::Allocations->value);
-
-        return AnalysisDataSourceKey::tryFrom($raw) ?? AnalysisDataSourceKey::Allocations;
+        return $this->resolveExplicitDataSource($request) ?? AnalysisDataSourceKey::Allocations;
     }
 
     private function resolveExplicitDataSource(Request $request): ?AnalysisDataSourceKey
     {
-        if (!$request->query->has(ExplorerQueryKeys::DATA_SOURCE)) {
-            return null;
-        }
-
-        $raw = $request->query->getString(ExplorerQueryKeys::DATA_SOURCE);
-
-        return AnalysisDataSourceKey::tryFrom($raw);
+        return AnalysisDataSourceKey::tryFrom(StatisticsQueryValue::text($request->query, ExplorerQueryKeys::DATA_SOURCE));
     }
 }

@@ -4,70 +4,82 @@
          data-closure-analytics-charts-payload-value="{{ chartPayload|json_encode|e('html_attr') }}">
         {% set metrics = dashboard.metrics %}
         {% if closureMissingHospitalAccess %}
-            <div class="mt-3" data-testid="stats-closure-no-hospital-access">
-                <twig:EmptyState title="{{ 'stats.closure.no_hospital_access'|trans({}, 'statistics') }}" icon="tabler:building-hospital" />
-            </div>
+            {{ include('@Statistics/closure_analytics/_no_hospital_access.html.twig') }}
         {% elseif not dashboard.hasIntervals %}
-            <div class="mt-3" data-testid="stats-closure-empty">
-                <twig:EmptyState title="{{ 'stats.closure.empty'|trans({}, 'statistics') }}" icon="tabler:calendar-off" />
-            </div>
+            {{ include('@Statistics/closure_analytics/_empty.html.twig') }}
         {% else %}
-            <div class="row g-3 mt-0 align-items-start">
-                <div class="col-12 col-xl-8">
+            <div class="row g-3">
+                <div class="col-12">
                     <div class="card"{{ chartDownload.attributes('stats.closure.development'|trans({}, 'statistics')) }}>
                         <div class="card-header">
-                            <h3 class="card-title">{{ 'stats.closure.development'|trans({}, 'statistics') }}</h3>
-                            <div class="card-actions">{{ chartDownload.button() }}</div>
+                            <h2 class="card-title">{{ 'stats.closure.development'|trans({}, 'statistics') }}</h2>
+                            {% if development.pointsWithData > 0 %}
+                                <div class="card-actions">{{ chartDownload.button() }}</div>
+                            {% endif %}
                         </div>
                         <div class="card-body">
-                            <div data-closure-analytics-charts-target="timeSeriesChart" style="min-height: 280px"></div>
+                            {% if development.pointsWithData > 0 %}
+                                <div data-closure-analytics-charts-target="timeSeriesChart" style="min-height: 280px"></div>
+                            {% else %}
+                                <p class="text-secondary mb-0" data-testid="stats-closure-development-empty">{{ 'stats.closure.development_empty'|trans({}, 'statistics') }}</p>
+                            {% endif %}
                         </div>
                     </div>
-                    <div class="card mt-3"{{ chartDownload.attributes('stats.closure.heatmap.title'|trans({}, 'statistics')) }}>
+                </div>
+                <div class="col-12">
+                    <div class="card"{{ chartDownload.attributes('stats.closure.heatmap.title'|trans({}, 'statistics')) }}>
                         <div class="card-header">
-                            <h3 class="card-title">{{ 'stats.closure.heatmap.title'|trans({}, 'statistics') }}</h3>
+                            <h2 class="card-title">{{ 'stats.closure.heatmap.title'|trans({}, 'statistics') }}</h2>
                             <div class="card-actions">{{ chartDownload.button() }}</div>
                         </div>
                         <div class="card-body">
                             <div data-closure-analytics-charts-target="heatmapChart" style="min-height: 420px"></div>
-                            {{ include('@Statistics/closure_analytics/_heatmap_legend.html.twig') }}
+                            {{ include('@Statistics/_heatmap_legend.html.twig') }}
+                            <p class="small text-secondary mb-0 mt-1">{{ 'stats.closure.heatmap.help'|trans({}, 'statistics') }}</p>
                         </div>
-                    </div>
-                </div>
-                <div class="col-12 col-xl-4">
-                    <div class="d-grid gap-3">
-                        {{ include('@Statistics/closure_analytics/_breakdown_card.html.twig', {
-                            kind: 'event_type',
-                            title: 'stats.closure.breakdown.event_type',
-                            rows: dashboard.breakdowns.event_type,
-                            totalMinutes: metrics.closedMinutes,
-                            totalClosures: metrics.eventCount,
-                            shareMode: 'count',
-                            countTranslation: 'stats.closure.breakdown.event_count',
-                        }, false) }}
-                        {{ include('@Statistics/closure_analytics/_breakdown_card.html.twig', {
-                            kind: 'reason',
-                            title: 'stats.closure.breakdown.reason',
-                            rows: dashboard.breakdowns.reason,
-                            totalMinutes: metrics.closedMinutes,
-                            totalClosures: metrics.closureCount,
-                            shareMode: 'count',
-                        }, false) }}
-                        {{ include('@Statistics/closure_analytics/_breakdown_card.html.twig', {
-                            kind: 'care_level',
-                            title: 'stats.closure.breakdown.care_level',
-                            rows: dashboard.breakdowns.care_level,
-                            totalMinutes: metrics.closedMinutes,
-                            totalClosures: metrics.closureCount,
-                            shareMode: 'count',
-                        }, false) }}
                     </div>
                 </div>
             </div>
 
-            <div class="mt-3">
-                {{ include('@Statistics/closure_analytics/_breakdowns.html.twig') }}
+            <h2 class="h3 mt-4 mb-3">{{ 'stats.closure.section.type_and_reason'|trans({}, 'statistics') }}</h2>
+            <div class="row row-deck g-3">
+                <div class="col-lg-4">
+                    {{ include('@Statistics/closure_analytics/_breakdown_card.html.twig', {
+                        kind: 'event_type',
+                        title: 'stats.closure.breakdown.event_type',
+                        rows: dashboard.breakdowns.event_type,
+                        totalMinutes: metrics.closedMinutes,
+                        totalClosures: metrics.eventCount,
+                        shareMode: 'count',
+                        cardHeadingLevel: 3,
+                        countTranslation: 'stats.closure.breakdown.event_count',
+                    }, false) }}
+                </div>
+                <div class="col-lg-4">
+                    {{ include('@Statistics/closure_analytics/_breakdown_card.html.twig', {
+                        kind: 'reason',
+                        title: 'stats.closure.breakdown.reason',
+                        rows: dashboard.breakdowns.reason,
+                        totalMinutes: metrics.closedMinutes,
+                        totalClosures: metrics.closureCount,
+                        shareMode: 'count',
+                        cardHeadingLevel: 3,
+                    }, false) }}
+                </div>
+                <div class="col-lg-4">
+                    {{ include('@Statistics/closure_analytics/_breakdown_card.html.twig', {
+                        kind: 'care_level',
+                        title: 'stats.closure.breakdown.care_level',
+                        rows: dashboard.breakdowns.care_level,
+                        totalMinutes: metrics.closedMinutes,
+                        totalClosures: metrics.closureCount,
+                        shareMode: 'count',
+                        cardHeadingLevel: 3,
+                    }, false) }}
+                </div>
             </div>
+
+            {{ include('@Statistics/closure_analytics/_breakdowns.html.twig') }}
         {% endif %}
     </div>
 </turbo-frame>

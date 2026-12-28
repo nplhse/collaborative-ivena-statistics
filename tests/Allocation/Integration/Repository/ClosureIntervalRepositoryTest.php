@@ -22,13 +22,10 @@ use App\Import\Infrastructure\Factory\ImportFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ClosureIntervalRepositoryTest extends KernelTestCase
 {
-    use Factories;
-
     public function testDeleteByImportRemovesOnlyTheIntervalsOfThatImport(): void
     {
         self::bootKernel();

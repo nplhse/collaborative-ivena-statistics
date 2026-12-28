@@ -17,8 +17,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
  * One walk with lstat(): symlinks are never followed, every inode is counted once, sizes are allocated blocks.
  * In Deployer mode the order decides who owns a shared inode: shared/, current release, previous releases
  * (newest first), then the rest of the deploy root (ADR 017, "Deployment layout").
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for FileStorageScannerInterface.
  */
 #[AsAlias(FileStorageScannerInterface::class)]
 final readonly class FilesystemStorageScanner implements FileStorageScannerInterface

@@ -9,10 +9,12 @@ namespace App\Onboarding\Application\Overview;
  */
 enum OnboardingStepState: string
 {
-    /** Marked done by the participant. */
+    /** Marked done by the participant, or the submission rhythm step with a later step marked done (#2204). */
     case Done = 'done';
-    /** Done through clinic access (step 1). */
+    /** Done through clinic access (step 1) or through the chosen submission rhythm (#2204). */
     case AutoDone = 'auto_done';
+    /** The submission rhythm step for a participant who owns no hospital (#2204). */
+    case NotApplicable = 'not_applicable';
     /** The participant can do it now. */
     case Open = 'open';
     /** An earlier step is still open. */

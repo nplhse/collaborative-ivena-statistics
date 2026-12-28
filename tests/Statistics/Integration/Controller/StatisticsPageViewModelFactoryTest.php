@@ -8,10 +8,10 @@ use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\DTO\StatisticsFilterPeriod;
 use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\UI\Http\Controller\StatisticsPageViewModelFactory;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 
-final class StatisticsPageViewModelFactoryTest extends KernelTestCase
+final class StatisticsPageViewModelFactoryTest extends DatabaseKernelTestCase
 {
     public function testBuildsScopeAndPeriodUrlsWithPrimaryKeys(): void
     {

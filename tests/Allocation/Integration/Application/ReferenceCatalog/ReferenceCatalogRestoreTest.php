@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Allocation\Integration\Application\ReferenceCatalog;
 
+use App\Allocation\Application\Contracts\ReferenceCatalogDependencyInspectorInterface;
 use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogChecksum;
 use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackage;
 use App\Allocation\Application\ReferenceCatalog\Package\ReferenceCatalogPackageReader;
 use App\Allocation\Application\ReferenceCatalog\Restore\CatalogMaintenanceGuard;
-use App\Allocation\Application\ReferenceCatalog\Restore\ReferenceCatalogDependencyInspector;
 use App\Allocation\Application\ReferenceCatalog\Restore\ReferenceCatalogRestoreBlockedException;
 use App\Allocation\Application\ReferenceCatalog\Restore\ReferenceCatalogRestorer;
 use App\Allocation\Application\ReferenceCatalog\Restore\RestoreBlocker;
@@ -30,13 +30,10 @@ use Doctrine\ORM\Events;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ReferenceCatalogRestoreTest extends KernelTestCase
 {
-    use Factories;
-
     public function testRestoreKeepsDistrictGeometryAndAppliesThePackageToTheDistrict(): void
     {
         self::bootKernel();
@@ -296,10 +293,10 @@ final class ReferenceCatalogRestoreTest extends KernelTestCase
         return $restorer;
     }
 
-    private function inspector(): ReferenceCatalogDependencyInspector
+    private function inspector(): ReferenceCatalogDependencyInspectorInterface
     {
-        /** @var ReferenceCatalogDependencyInspector $inspector */
-        $inspector = self::getContainer()->get(ReferenceCatalogDependencyInspector::class);
+        /** @var ReferenceCatalogDependencyInspectorInterface $inspector */
+        $inspector = self::getContainer()->get(ReferenceCatalogDependencyInspectorInterface::class);
 
         return $inspector;
     }

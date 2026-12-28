@@ -45,7 +45,6 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 final readonly class DataRequestReleaseService
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private DataRequestChangeAnnouncer $changes,
@@ -397,7 +396,7 @@ final readonly class DataRequestReleaseService
 
     public static function archiveName(DataRequestExportRun $run): string
     {
-        return ExportPackage::folder($run).'.tar.gz';
+        return ExportPackage::folder($run).(str_ends_with((string) $run->getArchiveFile(), '.tar') ? '.tar' : '.tar.gz');
     }
 
     /**

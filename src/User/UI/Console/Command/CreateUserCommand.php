@@ -18,7 +18,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints\Email;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Constraints\NotCompromisedPassword;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientException;
 
 #[AsCommand(
     name: 'app:user:create',
@@ -62,6 +64,7 @@ final readonly class CreateUserCommand
         }
 
         $plainPassword = $this->askPassword($io);
+        $checkedForLeaks = $this->canCheckForLeaks($plainPassword);
         $grantAdmin = $io->confirm('Grant administrator privileges?', false);
 
         try {
@@ -83,6 +86,9 @@ final readonly class CreateUserCommand
             $user->getEmail() ?? '',
             $grantAdmin ? 'yes' : 'no',
         ));
+        if (!$checkedForLeaks) {
+            $io->note('The password could not be checked against known data leaks, because the online service is not reachable. Make sure that it is not used anywhere else.');
+        }
 
         return Command::SUCCESS;
     }
@@ -107,6 +113,20 @@ final readonly class CreateUserCommand
         }
 
         return $answer;
+    }
+
+    /**
+     * The password rules accept a password when the service cannot be reached and do not report it.
+     */
+    private function canCheckForLeaks(string $plainPassword): bool
+    {
+        try {
+            $this->validator->validate($plainPassword, new NotCompromisedPassword());
+        } catch (HttpClientException) {
+            return false;
+        }
+
+        return true;
     }
 
     private function askPassword(SymfonyStyle $io): string

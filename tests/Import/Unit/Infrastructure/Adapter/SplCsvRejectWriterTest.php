@@ -6,6 +6,7 @@ namespace App\Tests\Import\Unit\Infrastructure\Adapter;
 
 use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Adapter\SplCsvRejectWriter;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
@@ -94,12 +95,11 @@ final class SplCsvRejectWriterTest extends TestCase
         self::assertSame('csv', $type);
     }
 
+    #[DoesNotPerformAssertions]
     public function testCloseAfterStartDoesNotThrow(): void
     {
         $this->writer->start($this->createImport());
 
         $this->writer->close();
-
-        $this->addToAssertionCount(1);
     }
 }

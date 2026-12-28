@@ -68,7 +68,8 @@
                     </a>
                 {% endif %}
                 {{ include('@Shared/_includes/navbar_impersonation_menu_exit.html.twig', {exit_route: 'app_default'}) }}
-                <a href="{{ path('app_logout') }}" class="dropdown-item" data-testid="user-menu-logout">
+                {# Logout is a POST with a CSRF token (#2461); a full reload drops the signed-in pages from the Turbo cache. #}
+                {% set logout_label %}
                     <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-logout" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
                         <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
                         <path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2" />
@@ -76,7 +77,8 @@
                         <path d="M18 15l3 -3" />
                     </svg>
                     {{ 'label.logout'|trans({}, 'messages') }}
-                </a>
+                {% endset %}
+                {{ logout_button(logout_label, attr: {class: 'dropdown-item', 'data-testid': 'user-menu-logout'}, formAttr: {class: 'm-0', 'data-turbo': 'false'}) }}
             </div>
         </div>
     </div>

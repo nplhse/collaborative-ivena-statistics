@@ -34,21 +34,19 @@ final readonly class TransportTimeProfileCell
         return new self(0, false, null, null, null, '', $this->rank, null, false, $this->entityLabel, $this->linkUrl, $this->entityId, $label);
     }
 
+    /**
+     * The cell without its comparison with the overall share: share minus deviation is the overall share (#3202).
+     */
+    public function withoutDeviation(): self
+    {
+        return new self($this->bucketN, $this->smallSample, $this->count, $this->percent, null, '', $this->rank, $this->rankDelta, $this->enteredTop, $this->entityLabel, $this->linkUrl, $this->entityId, $this->suppressionLabel);
+    }
+
     public function isEmpty(): bool
     {
         return null === $this->count
             && null === $this->percent
             && null === $this->entityLabel;
-    }
-
-    public function deltaBadgeClass(): string
-    {
-        return TransportTimeProfileMath::deltaBadgeClass($this->heatClass);
-    }
-
-    public function rankBadgeClass(): string
-    {
-        return TransportTimeProfileMath::rankBadgeClass($this->rankDelta, $this->enteredTop);
     }
 
     public function rankShiftClass(): string

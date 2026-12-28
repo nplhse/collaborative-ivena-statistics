@@ -64,7 +64,7 @@ class StorageMeasurement
     private CapacityLevel $level;
 
     /** @var list<array<array-key, mixed>> */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true])]
+    #[ORM\Column(type: Types::JSONB)]
     private array $items;
 
     /**

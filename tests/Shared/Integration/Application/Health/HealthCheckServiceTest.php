@@ -8,6 +8,7 @@ use App\Shared\Application\Health\HealthCheckContributorInterface;
 use App\Shared\Application\Health\HealthCheckResult;
 use App\Shared\Application\Health\HealthCheckService;
 use App\Shared\Application\Health\HealthCheckStatus;
+use App\Shared\Infrastructure\Monitoring\Health\DatabaseHealthQuery;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
@@ -61,7 +62,7 @@ final class HealthCheckServiceTest extends DatabaseKernelTestCase
             'dbname' => 'nothing',
         ]);
 
-        $report = new HealthCheckService($unreachable, self::APP_VERSION, [$contributor])->check();
+        $report = new HealthCheckService(new DatabaseHealthQuery($unreachable), self::APP_VERSION, [$contributor])->check();
 
         self::assertSame(HealthCheckStatus::Unhealthy, $report->status);
         self::assertSame(['database' => 'unreachable', 'messenger_failed' => 'skipped'], $report->checks);
@@ -119,7 +120,7 @@ final class HealthCheckServiceTest extends DatabaseKernelTestCase
      */
     private function service(array $contributors = []): HealthCheckService
     {
-        return new HealthCheckService(self::getContainer()->get(Connection::class), self::APP_VERSION, $contributors);
+        return new HealthCheckService(self::getContainer()->get(DatabaseHealthQuery::class), self::APP_VERSION, $contributors);
     }
 
     private function contributor(HealthCheckResult $result): HealthCheckContributorInterface

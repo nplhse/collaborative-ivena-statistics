@@ -23,9 +23,11 @@ final class InboxEntries
         ?string $route = null,
         array $actionParameters = [],
         ?\DateTimeImmutable $readAt = null,
+        string $type = 'test.email',
     ): InboxEntry {
         return new InboxEntry(
             id: $id,
+            type: $type,
             translationDomain: 'notification',
             titleKey: 'test.example.title',
             messageKey: 'test.example.message',

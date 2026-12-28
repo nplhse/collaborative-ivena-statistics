@@ -6,8 +6,6 @@ namespace App\Encounter\Application\Assignment;
 
 /**
  * Counts of a retry run (#1307).
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the console command and tests.
  */
 final readonly class AssignmentRetryResult
 {

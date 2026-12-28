@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Shared\Integration\Twig\Components;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\UX\TwigComponent\Test\InteractsWithTwigComponents;
 
@@ -32,7 +33,7 @@ final class CardComponentTest extends KernelTestCase
         self::assertStringContainsString('card card-md', $html);
         self::assertStringContainsString('data-testid="import-run"', $html);
         self::assertStringContainsString('card-status-top bg-warning', $html);
-        self::assertStringContainsString('<h3 class="card-title mb-0">Importe</h3>', $html);
+        self::assertStringContainsString('<h2 class="card-title mb-0">Importe</h2>', $html);
         self::assertStringContainsString('card-actions', $html);
         self::assertStringContainsString('href="/imports/new"', $html);
         self::assertStringContainsString('btn-list', $html);
@@ -197,5 +198,17 @@ final class CardComponentTest extends KernelTestCase
         self::assertStringNotContainsString('card-body', $html);
         self::assertStringNotContainsString('p-0', $html);
         self::assertStringContainsString('card-footer d-flex justify-content-end gap-2', $html);
+    }
+
+    #[TestWith([2, 'h2'])]
+    #[TestWith([3, 'h3'])]
+    #[TestWith([4, 'h4'])]
+    #[TestWith([1, 'h2'])]
+    #[TestWith([5, 'h2'])]
+    public function testTheHeadingLevelChangesTheElementAndNotTheLook(int $level, string $tag): void
+    {
+        $title = $this->renderTwigComponent('Card', ['title' => 'Imports', 'headingLevel' => $level])->crawler()->filter('.card-title');
+
+        self::assertSame([$tag, 'card-title mb-0'], [$title->nodeName(), $title->attr('class')]);
     }
 }

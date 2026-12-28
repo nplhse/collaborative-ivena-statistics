@@ -63,7 +63,7 @@ final class EncounterSchemaHandlerRegistryTest extends TestCase
     public function testTwoHandlersForOneSchemaAreRefused(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Encounter schema "probe" has two handlers');
+        $this->expectExceptionMessageIsOrContains('Encounter schema "probe" has two handlers');
 
         new EncounterSchemaHandlerRegistry([new ProbeSchemaHandler(), new ProbeSchemaHandler()]);
     }

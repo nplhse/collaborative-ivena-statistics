@@ -20,7 +20,6 @@ final class RelativeTimestamp
 
     private ?string $describedById = null;
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly RelativeTimestampFormatter $formatter,
     ) {

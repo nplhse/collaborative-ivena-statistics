@@ -7,6 +7,7 @@ namespace App\Allocation\Infrastructure\Query\Catalog;
 use App\Allocation\Application\DTO\CatalogCoverage;
 use App\Allocation\Application\Explore\Catalog\CatalogDimensionKey;
 use App\Allocation\Application\Explore\Catalog\CatalogPrivacyPolicy;
+use App\Allocation\Application\Explore\Catalog\CatalogYearBreakdown;
 use App\Shared\Infrastructure\Doctrine\TableWriteVersion;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -22,7 +23,9 @@ use Symfony\Contracts\Cache\ItemInterface;
  *
  * The raw rows are cached until `allocation_stats_projection` changes (#1196): the key contains the table's write
  * version ({@see TableWriteVersion}), so every write to the projection leads to new keys. Privacy rules and the
- * current year are applied after the cache, on every request.
+ * current year are applied after the cache, on every request. A dimension entry also hides its count when a shown
+ * total would give a hidden entry away, and a total hides a year when the years of its entries would give a hidden
+ * year away ({@see CatalogHiddenEntriesQuery}, #2922).
  */
 final readonly class CatalogCoverageQuery
 {
@@ -30,7 +33,7 @@ final readonly class CatalogCoverageQuery
     private const int CACHE_TTL_SECONDS = 86400;
 
     /** Raise when the shape of the cached rows changes. */
-    private const string CACHE_KEY_VERSION = 'v1';
+    private const string CACHE_KEY_VERSION = 'v2';
 
     public function __construct(
         private Connection $connection,
@@ -38,6 +41,7 @@ final readonly class CatalogCoverageQuery
         private TableWriteVersion $tableWriteVersion,
         #[Autowire(service: 'cache.allocation.catalog_coverage')]
         private CacheInterface&CacheItemPoolInterface $cache,
+        private CatalogHiddenEntriesQuery $hiddenEntriesQuery,
     ) {
     }
 
@@ -48,11 +52,13 @@ final readonly class CatalogCoverageQuery
                 ['dimension', $dimension->value, $entityId],
                 fn (): array => [$this->fetchSummary($dimension, $entityId), $this->fetchTotalAllocations(), $this->fetchYears($dimension, $entityId)],
             );
+            $hidden = $this->hiddenEntriesQuery->forDimension($dimension);
+            $hiddenYears = $this->hiddenEntriesQuery->hiddenYearsOfContainer($dimension, $entityId);
         } catch (Exception) {
             return CatalogCoverage::empty();
         }
 
-        return $this->buildCoverage($summary, $total, $years);
+        return $this->buildCoverage($summary, $total, CatalogYearBreakdown::fromRows($years, $hiddenYears), isset($hidden[$entityId]));
     }
 
     /**
@@ -71,16 +77,17 @@ final readonly class CatalogCoverageQuery
                 ['indications', $indicationIds],
                 fn (): array => [$this->fetchSummaryForIndicationIds($indicationIds), $this->fetchTotalAllocations(), $this->fetchYearsForIndicationIds($indicationIds)],
             );
+            $hiddenYears = $this->hiddenEntriesQuery->hiddenYearsOfIndications($indicationIds);
         } catch (Exception) {
             return CatalogCoverage::empty();
         }
 
-        return $this->buildCoverage($summary, $total, $years);
+        return $this->buildCoverage($summary, $total, CatalogYearBreakdown::fromRows($years, $hiddenYears));
     }
 
     /**
-     * Hospital coverage: allocation volumes (totals, yearly counts, share) require
-     * hospital View permission. Without it, only period and year presence remain.
+     * Hospital coverage: allocation volumes (totals, yearly counts, share) and the first and last allocation date
+     * require hospital View permission. Without it, only year presence remains (#2823).
      */
     public function forHospital(int $hospitalId, bool $revealSensitiveMetrics): CatalogCoverage
     {
@@ -99,10 +106,10 @@ final readonly class CatalogCoverageQuery
         }
 
         // The hospital page describes one hospital on purpose (View permission): no small-cell rule for its years.
-        $years = array_map(static fn (array $row): array => ['year' => $row['year'], 'count' => $row['count'], 'hidden' => false], $years);
+        $years = CatalogYearBreakdown::withoutSuppression($years);
 
         if (!$revealSensitiveMetrics) {
-            // Keep year presence for the heatmap, but drop all volume from the DTO.
+            // Keep year presence for the heatmap, but drop all volume and the exact data period (#2823) from the DTO.
             $years = array_map(
                 static fn (array $row): array => [
                     'year' => $row['year'],
@@ -118,8 +125,8 @@ final readonly class CatalogCoverageQuery
                 hospitalCount: 0,
                 dispatchAreaCount: 0,
                 stateCount: 0,
-                firstAt: $this->parseDateTime($summary['first_at']),
-                lastAt: $this->parseDateTime($summary['last_at']),
+                firstAt: null,
+                lastAt: null,
                 years: $years,
                 suppressed: false,
                 revealSensitiveMetrics: false,
@@ -153,11 +160,12 @@ final readonly class CatalogCoverageQuery
      *     last_at: string|\DateTimeInterface|null
      * } $summary
      * @param list<array{year: int, count: int, hidden: bool}> $years
+     * @param bool                                             $hidden true when the entry hides its count so that a total cannot give another entry away (#2922)
      */
-    private function buildCoverage(array $summary, int $total, array $years): CatalogCoverage
+    private function buildCoverage(array $summary, int $total, array $years, bool $hidden = false): CatalogCoverage
     {
         $allocationCount = (int) $summary['allocation_count'];
-        $suppressed = CatalogPrivacyPolicy::isSuppressed(
+        $suppressed = $hidden || CatalogPrivacyPolicy::isSuppressed(
             $allocationCount,
             (int) $summary['hospital_count'],
             (int) ($summary['largest_hospital_count'] ?? 0),
@@ -339,77 +347,50 @@ SQL;
     }
 
     /**
-     * @return list<array{year: int, count: int, hidden: bool}>
+     * @return list<array{year: int|string, hospital_id: int|string, count: int|string}> counts per year and hospital
      */
     private function fetchYears(CatalogDimensionKey $dimension, int $entityId): array
     {
         $column = $dimension->projectionColumn();
         $sql = <<<SQL
-SELECT year, SUM(c)::int AS count, COUNT(*)::int AS hospitals, MAX(c)::int AS largest
-FROM (
-    SELECT created_year AS year, hospital_id, COUNT(*) AS c
-    FROM allocation_stats_projection
-    WHERE {$column} = :entityId
-      AND created_year IS NOT NULL
-    GROUP BY created_year, hospital_id
-) per_hospital
-GROUP BY year
-ORDER BY year ASC
+SELECT created_year AS year, hospital_id, COUNT(*)::int AS count
+FROM allocation_stats_projection
+WHERE {$column} = :entityId
+  AND created_year IS NOT NULL
+GROUP BY created_year, hospital_id
+ORDER BY created_year ASC, hospital_id ASC
 SQL;
 
-        /** @var list<array{year: int|string, count: int|string, hospitals: int|string, largest: int|string}> $rows */
+        /** @var list<array{year: int|string, hospital_id: int|string, count: int|string}> $rows */
         $rows = $this->connection->fetchAllAssociative($sql, ['entityId' => $entityId]);
 
-        return $this->mapYearRows($rows);
+        return $rows;
     }
 
     /**
      * @param list<int> $indicationIds
      *
-     * @return list<array{year: int, count: int, hidden: bool}>
+     * @return list<array{year: int|string, hospital_id: int|string, count: int|string}> counts per year and hospital
      */
     private function fetchYearsForIndicationIds(array $indicationIds): array
     {
         $sql = <<<'SQL'
-SELECT year, SUM(c)::int AS count, COUNT(*)::int AS hospitals, MAX(c)::int AS largest
-FROM (
-    SELECT created_year AS year, hospital_id, COUNT(*) AS c
-    FROM allocation_stats_projection
-    WHERE indication_normalized_id IN (:indicationIds)
-      AND created_year IS NOT NULL
-    GROUP BY created_year, hospital_id
-) per_hospital
-GROUP BY year
-ORDER BY year ASC
+SELECT created_year AS year, hospital_id, COUNT(*)::int AS count
+FROM allocation_stats_projection
+WHERE indication_normalized_id IN (:indicationIds)
+  AND created_year IS NOT NULL
+GROUP BY created_year, hospital_id
+ORDER BY created_year ASC, hospital_id ASC
 SQL;
 
-        /** @var list<array{year: int|string, count: int|string, hospitals: int|string, largest: int|string}> $rows */
+        /** @var list<array{year: int|string, hospital_id: int|string, count: int|string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
             $sql,
             ['indicationIds' => $indicationIds],
             ['indicationIds' => ArrayParameterType::INTEGER],
         );
 
-        return $this->mapYearRows($rows);
-    }
-
-    /**
-     * A year with too few cases or hospitals, or one dominating hospital, keeps its presence but not its count (#1860).
-     *
-     * @param list<array{year: int|string, count: int|string, hospitals: int|string, largest: int|string}> $rows
-     *
-     * @return list<array{year: int, count: int, hidden: bool}>
-     */
-    private function mapYearRows(array $rows): array
-    {
-        return array_map(
-            static fn (array $row): array => [
-                'year' => (int) $row['year'],
-                'count' => (int) $row['count'],
-                'hidden' => CatalogPrivacyPolicy::isSuppressed((int) $row['count'], (int) $row['hospitals'], (int) $row['largest']),
-            ],
-            $rows,
-        );
+        return $rows;
     }
 
     private function parseDateTime(mixed $value): ?\DateTimeImmutable

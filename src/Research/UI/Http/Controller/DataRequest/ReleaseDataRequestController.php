@@ -97,8 +97,9 @@ final class ReleaseDataRequestController extends AbstractController
 
         $this->exportMetrics?->count(ExportMetrics::DATA_REQUEST, ExportMetrics::DELIVERED);
         $response = new BinaryFileResponse($path);
-        $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, DataRequestReleaseService::archiveName($run));
-        $response->headers->set('Content-Type', 'application/gzip');
+        $fileName = DataRequestReleaseService::archiveName($run);
+        $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $fileName);
+        $response->headers->set('Content-Type', str_ends_with($fileName, '.gz') ? 'application/gzip' : 'application/x-tar');
         $response->headers->set('Cache-Control', 'private, no-store');
 
         return $response;

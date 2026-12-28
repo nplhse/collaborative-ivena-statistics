@@ -17,8 +17,6 @@ final readonly class EncounterDimensionRegistry
 
     /**
      * @param iterable<EncounterDimensionInterface> $dimensions
-     *
-     * @psalm-suppress PossiblyUnusedMethod Autowired.
      */
     public function __construct(
         #[AutowireIterator(EncounterDimensionInterface::TAG)]

@@ -9,6 +9,7 @@ use App\Storage\Application\Backup\BackupFailed;
 use App\Storage\Application\Backup\FileComponentSource;
 use App\Storage\Infrastructure\Backup\TarFileArchiver;
 use App\Tests\Support\Storage\StorageFixtureDirectory;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
@@ -99,7 +100,7 @@ final class TarFileArchiverTest extends TestCase
         $this->fixture->file("src/bad\nname.csv", 1);
 
         $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage('contains a line break');
+        $this->expectExceptionMessageIsOrContains('contains a line break');
 
         $this->archiver()->archive($this->source(), $this->output.'/x.tar.gz', $this->output.'/x.sha256');
     }
@@ -109,17 +110,16 @@ final class TarFileArchiverTest extends TestCase
         $this->fixture->file('src/a.csv', 3);
 
         $this->expectException(BackupFailed::class);
-        $this->expectExceptionMessage('tar failed for imports');
+        $this->expectExceptionMessageIsOrContains('tar failed for imports');
 
         // The archive path is an existing directory, so tar cannot create the file.
         $this->archiver()->archive($this->source(), $this->fixture->directory('out/x.tar.gz'), $this->output.'/x.sha256');
     }
 
+    #[DoesNotPerformAssertions]
     public function testPreflightFindsTar(): void
     {
         $this->archiver()->preflight();
-
-        $this->addToAssertionCount(1);
     }
 
     private function archiver(): TarFileArchiver

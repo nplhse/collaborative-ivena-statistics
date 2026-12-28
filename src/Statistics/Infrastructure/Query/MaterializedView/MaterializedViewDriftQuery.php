@@ -29,6 +29,10 @@ final readonly class MaterializedViewDriftQuery implements MaterializedViewDrift
         }
         $query = rtrim(trim($definition), ';');
         // Both directions: rows missing in the view and rows the projection no longer gives.
+        /**
+         * @psalm-suppress TaintedInput $view is a view name from the code and $query its definition from pg_matviews,
+         *                 written by the migrations; Psalm can't tell the catalog from a table the application writes.
+         */
         $differs = $this->connection->fetchOne(sprintf(
             'SELECT EXISTS ((SELECT * FROM %1$s EXCEPT (%2$s)) UNION ALL ((%2$s) EXCEPT SELECT * FROM %1$s))',
             $view,

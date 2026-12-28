@@ -50,25 +50,14 @@
                                  data-controller="lightbox"
                                  data-lightbox-gallery-value="content-gallery"
                                  {% if help_search_terms is not empty %}data-help-search-terms-target="content"{% endif %}>
-                                {% for block in content %}
-                                    {% if block.enabled is not defined or block.enabled %}
-                                        {% if block.type in page_content_block_types() %}
-                                            <div class="page-content-block page-content-block--{{ block.type }}">
-                                                {{ include('@Content/page/blocks/' ~ block.type ~ '.html.twig', {
-                                                    block: block,
-                                                    blockIndex: loop.index,
-                                                }) }}
-                                            </div>
-                                        {% endif %}
-                                    {% endif %}
-                                {% endfor %}
+                                {{ include('@Content/page/_blocks.html.twig', {content: content}) }}
                             </div>
                         </div>
                     </article>
                     {# Help topics (#1578) list their articles as cards, unless the editor placed the subpages block. #}
                     {% if page.isHelpArticle and content|filter(b => b.type == 'child_pages' and (b.enabled ?? true))|length == 0 %}
                         <div class="mb-4">
-                            {{ include('@Content/page/_child_cards.html.twig', {nodes: page_children(), numbered: false}) }}
+                            {{ include('@Content/page/_child_cards.html.twig', {nodes: page_children(), numbered: false, itemHeading: 'h2'}) }}
                         </div>
                     {% endif %}
                     {% if help_neighbours is defined and help_neighbours %}

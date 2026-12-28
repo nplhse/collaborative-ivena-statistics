@@ -23,7 +23,7 @@ final class ErrorPreviewPagesTest extends SystemWebTestCase
         $content = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('class="empty"', $content);
         self::assertStringContainsString('<div class="empty-header">'.$expectedHeader.'</div>', $content);
-        self::assertStringContainsString($expectedTitleFragment, $content);
+        self::assertSelectorTextContains('h1', $expectedTitleFragment);
         self::assertStringContainsString('btn btn-primary', $content);
         self::assertStringContainsString('btn btn-outline-secondary', $content);
         self::assertStringContainsString('data-history-back', $content);

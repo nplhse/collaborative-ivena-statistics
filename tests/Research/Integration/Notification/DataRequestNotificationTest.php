@@ -19,7 +19,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Who hears what about a data extract request (ADR 045): the Board of rounds, vetoes, comments and withdrawals, the
@@ -30,7 +29,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class DataRequestNotificationTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private User $applicant;
 

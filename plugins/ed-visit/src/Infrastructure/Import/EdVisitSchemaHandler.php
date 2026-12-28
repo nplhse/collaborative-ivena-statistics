@@ -30,15 +30,12 @@ use Psr\Clock\ClockInterface;
  *
  * Until MTS moves into its bundle (#1300) this handler is part of the core and may use Encounter
  * internals; plugins only see the contract (ADR 037).
- *
- * @psalm-suppress UnusedClass Tagged via EncounterSchemaHandlerInterface.
  */
 final readonly class EdVisitSchemaHandler implements ReprocessingSchemaHandlerInterface
 {
     /** Time anchors closer than this make a new visit with the same case key a suspected duplicate (ADR 029). */
     public const int SUSPECTED_DUPLICATE_WINDOW_MINUTES = 15;
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private EdVisitRowMapper $rowMapper,

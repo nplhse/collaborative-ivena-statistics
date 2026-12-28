@@ -6,7 +6,7 @@
 - **Fixture and generator tests** under `tests/DataFixtures/` (reference YAML, pattern validation, synthetic data generator), split into `Unit/`, `Integration/` and `Functional/` like every context
 - **Import integration tests** for CSV processing, reject behaviour, and upload validation (Excel / unsupported extensions)
 - **Command tests** for requeue and exit-code behavior
-- **JavaScript tests** with Node's built-in runner: `npm run test:js`, also part of `make lint-js`. They cover the encounter data preparation tool (`tests/Encounter/DataPrep/*.test.js`, see [data-preparation-tool.md](../04-features/tools/data-preparation-tool.md#tests)), admin scripts (`tests/Admin/JS/*.test.js`) and the sidebar search filter (`tests/Shared/JavaScript/*.test.js`). A new directory has to be added to the `test:js`, `lint` and `format` scripts in `package.json`.
+- **JavaScript tests** with Node's built-in runner: `npm run test:js`, also part of `make lint-js`. They cover the encounter data preparation tool (`tests/Encounter/DataPrep/*.test.js` with the test bundle, `plugins/ed-visit/tests/JavaScript/**/*.test.js` for the ED visit contribution, see [data-preparation-tool.md](../04-features/encounter/data-preparation-tool.md#tests)), admin scripts (`tests/Admin/JS/*.test.js`) and the sidebar search filter (`tests/Shared/JavaScript/*.test.js`). A new directory has to be added to the `test:js`, `lint` and `format` scripts in `package.json`.
 
 ## Test levels and conventions
 
@@ -34,14 +34,61 @@ Each behaviour is tested on one level. When a calculation is covered at query or
 
 - Write the tests together with the code, in the same pull request, mostly as unit tests (see the pyramid
   above).
-- Cover the core of the change: its rules, calculations, branches and edge cases, with expected values
-  that follow from the input by hand. Do not add tests that only execute code to raise the coverage, that
+- Fix a bug by writing a test that reproduces it first, and check that it fails without the fix.
+- Test what matters for the domain: the rules, calculations and decisions of the change, in small steps and mostly as
+  unit tests, with expected values that follow from the input by hand. Not every edge case needs a test. Test an edge
+  case when a wrong result there would matter, for example a wrong number or data shown to the wrong person.
+- Before you write a test, name the wrong behaviour it would find. If you cannot name one, leave the test out.
+- Agents ask the maintainer when it is not clear what to test, or whether a test is worth its cost.
+- Do not add tests that only execute code to raise the coverage, that
   mock everything, or that snapshot the current output.
 - Check the coverage of the changed code locally before you open the pull request:
   `make coverage PATH_ARG=tests/<Context>/…` (needs PCOV or Xdebug) or `COVERAGE=1` with
   `make test-unit`. Do not push again and again to let the CI find missing tests or coverage gaps.
 - If something is hard to test, take it as a design signal and simplify the code rather than building
   test scaffolding around it.
+
+### What a test must not do
+
+The audit in #2817 found the same patterns in many slow tests. Before you add a functional or database test, name
+what it protects, and leave it out when the answer is only "the code runs".
+
+- **No loops over every key, page, route, view or role over HTTP** when they run through one code path. Test one
+  representative case over HTTP and the rest where the rule lives, for example in the query or the policy. Access
+  rules are the exception: each entry point keeps its own access test.
+- **No tests that load, search or loop over the routes of the application** without the maintainer's permission, see
+  [Tests that load the routes](#tests-that-load-the-routes).
+- **No tests that only check that something is declared.** An attribute, a tag or a registration that exists says nothing
+  about whether it is right. Example: a test that looks for `#[IsGranted]` on every controller passes with the wrong
+  role. An access test signs in a user and checks who gets in and who does not.
+- **No safety net for what others are responsible for.** Each context and each plugin tests its own behaviour. No
+  central test checks that all of them did.
+- **No tests of the framework.** EasyAdmin's standard filters, paging, sort links and hidden columns, Symfony's
+  method and CSRF handling, "the bundle is enabled", "the service is registered" and "every name in a list exists"
+  are tested upstream or fail on their own.
+- **No rules in controllers or queries that only HTTP or the database can reach.** Move the rule into a small class
+  or service, test it as a unit, and keep one functional test for the wiring.
+- **No second test of the same behaviour on a higher level.** If a docblock says "tested in FooTest", the class does
+  not assert it again.
+- **No tests for the coverage number.** Reflection on private methods, tests that pass whatever the code does and
+  tests for one-line getters are not written. A red `codecov/patch` check alone is no reason to add a test.
+- **No fixture per test or per data-provider case** when several tests read the same data: load it once per class
+  (see [Fast database tests](#fast-database-tests)).
+
+### Tests that load the routes
+
+A test calls exactly the route it is about. It does not load the route collection of the application or of a plugin,
+and it does not go through many routes to check something about them. Such tests have repeatedly caused very long run
+times and rarely protected anything of value.
+
+This covers every way to do it, for example `getRouteCollection()`, the service `routing.loader`, `debug:router`, a data
+provider with many routes, or a command or service that loads the routes itself. A small `RouteCollection` that a unit
+test builds itself is fine.
+
+An exception needs a compelling reason why the behaviour can only be checked this way. **Agents ask the maintainer
+before they write such a test, every single time,** and name the reason, the alternatives and the expected run time.
+They write it only after explicit permission. Permission for one test does not cover the next one, and an existing test
+of this kind is no precedent.
 
 ### Structure
 
@@ -50,7 +97,28 @@ Each behaviour is tested on one level. When a calculation is covered at query or
 - **Arrange, Act, Assert**: three blocks separated by blank lines, one act per test. Comments only where the blocks are not obvious.
 - **Expected values can be followed by hand**: small fixtures with explicit numbers, not snapshots of the current output (see [AGENTS.md](../../AGENTS.md#changes-to-statistics) for statistics).
 - **Standards first**: PHPUnit and Symfony test tooling as documented (`TestCase`, `KernelTestCase`, `WebTestCase`, PHPUnit attributes), `zenstruck/foundry` factories for entities and `zenstruck/browser` for HTTP flows where it makes the test clearer. No project-specific test frameworks beyond thin base classes such as `DatabaseKernelTestCase`.
+- **Current PHPUnit API.** Rector's PHPUnit set for the installed version (`withComposerBased(phpunit: true)` in `rector.php`) replaces deprecated calls, so `make rector-check` flags them in new tests too. Examples on PHPUnit 13: `expectExceptionMessageIsOrContains()` instead of `expectExceptionMessage()`, and a test that only proves that nothing is thrown carries `#[DoesNotPerformAssertions]` instead of calling `expectNotToPerformAssertions()` or `addToAssertionCount()` (#2465).
+- **No deprecations.** A test run fails on every deprecation that our code causes: `failOnDeprecation` is on, `DOCTRINE_DEPRECATIONS=trigger` makes Doctrine report its deprecations, and deprecations that a library triggers because our code calls it are not hidden (#1746). Fix the cause in the same change. A deprecation that only a library causes, for example after an update, is fixed with that update or gets an issue with a link to the upstream report. A `<deprecationFilter>` in `phpunit.dist.xml` is no way out: ParaTest 7.31, which `bin/run-tests` uses, does not apply PHPUnit's deprecation filters.
 - **The regular test kernel.** A test that needs another kernel (another environment, bundles left out) makes CI compile an extra container. Avoid it; where it is needed, register the kernel in `bin/warmup-test-kernels` (see [CI reference](#ci-reference)).
+- **Encounter tests use the test bundle, not the ED visit plugin** (#2714, #2731). The core tests under `tests/` run
+  against the schemas of the test bundle `InpatientStayTestBundle` (`tests/Fixtures/Plugin/InpatientStay/`):
+  `test_visit` creates encounters and contributes a schema module to the data preparation tool, `inpatient_stay`
+  attaches records to them, and `probe` tests the import seam.
+  The helpers in `tests/Support/Encounter/` write these records: `TestVisitFileBuilder` builds files,
+  `EncounterDataFixtures::insertTestVisit()` inserts a visit with its encounter, and
+  `EncounterAllocationFixtures::assignAllocation()` assigns an allocation through the core contract. Tests of the ED
+  visit plugin and its helpers (`EdVisitFileBuilder`, `EdVisitDataFixtures`, `MatchingDataFixtures` and others) live
+  in `plugins/ed-visit/tests/`. `PluginBoundaryTest` keeps it that way: no file under `tests/` names a class, a table
+  or a path of the plugin (`testTheCoreTestsUseNoCodeOrTableOfTheEdVisitPlugin`,
+  `testTheCoreTestFilesNameNoPathOfTheEdVisitPlugin`). Its short list names the tests that may use the plugin, such
+  as the tests without the plugin (`tests/Encounter/Functional/WithoutEdVisit/`).
+- **The test bundle uses every public hook of the plugin API** (ADR 057, #2891). A new hook gets a small class in
+  `InpatientStayTestBundle` first, and a test under `tests/Plugin/Integration/TestBundle/` checks that the core
+  reaches it. Entries that users would see answer only for the role `ROLE_INPATIENT_STAY_TEST`, which no account has,
+  so other tests see no change. `MinimalPluginTestBundle` (`tests/Fixtures/Plugin/MinimalPlugin/`) is a plugin with
+  nothing but `PluginBundleInterface`. `HospitalNotesTestBundle` (`tests/Fixtures/Plugin/HospitalNotes/`) is a plugin
+  without encounter schema that stores hospital and personal data, with a hospital data removal participant and an
+  account removal participant (#2894).
 - **No dependence on the debug kernel.** The database job runs with `APP_DEBUG=0`, so a test must pass without debug: `debug:config` and other container debug commands compile the container again, and the profiler's `db` collector works only because `when@test` enables Doctrine profiling.
 
 ### Time budget
@@ -63,7 +131,20 @@ Guide values per test method, measured locally as described below:
 | Integration | under 1 s |
 | Functional | under 2 s |
 
-A test above its budget gets a look before it is merged. A slow test can point at slow application code: profile it before deciding whether the test or the code has to change.
+Acceptance tests have their own budget, see [Acceptance tests](#acceptance-tests-user-stories).
+
+Whoever adds or changes tests checks their run time **before the commit**:
+
+1. Run the new and changed test classes alone, and once together with the other tests of their directory in one process. Some tests become slow only after others (#3103).
+2. Review a test above its budget critically. Is it needed? Does it check the behaviour on the lowest level that can show it? Is the setup too expensive (kernel, container, fixtures, routes)? A slow test can also point at slow application code: profile it before deciding whether the test or the code has to change.
+3. Agents tell the maintainer before the commit when
+   - a new or changed test is still above its budget after the review, or
+   - an existing test class becomes at least 50 % and at least 1 s slower.
+
+   The message names the test, the measured time, the cause and the options.
+4. A single test above 5 s counts as a defect in the test, its setup or the application. It is committed only with the maintainer's explicit agreement.
+
+The pull request names the measured time of every test above its budget. CI does not check these limits, because its times vary too much.
 
 ### How to measure
 
@@ -159,7 +240,7 @@ Prefer the lightest double that matches what the test asserts. PHPUnit’s `crea
 |------|--------|---------|
 | Unused constructor dependency | Dummy | `createStub()` (no method setup) or a null object |
 | Control collaborator **input**; assert SUT output | Stub | `createStub()` + `method()->willReturn(…)` |
-| Verify a **side effect** after the act | Spy | `createStub()` + `willReturnCallback` recording into an array, then `assert*` (on PHPUnit 12 a `createMock()` without `expects()` raises a "No expectations were configured" notice) |
+| Verify a **side effect** after the act | Spy | `createStub()` + `willReturnCallback` recording into an array, then `assert*` (since PHPUnit 12 a `createMock()` without `expects()` raises a "No expectations were configured" notice) |
 | Exact call count / `never()` is the spec | Mock | `createMock()` + `expects(…)` |
 | Stateful collaborator across several calls | Fake | Hand-written class under `tests/*/Doubles/` (see Import) |
 
@@ -167,6 +248,7 @@ Heuristics:
 
 - Asserting on a return value or domain state → stubs for queries; real value objects / entities (do not mock them).
 - Asserting that mail / messages / writes happened → spy before a strict mock.
+- Seal a mock (`->seal()` on its last configured method, PHPUnit 13) only when "no other call may happen" is what the test is about, for example a store or client whose extra write or request would be a bug. Then every method that was not configured fails when called. Do not seal loggers, URL generators or the DBAL `Connection`: an incidental extra call would break the test without a bug behind it. Existing tests are not converted (#2639).
 - Persistence → a fake behind an interface we own, or an integration test with Foundry; see below.
 
 Do not introduce Mockery or Prophecy for application tests.
@@ -190,13 +272,13 @@ Database tests make up most of the CI time. Keep them fast without weakening wha
 
 - **Factory defaults are lazy.** In a Foundry factory's `defaults()`, wrap every relation that queries or creates rows (`::random()`, `::randomOrCreate()`, `::createOne()`) in `LazyValue::new(fn () => …)`. It then only runs when the test does not pass that value. A random condition that decides about the relation goes inside the closure too: `LazyValue::new(fn (): ?object => self::faker()->boolean(20) ? FooFactory::randomOrCreate() : null)`.
 - **Many objects: one flush.** When a test creates dozens of objects in a loop or with `createMany()`, wrap it in `Zenstruck\Foundry\Persistence\flush_after(function () { … })`. Without it, every object is flushed on its own. Example: `ClosureVolumeIncrementalRebuildTest`.
-- **Config read at compile time** forces extra container builds in tests. Prefer `%env()%` values that are read at runtime (example: the CSP `report-uri`, so `ContentSecurityPolicyTest` compiles one prod container for both cases).
+- **Config read at compile time** forces extra container builds in tests. Prefer `%env()%` values that are read at runtime (example: the CSP `report-uri`, so `bin/check-prod-csp` builds one prod container for both cases).
 - **Property info is cached per process.** The debug test kernel has no property info cache, so Live Components would parse the same docblocks on every render. `config/packages/property_info.yaml` (`when@test`) adds an in-memory cache that lives as long as the PHP process ([`ProcessPropertyInfoCache`](../../tests/Support/PropertyInfo/ProcessPropertyInfoCache.php)); it never outlives a run, so changed docblocks are always read fresh.
 - **Hashes at the lowest cost.** `when@test` lowers the cost of the password hashers (`security.yaml`) and of the 2FA backup codes (`app.two_factor.backup_code_hash_cost`). A test that builds a hash itself uses `password_hash($value, PASSWORD_BCRYPT, ['cost' => 4])`; at the default cost every hash and every check takes about 0.25 s (#1348).
-- **Sign in without the login form** unless the sign-in is what the test is about: `loginUser()` or Browser's `actingAs()`. The form adds the cookie decision and four requests to every test. Where a test needs the form, `CookieConsentTestHelper` stores the cookie decision directly instead of posting the banner.
+- **Sign in without the login form** unless the sign-in is what the test is about: `loginUser()` or Browser's `actingAs()`. The form adds the cookie decision and four requests to every test. Where a test needs the form, `CookieConsentTestHelper` stores the cookie decision directly instead of posting the banner. `loginUser()` records no password, so actions that need a recent sign-in ([re-authentication](../04-features/user/authentication.md#re-authentication)) send it to the login page; use `PasswordLogin::loginUser()` (`tests/Support/Security/`) for them, with a time more than two hours ago to test the re-authentication.
 - **Rate limits: use the limit up beforehand.** `DeniesRateLimiter` replaces a limiter with an exhausted one, so a test needs one request instead of a loop up to the limit. The replacement lives in the kernel, so the client needs `disableReboot()` when it sends more than one request. Keep one real sequence where it proves how the limiter is wired.
 - **Rate limiter state persists.** In `test` the `cache.rate_limiter` pool is stored on the filesystem, so limiter state survives from one test (and one run) to the next; `when@test` in `rate_limiter.yaml` relaxes most limiters. A test that exhausts one of the others in a real sequence clears the pool itself (`$client->getContainer()->get('cache.rate_limiter')->clear()`). Do not clear it in a shared `setUp()`: that boots an extra kernel per test (#1940).
-- **Load data that several tests start from once per class.** A class with `#[ShareSetUpBeforeClassChanges]` (DAMA) keeps what `setUpBeforeClass()` writes for all its tests; each test still rolls back its own changes, to a savepoint after `setUpBeforeClass()`. Only use it for data the tests do not have to see in a fresh database, such as a fixture group (`loadFixtureGroupsForTheClass()` in `LoadsFixtureGroups`). A test that needs other data loads it itself; the purge and the rows are rolled back after it (#1348).
+- **Load data that several tests start from once per class.** A class with `#[ShareSetUpBeforeClassChanges]` (DAMA) keeps what `setUpBeforeClass()` writes for all its tests; each test still rolls back its own changes, to a savepoint after `setUpBeforeClass()`. Only use it for data the tests do not have to see in a fresh database, such as a fixture group (`loadFixtureGroupsForTheClass()` in `LoadsFixtureGroups`) or rows made with Foundry factories (`createDataForTheClass()` in `CreatesDataForTheClass`). Keep the ids in static properties and load the entities again in each test. A test that needs other data loads it itself; the purge and the rows are rolled back after it (#1348). A test whose own data would mix with the shared rows goes into a class of its own (#2201).
 
 To find slow tests, run the suite and then `php bin/report-slowest-tests 25`, or read the JUnit file of a CI run. Profile a single test with `XDEBUG_MODE=profile` before changing it; the cause is not always the data setup.
 
@@ -206,8 +288,19 @@ DAMA runs every test inside one uncommitted transaction, so a second connection 
 fixtures. A test that needs real concurrency (for example two imports inserting the same encounter)
 commits a minimal fixture through its own plain DBAL connection with raw SQL (no audit rows), removes
 it in `tearDown()`, and sends the competing statement asynchronously with the `pgsql` extension
-(`pg_send_query_params`), which CI installs. Example: `ConcurrentEncounterInsertTest` in the ED visit plugin, with the helpers in `tests/Support/Encounter/TwoSessionEncounterFixtures.php`; it waits for the blocked session by polling `pg_stat_activity`, not with a fixed sleep. Each ParaTest
+(`pg_send_query_params`), which CI installs. Example: `ConcurrentEncounterInsertTest` in the ED visit plugin, with the helpers in `tests/Support/Encounter/TwoSessionEncounterFixtures.php` and the plugin's `EdVisitTwoSessionFixtures`; the core `EncounterCleanupHospitalLockTest` uses the same helpers with the test schema `test_visit`; it waits for the blocked session by polling `pg_stat_activity`, not with a fixed sleep. Each ParaTest
 worker has its own database, so the committed rows never reach another worker.
+
+## Background messages in tests
+
+In the test environment the transports `async_priority_high`, `async_priority_low` and `async_mail` are in-memory transports with `serialize=true` (`when@test` in `config/packages/messenger.yaml`). Every message is serialized as on the Doctrine transport, so a message that cannot be serialized fails in the test too. The `failed` transport stays on Doctrine, and the messages that `when@test` routes to `sync` are still handled at once.
+
+`KernelTestCase` and `WebTestCase` include Symfony's `MessengerAssertionsTrait`:
+
+- `getQueuedMessages('async_priority_low')` and `assertQueuedMessageCount(1, 'async_priority_low', WarmBenchmarkingCache::class)` check what was queued.
+- `consumeQueuedMessages('async_priority_low')` handles the queued messages through a real worker and returns how many it handled. Middleware and worker listeners run as in production, so `messenger_metric` rows and the `job_run` rows of registered jobs are written, and retries play out at once without their delay. The failure that ends the retries is thrown in the test.
+
+Examples: `BenchmarkingCacheWarmingTest`, `CaseFlowCacheWarmingTest` and `ClosureVolumeBurdenWarmingTest` in `tests/Statistics/Functional/Controller/`. A test of one handler may still call the handler directly. The kernel empties the in-memory transports before each request of the test client; the trait still sees the messages queued during the earlier requests, until the kernel is shut down. A message dispatched in a database transaction that is rolled back stays queued in memory, while the Doctrine transport would roll it back with the transaction (#2682).
 
 ## Time in code and tests
 
@@ -242,6 +335,25 @@ make check     # every check, no tests, changes no code
 make analyse   # PHPStan and Psalm only
 ```
 
+Both analysers stay (#2465). PHPStan (level 6) also covers `tests/`, `bin/` and `config/` and carries the project
+rules; Psalm adds the taint analysis and finds unused code. Since Psalm 7, `make psalm` runs the taint analysis too, so
+`make check` reports a tainted flow before the Security Scan does.
+
+- **Unused code:** `psalm.xml` sets `markAllNonInternalCodeAsApi`. Every public class and member counts as an entry
+  point, because Psalm sees neither the Twig templates nor the services the container calls
+  ([#2622](https://github.com/nplhse/collaborative-ivena-statistics/issues/2622)). Psalm reports unused private
+  methods, properties and variables, but no unused public class or method. Do not add `@psalm-suppress` for unused
+  public code; it has no effect. Remove unused private code instead of suppressing the finding, unless something
+  Psalm cannot see uses it (a Doctrine-mapped column read with SQL); then suppress it on the property with the reason.
+- **Suppressions:** suppress one issue type at the place it occurs and give the reason in the same line
+  (`@psalm-suppress PropertyNotSetInConstructor Hydrated by Twig Component attributes.`). Put the docblock before the
+  attributes; Psalm ignores a docblock between an attribute and the property.
+  `psalm.xml` sets `findUnusedPsalmSuppress`, so Psalm reports a suppression that has no effect; remove it.
+- **Taint findings:** fix them at the cause. Validate or escape the value, or mark a function that really sanitises it
+  with `@psalm-taint-escape <kind>`. Where the flow is intended (the SQL an administrator writes for a data request)
+  or Psalm cannot see why it is safe, put `@psalm-suppress TaintedInput` with the reason on the statement with the
+  sink. Psalm reports a taint finding at the sink, so suppressing a single `Tainted*` type there has no effect.
+
 Overview of checks, fixes and tests: [development-workflow.md](development-workflow.md#checks-fixes-and-tests).
 
 ## Translations (i18n)
@@ -255,6 +367,31 @@ make trans-de       # scaffold missing DE units (messages only)
 make lint-trans     # lint EN + DE catalogues
 make lint-trans-de  # lint DE catalogue only
 ```
+
+## Testing tools: adopted and rejected features
+
+Reviewed for the upgrade to PHPUnit 13 and Psalm 7 (#2465), with Foundry 2.17 and Zenstruck Browser 1.15 installed. New tests use what is adopted; what is rejected stays out unless a new reason comes up.
+
+**Adopted**
+
+- Rector's PHPUnit set for the installed version and `#[DoesNotPerformAssertions]`, see [Structure](#structure).
+- The new array assertions of PHPUnit 13 (for example `assertArraysAreIdenticalIgnoringOrder()`, `assertArraysHaveIdenticalValues()`) in new tests where they say more than `assertSame()` with a sorted array. Existing tests are not converted.
+- Sealed mock objects, only where an extra call would be a bug, see [Test doubles](#test-doubles). Existing tests are not converted, because sealing makes them assert more than before (#2639).
+- `withParameterSetsInOrder()` for a mock that must see given arguments in a given order. No test needs it today.
+- One Dependabot group for PHPUnit, ParaTest and `sebastian/diff`, so they move together.
+
+**Left to their own issues**
+
+- Foundry's `memoize()` and the `auto` reset mode belong to the shared data setup (#2201).
+
+**Rejected**
+
+- `#[Retry]` and `--retry`: a retried test hides a flaky test instead of fixing it. Flaky tests get an issue.
+- `zenstruck/mailer-test`: the Symfony mailer assertions (`assertEmailCount()` and the others) cover what the tests check.
+- `zenstruck/messenger-test`: Symfony's `MessengerAssertionsTrait` on in-memory transports covers what the tests check (#2456), see [Background messages in tests](#background-messages-in-tests).
+- The HTML and API browsers of Zenstruck Browser 1.16: functional tests use the kernel browser only.
+
+**Suite duration.** The upgrade did not change the CI time measurably. The database job of the Testsuite workflow on `develop` took 7.6 to 11.7 min (median 9.8 min, 8 runs) on PHPUnit 12 and 10.0 to 12.4 min (median 10.4 min, 4 runs) on PHPUnit 13, inside the usual spread of the GitHub runners. The unit job stayed at about 1 min. PHPUnit 13 ships php-code-coverage 14, which counts executable lines differently: the project coverage moved from 96.43 % to 96.53 % without new tests.
 
 ## Relevant configuration
 
@@ -291,8 +428,11 @@ Coverage measures `src/` and `plugins/ed-visit/src`, including `src/Admin` with 
 - Workflows: `.github/workflows/tests.yml`
 - Codecov: [`codecov.yml`](../../codecov.yml)
 - Linting: `.github/workflows/lint.yml`
-- Security scan: `.github/workflows/security.yml` — Psalm taint analysis (`vendor/bin/psalm --taint-analysis`, same version and `psalm.xml` as `make psalm`), results go to GitHub code scanning as SARIF
-- Dependency audit: the job `dependency-audit` in the same workflow runs `make audit` for `main` and `develop` every Sunday at 03:17 UTC, before the weekly Dependabot pull requests, and on a manual run (`workflow_dispatch`). It fails on a known advisory in `composer.lock` or `importmap.php` and only reports abandoned packages (#2542). `importmap:audit` asks the GitHub advisory API without a token; a run that hits its rate limit fails with "API rate limit exceeded" and is no finding.
+- Security scan: `.github/workflows/security.yml` — Psalm taint analysis (`vendor/bin/psalm --taint-analysis`, same version and `psalm.xml` as `make psalm`, which runs the same analysis in the Linting workflow since Psalm 7), results go to GitHub code scanning as SARIF
+- Dependency audit: the job `dependency-audit` in the same workflow runs `make audit-composer` and `make audit-importmap` for `main` and `develop` every Sunday at 03:17 UTC, before the weekly Dependabot pull requests, and on a manual run (`workflow_dispatch`). It fails on a known advisory in `composer.lock` or `importmap.php` and only reports abandoned packages (#2542). Scheduled runs use the workflow file of `main` for both branches, so the job installs the PHP version from `config.platform.php` of the checked-out branch (#3400).
+- `importmap:audit` asks the GitHub advisory API. It sends the token in `GITHUB_TOKEN` when the variable is set (`config/packages/http_client.yaml`); without a token, GitHub allows 60 requests per hour and IP. The job `dependency-audit` passes the workflow token, so it does not depend on the rate limit for unauthenticated requests (#3400). This job is the only place that runs `importmap:audit`; the Linting workflow runs only `make audit-composer` on pull requests (#2629). A package with a known advisory pinned in `importmap.php` therefore shows up in the next Sunday run, not in the pull request.
+- Importmap updates: the job `importmap-outdated` in the same workflow and at the same time runs `importmap:outdated` on `develop` and creates, updates or closes the issue "Outdated importmap packages" (`.github/scripts/report-outdated-importmap.sh`, #1749). It is the only job with `issues: write`.
+- Next versions: `.github/workflows/next-versions.yml` runs the unit and database tests on the next PHP version every Sunday at 04:30 UTC (on `develop`) and on a manual run (on the branch it is started on). It is informative only and never runs on pull requests; its job summary lists the packages that do not declare support for that version yet ([ADR 053](../02-architecture/decisions/053-platform-support-policy.md)). Like every scheduled workflow, it only runs on schedule once it is on `main`.
 - Pushes to `main` and `develop` run Linting, Testsuite and Security Scan; the weekly security scan runs on the default branch (`main`)
 
 ## Rector and EasyAdmin CRUD lifecycle hooks

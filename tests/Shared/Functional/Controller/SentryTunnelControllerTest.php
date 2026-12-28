@@ -19,7 +19,6 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The Sentry tunnel and CSP report endpoint (#974). Sentry is replaced by a mock HTTP client.
@@ -27,8 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class SentryTunnelControllerTest extends WebTestCase
 {
-    use Factories;
-
     private const string DSN = 'https://public@o1.ingest.de.sentry.io/42';
 
     /** @var list<array{string, string, array<string, mixed>}> */
@@ -140,7 +137,7 @@ final class SentryTunnelControllerTest extends WebTestCase
         }
 
         self::assertResponseStatusCodeSame(429);
-        self::assertTrue($client->getResponse()->headers->has('Retry-After'));
+        self::assertMatchesRegularExpression('/^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/', (string) $client->getResponse()->headers->get('Retry-After'));
         self::assertCount(20, $this->sent);
     }
 

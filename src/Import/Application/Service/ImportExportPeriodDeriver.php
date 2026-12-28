@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Import\Application\Service;
 
+use App\Import\Application\Contracts\ImportLookupInterface;
 use App\Import\Application\Contracts\ImportSourceRangeReaderInterface;
 use App\Import\Application\ExportPeriod\ExportPeriod;
 use App\Import\Application\ExportPeriod\ExportPeriodDerivation;
 use App\Import\Domain\Entity\Import;
-use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Statistics\Application\Contract\ClosureRebuildRequestInterface;
 use Doctrine\ORM\EntityManagerInterface;
@@ -22,6 +22,7 @@ final readonly class ImportExportPeriodDeriver
     public function __construct(
         private ImportSourceRangeReaderInterface $ranges,
         private EntityManagerInterface $entityManager,
+        private ImportLookupInterface $imports,
         private ClosureRebuildRequestInterface $closureRebuildScheduler,
     ) {
     }
@@ -67,11 +68,7 @@ final readonly class ImportExportPeriodDeriver
      */
     public function refreshClosureImports(int $hospitalId): void
     {
-        $imports = $this->entityManager->getRepository(Import::class)->findBy([
-            'hospital' => $hospitalId,
-            'type' => ImportType::CLOSURE,
-            'status' => [ImportStatus::COMPLETED, ImportStatus::PARTIAL],
-        ]);
+        $imports = $this->imports->findFinishedClosureImports($hospitalId);
         if ([] === $imports) {
             return;
         }

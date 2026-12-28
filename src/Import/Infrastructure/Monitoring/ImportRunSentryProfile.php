@@ -9,8 +9,6 @@ use App\Shared\Infrastructure\Monitoring\JobRun\JobRunSentryProfile;
 /**
  * Import run telemetry: run ids, import and hospital ids, counts and durations only;
  * no file names, hospital names, reasons or row content.
- *
- * @psalm-suppress UnusedClass Registered through the JobRunSentryProfile service tag.
  */
 final readonly class ImportRunSentryProfile implements JobRunSentryProfile
 {

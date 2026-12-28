@@ -13,9 +13,6 @@ use Doctrine\ORM\Mapping as ORM;
  * One preference override of a user for a category or type and one channel (ADR 016,
  * "Preferences and resolution"). Only overrides are stored; a missing row means "use the default".
  * Rows are written via DBAL by the preference store.
- *
- * @psalm-suppress ClassMustBeFinal
- * @psalm-suppress UnusedClass Doctrine-mapped; written and read via DBAL by the preference store.
  */
 #[ORM\Entity(readOnly: true)]
 #[ORM\Table(name: 'user_notification_preference')]

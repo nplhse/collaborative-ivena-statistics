@@ -33,11 +33,6 @@ final class InsightDimensionRegistry
         return $provider;
     }
 
-    public function getBySlug(string $slug): ?InsightDimensionProviderInterface
-    {
-        return $this->byKey[$slug] ?? null;
-    }
-
     /**
      * @return list<InsightDimensionProviderInterface>
      */
@@ -50,17 +45,6 @@ final class InsightDimensionRegistry
         );
 
         return $providers;
-    }
-
-    /**
-     * @return list<InsightDimensionProviderInterface>
-     */
-    public function primaryNav(): array
-    {
-        return array_values(array_filter(
-            $this->all(),
-            static fn (InsightDimensionProviderInterface $provider): bool => InsightNavPlacement::Primary === $provider->navPlacement(),
-        ));
     }
 
     /**

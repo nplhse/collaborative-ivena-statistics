@@ -25,7 +25,6 @@ use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
  */
 final readonly class ValidationLinkPlanner
 {
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private MatchReviewReaderInterface $review,
         private MatchCandidateReaderInterface $input,

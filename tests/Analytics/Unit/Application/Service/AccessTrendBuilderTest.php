@@ -99,7 +99,7 @@ final class AccessTrendBuilderTest extends TestCase
     public function testRejectsAnInvalidDay(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid day "2026-0x-01".');
+        $this->expectExceptionMessageIsOrContains('Invalid day "2026-0x-01".');
 
         $this->builder->build([['month' => '2026-01', 'firstDay' => '2026-0x-01', 'authenticated' => 1, 'anonymous' => 0]], $this->day('2026-11-02'));
     }

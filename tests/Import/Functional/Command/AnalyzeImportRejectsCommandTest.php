@@ -18,13 +18,10 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class AnalyzeImportRejectsCommandTest extends KernelTestCase
 {
-    use Factories;
-
     private EntityManagerInterface $em;
 
     /** @var list<string> output files of this test, removed afterwards */

@@ -12,7 +12,7 @@
         {% set badgeClass = data_table_badge('closure_reason', item).cssClass %}
     {% endif %}
     {% if label is not null and label is not same as('') %}
-        {% set items = items|merge([{label: label, class: badgeClass, careLevel: careLevel}]) %}
+        {% set items = items|merge([{label: label, class: badgeClass, careLevel: careLevel, initial: careLevel in ['emergency', 'inpatient', 'outpatient'] ? label|slice(2, 1) : null}]) %}
     {% endif %}
 {% endfor %}
 

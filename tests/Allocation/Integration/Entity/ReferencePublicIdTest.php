@@ -23,7 +23,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Uuid;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Reference rows are identified by their public id in catalog packages (ADR 020).
@@ -31,8 +30,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ReferencePublicIdTest extends KernelTestCase
 {
-    use Factories;
-
     private const array TABLES = [
         'state',
         'dispatch_area',

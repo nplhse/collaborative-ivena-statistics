@@ -13,6 +13,7 @@ use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Contract\MatchReviewReaderInterface;
 use Cois\Plugin\EdVisit\Application\Contract\ValidationPoolReaderInterface;
 use Cois\Plugin\EdVisit\Application\Review\ReviewPool;
+use Cois\Plugin\EdVisit\EdVisitBundle;
 use Cois\Plugin\EdVisit\UI\Navigation\EncounterToolProvider;
 use Cois\Plugin\EdVisit\UI\Review\ReviewPoolColumns;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -33,6 +34,8 @@ use Symfony\UX\Pagination\PaginatorInterface;
 #[IsGranted('ROLE_ENCOUNTER_BETA')]
 final class ListReviewHospitalsController extends AbstractController
 {
+    public const string ROUTE = 'app_tools_encounter_review';
+
     public const string MODE_VALIDATION = 'validation';
 
     /** Page sizes of the DataTable footer. */
@@ -48,14 +51,14 @@ final class ListReviewHospitalsController extends AbstractController
     ) {
     }
 
-    #[Route('/tools/encounter-review', name: 'app_tools_encounter_review', methods: ['GET'])]
+    #[Route('/tools/encounter-review', name: self::ROUTE, methods: ['GET'])]
     public function __invoke(#[CurrentUser] User $user, Request $request): Response
     {
         $validation = self::MODE_VALIDATION === $request->query->getString('mode');
 
         $hospitals = [];
         foreach ($this->grantRepository->findForUser($user) as $grant) {
-            if ($grant->allows(EncounterGrantAction::Review)) {
+            if ($grant->appliesTo(EdVisitBundle::pluginKey()) && $grant->allows(EncounterGrantAction::Review)) {
                 $hospitals[(int) $grant->getHospital()->getId()] = (string) $grant->getHospital()->getName();
             }
         }

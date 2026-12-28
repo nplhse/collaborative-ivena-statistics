@@ -31,7 +31,6 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Fixture (hospital scope, period 2026):
@@ -44,8 +43,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class ClosedDepartmentMetricsQueryTest extends KernelTestCase
 {
-    use Factories;
-
     private const string FROM = '2026-01-01 00:00:00';
     private const string TO_EXCLUSIVE = '2027-01-01 00:00:00';
 
@@ -173,6 +170,24 @@ final class ClosedDepartmentMetricsQueryTest extends KernelTestCase
 
         self::assertSame(['20_30' => 4], $slice->closedTransportBuckets);
         self::assertSame(['10_20' => 6], $slice->regularTransportBuckets);
+    }
+
+    /**
+     * #2966: the hospitals behind the transport-time buckets of the closed (24 minutes) and of all assignments (24 and
+     * 18 minutes). Buckets without allocations have no hospital.
+     */
+    public function testHospitalsByCellCarryTheTransportTimeBuckets(): void
+    {
+        $this->seedClosedAndRegularAllocations();
+        $hospitalId = $this->scope->hospitalIds[0] ?? null;
+
+        $hospitals = $this->metricsQuery()->hospitalsByCell(...$this->period(), scope: $this->scope);
+
+        self::assertSame([$hospitalId], $hospitals['closed.transport.20_30']);
+        self::assertSame([], $hospitals['closed.transport.10_20'] ?? []);
+        self::assertSame([$hospitalId], $hospitals['all.transport.10_20']);
+        self::assertSame([$hospitalId], $hospitals['all.transport.20_30']);
+        self::assertSame([], $hospitals['all.transport.unknown'] ?? []);
     }
 
     /**

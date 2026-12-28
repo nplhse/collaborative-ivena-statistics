@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\User\Application\Explore;
 
+use App\Shared\Domain\Validation\Constraints\DatabaseIdRange;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class UserQueryParameters
 {
+    #[DatabaseIdRange]
     public ?int $hospitalId;
 
     #[Assert\Choice(choices: ['asc', 'desc'])]
@@ -16,7 +18,6 @@ final readonly class UserQueryParameters
     #[Assert\Choice(choices: ['username', 'createdAt'])]
     public string $sortBy;
 
-    /** @psalm-suppress PossiblyUnusedMethod Instantiated by Symfony MapQueryString. */
     public function __construct(
         #[Assert\GreaterThan(0)]
         public int $page = 1,

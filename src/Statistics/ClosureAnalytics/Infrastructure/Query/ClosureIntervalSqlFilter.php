@@ -58,18 +58,4 @@ final class ClosureIntervalSqlFilter
 
         return [[] === $where ? 'TRUE' : implode(' AND ', $where), $params, $types];
     }
-
-    public static function clippedStart(StatisticsPeriodBounds $period, string $alias = 'ci'): string
-    {
-        return $period->from instanceof \DateTimeImmutable
-            ? sprintf('GREATEST(%s.starts_at, :period_from)', $alias)
-            : sprintf('%s.starts_at', $alias);
-    }
-
-    public static function clippedEnd(StatisticsPeriodBounds $period, string $alias = 'ci'): string
-    {
-        return $period->toExclusive instanceof \DateTimeImmutable
-            ? sprintf('LEAST(%s.ends_at, :period_to)', $alias)
-            : sprintf('%s.ends_at', $alias);
-    }
 }

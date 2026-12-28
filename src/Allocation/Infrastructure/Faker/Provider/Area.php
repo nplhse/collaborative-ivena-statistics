@@ -11,15 +11,10 @@ use Faker\Provider\Base;
  *
  * Every area has a shape on the maps; towns, postal codes and coordinates fit their area.
  *
- * @psalm-suppress PropertyNotSetInConstructor
+ * @psalm-suppress PropertyNotSetInConstructor Faker\Provider\Base declares $unique without setting it in its constructor.
  */
 final class Area extends Base
 {
-    public static function federalState(): string
-    {
-        return HesseDistricts::STATE;
-    }
-
     public static function dispatchArea(): string
     {
         return self::randomElement(HesseDistricts::names());

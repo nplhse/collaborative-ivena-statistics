@@ -6,8 +6,6 @@ namespace App\Shared\Application\MyRequests;
 
 /**
  * One kind of request on the "My requests" page, with a link to start a new one and to the context's own pages.
- *
- * @psalm-suppress PossiblyUnusedProperty Read by the template.
  */
 final readonly class MyRequestsSection
 {

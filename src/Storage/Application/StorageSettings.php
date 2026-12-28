@@ -22,7 +22,6 @@ final readonly class StorageSettings
     /** Which reference to compare usage with; never None, that follows from a missing budget. */
     public CapacitySource $preferredCapacitySource;
 
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         #[Autowire(param: 'app.storage.thresholds.notice_percent')]
         int $noticePercent,

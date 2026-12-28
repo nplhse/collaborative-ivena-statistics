@@ -8,8 +8,6 @@ use App\Shared\Infrastructure\Monitoring\JobRun\JobRunSentryProfile;
 
 /**
  * Allocation stats projection rebuild telemetry: run, import and hospital ids, counts and durations only.
- *
- * @psalm-suppress UnusedClass Registered through the JobRunSentryProfile service tag.
  */
 final readonly class AllocationProjectionSentryProfile implements JobRunSentryProfile
 {

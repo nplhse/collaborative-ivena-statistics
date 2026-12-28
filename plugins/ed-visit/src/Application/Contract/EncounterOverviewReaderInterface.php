@@ -14,7 +14,6 @@ use Cois\Plugin\EdVisit\Application\Overview\TimeGrain;
 /**
  * Descriptive aggregates of the stored visits of exactly one hospital (#1055). Every method counts
  * the visits whose time anchor lies in the period, all key generations, and never another hospital.
- * Counts are raw; small-cell suppression is applied by the overview (ADR 012).
  */
 interface EncounterOverviewReaderInterface
 {

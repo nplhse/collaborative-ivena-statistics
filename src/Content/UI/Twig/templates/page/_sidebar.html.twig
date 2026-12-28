@@ -13,10 +13,10 @@
             {% set toc_base = min(toc|map(item => item.level)) %}
             <twig:Card :body="false" class="page-navigation page-toc" data-testid="page-toc">
                 <twig:block name="header">
-                    <h3 class="card-title d-flex align-items-center gap-2" id="page-toc-heading">
+                    <h2 class="card-title d-flex align-items-center gap-2" id="page-toc-heading">
                         <twig:ux:icon name="tabler:list" class="w-4 h-4" aria-hidden="true" />
                         {{ 'page.toc.title'|trans({}, 'content') }}
-                    </h3>
+                    </h2>
                 </twig:block>
                 <nav aria-labelledby="page-toc-heading">
                     <ul class="page-nav-list list-unstyled mb-0">
@@ -58,10 +58,10 @@
         <div class="col-12">
             <div class="card">
                 <div class="card-header">
-                    <h3 class="card-title d-flex align-items-center gap-2">
+                    <h2 class="card-title d-flex align-items-center gap-2">
                         <twig:ux:icon name="tabler:clock-hour-4" class="w-4 h-4" />
                         {{ 'blog.sidebar.latest_posts'|trans({}, 'content') }}
-                    </h3>
+                    </h2>
                 </div>
                 <div class="list-group list-group-flush">
                     {% for latest in latest_posts %}

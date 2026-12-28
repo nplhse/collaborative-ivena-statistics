@@ -8,6 +8,7 @@ use App\Statistics\CaseFlow\Application\CaseFlowInsightEngine;
 use App\Statistics\CaseFlow\Application\DTO\CaseFlowMode;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowOriginRow;
 use App\Statistics\CaseFlow\Infrastructure\Query\Dto\CaseFlowRegionalMetricsRow;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class CaseFlowInsightEngineTest extends TestCase
@@ -27,11 +28,14 @@ final class CaseFlowInsightEngineTest extends TestCase
             CaseFlowMode::SystemFlow,
             $metrics,
             [],
-            ['meanTransport' => 30.0, 'medianTransport' => 30.0, 'fullTierPercent' => 30.0],
+            ['meanTransport' => 30.0, 'fullTierPercent' => 30.0],
         );
 
         self::assertNotEmpty($insights);
         self::assertSame('predominantly_regional', $insights[0]->id);
+        // #2998: 150 of 200; the badge and the sentence get the share, the template formats it.
+        self::assertSame(75.0, $insights[0]->badgeShare);
+        self::assertSame(['share' => 75.0], $insights[0]->translationParams);
     }
 
     public function testBuildAddsInflowInsightWhenShareIsHigh(): void
@@ -41,7 +45,7 @@ final class CaseFlowInsightEngineTest extends TestCase
             CaseFlowMode::SystemFlow,
             $metrics,
             [],
-            ['meanTransport' => 30.0, 'medianTransport' => 30.0, 'fullTierPercent' => 20.0],
+            ['meanTransport' => 30.0, 'fullTierPercent' => 20.0],
         );
 
         $ids = array_map(static fn (\App\Statistics\CaseFlow\Application\DTO\CaseFlowInsight $i): string => $i->id, $insights);
@@ -55,7 +59,7 @@ final class CaseFlowInsightEngineTest extends TestCase
             CaseFlowMode::SystemFlow,
             $metrics,
             [],
-            ['meanTransport' => 30.0, 'medianTransport' => 30.0, 'fullTierPercent' => 30.0],
+            ['meanTransport' => 30.0, 'fullTierPercent' => 30.0],
         );
 
         self::assertSame([], $insights);
@@ -73,7 +77,7 @@ final class CaseFlowInsightEngineTest extends TestCase
             CaseFlowMode::SystemFlow,
             $metrics,
             $origins,
-            ['meanTransport' => 30.0, 'medianTransport' => 30.0, 'fullTierPercent' => 20.0],
+            ['meanTransport' => 30.0, 'fullTierPercent' => 20.0],
         );
 
         $ids = array_map(static fn (\App\Statistics\CaseFlow\Application\DTO\CaseFlowInsight $i): string => $i->id, $insights);
@@ -87,7 +91,7 @@ final class CaseFlowInsightEngineTest extends TestCase
             CaseFlowMode::SystemFlow,
             $metrics,
             [],
-            ['meanTransport' => 30.0, 'medianTransport' => 30.0, 'fullTierPercent' => 30.0],
+            ['meanTransport' => 30.0, 'fullTierPercent' => 30.0],
         );
 
         $ids = array_map(static fn (\App\Statistics\CaseFlow\Application\DTO\CaseFlowInsight $i): string => $i->id, $insights);
@@ -101,11 +105,27 @@ final class CaseFlowInsightEngineTest extends TestCase
             CaseFlowMode::SystemFlow,
             $metrics,
             [],
-            ['meanTransport' => 30.0, 'medianTransport' => 28.0, 'fullTierPercent' => 20.0],
+            ['meanTransport' => 30.0, 'fullTierPercent' => 20.0],
         );
 
         $ids = array_map(static fn (\App\Statistics\CaseFlow\Application\DTO\CaseFlowInsight $i): string => $i->id, $insights);
         self::assertContains('elevated_transport_time', $ids);
+    }
+
+    /** #2869: a mean whose values fail the cell rule is not compared with the baseline. */
+    public function testTransportInsightIsLeftOutWhenTheMeanIsHidden(): void
+    {
+        $metrics = new CaseFlowRegionalMetricsRow(200, 100, 50, 40, 48.0, 45.0);
+        $insights = $this->engine->build(
+            CaseFlowMode::SystemFlow,
+            $metrics,
+            [],
+            ['meanTransport' => 30.0, 'fullTierPercent' => 20.0],
+            transportShown: false,
+        );
+
+        $ids = array_map(static fn (\App\Statistics\CaseFlow\Application\DTO\CaseFlowInsight $i): string => $i->id, $insights);
+        self::assertNotContains('elevated_transport_time', $ids);
     }
 
     public function testTransportInsightFormatsMinutesToOneDecimal(): void
@@ -115,7 +135,7 @@ final class CaseFlowInsightEngineTest extends TestCase
             CaseFlowMode::SystemFlow,
             $metrics,
             [],
-            ['meanTransport' => 10.16, 'medianTransport' => 10.0, 'fullTierPercent' => 20.0],
+            ['meanTransport' => 10.16, 'fullTierPercent' => 20.0],
         );
 
         $transportInsights = array_values(array_filter(
@@ -141,7 +161,7 @@ final class CaseFlowInsightEngineTest extends TestCase
             CaseFlowMode::SystemFlow,
             $metrics,
             [],
-            ['meanTransport' => 30.0, 'medianTransport' => 28.0, 'fullTierPercent' => 30.0],
+            ['meanTransport' => 30.0, 'fullTierPercent' => 30.0],
         );
         self::assertEqualsCanonicalizing(
             ['predominantly_regional', 'high_centralization', 'elevated_transport_time'],
@@ -151,9 +171,13 @@ final class CaseFlowInsightEngineTest extends TestCase
         self::assertSame(['predominantly_regional'], $ids($this->engine->build(CaseFlowMode::SystemFlow, $metrics, [], null)));
     }
 
+    /**
+     * Five insights apply: 60 % full tier (score 90), 80 % regional (80), 48 instead of 30 minutes (80), half of the
+     * emergencies from Frankfurt (60) and 20 % inflow (30). The one with the lowest score is left out.
+     */
     public function testBuildLimitsInsightsToFourCandidates(): void
     {
-        $metrics = new CaseFlowRegionalMetricsRow(200, 160, 120, 100, 48.0, 45.0);
+        $metrics = new CaseFlowRegionalMetricsRow(200, 160, 120, 100, 48.0, 45.0, inflowCases: 40);
         $origins = [
             new CaseFlowOriginRow(1, 'Frankfurt', 120, 50),
         ];
@@ -162,22 +186,37 @@ final class CaseFlowInsightEngineTest extends TestCase
             CaseFlowMode::SystemFlow,
             $metrics,
             $origins,
-            ['meanTransport' => 30.0, 'medianTransport' => 28.0, 'fullTierPercent' => 30.0],
+            ['meanTransport' => 30.0, 'fullTierPercent' => 30.0],
         );
 
-        self::assertLessThanOrEqual(4, \count($insights));
+        self::assertSame(
+            ['high_centralization', 'predominantly_regional', 'elevated_transport_time', 'urgency_concentration_origin'],
+            array_column($insights, 'id'),
+        );
     }
 
-    public function testBuildUsesLowerMinimumForHospitalOriginMode(): void
+    /**
+     * 40 cases are above the minimum for one hospital (30) and below the one for the whole system (100).
+     *
+     * @param list<string> $expected
+     */
+    #[DataProvider('minimumCases')]
+    public function testTheMinimumOfCasesDependsOnTheMode(CaseFlowMode $mode, array $expected): void
     {
+        // 30 of 40 cases are regional, 20 of 40 go to a full-tier hospital.
         $metrics = new CaseFlowRegionalMetricsRow(40, 30, 20, 10, 25.0, 24.0);
-        $insights = $this->engine->build(
-            CaseFlowMode::HospitalOrigin,
-            $metrics,
-            [],
-            ['meanTransport' => 30.0, 'medianTransport' => 30.0, 'fullTierPercent' => 30.0],
-        );
 
-        self::assertNotEmpty($insights);
+        $insights = $this->engine->build($mode, $metrics, [], ['meanTransport' => 30.0, 'fullTierPercent' => 30.0]);
+
+        self::assertSame($expected, array_column($insights, 'id'));
+    }
+
+    /**
+     * @return iterable<string, array{CaseFlowMode, list<string>}>
+     */
+    public static function minimumCases(): iterable
+    {
+        yield 'one hospital' => [CaseFlowMode::HospitalOrigin, ['predominantly_regional', 'high_centralization']];
+        yield 'whole system' => [CaseFlowMode::SystemFlow, []];
     }
 }

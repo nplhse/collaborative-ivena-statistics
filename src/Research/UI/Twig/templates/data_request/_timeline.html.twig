@@ -3,7 +3,7 @@
 {% set newLevels = writableLevels|sort((a, b) => b.reach <=> a.reach) %}
 
 <div class="mt-3" id="comments" data-testid="data-request-timeline">
-    <h3 class="mb-3">{{ 'data_request.timeline.title'|trans({}, 'research') }}</h3>
+    <h2 class="h3 mb-3">{{ 'data_request.timeline.title'|trans({}, 'research') }}</h2>
     <ul class="timeline" data-testid="data-request-timeline-entries">
         {% for entry in timeline %}
             {% if entry.event %}

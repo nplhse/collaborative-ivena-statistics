@@ -15,6 +15,7 @@
     <twig:PageHeader
         :pretitle="'stats.insights.overview.pretitle'|trans({}, 'statistics')"
         :title="'link.stats.insights'|trans({}, 'shared')"
+        :description="'stats.insights.overview.description'|trans({}, 'statistics')"
         pretitleTestId="stats-insights-overview-subtitle"
         titleTestId="stats-insights-overview-title"
     >
@@ -99,7 +100,7 @@
                             labelKey: featured.labelKey,
                             emptyTestId: 'stats-insights-featured-empty',
                         }) }}
-                        <div class="card-footer d-flex flex-wrap gap-2">
+                        <div class="card-footer d-print-none d-flex flex-wrap gap-2">
                             <a href="{{ featured.url }}" class="btn" data-testid="stats-insights-featured-all">
                                 {{ featured.allLinkKey|trans({}, 'statistics') }}
                             </a>
@@ -119,7 +120,7 @@
                             labelKey: featured.groups.labelKey,
                             emptyTestId: 'stats-insights-featured-groups-empty',
                         }) }}
-                        <div class="card-footer">
+                        <div class="card-footer d-print-none">
                             <a href="{{ featured.groups.url }}" class="btn" data-testid="stats-insights-featured-groups-all">
                                 {{ featured.groups.allLinkKey|trans({}, 'statistics') }}
                             </a>
@@ -133,12 +134,12 @@
             {% for teaser in teasers %}
                 <div class="card{% if not loop.last %} mb-3{% endif %}" data-testid="stats-insights-teaser-{{ teaser.key }}">
                     <div class="card-header">
-                        <h3 class="card-title mb-0">
+                        <h2 class="card-title mb-0">
                             <a href="{{ teaser.url }}" class="link-primary" data-testid="stats-insights-teaser-title-{{ teaser.key }}">
                                 <twig:ux:icon name="{{ teaser.icon }}" class="icon me-1" />
                                 {{ teaser.labelKey|trans({}, 'statistics') }}
                             </a>
-                        </h3>
+                        </h2>
                     </div>
                     <div class="card-body">
                         {% if teaser.rows is null %}
@@ -150,7 +151,7 @@
                                 {% for row in teaser.rows %}
                                     <li class="d-flex justify-content-between gap-2 py-1">
                                         <a href="{{ row.url }}" class="text-truncate">{{ row.label }}</a>
-                                        <span class="text-secondary text-nowrap">{{ row.count|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</span>
+                                        <span class="text-secondary text-nowrap">{% if row.suppressedLabel is not null %}<twig:Statistics:HiddenValue :text="row.suppressedLabel" />{% else %}{{ row.count|format_count }}{% endif %}</span>
                                     </li>
                                 {% endfor %}
                             </ul>
@@ -160,6 +161,10 @@
             {% endfor %}
         </div>
     </div>
+
+    {% if stats_cells_suppressed() %}
+        {{ include('@Statistics/_cell_suppression_note.html.twig', {noteClass: 'mt-3'}) }}
+    {% endif %}
 
     {% if overviewPeriodViewModel is defined %}
         {{ include('@Statistics/dashboard/_overview_period_navigation.html.twig') }}

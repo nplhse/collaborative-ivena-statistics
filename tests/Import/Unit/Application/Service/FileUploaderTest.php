@@ -20,6 +20,12 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 final class FileUploaderTest extends TestCase
 {
+    /**
+     * Fixed non-text bytes, guessed as application/octet-stream ("bin"). Random bytes are sometimes
+     * guessed as text/plain or another type, which made the test flaky (#2604).
+     */
+    private const string BINARY_CONTENT = "\x00\xff\x80\x7f\x00\xff\x80\x7f\x00\xff\x80\x7f\x00\xff\x80\x7f";
+
     private string $projectDir;
     private Filesystem $filesystem;
     private BufferingLogger $logger;
@@ -78,7 +84,7 @@ final class FileUploaderTest extends TestCase
      */
     public static function rejectedFiles(): iterable
     {
-        // Random bytes are guessed as application/octet-stream with the extension "bin".
+        // The binary content is guessed as application/octet-stream with the extension "bin".
         yield 'no extension, unknown type' => ['noext', 'application/octet-stream', 'Unsupported import file type. Allowed extensions: csv, txt.'];
         yield 'xlsx extension' => ['report.xlsx', 'text/csv', 'Excel files (.xls, .xlsx) are not supported'];
         yield 'xls extension' => ['report.xls', 'text/csv', 'Excel files (.xls, .xlsx) are not supported'];
@@ -87,7 +93,7 @@ final class FileUploaderTest extends TestCase
     #[DataProvider('rejectedFiles')]
     public function testUploadRejectsUnsupportedFiles(string $originalName, string $mimeType, string $expectedMessage): void
     {
-        $file = $this->uploadedFile($originalName, $mimeType, random_bytes(64));
+        $file = $this->uploadedFile($originalName, $mimeType, self::BINARY_CONTENT);
 
         $error = $this->uploadCatchingError($file);
 

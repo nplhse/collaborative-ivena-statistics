@@ -18,8 +18,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * - `EncountersImported`: the days of the new visits, widened by one day on both sides.
  * - `ImportCompleted` of an allocation import: the arrival days of its allocations, only when the
  *   hospital has encounter data. Encounter listens to Import; Import knows nothing of the matcher.
- *
- * @psalm-suppress UnusedClass Registered as event listener.
  */
 final readonly class MatchAfterImportListener
 {

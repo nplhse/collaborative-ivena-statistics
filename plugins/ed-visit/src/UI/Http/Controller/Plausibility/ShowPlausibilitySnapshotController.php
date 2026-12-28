@@ -6,6 +6,7 @@ namespace Cois\Plugin\EdVisit\UI\Http\Controller\Plausibility;
 
 use App\Encounter\Application\Contract\EncounterAccessGrantRepositoryInterface;
 use App\Encounter\Application\Security\EncounterAttribute;
+use App\Encounter\Application\Security\EncounterGrantSubject;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Application\Contract\MatchReviewReaderInterface;
@@ -15,6 +16,7 @@ use Cois\Plugin\EdVisit\Application\Plausibility\PlausibilityLearningReport;
 use Cois\Plugin\EdVisit\Application\Plausibility\PlausibilityReviewer;
 use Cois\Plugin\EdVisit\Domain\Entity\PlausibilityProblemArea;
 use Cois\Plugin\EdVisit\Domain\Entity\PlausibilitySnapshot;
+use Cois\Plugin\EdVisit\EdVisitBundle;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -81,7 +83,7 @@ final class ShowPlausibilitySnapshotController extends AbstractController
         } else {
             foreach ($this->grantRepository->findForUser($user) as $grant) {
                 $hospital = $grant->getHospital();
-                if ($grant->allows(EncounterGrantAction::Review) && $this->isGranted(EncounterAttribute::REVIEW, $hospital)) {
+                if ($grant->appliesTo(EdVisitBundle::pluginKey()) && $grant->allows(EncounterGrantAction::Review) && $this->isGranted(EncounterAttribute::REVIEW, new EncounterGrantSubject($hospital, EdVisitBundle::pluginKey()))) {
                     $names[(int) $hospital->getId()] = (string) $hospital->getName();
                 }
             }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Application\Curation\Import;
 
-use App\Shared\Infrastructure\Audit\AuditContext;
+use App\Shared\Application\Audit\PluginAuditInterface;
 use Cois\Plugin\EdVisit\Application\Catalog\MtsCatalog;
 use Cois\Plugin\EdVisit\Application\Contract\MtsCatalogRepositoryInterface;
 use Cois\Plugin\EdVisit\Application\Contract\PlausibilityRepositoryInterface;
@@ -36,13 +36,12 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class CurationImportApplier
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private MtsCatalogRepositoryInterface $catalogRepository,
         private PlausibilityRepositoryInterface $plausibilityRepository,
         private PlausibilityCuration $plausibilityCuration,
-        private AuditContext $auditContext,
+        private PluginAuditInterface $audit,
         private MtsCatalog $catalog,
         private PlausibilityLookup $lookup,
     ) {
@@ -102,12 +101,7 @@ final readonly class CurationImportApplier
                 }
 
                 if ($plan->changesAreas()) {
-                    $this->auditContext->beginIntent('encounter.curation.seed_draft_rebuilt', $context);
-                    try {
-                        $this->plausibilityCuration->rebuildSeedDraft();
-                    } finally {
-                        $this->auditContext->endIntent();
-                    }
+                    $this->audit->run('encounter.curation.seed_draft_rebuilt', $context, $this->plausibilityCuration->rebuildSeedDraft(...));
                 }
             });
         } finally {
@@ -182,11 +176,6 @@ final readonly class CurationImportApplier
      */
     private function flush(string $intent, array $metadata): void
     {
-        $this->auditContext->beginIntent($intent, $metadata);
-        try {
-            $this->entityManager->flush();
-        } finally {
-            $this->auditContext->endIntent();
-        }
+        $this->audit->run($intent, $metadata, $this->entityManager->flush(...));
     }
 }

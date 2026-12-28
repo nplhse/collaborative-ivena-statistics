@@ -6,10 +6,7 @@ namespace Cois\Plugin\EdVisit\Tests\Integration\Infrastructure;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Infrastructure\Factory\DepartmentFactory;
-use App\Encounter\Domain\Enum\AnchorSource;
-use App\Encounter\Domain\Enum\CaseStatus;
-use App\Encounter\Domain\Enum\EncounterInsertOutcome;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterDisposition;
@@ -18,19 +15,22 @@ use Cois\Plugin\EdVisit\Domain\Entity\InitialVitals;
 use Cois\Plugin\EdVisit\Domain\Entity\Retriage;
 use Cois\Plugin\EdVisit\Domain\Entity\Triage;
 use Cois\Plugin\EdVisit\Domain\Enum\AdmissionType;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalRoute;
 use Cois\Plugin\EdVisit\Domain\Enum\CareLevel;
+use Cois\Plugin\EdVisit\Domain\Enum\CaseStatus;
 use Cois\Plugin\EdVisit\Domain\Enum\Disposition;
+use Cois\Plugin\EdVisit\Domain\Enum\EncounterInsertOutcome;
 use Cois\Plugin\EdVisit\Domain\Enum\IsolationCode;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
 use Cois\Plugin\EdVisit\Domain\Enum\ReferralSource;
 use Cois\Plugin\EdVisit\Domain\Enum\VitalsReference;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitDataFixtures;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * EncounterRepository::insertIfNew(): stored fields, the anchor and duplicate detection by fingerprint (ADR 029).
@@ -43,8 +43,8 @@ use Zenstruck\Foundry\Test\Factories;
 final class EncounterRepositoryTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
+    use EdVisitDataFixtures;
     use EncounterDataFixtures;
-    use Factories;
 
     #[\Override]
     protected function setUp(): void
@@ -67,7 +67,7 @@ final class EncounterRepositoryTest extends KernelTestCase
             visitFingerprint: self::fingerprintFor('2026-10-12'),
             caseKey: hash('sha256', 'case|full'),
             age: 81,
-            sex: Sex::Diverse,
+            gender: Gender::Diverse,
             times: new EncounterTimes(
                 edAdmissionAt: $at('10:02'),
                 firstAssessmentContactAt: $at('10:05'),
@@ -112,7 +112,7 @@ final class EncounterRepositoryTest extends KernelTestCase
         self::assertSame(AnchorSource::Assessment, $visit->getAnchorSource());
         self::assertEquals($at('10:05'), $visit->getAnchorAt());
         self::assertSame(81, $visit->getAge());
-        self::assertSame(Sex::Diverse, $visit->getSex());
+        self::assertSame(Gender::Diverse, $visit->getGender());
         self::assertSame(ArrivalMode::PhysicianVehicle, $visit->getArrivalMode());
         self::assertSame(ArrivalRoute::Ems, $visit->getArrivalRoute());
         self::assertSame(ReferralSource::EmergencyPhysician, $visit->getReferralSource());
@@ -170,7 +170,7 @@ final class EncounterRepositoryTest extends KernelTestCase
             visitFingerprint: self::fingerprintFor('2026-10-13'),
             caseKey: hash('sha256', 'case|minimal'),
             age: 1,
-            sex: Sex::Male,
+            gender: Gender::Male,
             times: new EncounterTimes(edAdmissionAt: new \DateTimeImmutable('2026-10-13 00:01')),
         ));
 
@@ -228,7 +228,7 @@ final class EncounterRepositoryTest extends KernelTestCase
             visitFingerprint: self::fingerprintFor('2026-10-12'),
             caseKey: hash('sha256', 'case|2026-10-12'),
             age: 55,
-            sex: $before->getSex(),
+            gender: $before->getGender(),
             times: $before->getTimes(),
         );
 

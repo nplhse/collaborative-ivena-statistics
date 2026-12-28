@@ -2,7 +2,7 @@
 {% set route_rows = overview.routeLink|filter(r => r.route != 'total') %}
 <div class="card">
     {{ include('@EdVisit/encounter_analytics/_card_header.html.twig', {
-        title: 'stats.encounter.route_link.title'|trans({}, 'statistics'),
+        title: 'stats.encounter.route_link.title'|trans({}, 'EdVisit'),
     }) }}
     <div class="card-body">
         <div data-controller="encounter-overview-chart" data-encounter-overview-chart-chart-value="{{ {
@@ -10,9 +10,9 @@
             stacked: true,
             horizontal: true,
             series: [
-                {name: link_labels.automatic, color: '#206bc4', data: route_rows|map(r => r.automatic.shownValue)},
-                {name: link_labels.confirmed, color: '#2fb344', data: route_rows|map(r => r.confirmed.shownValue)},
-                {name: link_labels.not_linked, color: '#adb5bd', data: route_rows|map(r => r.notLinked.shownValue)},
+                {name: link_labels.automatic, color: '#206bc4', data: route_rows|map(r => r.automatic.count)},
+                {name: link_labels.confirmed, color: '#2fb344', data: route_rows|map(r => r.confirmed.count)},
+                {name: link_labels.not_linked, color: '#adb5bd', data: route_rows|map(r => r.notLinked.count)},
             ],
         }|json_encode|e('html_attr') }}"></div>
     </div>
@@ -20,13 +20,13 @@
         <table class="table card-table table-vcenter" data-testid="encounter-route-link">
             <thead>
                 <tr>
-                    <th>{{ 'stats.encounter.column.arrival_route'|trans({}, 'statistics') }}</th>
+                    <th>{{ 'stats.encounter.column.arrival_route'|trans({}, 'EdVisit') }}</th>
                     <th class="text-end" colspan="2">{{ link_labels.automatic }}</th>
-                    <th class="text-end" colspan="2">{{ 'stats.encounter.route_link.bonus_decided'|trans({}, 'statistics') }}</th>
+                    <th class="text-end" colspan="2">{{ 'stats.encounter.route_link.bonus_decided'|trans({}, 'EdVisit') }}</th>
                     <th class="text-end" colspan="2">{{ link_labels.confirmed }}</th>
                     <th class="text-end" colspan="2">{{ 'encounter.link.linked'|trans({}, d) }}</th>
                     <th class="text-end" colspan="2">{{ link_labels.not_linked }}</th>
-                    <th class="text-end">{{ 'stats.encounter.total'|trans({}, 'statistics') }}</th>
+                    <th class="text-end">{{ 'stats.encounter.total'|trans({}, 'EdVisit') }}</th>
                 </tr>
             </thead>
             <tbody>

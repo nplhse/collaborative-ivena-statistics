@@ -26,6 +26,13 @@ updates:
           phpstan:
               patterns:
                   - "phpstan/*"
+          # ParaTest depends on PHPUnit internals and supports only certain PHPUnit minors; sebastian/diff (a direct
+          # requirement) follows the PHPUnit major version (#2465).
+          phpunit:
+              patterns:
+                  - "phpunit/phpunit"
+                  - "brianium/paratest"
+                  - "sebastian/diff"
           psalm:
               patterns:
                   - "vimeo/psalm"
@@ -33,6 +40,12 @@ updates:
                   - "weirdan/doctrine-psalm-plugin"
       ignore:
           - dependency-name: "roave/security-advisories"
+          # Framework packages stay on the current Symfony minor; a minor upgrade is its own task and
+          # moves this limit up one minor. At 8.4 LTS it becomes ">= 8.5" and stays (ADR 053).
+          # Packages with their own version line (UX 3.x, maker 1.x, monolog-bundle 4.x, polyfills 1.x)
+          # are not affected.
+          - dependency-name: "symfony/*"
+            versions: [">= 8.3"]
 
     # Composer: security updates only, against main (limit 0 disables version updates)
     - package-ecosystem: "composer"
@@ -79,6 +92,18 @@ updates:
           - "hotfix"
       commit-message:
           prefix: "fix(security)"
+
+    # Docker images in compose.yaml and compose.override.yaml: version updates into develop (#1749). PostgreSQL stays
+    # on the production major version (ADR 053, rule 4); its tag already follows the minor and patch releases.
+    - package-ecosystem: "docker-compose"
+      directory: "/"
+      target-branch: "develop"
+      schedule:
+          interval: "weekly"
+          day: "sunday"
+      ignore:
+          - dependency-name: "postgres"
+            update-types: [ "version-update:semver-major" ]
 
     # GitHub Actions: version updates into develop. Workflows pin actions to a commit SHA with
     # the release as a comment (`@<sha> # v1.2.3`); Dependabot updates both. Pinned actions get

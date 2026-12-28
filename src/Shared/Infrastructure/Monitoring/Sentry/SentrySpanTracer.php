@@ -20,9 +20,6 @@ use Sentry\Tracing\SpanContext;
  */
 final readonly class SentrySpanTracer
 {
-    /**
-     * @psalm-suppress PossiblyUnusedMethod Autowired.
-     */
     public function __construct(
         private HubInterface $hub,
     ) {

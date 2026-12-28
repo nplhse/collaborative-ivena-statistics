@@ -7,15 +7,12 @@ namespace Cois\Plugin\EdVisit\Tests\Functional\Controller;
 use App\Allocation\Domain\Entity\Allocation;
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Domain\Entity\Encounter;
-use App\Encounter\Domain\Enum\AnchorSource;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
-use App\Encounter\Domain\Enum\Sex;
+use App\Encounter\Domain\Enum\Gender;
 use App\Encounter\UI\Http\Controller\Assignment\UnassignEncounterController;
 use App\Import\Domain\Enum\ImportType;
-use App\Tests\Support\Encounter\EffectiveAssignments;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
-use App\Tests\Support\Encounter\MatchingDataFixtures;
 use App\Tests\Support\Translation\AssertsNoMissingTranslations;
 use App\User\Domain\Entity\User;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
@@ -24,18 +21,22 @@ use Cois\Plugin\EdVisit\Domain\Entity\EncounterMatch;
 use Cois\Plugin\EdVisit\Domain\Entity\EncounterTimes;
 use Cois\Plugin\EdVisit\Domain\Entity\InitialVitals;
 use Cois\Plugin\EdVisit\Domain\Entity\Triage;
+use Cois\Plugin\EdVisit\Domain\Enum\AnchorSource;
 use Cois\Plugin\EdVisit\Domain\Enum\ArrivalMode;
 use Cois\Plugin\EdVisit\Domain\Enum\CareLevel;
 use Cois\Plugin\EdVisit\Domain\Enum\Disposition;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
 use Cois\Plugin\EdVisit\Domain\Enum\MtsCategory;
 use Cois\Plugin\EdVisit\Domain\Enum\VitalsReference;
+use Cois\Plugin\EdVisit\Tests\Support\CsrfTokens;
+use Cois\Plugin\EdVisit\Tests\Support\EdVisitDataFixtures;
+use Cois\Plugin\EdVisit\Tests\Support\EffectiveAssignments;
+use Cois\Plugin\EdVisit\Tests\Support\MatchingDataFixtures;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Card "Hospital course" on the allocation case file (#1055): only with VIEW_CASES on the allocation's
@@ -48,9 +49,10 @@ use Zenstruck\Foundry\Test\Factories;
 final class HospitalCourseCardTest extends WebTestCase
 {
     use AssertsNoMissingTranslations;
+    use CsrfTokens;
+    use EdVisitDataFixtures;
     use EncounterDataFixtures;
     use EncounterTestFixtures;
-    use Factories;
     use MatchingDataFixtures;
 
     private const string CARD = '[data-testid="encounter-hospital-course"]';
@@ -81,7 +83,7 @@ final class HospitalCourseCardTest extends WebTestCase
             visitFingerprint: hash('sha256', 'card|linked'),
             caseKey: hash('sha256', 'card|linked'),
             age: 70,
-            sex: Sex::Female,
+            gender: Gender::Female,
             times: new EncounterTimes(
                 edAdmissionAt: new \DateTimeImmutable('2026-10-12 10:07'),
                 firstAssessmentContactAt: new \DateTimeImmutable('2026-10-12 10:12'),
@@ -106,7 +108,7 @@ final class HospitalCourseCardTest extends WebTestCase
 
         self::assertSelectorExists(self::CARD);
         self::assertSame('automatic', $crawler->filter('[data-testid="encounter-course-origin"]')->attr('data-origin'));
-        self::assertSelectorTextContains('[data-testid="encounter-course-agreement"]', 'Agreement 96 %');
+        self::assertSelectorTextContains('[data-testid="encounter-course-agreement"]', 'Agreement 96%');
         self::assertStringContainsString('bg-green-lt', (string) $crawler->filter('[data-testid="encounter-course-agreement"]')->attr('class'), '0.9697 reaches the auto-accept threshold.');
         self::assertSelectorTextContains('[data-testid="encounter-course-link"]', 'min from expected IVENA arrival');
         self::assertSelectorTextContains('[data-testid="encounter-course-category"]', 'Very urgent');
@@ -157,7 +159,7 @@ final class HospitalCourseCardTest extends WebTestCase
         self::assertSelectorNotExists('[data-testid="encounter-course-unassign"]');
 
         $this->client->request(Request::METHOD_POST, '/explore/allocation/'.$this->linked->getPublicId().'/encounter/unassign', [
-            '_token' => $this->csrfToken(UnassignEncounterController::tokenId($allocationId)),
+            '_token' => $this->csrfToken($this->client, UnassignEncounterController::tokenId($allocationId)),
         ]);
 
         self::assertResponseRedirects('/explore/allocation/'.$this->linked->getPublicId());
@@ -231,21 +233,6 @@ final class HospitalCourseCardTest extends WebTestCase
         $this->hospitalGrant($this->hospital, $viewer);
 
         return $viewer;
-    }
-
-    private function csrfToken(string $tokenId): string
-    {
-        $requestStack = $this->client->getContainer()->get('request_stack');
-        $request = $this->client->getRequest();
-        $requestStack->push($request);
-        try {
-            $token = $this->client->getContainer()->get('security.csrf.token_manager')->getToken($tokenId)->getValue();
-            $request->getSession()->save();
-
-            return $token;
-        } finally {
-            $requestStack->pop();
-        }
     }
 
     private function caseFile(Allocation $allocation): Crawler

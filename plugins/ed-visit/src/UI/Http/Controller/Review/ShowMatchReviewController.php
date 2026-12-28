@@ -6,10 +6,12 @@ namespace Cois\Plugin\EdVisit\UI\Http\Controller\Review;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\Encounter\Application\Security\EncounterAttribute;
+use App\Encounter\Application\Security\EncounterGrantSubject;
 use Cois\Plugin\EdVisit\Application\Contract\MatchReviewReaderInterface;
 use Cois\Plugin\EdVisit\Application\Review\OpenReviewItems;
 use Cois\Plugin\EdVisit\Application\Review\ReviewFilter;
 use Cois\Plugin\EdVisit\Domain\Enum\MatchStatus;
+use Cois\Plugin\EdVisit\EdVisitBundle;
 use Cois\Plugin\EdVisit\UI\Review\ReviewContextResolver;
 use Cois\Plugin\EdVisit\UI\Review\ReviewNextUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -45,7 +47,7 @@ final class ShowMatchReviewController extends AbstractController
     #[Route('/tools/encounter-review/{id}', name: 'app_tools_encounter_review_hospital', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function __invoke(Request $request, Hospital $hospital): Response
     {
-        $this->denyAccessUnlessGranted(EncounterAttribute::REVIEW, $hospital);
+        $this->denyAccessUnlessGranted(EncounterAttribute::REVIEW, new EncounterGrantSubject($hospital, EdVisitBundle::pluginKey()));
 
         $hospitalId = (int) $hospital->getId();
         $context = $this->contexts->resolve($request, $hospitalId);
@@ -62,7 +64,7 @@ final class ShowMatchReviewController extends AbstractController
         ];
 
         $tabs = array_map(fn (ReviewFilter $filter): array => [
-            'name' => sprintf('%s (%d)', $this->translator->trans($filter->labelKey(), [], 'encounter'), $counts[$filter->value]),
+            'name' => sprintf('%s (%d)', $this->translator->trans($filter->labelKey(), [], 'EdVisit'), $counts[$filter->value]),
             'path' => $this->urls->list($hospitalId, $context->withFilter($filter)),
             'active' => $filter === $context->filter,
         ], ReviewFilter::cases());

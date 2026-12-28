@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Application\Catalog;
 
-use App\Shared\Infrastructure\Audit\AuditContext;
+use App\Shared\Application\Audit\PluginAuditInterface;
 use Cois\Plugin\EdVisit\Application\Contract\MtsCatalogRepositoryInterface;
 use Cois\Plugin\EdVisit\Domain\Entity\MtsAlias;
 use Cois\Plugin\EdVisit\Domain\Entity\MtsCatalogItem;
@@ -32,11 +32,10 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class MtsCatalogCuration
 {
-    /** @psalm-suppress PossiblyUnusedMethod Wired by the container. */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private MtsCatalogRepositoryInterface $repository,
-        private AuditContext $auditContext,
+        private PluginAuditInterface $audit,
         private MtsCatalog $catalog,
     ) {
     }
@@ -314,11 +313,9 @@ final readonly class MtsCatalogCuration
      */
     private function flush(string $intent, array $metadata): void
     {
-        $this->auditContext->beginIntent($intent, $metadata);
         try {
-            $this->entityManager->flush();
+            $this->audit->run($intent, $metadata, $this->entityManager->flush(...));
         } finally {
-            $this->auditContext->endIntent();
             $this->catalog->reset();
         }
     }

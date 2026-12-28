@@ -118,7 +118,7 @@ SQL,
      */
     public function deleteForImport(int $importId): int
     {
-        return $this->getEntityManager()->getConnection()->executeStatement(
+        return (int) $this->getEntityManager()->getConnection()->executeStatement(
             <<<'SQL'
 DELETE FROM encounter_match m
 WHERE m.allocation_id IN (SELECT id FROM allocation WHERE import_id = :import)

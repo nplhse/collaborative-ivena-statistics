@@ -11,12 +11,12 @@ namespace Cois\Plugin\EdVisit\Application\Matching;
 final readonly class MatchingAllocation
 {
     /**
-     * @param string $sex IVENA gender code (`M`, `F`, `X`)
+     * @param string $gender IVENA gender code (`M`, `F`, `X`)
      */
     public function __construct(
         public int $id,
         public \DateTimeImmutable $arrivalAt,
-        public string $sex,
+        public string $gender,
         public int $age,
         public bool $withPhysician,
         public bool $workAccident,

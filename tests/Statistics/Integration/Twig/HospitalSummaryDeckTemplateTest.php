@@ -59,4 +59,27 @@ final class HospitalSummaryDeckTemplateTest extends KernelTestCase
             [trim($tile->filter('.h1')->text()), $tile->filter('.text-secondary')->count()],
         );
     }
+
+    /**
+     * #3133: the name does not fit next to the figures, so the card shows the code and the name is the tooltip.
+     */
+    public function testUrgencyLegendShowsTheCodeWithTheNameAsTooltip(): void
+    {
+        self::bootKernel();
+        self::getContainer()->get(LocaleSwitcher::class)->setLocale('de');
+
+        $segment = ['labelTranslationKey' => 'label.urgency.emergency', 'barClass' => 'bg-urgency-1', 'count' => 365, 'percent' => 33.4];
+        $widget = new StatisticWidget(StatisticWidgetType::SummaryDeck, 'summary', [
+            'kpi' => ['subheaderTranslationKey' => 'Allocations', 'value' => 365],
+            'gender' => ['titleTranslationKey' => 'Gender', 'segments' => [], 'actions' => []],
+            'urgency' => ['titleTranslationKey' => 'Urgency', 'segments' => [$segment], 'actions' => []],
+        ]);
+
+        $twig = self::getContainer()->get('twig');
+        self::assertInstanceOf(Environment::class, $twig);
+        $card = new Crawler($twig->render('@Statistics/dashboard/_hospital_summary_deck.html.twig', ['widget' => $widget]))
+            ->filter('.card-body')->last();
+
+        self::assertSame('SK1', $card->filter('[title="SK1 (Notfallversorgung)"] [aria-hidden]')->text());
+    }
 }

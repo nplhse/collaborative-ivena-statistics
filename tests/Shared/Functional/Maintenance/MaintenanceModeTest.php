@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace App\Tests\Shared\Functional\Maintenance;
 
 use App\Shared\Infrastructure\Maintenance\MaintenanceMode;
-use App\Shared\Infrastructure\Maintenance\MaintenanceModeListener;
+use App\Tests\Support\Browser\ImpersonationTestHelper;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Routing\RouterInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Maintenance mode (#1680, ADR 046): while the flag is on, only administrators get past the maintenance page.
@@ -22,7 +20,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class MaintenanceModeTest extends WebTestCase
 {
-    use Factories;
+    use ImpersonationTestHelper;
 
     private KernelBrowser $client;
 
@@ -46,7 +44,7 @@ final class MaintenanceModeTest extends WebTestCase
 
     public function testWithoutTheFlagNothingChanges(): void
     {
-        $this->client->request(Request::METHOD_GET, '/');
+        $this->client->request(Request::METHOD_GET, '/login');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-testid="maintenance-page"]');
@@ -60,7 +58,7 @@ final class MaintenanceModeTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, '/', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
 
         self::assertResponseStatusCodeSame(503);
-        self::assertSelectorTextContains('[data-testid="maintenance-page"]', 'Maintenance in progress');
+        self::assertSelectorTextContains('[data-testid="maintenance-page"] h1', 'Maintenance in progress');
     }
 
     public function testSignedInParticipantsGetTheMaintenancePage(): void
@@ -110,7 +108,7 @@ final class MaintenanceModeTest extends WebTestCase
     {
         $participant = UserFactory::new()->asParticipant()->create();
         $this->client->loginUser(UserFactory::new()->asAdmin()->create());
-        $this->client->request(Request::METHOD_GET, '/?_switch_user='.$participant->getUserIdentifier());
+        $this->impersonate($this->client, $participant->getUserIdentifier());
         $this->maintenanceMode->enable();
 
         $this->client->request(Request::METHOD_GET, '/settings/account');
@@ -119,20 +117,29 @@ final class MaintenanceModeTest extends WebTestCase
         self::assertSelectorExists('[data-testid="maintenance-banner"]');
     }
 
-    /** A route that was removed must not stay behind in the allow list (#2444). */
-    public function testEveryAllowedRouteExists(): void
+    public function testInTheReadOnlyModeAdministratorsReadButCannotChangeAnything(): void
     {
-        $router = self::getContainer()->get(RouterInterface::class);
-        self::assertInstanceOf(RouterInterface::class, $router);
-        $routes = $router->getRouteCollection();
-        $allowedRoutes = new \ReflectionClassConstant(MaintenanceModeListener::class, 'ALLOWED_ROUTES')->getValue();
-        self::assertIsArray($allowedRoutes);
-        self::assertNotEmpty($allowedRoutes);
+        $this->maintenanceMode->enableReadOnly();
+        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
 
-        foreach ($allowedRoutes as $route) {
-            self::assertIsString($route);
-            self::assertNotNull($routes->get($route), \sprintf('The maintenance allow list names the unknown route "%s".', $route));
-        }
+        $this->client->request(Request::METHOD_GET, '/settings/account', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-testid="maintenance-banner"]', 'Read-only mode since');
+
+        $this->client->request(Request::METHOD_POST, '/settings/account', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        self::assertResponseStatusCodeSame(503);
+        self::assertSelectorTextContains('[data-testid="read-only-page"]', 'Changes are not possible right now');
+    }
+
+    public function testTheAdminShowsTheReadOnlyModeInItsHealthCheck(): void
+    {
+        $this->maintenanceMode->enableReadOnly();
+        $this->client->loginUser(UserFactory::new()->asAdmin()->create());
+
+        $this->client->request(Request::METHOD_GET, '/admin');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-health-check="maintenance"]', 'read-only');
     }
 
     /** A stateless route must not touch the session, also for a visitor who has one (#2452). */

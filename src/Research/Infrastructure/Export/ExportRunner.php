@@ -11,6 +11,7 @@ use App\Research\Application\Export\HospitalMinimum;
 use App\Research\Application\Export\PlanInspector;
 use App\Research\Domain\Entity\DataRequestQueryVersion;
 use App\Research\Domain\Enum\QueryKind;
+use App\Shared\Application\Export\CsvFormulaEscaper;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DbalException;
 use Psr\Clock\ClockInterface;
@@ -20,8 +21,6 @@ use Psr\Clock\ClockInterface;
  * transaction, so every file sees the same data, with a statement timeout and limits for rows and file size per query.
  * The reserved hospital column is checked against the minimum of hospitals per group and dropped before a row is
  * written; the IDs are not kept.
- *
- * @psalm-suppress UnusedClass Autowired through its interface.
  */
 final readonly class ExportRunner implements ExportRunnerInterface
 {
@@ -87,6 +86,10 @@ final readonly class ExportRunner implements ExportRunnerInterface
         $kind = $query->getKind();
         $reserved = $kind->reservedColumn();
         $path = $directory.'/'.$query->getName().'.csv';
+        /**
+         * @psalm-suppress TaintedInput $path is a file in the temporary export directory; the query name in it matches
+         *                 DataRequestQuery::NAME_PATTERN, which Psalm does not follow through the entity.
+         */
         $handle = fopen($path, 'w');
         if (false === $handle) {
             throw new \RuntimeException('Cannot write '.$path);
@@ -94,12 +97,17 @@ final readonly class ExportRunner implements ExportRunnerInterface
 
         try {
             // One row more than allowed, so the limit is detected without fetching an unbounded result into memory.
+            /**
+             * @psalm-suppress TaintedInput SQL an administrator wrote for a data request (ADR 045), run with the
+             *                 export role (ADR 049), read-only and with a timeout.
+             */
             $result = $connection->executeQuery('SELECT * FROM ('.PlanInspector::normalize($version->getSql()).') AS export_query LIMIT '.(self::MAX_ROWS + 1));
             $header = [];
             for ($index = 0; $index < $result->columnCount(); ++$index) {
                 $name = $result->getColumnName($index);
                 if ($name !== $reserved) {
-                    $header[] = $name;
+                    // A column alias is text the administrator wrote, so it is protected like the cells (#2511).
+                    $header[] = CsvFormulaEscaper::escape($name);
                 }
             }
 
@@ -148,7 +156,10 @@ final readonly class ExportRunner implements ExportRunnerInterface
 
         ksort($groups);
 
-        return new ExportFile($query->getName(), $path, $rows, $bytes, (string) hash_file('sha256', $path), \count($hospitals), $groups, $below, $belowRows);
+        /** @psalm-suppress TaintedInput the file written above, see fopen() */
+        $checksum = (string) hash_file('sha256', $path);
+
+        return new ExportFile($query->getName(), $path, $rows, $bytes, $checksum, \count($hospitals), $groups, $below, $belowRows);
     }
 
     private function elapsed(\DateTimeImmutable $started): int

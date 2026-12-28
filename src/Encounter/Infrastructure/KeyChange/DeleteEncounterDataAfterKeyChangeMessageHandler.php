@@ -39,8 +39,6 @@ use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
  * in the commit) and ends as failed. Until every old import is gone the key change stays in progress and
  * uploads are refused. A retry or a repeated message is harmless; a message for a generation that is no
  * longer current ends nothing.
- *
- * @psalm-suppress UnusedClass Registered as a message handler.
  */
 #[AsMessageHandler]
 final readonly class DeleteEncounterDataAfterKeyChangeMessageHandler

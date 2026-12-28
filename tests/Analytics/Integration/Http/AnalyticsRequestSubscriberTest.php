@@ -26,7 +26,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The terminate listener reuses the analytics consent resolved on kernel.response instead of
@@ -36,7 +35,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class AnalyticsRequestSubscriberTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     private const string SUBJECT_ID = 'analytics-subscriber-subject-0001';
 

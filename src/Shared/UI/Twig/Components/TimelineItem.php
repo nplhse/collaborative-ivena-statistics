@@ -34,7 +34,6 @@ final class TimelineItem
     /** Time zone for the visible time; the machine-readable datetime attribute is always UTC. */
     public string $timezone = self::DEFAULT_TIMEZONE;
 
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by TimelineItem.html.twig. */
     public string $timeFormat = 'd.m.Y H:i:s';
 
     public string $tone = 'default';
@@ -43,19 +42,14 @@ final class TimelineItem
 
     /**
      * Text of the fallback link and of the loading state of lazy details.
-     *
-     * @psalm-suppress PossiblyUnusedProperty Consumed by TimelineItem.html.twig.
      */
     public string $detailsLabel = 'Details';
 
     /**
      * Shown when lazy details fail to load.
-     *
-     * @psalm-suppress PossiblyUnusedProperty Consumed by TimelineItem.html.twig.
      */
     public string $detailsErrorLabel = 'The details could not be loaded.';
 
-    /** @psalm-suppress PossiblyUnusedProperty Consumed by TimelineItem.html.twig. */
     public bool $open = false;
 
     public function getToneClass(): string

@@ -19,7 +19,7 @@ final class ExplorerTablePercentHelperTest extends TestCase
         $metricRegistry = new MetricRegistry();
         $this->helper = new ExplorerTablePercentHelper(
             $metricRegistry,
-            new MetricValueFormatter($metricRegistry, new Translator('de')),
+            new MetricValueFormatter(new Translator('de')),
         );
     }
 
@@ -34,10 +34,5 @@ final class ExplorerTablePercentHelperTest extends TestCase
         self::assertNull($this->helper->percentOfTotal(null, 100));
         self::assertNull($this->helper->percentOfTotal(10, null));
         self::assertNull($this->helper->percentOfTotal(10, 0));
-    }
-
-    public function testFormatPercentUsesDashForNull(): void
-    {
-        self::assertSame('—', $this->helper->formatPercent(null));
     }
 }

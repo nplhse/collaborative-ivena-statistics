@@ -53,8 +53,14 @@ final readonly class IndicationInsightEngine
             && $this->comparable('female', $metrics->femaleIndication, $metrics->femaleBaseline, $subjectCells, $baselineCells)) {
             $this->addGenderDominanceInsight($candidates, $metrics);
         }
-        $this->addMedianAgeInsights($candidates, $metrics);
-        $this->addTransportTimeInsights($candidates, $metrics);
+        // #2869: a median or mean is compared only when its case count and its values are shown on both sides.
+        $totalsShown = $this->comparable('total', $metrics->totalIndication, $metrics->totalBaseline, $subjectCells, $baselineCells);
+        if ($totalsShown && $this->comparable('age_valid', $metrics->ageValidIndication, $metrics->ageValidBaseline, $subjectCells, $baselineCells)) {
+            $this->addMedianAgeInsights($candidates, $metrics);
+        }
+        if ($totalsShown && $this->comparable('transport_valid', $metrics->transportValidIndication, $metrics->transportValidBaseline, $subjectCells, $baselineCells)) {
+            $this->addTransportTimeInsights($candidates, $metrics);
+        }
 
         if ([] !== $disabledInsightIds) {
             $disabled = array_fill_keys($disabledInsightIds, true);
@@ -106,14 +112,14 @@ final readonly class IndicationInsightEngine
         $ratio = $indicationRate / $baselineRate;
 
         if ($ratio >= 0.85 && $ratio <= 1.15) {
-            if ('physician' === $id || 'gender_balance' === $id) {
+            if ('physician' === $id) {
                 $candidates[] = new IndicationInsight(
                     $id.'_neutral',
                     IndicationInsightSeverity::Neutral,
                     'stats.indication.insight.'.$id.'_neutral',
                     $ratio,
-                    round(100.0 * $indicationRate, 1),
-                    round(100.0 * $baselineRate, 1),
+                    100.0 * $indicationRate,
+                    100.0 * $baselineRate,
                     (int) round((float) $priority * 0.5),
                 );
             }
@@ -135,8 +141,8 @@ final readonly class IndicationInsightEngine
             $severity,
             'stats.indication.insight.'.$id,
             round($ratio, 1),
-            round(100.0 * $indicationRate, 1),
-            round(100.0 * $baselineRate, 1),
+            100.0 * $indicationRate,
+            100.0 * $baselineRate,
             $sortScore,
         );
     }
@@ -168,8 +174,8 @@ final readonly class IndicationInsightEngine
                     $this->resolveSeverity($ratio, false),
                     'stats.indication.insight.gender_male_dominant',
                     round($ratio, 1),
-                    round(100.0 * $maleShareIndication, 1),
-                    round(100.0 * $maleShareBaseline, 1),
+                    100.0 * $maleShareIndication,
+                    100.0 * $maleShareBaseline,
                     (int) round(50.0 * min($ratio, 5.0)),
                 );
             }
@@ -190,8 +196,8 @@ final readonly class IndicationInsightEngine
                     $this->resolveSeverity($ratio, false),
                     'stats.indication.insight.gender_female_dominant',
                     round($ratio, 1),
-                    round(100.0 * $femaleShareIndication, 1),
-                    round(100.0 * $femaleShareBaseline, 1),
+                    100.0 * $femaleShareIndication,
+                    100.0 * $femaleShareBaseline,
                     (int) round(50.0 * min($ratio, 5.0)),
                 );
             }

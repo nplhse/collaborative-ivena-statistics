@@ -27,13 +27,10 @@ use App\Statistics\CaseFlow\Infrastructure\Query\GeographicSegmentMetricsQuery;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class GeographicSegmentMetricsQueryTest extends KernelTestCase
 {
-    use Factories;
-
     public function testTravelBandAndDrawerStayInsideHospitalScope(): void
     {
         self::bootKernel();

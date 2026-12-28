@@ -21,7 +21,6 @@ final readonly class ExplorerMetricProfileDefinition
         public ChartPresentationType $chartType,
         public ExplorerDistributionValueSource $valueSource,
         public array $tableColumns,
-        public bool $allowsAdditionalTableMetrics = false,
         public ?string $formatRegistryKey = null,
     ) {
     }

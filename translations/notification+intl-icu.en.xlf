@@ -267,7 +267,7 @@
       </trans-unit>
       <trans-unit id="Ntf2FBEF284" resname="notification.preferences.intro">
         <source>notification.preferences.intro</source>
-        <target>Choose how you are told about events. A tick in a category row applies to all its notifications you have not changed individually.</target>
+        <target>A tick in a category row applies to all its notifications you have not changed individually.</target>
       </trans-unit>
       <trans-unit id="NtfAA7B724A" resname="notification.preferences.category_row">
         <source>notification.preferences.category_row</source>
@@ -463,7 +463,7 @@
       </trans-unit>
       <trans-unit id="NtfF667FE99" resname="storage.capacity_alert.message">
         <source>storage.capacity_alert.message</source>
-        <target>{direction, select, escalated {The storage level rose from “{from, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}” to “{to, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}”.} resolved {The storage level fell from “{from, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}” back to “normal”.} other {The storage level fell from “{from, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}” to “{to, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}”.}} {reference, select, budget {{usedPercent, number} % of the configured budget is in use ({comparedUsed} of {capacity}), {remaining} remain.} filesystem {{usedPercent, number} % of the filesystem is in use ({comparedUsed} of {capacity}), {remaining} are free.} other {The remaining capacity is unknown.}}{direction, select, escalated {{to, select, critical { Check the disk usage and free up space soon.} exceeded { Check the disk usage and free up space now.} other {}}} other {}}</target>
+        <target>{direction, select, escalated {The storage level rose from “{from, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}” to “{to, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}”.} resolved {The storage level fell from “{from, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}” back to “normal”.} other {The storage level fell from “{from, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}” to “{to, select, normal {normal} notice {notice} warning {warning} critical {critical} exceeded {exceeded} other {unknown}}”.}} {reference, select, budget {{usedPercent} of the configured budget is in use ({comparedUsed} of {capacity}), {remaining} remain.} filesystem {{usedPercent} of the filesystem is in use ({comparedUsed} of {capacity}), {remaining} are free.} other {The remaining capacity is unknown.}}{direction, select, escalated {{to, select, critical { Check the disk usage and free up space soon.} exceeded { Check the disk usage and free up space now.} other {}}} other {}}</target>
       </trans-unit>
       <trans-unit id="Ntf67F67CC9" resname="storage.capacity_alert.label">
         <source>storage.capacity_alert.label</source>
@@ -475,7 +475,7 @@
       </trans-unit>
       <trans-unit id="NtfE808360D" resname="storage.daily_report.message">
         <source>storage.daily_report.message</source>
-        <target>{usage, select, measured {The application uses {used}.} other {The storage could not be measured completely.}} {reference, select, budget {Of the configured budget of {capacity}, {remaining} ({remainingPercent, number} %) remain.} filesystem {Of the filesystem’s {capacity}, {remaining} ({remainingPercent, number} %) are free.} unavailable {The remaining capacity is unknown.} other {No capacity reference is configured.}} {changeDirection, select, up {That is {change} more than {daysSincePrevious, plural, one {the day before} other {# days before}}. } down {That is {change} less than {daysSincePrevious, plural, one {the day before} other {# days before}}. } none {No change since {daysSincePrevious, plural, one {the day before} other {# days before}}. } other {}}Largest category: {category1, select, database {Database} imports {Imports} media {Media} application {Application} temporary {Temporary files} other {Other}} ({category1Size}).</target>
+        <target>{usage, select, measured {The application uses {used}.} other {The storage could not be measured completely.}} {reference, select, budget {Of the configured budget of {capacity}, {remaining} ({remainingPercent}) remain.} filesystem {Of the filesystem’s {capacity}, {remaining} ({remainingPercent}) are free.} unavailable {The remaining capacity is unknown.} other {No capacity reference is configured.}} {changeDirection, select, up {That is {change} more than {daysSincePrevious, plural, one {the day before} other {# days before}}. } down {That is {change} less than {daysSincePrevious, plural, one {the day before} other {# days before}}. } none {No change since {daysSincePrevious, plural, one {the day before} other {# days before}}. } other {}}Largest category: {category1, select, database {Database} imports {Imports} media {Media} application {Application} temporary {Temporary files} other {Other}} ({category1Size}).</target>
       </trans-unit>
       <trans-unit id="Ntf4464643F" resname="storage.daily_report.label">
         <source>storage.daily_report.label</source>
@@ -519,7 +519,7 @@
       </trans-unit>
       <trans-unit id="NtfFD6E6BD6" resname="storage.email.remaining_value">
         <source>storage.email.remaining_value</source>
-        <target>{remaining} ({remainingPercent, number} %)</target>
+        <target>{remaining} ({remainingPercent})</target>
       </trans-unit>
       <trans-unit id="NtfB3E12CF5" resname="storage.email.no_reference">
         <source>storage.email.no_reference</source>
@@ -555,7 +555,7 @@
       </trans-unit>
       <trans-unit id="NtfB84AF2F0" resname="storage.email.compared_used_value">
         <source>storage.email.compared_used_value</source>
-        <target>{comparedUsed} ({usedPercent, number} %)</target>
+        <target>{comparedUsed} ({usedPercent})</target>
       </trans-unit>
       <trans-unit id="NtfA3C9D2EF" resname="storage.email.category_value">
         <source>storage.email.category_value</source>
@@ -735,7 +735,7 @@
       </trans-unit>
       <trans-unit id="fed2a3b19f" resname="security.account_locked.message">
         <source>security.account_locked.message</source>
-        <target>There were many failed sign-ins to your account. Sign-in with password or login link is locked for {hours, plural, one {one hour} other {# hours}}. If that was not you, reset your password: this also lifts the lock.</target>
+        <target>There were many failed sign-ins to your account. Sign-in with password is locked for {hours, plural, one {one hour} other {# hours}}. If that was not you, {loginLink, select, yes {sign in with a sign-in link or reset your password: both also lift the lock.} other {reset your password: this also lifts the lock.}}</target>
       </trans-unit>
       <trans-unit id="NtfAccountLockedLabel" resname="security.account_locked.label">
         <source>security.account_locked.label</source>
@@ -955,11 +955,11 @@
       </trans-unit>
       <trans-unit id="84573a0ba5" resname="security.account_locked.email.message">
         <source>security.account_locked.email.message</source>
-        <target>There were many failed sign-ins to your account. To protect it, signing in with a password or a sign-in link is now locked for {hours, plural, one {one hour} other {# hours}}.</target>
+        <target>There were many failed sign-ins to your account. To protect it, signing in with a password is now locked for {hours, plural, one {one hour} other {# hours}}.</target>
       </trans-unit>
       <trans-unit id="ff99f4f2b5" resname="security.account_locked.email.note">
         <source>security.account_locked.email.note</source>
-        <target>If this was not you, reset your password. This lifts the lock at once.</target>
+        <target>If this was not you, {loginLink, select, yes {sign in with a sign-in link or reset your password. Both lift the lock at once.} other {reset your password. This lifts the lock at once.}}</target>
       </trans-unit>
       <trans-unit id="7221fb7c0d" resname="security.account_locked.email.action">
         <source>security.account_locked.email.action</source>
@@ -1135,7 +1135,7 @@
       </trans-unit>
       <trans-unit id="NtfHospitalDataRemovalFinished02" resname="hospital_data_removal.finished.message">
         <source>hospital_data_removal.finished.message</source>
-        <target>{outcome, select, completed {All steps of the removal you started are finished.} other {A step of the removal you started failed. The administrators can start it again.}}</target>
+        <target>{outcome, select, completed {All steps of the removal you started are finished.} other {A step of the removal you started failed after several attempts. An administrator can start it again.}}</target>
       </trans-unit>
       <trans-unit id="NtfHospitalDataRemovalFinished03" resname="hospital_data_removal.finished.label">
         <source>hospital_data_removal.finished.label</source>
@@ -1160,6 +1160,14 @@
       <trans-unit id="NtfHospitalDataRemovalFinished08" resname="hospital_data_removal.finished.email.action">
         <source>hospital_data_removal.finished.email.action</source>
         <target>Show the removal</target>
+      </trans-unit>
+      <trans-unit id="descca2cf42a98" resname="notification.preferences.description">
+        <source>notification.preferences.description</source>
+        <target>What you are notified about and how.</target>
+      </trans-unit>
+      <trans-unit id="emptyStateNext01" resname="notification.empty.show_all">
+        <source>notification.empty.show_all</source>
+        <target>Show all notifications</target>
       </trans-unit>
     </body>
   </file>

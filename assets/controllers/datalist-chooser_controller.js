@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { findDatalistOption } from '../lib/find-datalist-option.js';
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -7,6 +8,7 @@ export default class extends Controller {
         hiddenSelector: String,
         // false: text that matches no option is allowed (and sent as typed); only exact matches select an option.
         strict: { type: Boolean, default: true },
+        invalidMessage: String,
     };
 
     connect() {
@@ -34,20 +36,21 @@ export default class extends Controller {
     sync(allowPrefix) {
         if (!this.hidden || !this.listEl) return;
 
-        const val = this.element.value.trim().toLowerCase();
-        const opts = Array.from(this.listEl.options);
-
-        let match = opts.find((o) => o.value.trim().toLowerCase() === val);
-        if (!match && allowPrefix && val && this.strictValue) {
-            match = opts.find((o) => o.value.trim().toLowerCase().startsWith(val));
-        }
+        const match = findDatalistOption(
+            Array.from(this.listEl.options),
+            this.element.value,
+            allowPrefix && this.strictValue,
+        );
 
         if (match) {
+            if (allowPrefix) {
+                this.element.value = match.value;
+            }
             this.hidden.value = match.dataset.id || '';
             this.element.setCustomValidity('');
         } else {
             this.hidden.value = '';
-            this.element.setCustomValidity(this.strictValue ? 'Please choose valid entity.' : '');
+            this.element.setCustomValidity(this.strictValue ? this.invalidMessageValue : '');
         }
     }
 }

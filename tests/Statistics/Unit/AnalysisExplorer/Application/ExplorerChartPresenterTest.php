@@ -15,12 +15,132 @@ use App\Statistics\AnalysisExplorer\Domain\Enum\AnalysisMetricKey;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ChartPresentationType;
 use App\Statistics\AnalysisExplorer\Domain\Enum\ExplorerChartRowLimit;
 use App\Statistics\AnalysisExplorer\Domain\PresentationConfig;
+use App\Statistics\Application\TimeSeries\TimeSeriesDataLevel;
 use App\Tests\Statistics\Support\AnalysisExplorerTestSupport;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ExplorerChartPresenterTest extends TestCase
 {
     use AnalysisExplorerTestSupport;
+
+    public function testIncompletePeriodsAreMarkedAndMissingOnesAreGaps(): void
+    {
+        $result = new AnalysisRunResult(
+            title: 'T',
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::CalendarMonth),
+            columnAxis: null,
+            rows: [
+                new AnalysisResultRow('202401', 'Jan 2024', null, null, ['allocation_count' => 4]),
+                new AnalysisResultRow('202402', 'Feb 2024', null, null, ['allocation_count' => null]),
+                new AnalysisResultRow('202403', 'Mar 2024', null, null, ['allocation_count' => 2]),
+            ],
+            totals: new AnalysisTotals([]),
+            dataLevels: ['202401' => TimeSeriesDataLevel::Complete, '202402' => TimeSeriesDataLevel::Missing, '202403' => TimeSeriesDataLevel::Partial],
+        );
+
+        $spec = $this->createExplorerChartPresenter()->buildSpecs($result, new PresentationConfig(chartType: ChartPresentationType::Line))['line'];
+
+        self::assertSame([4.0, null, 2.0], $spec['values']);
+        self::assertSame([false, false, true], $spec['incomplete']);
+        self::assertNotNull($spec['absentLabels'][1]);
+    }
+
+    public function testASeasonalAxisNamesItsYears(): void
+    {
+        $result = new AnalysisRunResult(
+            title: 'T',
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::Month),
+            columnAxis: null,
+            rows: [new AnalysisResultRow('1', 'Jan', null, null, ['allocation_count' => 4])],
+            totals: new AnalysisTotals([]),
+            seasonalYears: '2022–2024',
+        );
+
+        $spec = $this->createExplorerChartPresenter()->buildSpecs($result, new PresentationConfig(chartType: ChartPresentationType::Bar))['bar'];
+
+        self::assertSame('Month, 2022–2024', $spec['xAxisLabel']);
+    }
+
+    public function testAHeatmapNamesAnIncompletePeriodInItsLabel(): void
+    {
+        $result = new AnalysisRunResult(
+            title: 'T',
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: AnalysisAxisRef::time(AnalysisDimensionGrain::CalendarMonth),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
+            rows: [
+                new AnalysisResultRow('202401', 'Jan 2024', '1', 'Male', ['allocation_count' => 4]),
+                new AnalysisResultRow('202402', 'Feb 2024', '1', 'Male', ['allocation_count' => 2]),
+            ],
+            totals: new AnalysisTotals([]),
+            dataLevels: ['202401' => TimeSeriesDataLevel::Complete, '202402' => TimeSeriesDataLevel::Partial],
+        );
+
+        $spec = $this->createExplorerChartPresenter()->buildSpecs($result, new PresentationConfig(chartType: ChartPresentationType::Heatmap))['heatmap'];
+
+        self::assertSame(['Jan 2024', 'Feb 2024 (stats.time_series.incomplete)'], $spec['rowLabels']);
+    }
+
+    /**
+     * #2996: B is hidden everywhere; A is hidden, zero or shown.
+     *
+     * @param array<string, string> $hiddenBuckets
+     */
+    #[DataProvider('provideHiddenCharts')]
+    public function testAChartWithoutAShownValueAboveZeroIsMarkedAsHidden(ChartPresentationType $type, bool $columns, array $hiddenBuckets, ?int $shown, bool $expected): void
+    {
+        $metric = ChartPresentationType::BoxPlot === $type ? AnalysisMetricKey::BedsDistribution : AnalysisMetricKey::AllocationCount;
+        $seriesKey = $columns ? 'x' : null;
+        $rows = [];
+        foreach (['A', 'B'] as $bucket) {
+            $value = isset($hiddenBuckets[$bucket]) ? null : $shown;
+            $rows[] = ChartPresentationType::BoxPlot === $type
+                ? new AnalysisResultRow($bucket, $bucket, $seriesKey, $seriesKey, [], null === $value ? null : new BoxPlotStats(12, 50.0, 100.0, 200.0, 300.0, 400.0))
+                : new AnalysisResultRow($bucket, $bucket, $seriesKey, $seriesKey, ['allocation_count' => $value]);
+        }
+        $labels = [];
+        foreach ($hiddenBuckets as $bucket => $text) {
+            $labels[AnalysisRunResult::cellKey($bucket, $seriesKey)] = [AnalysisRunResult::ALL_METRICS => $text];
+        }
+
+        $specs = $this->createExplorerChartPresenter()->buildSpecs(new AnalysisRunResult(
+            title: 'T',
+            metricKeys: [$metric],
+            visualMetricKey: $metric,
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department->value),
+            columnAxis: $columns ? AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value) : null,
+            rows: $rows,
+            totals: new AnalysisTotals([]),
+            suppressedLabels: $labels,
+        ), new PresentationConfig(chartType: $type));
+
+        self::assertSame($expected, $specs[$type->value]['allHidden'] ?? false);
+    }
+
+    /**
+     * @return iterable<string, array{ChartPresentationType, bool, array<string, string>, ?int, bool}>
+     */
+    public static function provideHiddenCharts(): iterable
+    {
+        $both = ['A' => '< 10', 'B' => '< 10'];
+        foreach ([[ChartPresentationType::Bar, false], [ChartPresentationType::GroupedBar, true], [ChartPresentationType::Heatmap, true]] as [$type, $columns]) {
+            yield $type->value.', all hidden' => [$type, $columns, $both, null, true];
+            yield $type->value.', a zero next to a hidden value' => [$type, $columns, ['B' => '< 10'], 0, true];
+            yield $type->value.', one shown' => [$type, $columns, ['B' => '< 10'], 12, false];
+            yield $type->value.', only zeros' => [$type, $columns, [], 0, false];
+        }
+        foreach (['one series' => false, 'several series' => true] as $name => $columns) {
+            yield 'box plot, '.$name.', all hidden' => [ChartPresentationType::BoxPlot, $columns, $both, null, true];
+            yield 'box plot, '.$name.', one box' => [ChartPresentationType::BoxPlot, $columns, ['B' => '< 10'], 12, false];
+            yield 'box plot, '.$name.', no recorded values' => [ChartPresentationType::BoxPlot, $columns, [], null, false];
+        }
+    }
 
     public function testLimitsCategoricalRowsWhenTopFiveConfigured(): void
     {
@@ -40,7 +160,7 @@ final class ExplorerChartPresenterTest extends TestCase
             title: 'Speciality distribution',
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department->value),
             columnAxis: null,
             rows: $rows,
             totals: new AnalysisTotals(grand: ['allocation_count' => 156]),
@@ -73,7 +193,7 @@ final class ExplorerChartPresenterTest extends TestCase
             title: 'Departments',
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department->value),
             columnAxis: null,
             rows: [
                 new AnalysisResultRow('1', 'A', null, null, ['allocation_count' => 30]),
@@ -91,8 +211,8 @@ final class ExplorerChartPresenterTest extends TestCase
             title: 'Departments by gender',
             metricKeys: [AnalysisMetricKey::AllocationCount],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Department->value),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             rows: [
                 new AnalysisResultRow('1', 'A', 'm', 'Male', ['allocation_count' => 20]),
                 new AnalysisResultRow('1', 'A', 'f', 'Female', ['allocation_count' => 25]),
@@ -154,7 +274,7 @@ final class ExplorerChartPresenterTest extends TestCase
             title: 'Beds distribution by tier',
             metricKeys: [AnalysisMetricKey::BedsDistribution],
             visualMetricKey: AnalysisMetricKey::BedsDistribution,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::HospitalTier->value),
             columnAxis: null,
             rows: [
                 new AnalysisResultRow(
@@ -174,6 +294,13 @@ final class ExplorerChartPresenterTest extends TestCase
         self::assertSame('boxPlot', $specs['box_plot']['chartType']);
         self::assertSame('Tier A', $specs['box_plot']['series'][0]['data'][0]['x']);
         self::assertSame([10.0, 20.0, 50.0, 80.0, 100.0], $specs['box_plot']['series'][0]['data'][0]['y']);
+        self::assertSame([
+            'stats.analysis_explorer.box_plot.column.distribution_min',
+            'stats.analysis_explorer.box_plot.column.distribution_p25',
+            'stats.analysis_explorer.box_plot.column.distribution_median',
+            'stats.analysis_explorer.box_plot.column.distribution_p75',
+            'stats.analysis_explorer.box_plot.column.distribution_max',
+        ], $specs['box_plot']['boxLabels']);
     }
 
     public function testBuildsBoxPlotSpecWithMinutesFormatForTransportTimeProfile(): void
@@ -183,7 +310,7 @@ final class ExplorerChartPresenterTest extends TestCase
             title: 'Transport time distribution by urgency',
             metricKeys: [AnalysisMetricKey::TransportTimeDistribution],
             visualMetricKey: AnalysisMetricKey::TransportTimeDistribution,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
             columnAxis: null,
             rows: [
                 new AnalysisResultRow(
@@ -203,6 +330,57 @@ final class ExplorerChartPresenterTest extends TestCase
         self::assertSame('minutes', $specs['box_plot']['valueFormat']);
     }
 
+    /**
+     * #2995: the chart gets the key of the urgency, not its position, so a missing level does not move the colours.
+     */
+    public function testNamesTheUrgencyOrGenderOfEachSeriesOrRow(): void
+    {
+        $presenter = $this->createExplorerChartPresenter();
+        $urgency = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value);
+        $gender = AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value);
+        $box = new BoxPlotStats(5, 10.0, 15.0, 25.0, 35.0, 45.0);
+        $result = static fn (AnalysisAxisRef $rows, ?AnalysisAxisRef $columns, AnalysisResultRow ...$data): AnalysisRunResult => new AnalysisRunResult(
+            title: 'Urgency',
+            metricKeys: [AnalysisMetricKey::AllocationCount],
+            visualMetricKey: AnalysisMetricKey::AllocationCount,
+            rowAxis: $rows,
+            columnAxis: $columns,
+            rows: array_values($data),
+            totals: new AnalysisTotals(grand: ['allocation_count' => 50]),
+        );
+        $byColumn = $result(
+            $gender,
+            $urgency,
+            new AnalysisResultRow('m', 'Male', '2', 'SC2', ['allocation_count' => 20], $box),
+            new AnalysisResultRow('m', 'Male', '3', 'SC3', ['allocation_count' => 30], $box),
+        );
+        $byRow = $result(
+            $urgency,
+            null,
+            new AnalysisResultRow('3', 'SC3', null, null, ['allocation_count' => 30], $box),
+            new AnalysisResultRow('1', 'SC1', null, null, ['allocation_count' => 20], $box),
+        );
+        $spec = static fn (AnalysisRunResult $run, ChartPresentationType $type): array => $presenter->buildSpecs($run, new PresentationConfig(chartType: $type))[$type->value];
+
+        foreach ([ChartPresentationType::Line, ChartPresentationType::GroupedBar, ChartPresentationType::BoxPlot] as $type) {
+            self::assertSame(['urgency-2', 'urgency-3'], array_column($spec($byColumn, $type)['series'], 'colorKey'), $type->value);
+        }
+        foreach ([ChartPresentationType::Bar, ChartPresentationType::BoxPlot] as $type) {
+            self::assertSame(['urgency-3', 'urgency-1'], $spec($byRow, $type)['colorKeys'], $type->value);
+        }
+
+        $byGender = $spec($result($gender, null,
+            new AnalysisResultRow('2', 'Female', null, null, ['allocation_count' => 30]),
+            new AnalysisResultRow('1', 'Male', null, null, ['allocation_count' => 20]),
+        ), ChartPresentationType::Bar);
+        self::assertSame(['gender-female', 'gender-male'], $byGender['colorKeys']);
+
+        // #3069: the long form for the tooltip, by the label of the axis or the series.
+        self::assertSame(['SC2' => 'label.urgency.inpatient', 'SC3' => 'label.urgency.outpatient'], $spec($byColumn, ChartPresentationType::Heatmap)['tooltipLabels']);
+        self::assertSame(['SC3' => 'label.urgency.outpatient', 'SC1' => 'label.urgency.emergency'], $spec($byRow, ChartPresentationType::Bar)['tooltipLabels']);
+        self::assertArrayNotHasKey('tooltipLabels', $byGender);
+    }
+
     public function testBuildsMultiSeriesBoxPlotSpecForDistributionMatrix(): void
     {
         $presenter = $this->createExplorerChartPresenter();
@@ -210,8 +388,8 @@ final class ExplorerChartPresenterTest extends TestCase
             title: 'Transport time by urgency and gender',
             metricKeys: [AnalysisMetricKey::TransportTimeDistribution],
             visualMetricKey: AnalysisMetricKey::TransportTimeDistribution,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency),
-            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Urgency->value),
+            columnAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Gender->value),
             rows: [
                 new AnalysisResultRow(
                     bucket: '1',
@@ -239,6 +417,7 @@ final class ExplorerChartPresenterTest extends TestCase
         self::assertCount(2, $specs['box_plot']['series']);
         self::assertSame('Male', $specs['box_plot']['series'][0]['name']);
         self::assertSame('Urgent', $specs['box_plot']['series'][0]['data'][0]['x']);
+        self::assertCount(5, $specs['box_plot']['boxLabels']);
     }
 
     public function testBuildsClinicalResourcesPrevalenceBarSpec(): void
@@ -248,7 +427,7 @@ final class ExplorerChartPresenterTest extends TestCase
             title: 'Clinical resources overview',
             metricKeys: [AnalysisMetricKey::PrevalenceRate],
             visualMetricKey: AnalysisMetricKey::PrevalenceRate,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::ClinicalResources->value),
             columnAxis: null,
             rows: [
                 new AnalysisResultRow(
@@ -292,7 +471,7 @@ final class ExplorerChartPresenterTest extends TestCase
             title: 'Reference comparison',
             metricKeys: [AnalysisMetricKey::AllocationCount, AnalysisMetricKey::PercentOfSeries],
             visualMetricKey: AnalysisMetricKey::AllocationCount,
-            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Indication),
+            rowAxis: AnalysisAxisRef::breakdown(AnalysisDimensionKey::Indication->value),
             columnAxis: null,
             rows: [
                 $row('X', '7', 'Hospital A', 3, 75.0),

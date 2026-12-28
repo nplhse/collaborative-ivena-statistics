@@ -20,13 +20,11 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
 {
     use LoadsLazyFrames;
-    use Factories;
     use RebuildsClosureAnalysis;
 
     public function testParticipantSeesOnlyAssignedHospitalsAcrossQueriesExportsAndDirectIds(): void
@@ -47,7 +45,7 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics/duration?scope=public&period=all');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('[data-testid="stats-closure-tab-duration"].active');
-        $this->assertSelectorTextContains('[data-testid="stats-closure-duration-median"]', '2 h');
+        $this->assertSelectorTextContains('[data-testid="stats-closure-duration-median"]', "2\u{a0}h");
         $this->assertSelectorTextContains('[data-testid="stats-closure-duration-pauses"]', 'Not computable');
         $this->assertSelectorTextNotContains('[data-testid="stats-closure-duration-load"]', 'Foreign Closure Hospital');
         $this->assertSelectorNotExists('[data-testid="stats-analysis-context-scope-group"]');
@@ -87,13 +85,13 @@ final class ClosureAnalyticsHospitalAccessTest extends WebTestCase
             $foreign['hospitalId'],
         ));
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('[data-testid="stats-closure-duration-median"]', '2 h');
+        $this->assertSelectorTextContains('[data-testid="stats-closure-duration-median"]', "2\u{a0}h");
         $this->assertSelectorTextNotContains('[data-testid="stats-closure-duration-load"]', 'Foreign Closure Hospital');
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics?scope=my_hospitals&closureHospitalsSubmitted=1&period=all');
         $this->assertResponseIsSuccessful();
         $this->loadLazyFrames($client);
-        $this->assertSelectorExists('[data-testid="stats-closure-empty"]');
+        $this->assertSelectorCount(2, '[data-testid="stats-closure-empty"] .empty-action button');
         $this->assertSelectorTextNotContains('body', 'Foreign Closure Hospital');
 
         $client->request(Request::METHOD_GET, '/statistics/closure-analytics/intervals/'.$foreign['intervalId'].'?scope=hospital&hospital='.$own['hospitalId']);

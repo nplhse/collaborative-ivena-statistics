@@ -15,7 +15,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 trait RefreshesStatisticsMaterializedViewsTrait
 {
-    protected function refreshStatisticsMaterializedViews(): void
+    protected static function refreshStatisticsMaterializedViews(): void
     {
         self::getContainer()->get(MaterializedViewRefresher::class)->refresh(
             [StatisticsMaterializedViewGroups::OVERVIEW],

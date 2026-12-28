@@ -12,13 +12,10 @@ use App\Content\Infrastructure\Repository\PageTranslationRepository;
 use App\Shared\Application\Locale\SupportedLocales;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class PageTranslationRepositoryTest extends KernelTestCase
 {
-    use Factories;
-
     private PageTranslationRepository $repo;
 
     #[\Override]

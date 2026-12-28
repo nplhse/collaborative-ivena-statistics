@@ -24,6 +24,12 @@ Symfony native translation with XLIFF files under `translations/`. No custom wra
 
 Bundle overrides (`EasyAdminBundle`, `ResetPasswordBundle`, `VerifyEmailBundle`) stay as-is.
 
+A plugin brings its own texts in its own domain, named after the bundle (`EdVisit` in
+`plugins/ed-visit/translations/EdVisit+intl-icu.{en,de}.xlf`). General labels and the labels of core data it takes
+from the domains above, not as copies; a test of the plugin checks that every key it names exists in EN and DE
+([ADR 057](../02-architecture/decisions/057-plugins-as-separate-packages.md)). Before you rename or remove a key of
+the application, run the plugin tests.
+
 ## Recommended conventions
 
 These rules reflect how the codebase is structured after the domain split. They prevent the most common profiler noise (wrong domain, entity names treated as keys, auto-generated English form labels).
@@ -42,7 +48,7 @@ These rules reflect how the codebase is structured after the domain split. They 
 | PHP | `$this->translator->trans('key', [], 'statistics', $locale)` |
 | Twig | `{{ 'key'|trans({}, 'statistics') }}` |
 | Forms | `'translation_domain' => 'allocation'` on the form type or field |
-| Flash | `new TranslatableMessage('flash…', domain: 'allocation')` |
+| Flash | `new TranslatableMessage('flash…', domain: 'allocation')`; with a link to the next step `LinkedFlashMessage` |
 | DTOs (deferred) | `public TranslatableMessage $label` → `{{ dto.label|trans }}` in Twig |
 
 Implicit domains (Symfony default `messages`) are only acceptable for truly generic keys. After the split, most missing-translation reports come from **forgotten domain arguments**.
@@ -86,6 +92,11 @@ Only the separators change; digits and rounding stay the same.
 - Do not use `number_format(…, ',', '.')` for text people read. Machine-readable values (data attributes, chart
   data, CSV exports) keep a fixed format such as `number_format(x, 6, '.', '')`.
 
+Notifications store their translation parameters raw, because the text is rendered later for each reader in the
+reader's locale (inbox, toasts, email). Use `{count, number}` and `{date, date, ::yMMMd}` (Unix timestamp) in the
+texts; never store a formatted number or date. A type whose values ICU cannot format (byte sizes) formats them in
+`AppNotification::displayParameters()` ([extension-points.md](../02-architecture/extension-points.md#notification-types), #2742).
+
 ### Request locale
 
 `LocaleResolver` picks the locale of a request in this order (`LocaleResolverTest`):
@@ -109,7 +120,6 @@ These are **displayed as-is** — never run them through the translator:
 |---|---|---|
 | Entity / reference names from DB | Indication names, departments, occasions, infections | `choice_translation_domain => false` |
 | Hospital names | `Kiel Klinikum` | `choice_translation_domain => false` |
-| SK urgency labels | `SK1`, `SK2`, `SK3` | `choice_translation_domain => false` |
 | Product / format names | IVENA, CSV, PNG | Keys or plain text; see [glossary-i18n-de.md](../06-reference/glossary-i18n-de.md) |
 
 UI **labels for** these concepts (`label.indication`, `field.urgency`) are translated; the **values** in dropdowns are not.
@@ -198,10 +208,14 @@ When a prefix could belong to two domains, choose the domain of the **controller
 2. Use `messages` only for generic actions and labels shared across multiple contexts.
 3. Always pass the domain explicitly in PHP, Twig, and forms.
 4. Use `TranslatableMessage` when a DTO or flash carries a key for deferred rendering in Twig.
-5. Add EN and DE in the same change; run `make lint-trans` before pushing.
+5. Add EN and DE in the same change; run `make lint-trans` before pushing. Search for a key before you add it: a
+   second unit with the same key silently replaces the first one. `make lint-trans-keys` (part of `make lint`) fails
+   when a file defines a key twice (#2671).
 6. German texts name the people who administer the platform with the gender colon: "Administrator:in",
    "ein:e Administrator:in", "Administrator:innen". Do not write "die Administration" for them; that word is
-   only the name of the area (for example the notification category). Other roles are not gendered yet.
+   only the name of the area (for example the notification category). The names of the other roles follow the same
+   rule ("Teilnehmer:in", "Benutzer:in"); running text and compounds about them are not gendered yet. Every place that
+   shows a role takes its name from `label.user.badge.*` in the domain `user` (#3081); a plugin names its own roles.
 7. German texts name the owner of a hospital (the hospital's `owner`) neutrally (#1764): in running text
    "die verantwortliche Person", adapted grammatically ("die verantwortliche
    Person des Krankenhauses", "der bisherigen verantwortlichen Person"); in short labels, badges and filter

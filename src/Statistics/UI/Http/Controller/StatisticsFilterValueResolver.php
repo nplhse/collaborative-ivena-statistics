@@ -28,7 +28,7 @@ final readonly class StatisticsFilterValueResolver implements ValueResolverInter
     public function resolve(Request $request, ArgumentMetadata $argument): iterable
     {
         if (StatisticsFilter::class !== $argument->getType()) {
-            return [];
+            return;
         }
 
         $user = $this->security->getUser();

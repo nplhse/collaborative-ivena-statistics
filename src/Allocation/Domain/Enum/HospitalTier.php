@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Allocation\Domain\Enum;
 
+/**
+ * The order of the cases is the order in tables, charts and select lists: from basic to full.
+ */
 enum HospitalTier: string
 {
     case BASIC = 'Basic';

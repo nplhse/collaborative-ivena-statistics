@@ -1,7 +1,7 @@
 <turbo-frame id="notification-dropdown">
     <div class="card" data-testid="notification-dropdown">
         <div class="card-header">
-            <h3 class="card-title">
+            <div class="card-title">
                 {{ 'notification.title'|trans({}, 'notification') }}
                 {% if state.unreadCount > 0 %}
                     {% set unread_label = 'notification.unread_count'|trans({count: state.unreadCount}, 'notification') %}
@@ -13,7 +13,7 @@
                     >{{ state.unreadCount > 99 ? '99+' : state.unreadCount }}</span>
                     <span class="visually-hidden">{{ unread_label }}</span>
                 {% endif %}
-            </h3>
+            </div>
             {% if state.unreadCount > 0 %}
                 <div class="card-actions">
                     {{ include('@Notification/inbox/_read_all_form.html.twig', {target: target, icon_only: true}) }}

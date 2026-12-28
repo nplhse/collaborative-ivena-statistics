@@ -212,6 +212,12 @@ class Page implements \Stringable
         return $this->isHelpArticle() || PageKey::Help === $this->key;
     }
 
+    /** The public start page (#433): shown to guests at `/`, left out of the page navigation. */
+    public function isHomepage(): bool
+    {
+        return PageKey::Home === $this->key;
+    }
+
     public function getHelpKey(): ?string
     {
         return $this->helpKey;
@@ -306,6 +312,34 @@ class Page implements \Stringable
 
         if (null !== $this->helpKey && !$this->isHelpArticle()) {
             $context->buildViolation('page.validation.help_key_help_only')->atPath('helpKey')->addViolation();
+        }
+    }
+
+    /**
+     * The homepage (#433) is shown at `/` to guests, so it is public and stands alone: a subpage would hang below a page
+     * that no navigation shows.
+     */
+    #[Assert\Callback]
+    public function validateHomepage(ExecutionContextInterface $context): void
+    {
+        if ($this->parent instanceof self && $this->parent->isHomepage()) {
+            $context->buildViolation('page.validation.homepage_no_subpages')->atPath('parent')->addViolation();
+        }
+
+        if (!$this->isHomepage()) {
+            return;
+        }
+
+        if (self::VISIBILITY_PUBLIC !== $this->visibility) {
+            $context->buildViolation('page.validation.homepage_public')->atPath('visibility')->addViolation();
+        }
+
+        if ($this->parent instanceof self) {
+            $context->buildViolation('page.validation.homepage_no_parent')->atPath('parent')->addViolation();
+        }
+
+        if (!$this->children->isEmpty()) {
+            $context->buildViolation('page.validation.homepage_no_subpages')->atPath('key')->addViolation();
         }
     }
 

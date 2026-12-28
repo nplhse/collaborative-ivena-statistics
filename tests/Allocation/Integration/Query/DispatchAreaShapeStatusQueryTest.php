@@ -24,13 +24,10 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class DispatchAreaShapeStatusQueryTest extends KernelTestCase
 {
-    use Factories;
-
     public function testAnAreaHasAShapeOnlyWhenEveryDistrictHasAGeometry(): void
     {
         self::bootKernel();

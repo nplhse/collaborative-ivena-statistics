@@ -14,13 +14,10 @@ use App\Statistics\Application\Mapping\StatisticsAgeGroupFilter;
 use App\User\Domain\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 final class AnalysisFilterChoiceProviderIntegrationTest extends KernelTestCase
 {
-    use Factories;
-
     private AnalysisFilterChoiceProvider $provider;
 
     #[\Override]
@@ -60,7 +57,7 @@ final class AnalysisFilterChoiceProviderIntegrationTest extends KernelTestCase
         self::assertNotEmpty($genderChoices);
         self::assertContainsOnlyString($urgencyChoices);
         self::assertNotContains('U1', $urgencyChoices);
-        self::assertContains('Emergency Care', $urgencyChoices);
+        self::assertContains('SC1 (Emergency care)', $urgencyChoices);
     }
 
     public function testAgeGroupChoicesAreTheNamedGroupsOnly(): void
@@ -117,6 +114,6 @@ final class AnalysisFilterChoiceProviderIntegrationTest extends KernelTestCase
 
         self::assertSame($first, $second);
         self::assertCount(1, $second);
-        self::assertSame('Cached Department', $second[array_key_first($second)]);
+        self::assertSame('Cached Department', array_first($second));
     }
 }

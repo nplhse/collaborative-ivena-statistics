@@ -24,7 +24,7 @@ final class CapacityReferenceTest extends TestCase
     public function testNeedsASourceAndAPositiveCapacity(CapacitySource $source, int $capacity): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('A capacity reference needs a source and a positive capacity.');
+        $this->expectExceptionMessageIsOrContains('A capacity reference needs a source and a positive capacity.');
 
         new CapacityReference($source, $capacity, 10);
     }

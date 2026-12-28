@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\Application;
 
+use App\Allocation\Domain\Enum\HospitalPermission;
 use App\Statistics\Application\Cohort\HospitalCohortResolver;
 use App\Statistics\Application\Contract\HospitalAccessInterface;
 use App\Statistics\Application\DTO\StatisticsContext;
@@ -12,8 +13,9 @@ use App\Statistics\Application\DTO\StatisticsScopeCriteria;
 use App\Statistics\Infrastructure\Query\Overview\GetDistinctHospitalIdsByCohortQuery;
 use App\Statistics\Infrastructure\Query\Overview\GetDistinctHospitalIdsByStateQuery;
 use App\User\Domain\Entity\User;
+use Symfony\Contracts\Service\ResetInterface;
 
-final class StatisticsScopeResolver
+final class StatisticsScopeResolver implements ResetInterface
 {
     private ?string $resolvedCacheKey = null;
 
@@ -27,16 +29,11 @@ final class StatisticsScopeResolver
     ) {
     }
 
-    /**
-     * null = public aggregation without hospital IN filter, non-empty list = IN clause.
-     *
-     * Keeps existing semantics: my_hospitals with no accessible ids falls back to unscoped/public.
-     *
-     * @return list<int>|null
-     */
-    public function hospitalIdsOrNull(StatisticsContext $context): ?array
+    #[\Override]
+    public function reset(): void
     {
-        return $this->resolveCriteria($context)->hospitalIds;
+        $this->resolvedCacheKey = null;
+        $this->resolvedCriteria = null;
     }
 
     public function resolveCriteria(StatisticsContext $context): StatisticsScopeCriteria
@@ -72,7 +69,7 @@ final class StatisticsScopeResolver
                 $filter->cohortType,
             );
         } else {
-            $ids = $this->resolveMyHospitalIds($context->user);
+            $ids = $this->resolveMyHospitalIds($context->user, $filter->hospitalPermission);
 
             $criteria = [] === $ids ? new StatisticsScopeCriteria([]) : new StatisticsScopeCriteria($ids);
         }
@@ -94,6 +91,7 @@ final class StatisticsScopeResolver
             $filter->cohortType instanceof Cohort\HospitalCohortKey ? $filter->cohortType->value() : '',
             (string) ($filter->stateId ?? ''),
             (string) ($filter->dispatchAreaId ?? ''),
+            $filter->hospitalPermission->name,
             null === $userId ? 'anon' : (string) $userId,
         ]);
     }
@@ -101,12 +99,12 @@ final class StatisticsScopeResolver
     /**
      * @return list<int>
      */
-    private function resolveMyHospitalIds(?User $user): array
+    private function resolveMyHospitalIds(?User $user, HospitalPermission $permission): array
     {
-        if (!$user instanceof User || !$this->hospitalAccess->canUseMyHospitalsScope($user)) {
+        if (!$user instanceof User || !$this->hospitalAccess->canUseMyHospitalsScope($user, $permission)) {
             return [];
         }
 
-        return $this->hospitalAccess->accessibleHospitalIds($user);
+        return $this->hospitalAccess->accessibleHospitalIds($user, $permission);
     }
 }

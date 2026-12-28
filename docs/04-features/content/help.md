@@ -16,7 +16,7 @@ translations, the block editor, drafts and the audit log:
 | Help start page | a page with the key `help` (`PageKey::Help`) and type `page` |
 | Help article | a page with type `help` (`PageType::Help`) below the start page or another article |
 | Help key | optional, unique `page.help_key`, e.g. `import.rejects`, for links from the application |
-| Icon | optional `page.icon`, e.g. `tabler:file-import` (#1590): shown on the topic cards of the start page and on subpage cards like the icons of the card block; checked against the icon set when saving (`KnownIcon`) |
+| Icon | optional `page.icon` (#1590), chosen from the content icon list (#2569): shown on the topic cards of the start page and on subpage cards like the icons of the card block; checked against the icon set when saving (`KnownIcon`) |
 | Search text | `page_translation.search_text`: plain text of the saved content (`PageContentText`), set whenever the content is saved; drafts are not searched |
 | Answers | `help_feedback`: one helpful / not helpful answer per signed-in user and article |
 

@@ -74,6 +74,7 @@ final readonly class NotificationSubjectResolver
             $name = $names[$id] ?? ($deletedUser ??= $this->translator->trans('user.deleted_user', [], 'user', $locale));
             $resolved[] = new InboxEntry(
                 id: $entry->id,
+                type: $entry->type,
                 translationDomain: $entry->translationDomain,
                 titleKey: $entry->titleKey,
                 messageKey: $entry->messageKey,

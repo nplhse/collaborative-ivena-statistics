@@ -17,7 +17,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The review page and its form actions (#1348). What each action changes is tested in IndicationRawReviewServiceTest,
@@ -27,7 +26,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class ReviewIndicationRawControllerTest extends WebTestCase
 {
     use AssertsNoMissingTranslations;
-    use Factories;
 
     public function testParticipantCanViewButCannotPropose(): void
     {
@@ -205,7 +203,32 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
         self::assertSame(IndicationRawReviewStatus::Matched, $reloaded->getReviewStatus());
     }
 
-    public function testNotMatchableReviewRendersWithoutFormError(): void
+    public function testAReviewerProposesACorrectionOfAnApprovedMatch(): void
+    {
+        $client = self::createClient();
+        $raw = IndicationRawFactory::createOne([
+            'code' => 334,
+            'name' => 'Matched Raw',
+            'target' => IndicationNormalizedFactory::createOne(['code' => 334, 'name' => 'Old Norm']),
+            'reviewStatus' => IndicationRawReviewStatus::Matched,
+        ]);
+        $new = IndicationNormalizedFactory::createOne(['code' => 335, 'name' => 'New Norm']);
+        $client->loginUser(UserFactory::createOne(['roles' => [UserRole::USER, UserRole::PARTICIPANT, UserRole::REVIEW_INDICATIONS]]));
+
+        $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $raw->getPublicIdString()));
+        self::assertStringContainsString('Approved match', $crawler->filter('[data-test="indication-review-candidate"]')->first()->text());
+        $form = $crawler->selectButton('Propose correction')->form();
+        $form['indication_raw_review[target_label]'] = 'New Norm (335)';
+        $form['indication_raw_review[target]'] = (string) $new->getId();
+        $client->submit($form);
+        $client->followRedirect();
+
+        self::assertSelectorTextContains('[data-testid="indication-review-pending-correction"]', 'The approved match Old Norm (334) applies until another person approves the correction.');
+        self::assertSelectorTextContains('[data-test="indication-review-candidate"]', 'New Norm (335)');
+        self::assertSelectorTextNotContains('body', 'four-eyes principle', 'one notice is enough');
+    }
+
+    public function testANotMatchableItemOffersReopening(): void
     {
         $client = self::createClient();
         $admin = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN]]);
@@ -216,12 +239,13 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
         ]);
         $client->loginUser($admin);
 
-        $client->request(Request::METHOD_GET, sprintf(
+        $crawler = $client->request(Request::METHOD_GET, sprintf(
             '/tools/indication-review/%s?segment=not_matchable',
             $raw->getPublicIdString(),
         ));
 
         self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="page-header-more-secondary"] button[name="indication_raw_review[reopen]"]'));
     }
 
     public function testRejectMatchResetsToUnreviewed(): void
@@ -278,7 +302,7 @@ final class ReviewIndicationRawControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, sprintf('/tools/indication-review/%s', $raw->getPublicIdString()));
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('Indication: Review Raw (444)', $crawler->filter('h2.page-title')->text());
+        self::assertStringContainsString('Indication: Review Raw (444)', $crawler->filter('h1.page-title')->text());
         // The right column lists the proposed target first, marked and selected (#1402).
         $candidate = $crawler->filter('[data-test="indication-review-candidates"] [data-test="indication-review-candidate"]')->first();
         self::assertStringContainsString('Review Norm (444)', $candidate->text());

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Cois\Plugin\EdVisit\Infrastructure\Repository;
 
+use App\Encounter\Contract\Assignment\EncounterBaseData;
+use App\Encounter\Contract\Import\EncounterWriterInterface;
 use App\Encounter\Domain\Entity\Encounter;
-use App\Encounter\Domain\Enum\EncounterInsertOutcome;
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
+use Cois\Plugin\EdVisit\Domain\Enum\EncounterInsertOutcome;
 use Cois\Plugin\EdVisit\Infrastructure\Persistence\EncounterInsertStatement;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
@@ -19,8 +21,10 @@ final class EncounterRepository extends ServiceEntityRepository
 {
     private const string SAVEPOINT = 'ed_visit_insert';
 
-    public function __construct(ManagerRegistry $registry)
-    {
+    public function __construct(
+        ManagerRegistry $registry,
+        private readonly EncounterWriterInterface $encounters,
+    ) {
         parent::__construct($registry, Encounter::class);
     }
 
@@ -52,8 +56,7 @@ final class EncounterRepository extends ServiceEntityRepository
 
         try {
             $connection->createSavepoint(self::SAVEPOINT);
-            $encounter = EncounterInsertStatement::forEncounter($em, $visit->getEncounter());
-            $encounterId = (int) $connection->executeQuery($encounter->sql, $encounter->params, $encounter->types)->fetchOne();
+            $encounterId = $this->encounters->create($this->baseData($visit));
             $statement = EncounterInsertStatement::forVisit($em, $visit, $encounterId);
             $inserted = false !== $connection->executeQuery($statement->sql, $statement->params, $statement->types)->fetchOne();
             if ($inserted) {
@@ -79,7 +82,7 @@ final class EncounterRepository extends ServiceEntityRepository
 
     /**
      * Gives a known visit of a reprocessed import the values of the file (#1300): the ED fields and the base data
-     * of its encounter (case key, anchor, age, sex). Identity, uid, IVENA assignment and ED matching history stay.
+     * of its encounter (case key, anchor, age, gender). Identity, uid, IVENA assignment and ED matching history stay.
      */
     public function updateKnown(EdVisit $visit, int $encounterId): void
     {
@@ -88,12 +91,7 @@ final class EncounterRepository extends ServiceEntityRepository
         $statement = EncounterInsertStatement::forVisitUpdate($em, $visit, $encounterId);
         $connection->executeStatement($statement->sql, $statement->params, $statement->types);
 
-        $encounter = $visit->getEncounter();
-        $connection->executeStatement(
-            'UPDATE encounter SET case_key = ?, anchor_at = ?, age = ?, sex = ? WHERE id = ?',
-            [$encounter->getCaseKey(), $encounter->getAnchorAt(), $encounter->getAge(), $encounter->getSex()->value, $encounterId],
-            [Types::STRING, Types::DATETIME_IMMUTABLE, Types::SMALLINT, Types::STRING, Types::INTEGER],
-        );
+        $this->encounters->update($encounterId, $this->baseData($visit));
     }
 
     /**
@@ -130,27 +128,26 @@ SQL,
         ], $rows);
     }
 
-    /**
-     * Removes the ED visits created by one import (ADR 029). Their encounters stay, with the effective IVENA
-     * assignment and the records of other schemas, until the cleanup of encounters without records (#1300).
-     * The ED matching history, suspected duplicates and validation items of these visits are removed by the
-     * caller first.
-     */
-    public function deleteByImportId(int $importId): int
-    {
-        return $this->getEntityManager()->getConnection()->executeStatement(
-            'DELETE FROM ed_visit WHERE import_id = ?',
-            [$importId],
-            [Types::INTEGER],
-        );
-    }
-
     public function countByImportId(int $importId): int
     {
         return (int) $this->getEntityManager()->getConnection()->fetchOne(
             'SELECT COUNT(*) FROM ed_visit WHERE import_id = ?',
             [$importId],
             [Types::INTEGER],
+        );
+    }
+
+    private function baseData(EdVisit $visit): EncounterBaseData
+    {
+        $encounter = $visit->getEncounter();
+
+        return new EncounterBaseData(
+            (int) $encounter->getHospital()->getId(),
+            $encounter->getKeyGeneration(),
+            $encounter->getCaseKey(),
+            $encounter->getAnchorAt(),
+            $encounter->getAge(),
+            $encounter->getGender()->value,
         );
     }
 }

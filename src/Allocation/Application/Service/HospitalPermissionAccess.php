@@ -23,7 +23,6 @@ final class HospitalPermissionAccess implements ResetInterface
     /** @var array<string, list<int>> hospital ids by user id, administrator flag and permission */
     private array $hospitalIdsWithPermission = [];
 
-    /** @psalm-suppress PossiblyUnusedMethod */
     public function __construct(
         private readonly HospitalRepository $hospitalRepository,
         private readonly HospitalAccessGrantRepository $hospitalAccessGrantRepository,

@@ -18,7 +18,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Help section (#596): start page, articles with outline, help navigation and neighbours, search, helpfulness, and
@@ -30,8 +29,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class HelpControllerTest extends WebTestCase
 {
-    use Factories;
-
     private Page $importing;
     private Page $rejects;
 
@@ -141,6 +138,17 @@ final class HelpControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('Create the CSV file in IVENA, not in a spreadsheet.', trim($crawler->filter('[data-testid="help-search-hit"] .help-search-summary')->text()));
         self::assertSame('quarter', $crawler->filter('[data-testid="help-search-hit"] .help-search-excerpt mark')->text(), 'the excerpt shows the match in the text');
+    }
+
+    public function testASearchWithoutHitsLeadsToTheHelpTopics(): void
+    {
+        $client = self::createClient();
+        $this->fixture();
+
+        $crawler = $client->request(Request::METHOD_GET, '/help/search?q=nothing-matches');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('/help', $crawler->filter('[data-testid="help-search-results"] .empty-action a')->attr('href'));
     }
 
     public function testOtherPagesLeaveOutTheArticlesInTheirNavigation(): void

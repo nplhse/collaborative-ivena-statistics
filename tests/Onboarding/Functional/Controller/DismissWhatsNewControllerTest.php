@@ -12,7 +12,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The "What's new for you" card on the dashboard (#1485). Now is 2026-11-22 10:00; the update was installed on
@@ -22,7 +21,6 @@ use Zenstruck\Foundry\Test\Factories;
 final class DismissWhatsNewControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
 
     #[\Override]
     protected function setUp(): void

@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Admin\UI\Http\Controller\Import;
 
+use App\Admin\UI\Http\Controller\Assignment\AssignmentAliasCrudController;
 use App\Admin\UI\Http\Controller\Assignment\AssignmentCrudController;
+use App\Admin\UI\Http\Controller\Department\DepartmentAliasCrudController;
 use App\Admin\UI\Http\Controller\Department\DepartmentCrudController;
 use App\Admin\UI\Http\Controller\DispatchArea\DispatchAreaCrudController;
+use App\Admin\UI\Http\Controller\Infection\InfectionAliasCrudController;
 use App\Admin\UI\Http\Controller\Infection\InfectionCrudController;
+use App\Admin\UI\Http\Controller\Occasion\OccasionAliasCrudController;
 use App\Admin\UI\Http\Controller\Occasion\OccasionCrudController;
 use App\Admin\UI\Http\Controller\SecondaryTransport\SecondaryTransportCrudController;
+use App\Admin\UI\Http\Controller\Speciality\SpecialityAliasCrudController;
 use App\Admin\UI\Http\Controller\Speciality\SpecialityCrudController;
 use App\Allocation\Infrastructure\Repository\HospitalRepository;
 use App\Import\Application\DTO\Quality\ImportQualityScope;
@@ -20,6 +25,7 @@ use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Query\ImportQualityQuery;
 use App\Import\Infrastructure\Security\Voter\ImportVoter;
 use App\Import\UI\Http\ImportBulkActionFlashes;
+use App\Shared\Domain\DatabaseId;
 use App\User\Domain\Entity\User;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
@@ -35,7 +41,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Import quality (#2113): latest allocation imports, the most frequent rejection reasons with their values,
+ * Import quality (#2113): the most frequent rejection reasons with their values,
  * new reasons, and per reason the affected imports with "Create", "Affected imports" and "Reprocess all affected
  * imports". For administrators only; nothing here feeds the statistics, the data quality drawer or the score.
  */
@@ -47,8 +53,6 @@ final class ImportQualityController extends AbstractController
 
     /** Query parameter the catalog CRUDs read to prefill the name of a new entry. */
     public const string PREFILL_NAME = 'prefillName';
-
-    private const int LATEST_IMPORTS = 20;
 
     /**
      * Catalog CRUDs a rejected value can be added to, by field.
@@ -63,6 +67,19 @@ final class ImportQualityController extends AbstractController
         'occasion' => OccasionCrudController::class,
         'secondaryTransport' => SecondaryTransportCrudController::class,
         'infection' => InfectionCrudController::class,
+    ];
+
+    /**
+     * CRUDs that add a rejected value as an alias of an existing entry, by field.
+     *
+     * @var array<string, class-string>
+     */
+    private const array ALIAS_CRUDS = [
+        'department' => DepartmentAliasCrudController::class,
+        'speciality' => SpecialityAliasCrudController::class,
+        'assignment' => AssignmentAliasCrudController::class,
+        'occasion' => OccasionAliasCrudController::class,
+        'infection' => InfectionAliasCrudController::class,
     ];
 
     public function __construct(
@@ -87,8 +104,8 @@ final class ImportQualityController extends AbstractController
             'scope' => $scope,
             'periods' => ImportQualityPeriod::cases(),
             'hospitals' => $hospitals,
-            'latest_limit' => self::LATEST_IMPORTS,
             'catalog_cruds' => self::CATALOG_CRUDS,
+            'alias_cruds' => self::ALIAS_CRUDS,
             'prefill_parameter' => self::PREFILL_NAME,
         ]);
     }
@@ -142,7 +159,7 @@ final class ImportQualityController extends AbstractController
         return ImportQualityScope::forPeriod(
             ImportQualityPeriod::fromQuery($period),
             $this->clock->now(),
-            ctype_digit($hospital) ? (int) $hospital : null,
+            DatabaseId::fromInput($hospital),
         );
     }
 

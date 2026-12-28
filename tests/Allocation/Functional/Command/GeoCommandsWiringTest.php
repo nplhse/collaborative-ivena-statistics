@@ -14,7 +14,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The geo commands as the container builds them, against the database and without network access
@@ -23,8 +22,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class GeoCommandsWiringTest extends KernelTestCase
 {
-    use Factories;
-
     public function testGeocodeHospitalsReadsTheHospitalsOfTheState(): void
     {
         $hospital = $this->hospital(latitude: null, longitude: null);

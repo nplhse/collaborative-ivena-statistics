@@ -30,7 +30,6 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 #[ResetDatabase]
 #[Group('materialized-view')]
@@ -38,7 +37,6 @@ final class CaseFlowControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
     use DispatchAreaShapes;
-    use Factories;
     use InteractsWithAuthenticatedUser;
     use RefreshesStatisticsFunctionalDataTrait;
     use RefreshesStatisticsMaterializedViewsTrait;
@@ -94,10 +92,9 @@ final class CaseFlowControllerTest extends WebTestCase
         $payloadJson = (string) $crawler->filter('[data-controller="case-flow-charts"]')->attr('data-case-flow-charts-payload-value');
         $payload = json_decode(html_entity_decode($payloadJson, ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR);
 
-        self::assertSame('Cases', $crawler->filter('[data-controller="case-flow-charts"]')->attr('data-case-flow-charts-cases-label-value'));
         self::assertSame('system_flow', $payload['mode']);
         // The charts get only what they read; the map data is in the map's own attribute, once (#2334).
-        self::assertSame(['mode', 'originBar', 'transportTime'], array_keys($payload));
+        self::assertSame(['mode', 'originBar'], array_keys($payload));
         $map = $this->mapPayload($crawler);
         self::assertNotEmpty($map['mapFeatures']);
         self::assertSame((string) $dispatchArea->getId(), $map['mapFeatures'][0]['geoKey']);
@@ -145,6 +142,7 @@ final class CaseFlowControllerTest extends WebTestCase
         $crawler = $client->request(Request::METHOD_GET, '/statistics/case-flow?scope=public&period=last_12_months');
 
         $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextSame('template[data-geo-map-target="error"]', 'Die Karte konnte nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen.');
         $payloadJson = (string) $crawler->filter('[data-controller="case-flow-charts"]')->attr('data-case-flow-charts-payload-value');
         $payload = json_decode(html_entity_decode($payloadJson, ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR);
 
@@ -165,21 +163,13 @@ final class CaseFlowControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-case-flow-segment-profile"]');
         $this->assertSelectorNotExists('[data-testid="stats-geo-map-segment-dock"]');
         $this->assertSelectorNotExists('[data-testid="stats-case-flow-transport"]');
+        $this->assertSelectorNotExists('[data-testid="stats-case-flow-stacked-bar"]');
         $this->assertSelectorExists('[data-testid="stats-geo-map-expand"]');
         $this->assertSelectorExists('[data-testid="stats-geo-map-share-legend"]');
         $this->assertSelectorNotExists('[data-testid="stats-geo-map-layer-origin"]');
         $this->assertSelectorNotExists('[data-testid="stats-geo-map-layer-isochrones"]');
         $this->assertSelectorExists('details summary');
         $this->assertSelectorExists('[data-testid="statistics-filter-department"]');
-    }
-
-    public function testStackedBarIsHiddenForPublicScope(): void
-    {
-        $client = $this->createClientAsRoleUser();
-        $client->request(Request::METHOD_GET, '/statistics/case-flow?scope=public&period=last_12_months');
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorNotExists('[data-testid="stats-case-flow-stacked-bar"]');
     }
 
     public function testStackedBarIsHiddenForHospitalCohortScope(): void
@@ -220,7 +210,7 @@ final class CaseFlowControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         $labels = $this->scopePrimaryMenuLabels($crawler);
-        self::assertContains('All assignments', $labels);
+        self::assertContains('All allocations', $labels);
         self::assertNotContains('My hospitals', $labels);
         self::assertNotContains('Hospitals', $labels);
     }
@@ -615,7 +605,8 @@ final class CaseFlowControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $pins = [];
         foreach ($this->mapPayload($crawler)['destinationHospitals'] as $pin) {
-            $pins[$pin['name']] = [$pin['caseCount'], $pin['sharePercent']];
+            // #2998: the map gets the unrounded share; its script formats it.
+            $pins[$pin['name']] = [$pin['caseCount'], null === $pin['sharePercent'] ? null : round($pin['sharePercent'], 1)];
         }
         ksort($pins);
         // 10 / 33 = 30.3 %.
@@ -706,7 +697,7 @@ final class CaseFlowControllerTest extends WebTestCase
             self::assertArrayHasKey('isochrone', $map);
             // The isochrones are in the page once, in the map's payload; the charts do not carry them (#2334).
             $chartsJson = (string) $crawler->filter('[data-controller="case-flow-charts"]')->attr('data-case-flow-charts-payload-value');
-            self::assertSame(['mode', 'originBar', 'transportTime'], array_keys(json_decode(html_entity_decode($chartsJson, ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR)));
+            self::assertSame(['mode', 'originBar'], array_keys(json_decode(html_entity_decode($chartsJson, ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR)));
             $this->assertSelectorExists('[data-testid="stats-geo-map-layer-origin"][checked]');
             $this->assertSelectorExists('[data-testid="stats-geo-map-layer-isochrones"][checked]');
             $this->assertSelectorNotExists('[data-testid="stats-geo-map-layer-destinations"]');

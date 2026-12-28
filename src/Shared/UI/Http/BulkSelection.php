@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\UI\Http;
 
+use App\Shared\Domain\DatabaseId;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
@@ -31,8 +32,9 @@ final class BulkSelection
 
         $ids = [];
         foreach ($raw as $value) {
-            if (\is_string($value) && 1 === preg_match('/^[1-9]\d{0,9}$/', $value)) {
-                $ids[(int) $value] = (int) $value;
+            $id = DatabaseId::fromInput($value);
+            if (null !== $id) {
+                $ids[$id] = $id;
             }
         }
 

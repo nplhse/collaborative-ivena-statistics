@@ -34,12 +34,13 @@ final class AggregateDailyAnalyticsMessageHandlerTest extends TestCase
             totalRawRequests: 10,
             totalAggregateRows: 8,
             rawRowsDeleted: 3,
+            monthsCounted: ['2026-08'],
         ));
         $handler = $this->handler($runner, $this->lockStub(acquired: true));
 
         $handler(new AggregateDailyAnalyticsMessage());
 
-        self::assertSame(['days_processed' => 2, 'raw_requests' => 10, 'aggregate_rows' => 8, 'raw_rows_deleted' => 3], $this->jobRun->metrics());
+        self::assertSame(['days_processed' => 2, 'raw_requests' => 10, 'aggregate_rows' => 8, 'raw_rows_deleted' => 3, 'months_counted' => 1], $this->jobRun->metrics());
     }
 
     public function testReleasesTheLockAfterTheRun(): void

@@ -17,7 +17,6 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
-/** @psalm-suppress UnusedClass Wired via #[AsAlias] for IsochroneOriginBandQueryInterface. */
 #[AsAlias(IsochroneOriginBandQueryInterface::class)]
 final readonly class IsochroneOriginBandQuery implements IsochroneOriginBandQueryInterface
 {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Encounter\Contract\DataPrep;
 
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * What a schema adds to the offline data preparation tool (#1301): its schema file, its source profiles, an
@@ -51,7 +52,20 @@ interface DataPrepContributionInterface
     public function catalogs(): array;
 
     /**
-     * The hospital's private local map of this schema (format, template and example files, page values), or null.
+     * The hospital's private local map of this schema (template and example files, help page route), or null.
      */
     public function localMap(): ?DataPrepLocalMap;
+
+    /**
+     * The page where a hospital reviews the imported records of this schema, or null.
+     */
+    public function review(): ?DataPrepReview;
+
+    /**
+     * Texts of the script module, translated when the tool is rendered (#2743): message id as the module names it
+     * (skip reasons as `skipped_<reason>`, report lines, catalog summaries) → text in the contribution's own domain.
+     *
+     * @return array<string, TranslatableInterface>
+     */
+    public function messages(): array;
 }

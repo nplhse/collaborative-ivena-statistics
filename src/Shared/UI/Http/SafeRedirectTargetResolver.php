@@ -29,6 +29,13 @@ final class SafeRedirectTargetResolver
         return str_starts_with($target, $host.'/') || $target === $host;
     }
 
+    /**
+     * @return string $candidate when isSafe() accepts it, otherwise $fallback
+     *
+     * @psalm-taint-escape redirect
+     * @psalm-taint-escape url_component
+     * @psalm-taint-escape url_path
+     */
     public function resolve(?string $candidate, Request $request, string $fallback): string
     {
         if (null !== $candidate && $this->isSafe($request, $candidate)) {

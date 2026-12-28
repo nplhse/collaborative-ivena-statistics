@@ -8,7 +8,6 @@ use App\Admin\Infrastructure\Repository\MessengerStatsRepository;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
-use Zenstruck\Foundry\Test\Factories;
 
 /**
  * The failure queue on the admin page "Failed messages"; the page itself is tested in FailedMessengerControllerTest.
@@ -16,8 +15,6 @@ use Zenstruck\Foundry\Test\Factories;
 #[ResetDatabase]
 final class MessengerStatsRepositoryTest extends KernelTestCase
 {
-    use Factories;
-
     private const string IMPORT = \App\Import\Application\Message\ImportAllocationsMessage::class;
 
     protected function setUp(): void

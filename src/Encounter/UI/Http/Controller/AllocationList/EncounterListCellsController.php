@@ -25,7 +25,6 @@ final class EncounterListCellsController extends AbstractController
     /** At most one page of the list (100 rows) per request. */
     public const int MAX_ENCOUNTERS = 100;
 
-    /** @psalm-suppress PossiblyUnusedMethod Autowired. */
     public function __construct(
         private readonly EncounterCaseHospitals $caseHospitals,
         private readonly EncounterListColumnRegistry $columns,

@@ -2,6 +2,8 @@
 
 **Status:** accepted
 
+Later decisions about this topic that concern only the ED visit plugin are recorded in its [decisions](../../../plugins/ed-visit/docs/decisions/README.md) ([ADR 057](057-plugins-as-separate-packages.md)).
+
 Amended by [ADR 037](037-encounter-case-hub-and-schema-plugins.md): matching belongs to the `ed_visit` schema.
 
 Amended by [ADR 050](050-carry-over-of-match-decisions-on-reprocess.md): reprocessing, requeueing and the
@@ -109,7 +111,7 @@ replays (`app:encounter:evaluate-matcher --weights=<version>`) can start from th
 
 | Version | Change | Status |
 |---|---|---|
-| `1.0.0` | points set by judgement (feature table in the [encounter docs](../../04-features/encounter/README.md#matching)) | replaced by `1.1.0` |
+| `1.0.0` | points set by judgement (feature table in the [encounter docs](../../../plugins/ed-visit/docs/matching.md)) | replaced by `1.1.0` |
 | `1.1.0` | `time.near` +2 → +3; `sex.different` −4 → −2; everything else as in `1.0.0` | replaced by `1.2.0` |
 | `1.2.0` | plausibility bonus in pass 2 from the active snapshot (cap +3); ambulance (RTW) with IVENA "with physician" +1 instead of −1 ([amendment](#amendment-matcher-120)) | production (#1154) |
 

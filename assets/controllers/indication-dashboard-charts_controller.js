@@ -1,16 +1,30 @@
 import { Controller } from '@hotwired/stimulus';
+import { withHiddenBarMarks } from '../lib/build-analysis-chart-options.js';
 import { buildHeatmapColorScale } from '../lib/build-analysis-heatmap-options.js';
 import {
     buildHeatmapSeries,
     heatmapColumnIndexFromSeriesIndex,
+    toggleHiddenCellLegend,
 } from '../lib/build-heatmap-series.js';
 import { formatChartMonthLabel } from '../lib/format-chart-month-label.js';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
-import { lineMarkers } from '../lib/chart-markers.js';
+import { isolatedPointMarkers, lineMarkers } from '../lib/chart-markers.js';
 import { registerExportableChart } from '../lib/chart-export-registry.js';
+import { formatCount } from '../lib/format-number.js';
 import { loadApexCharts } from '../lib/load-apexcharts.js';
-import { movingAverageSkippingHidden, pointTooltip } from '../lib/suppressed-cells.js';
+import { pointTooltip } from '../lib/suppressed-cells.js';
+import {
+    levelTooltip,
+    movingAverage,
+    movingAverageWindow,
+    partialPointMarkers,
+    partialWindows,
+} from '../lib/time-series-levels.js';
+import { categoryTooltipTitle } from '../lib/chart-tooltip-title.js';
+
+// ApexCharts also passes the names of the categories of a horizontal bar chart.
+const formatAxisValue = (value) => (typeof value === 'number' ? formatCount(value) : value);
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -70,6 +84,7 @@ export default class extends Controller {
                 payload.timeSeries?.values ?? [],
                 generation,
                 payload.timeSeries?.suppressedLabels ?? [],
+                payload.timeSeries?.levels ?? [],
             );
         }
 
@@ -156,21 +171,38 @@ export default class extends Controller {
         }
     }
 
-    renderTimeSeriesChart(ApexCharts, element, labels, values, generation, suppressedLabels = []) {
+    renderTimeSeriesChart(
+        ApexCharts,
+        element,
+        labels,
+        values,
+        generation,
+        suppressedLabels = [],
+        levels = [],
+    ) {
         if (generation !== this._renderGeneration || !element) {
             return;
         }
 
-        const windowSize = Math.min(6, Math.max(3, Math.floor(values.length / 5) || 3));
+        // #2997: a fixed calendar window; a window with a gap or a hidden point has no average.
+        const windowSize = movingAverageWindow(labels);
         const showMovingAverage = values.length >= windowSize;
-        const movingAverageLabel = element.dataset.movingAverageLabel ?? 'Moving average';
+        const movingAverageLabel =
+            (windowSize === 7
+                ? element.dataset.movingAverageDaysLabel
+                : element.dataset.movingAverageMonthsLabel) ?? 'Moving average';
+        const levelTexts = {
+            missing: element.dataset.missingLabel ?? 'No data',
+            partial: element.dataset.partialLabel ?? 'incomplete',
+        };
+        const averageIsPartial = partialWindows(levels, windowSize);
         const series = [{ name: this.casesLabelValue, data: values }];
+        const colors = showMovingAverage ? ['#206bc4', '#6c757d'] : ['#206bc4'];
 
         if (showMovingAverage) {
             series.push({
                 name: movingAverageLabel,
-                // #1858: hidden points (null) leave a gap and do not enter the average.
-                data: movingAverageSkippingHidden(values, windowSize),
+                data: movingAverage(values, windowSize),
             });
         }
 
@@ -183,7 +215,7 @@ export default class extends Controller {
                 zoom: { enabled: false },
             },
             series,
-            colors: showMovingAverage ? ['#206bc4', '#6c757d'] : ['#206bc4'],
+            colors,
             xaxis: {
                 categories: labels,
                 tickAmount: Math.min(6, labels.length),
@@ -195,27 +227,40 @@ export default class extends Controller {
             },
             tooltip: {
                 x: {
-                    formatter: (value) => formatChartMonthLabel(value),
+                    formatter: categoryTooltipTitle(labels, formatChartMonthLabel),
                 },
                 y: {
-                    formatter: (value, { seriesIndex, dataPointIndex } = {}) =>
-                        pointTooltip(
+                    formatter: (value, { seriesIndex, dataPointIndex } = {}) => {
+                        const text = pointTooltip(
                             value,
                             seriesIndex === 0 ? suppressedLabels[dataPointIndex] : null,
-                        ),
+                        );
+                        if (seriesIndex === 0) {
+                            return levelTooltip(text, levels[dataPointIndex], levelTexts);
+                        }
+
+                        return averageIsPartial[dataPointIndex] && text !== ''
+                            ? `${text} (${levelTexts.partial})`
+                            : text;
+                    },
                 },
             },
             stroke: showMovingAverage
-                ? { curve: 'smooth', width: [3, 2], dashArray: [0, 6] }
-                : { curve: 'smooth', width: 3 },
-            markers: lineMarkers(labels.length),
+                ? { curve: 'straight', width: [3, 2], dashArray: [0, 6] }
+                : { curve: 'straight', width: 3 },
+            markers: lineMarkers(labels.length, {
+                discrete: [
+                    ...isolatedPointMarkers(series, colors, [0]),
+                    ...partialPointMarkers(levels, 0, colors[0]),
+                ],
+            }),
             dataLabels: { enabled: false },
             yaxis: {
                 min: 0,
                 forceNiceScale: true,
                 decimalsInFloat: 0,
                 labels: {
-                    formatter: (value) => Math.round(value).toString(),
+                    formatter: (value) => formatCount(value),
                 },
             },
             legend: {
@@ -245,17 +290,24 @@ export default class extends Controller {
                 fontFamily: 'inherit',
                 zoom: { enabled: false },
             },
-            series: [{ name: this.casesLabelValue, data: values }],
+            series: withHiddenBarMarks(
+                [{ name: this.casesLabelValue, data: values }],
+                labels,
+                options.horizontal ?? false,
+                (_, index) => Boolean(options.suppressed?.[index]),
+            ),
             xaxis: {
                 categories: labels,
                 tickAmount: options.sparseTicks ? Math.min(6, labels.length) : undefined,
                 labels: {
                     rotate: options.labelRotate ?? 0,
                     hideOverlappingLabels: true,
-                    formatter: (value) =>
-                        options.sparseTicks ? formatChartMonthLabel(value) : value,
+                    formatter: options.horizontal
+                        ? formatAxisValue
+                        : (value) => (options.sparseTicks ? formatChartMonthLabel(value) : value),
                 },
             },
+            ...(options.horizontal ? {} : { yaxis: { labels: { formatter: formatAxisValue } } }),
             dataLabels: { enabled: false },
             stroke: {
                 curve: 'smooth',
@@ -303,7 +355,9 @@ export default class extends Controller {
         const columnLabels = heatmap.columnLabels ?? [];
         const matrix = heatmap.matrix ?? [];
         const suppressedLabels = heatmap.suppressedLabels ?? [];
-        const colorScale = buildHeatmapColorScale(matrix, chartColors(this.element).emptyCell);
+        const colors = chartColors(this.element);
+        const colorScale = buildHeatmapColorScale(matrix, colors.emptyCell);
+        toggleHiddenCellLegend(this.heatmapChartTarget, matrix);
 
         const series = buildHeatmapSeries(columnLabels, rowLabels, matrix);
 
@@ -314,7 +368,7 @@ export default class extends Controller {
                 toolbar: { show: false },
                 fontFamily: 'inherit',
             },
-            colors: ['#2fb344'],
+            colors: [colors.hiddenCell],
             plotOptions: {
                 heatmap: {
                     radius: 2,
@@ -332,7 +386,7 @@ export default class extends Controller {
             xaxis: { type: 'category' },
             tooltip: {
                 y: {
-                    // #1858: a hidden cell is drawn empty and its tooltip shows the text.
+                    // #1858: a hidden cell is grey and its tooltip shows the text.
                     formatter: (value, { seriesIndex, dataPointIndex } = {}) => {
                         const columnIndex = heatmapColumnIndexFromSeriesIndex(
                             seriesIndex,

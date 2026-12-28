@@ -12,7 +12,8 @@
     {% elseif title or actionsHtml|trim is not empty %}
         <div class="{{ this.headerCssClass }}">
             {% if title %}
-                <h3 class="card-title mb-0">{{ title }}</h3>
+                {% set headingTag = 'h' ~ (headingLevel in [2, 3, 4] ? headingLevel : 2) %}
+                <{{ headingTag }} class="card-title mb-0">{{ title }}</{{ headingTag }}>
             {% endif %}
             {% if actionsHtml|trim is not empty %}
                 <div class="card-actions">

@@ -45,11 +45,11 @@ jobs:
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
             - name: Install PHP
-              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+              uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
               with:
                   coverage: none
                   extensions: intl
-                  php-version: '8.4'
+                  php-version: '8.5'
                   tools: composer:v2
 
             # Same Psalm version and psalm.xml as `make psalm` (no separate Docker image with its own version).
@@ -64,7 +64,7 @@ jobs:
             # Upload findings also when Psalm fails because of them.
             - name: Upload Security Analysis results to GitHub
               if: ${{ !cancelled() && hashFiles('results.sarif') != '' }}
-              uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+              uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
               with:
                   sarif_file: results.sarif
 
@@ -86,12 +86,61 @@ jobs:
               with:
                   ref: ${{ matrix.branch }}
 
+            # Scheduled runs use this file from main for both branches, so the PHP version comes from the checked-out
+            # branch: its minimum, config.platform.php (ADR 053, #3400). jq -e fails the step when it is missing.
+            - name: Read the PHP version of the branch
+              id: php
+              run: |
+                  version=$(jq -er '.config.platform.php | capture("^(?<v>[0-9]+\\.[0-9]+)").v' composer.json)
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+
             - name: Install PHP
-              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+              uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
               with:
                   coverage: none
                   extensions: intl
-                  php-version: '8.4'
+                  php-version: ${{ steps.php.outputs.version }}
+                  tools: composer:v2
+
+            - name: Install dependencies
+              id: composer
+              uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+              with:
+                  composer-options: --no-scripts
+
+            # Fails on a known advisory in composer.lock; abandoned packages are only reported.
+            - name: Audit composer.lock
+              run: make -s audit-composer
+
+            # Fails on a known advisory in importmap.php. The token raises the GitHub API rate limit, which runners
+            # share per IP (#3400); only this step gets it.
+            - name: Audit importmap.php
+              if: ${{ !cancelled() && steps.composer.outcome == 'success' }}
+              env:
+                  GITHUB_TOKEN: ${{ github.token }}
+              run: make -s audit-importmap
+
+    # Dependabot does not read importmap.php, so this job reports newer releases in one issue (#1749, ADR 053 rule 5).
+    # Importmap updates go into develop, so only develop is checked.
+    importmap-outdated:
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 3 * * 0'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read # for actions/checkout to fetch code
+            issues: write # to create, update or close the report issue
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: develop
+
+            - name: Install PHP
+              uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+              with:
+                  coverage: none
+                  extensions: intl
+                  php-version: '8.5'
                   tools: composer:v2
 
             - name: Install dependencies
@@ -99,6 +148,13 @@ jobs:
               with:
                   composer-options: --no-scripts
 
-            # Fails on a known advisory in composer.lock or importmap.php; abandoned packages are only reported.
-            - name: Audit the locked dependencies
-              run: make -s audit
+            - name: List outdated importmap packages
+              run: |
+                  # importmap:outdated exits with 1 when it finds updates, which are the input of the next step (#3416).
+                  php bin/console importmap:outdated --format=json > outdated.json || true
+                  jq -e 'type == "array"' outdated.json > /dev/null
+
+            - name: Create, update or close the report issue
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: .github/scripts/report-outdated-importmap.sh outdated.json

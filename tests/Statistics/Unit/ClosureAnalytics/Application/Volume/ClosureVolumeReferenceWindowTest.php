@@ -13,6 +13,7 @@ use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceCon
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceMode;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceSelector;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceWindow;
+use App\Tests\Statistics\Support\ClosureVolumeWindowTally;
 use PHPUnit\Framework\TestCase;
 
 final class ClosureVolumeReferenceWindowTest extends TestCase
@@ -74,7 +75,7 @@ final class ClosureVolumeReferenceWindowTest extends TestCase
             $counts[$day.' 10:00:00'] = '2026-05-12' === $day ? 100 : 2;
         }
 
-        $tally = new ClosureVolumeReferenceCalendar()->tallyWindow($ranges, 2, 2, ['m' => $counts], $covered, [])['m'][10];
+        $tally = ClosureVolumeWindowTally::byHour($ranges, 2, 2, $counts, $covered, [])[10];
 
         // 14 April: 10:00 starts exactly at the window start; 12 May 10:00 is the event start and excluded.
         self::assertSame(8, $tally->primaryCount);
@@ -88,36 +89,30 @@ final class ClosureVolumeReferenceWindowTest extends TestCase
         $covered = ['2026-05-05' => true, '2026-05-19' => true];
         $counts = ['2026-05-05 10:00:00' => 3, '2026-05-19 10:00:00' => 5];
 
-        $tallies = new ClosureVolumeReferenceCalendar()->tallyWindow(
-            $ranges,
-            2,
-            2,
-            ['emergency' => $counts, 'resus' => $counts],
-            $covered,
-            ['emergency' => ['2026-05-19 10:00:00' => true]],
-        );
+        $emergency = ClosureVolumeWindowTally::byHour($ranges, 2, 2, $counts, $covered, ['2026-05-19 10:00:00' => true])[10];
+        $resus = ClosureVolumeWindowTally::byHour($ranges, 2, 2, $counts, $covered, [])[10];
 
-        self::assertSame(1, $tallies['emergency'][10]->primaryCount);
-        self::assertSame(3, $tallies['emergency'][10]->primarySum);
-        self::assertSame(1, $tallies['emergency'][10]->primaryBlocked);
-        self::assertSame(1, $tallies['emergency'][10]->fallbackBlocked);
-        self::assertSame(2, $tallies['resus'][10]->primaryCount);
-        self::assertSame(8, $tallies['resus'][10]->primarySum);
-        self::assertSame(0, $tallies['resus'][10]->primaryBlocked);
+        self::assertSame(1, $emergency->primaryCount);
+        self::assertSame(3, $emergency->primarySum);
+        self::assertSame(1, $emergency->primaryBlocked);
+        self::assertSame(1, $emergency->fallbackBlocked);
+        self::assertSame(2, $resus->primaryCount);
+        self::assertSame(8, $resus->primarySum);
+        self::assertSame(0, $resus->primaryBlocked);
     }
 
     public function testUncoveredHoursAfterTheEventAreNeitherZeroNorBlocked(): void
     {
         $ranges = new ClosureVolumeReferenceWindow(4, 4)->ranges($this->at('2026-05-12 10:00'), $this->at('2026-05-12 12:00'));
 
-        $tally = new ClosureVolumeReferenceCalendar()->tallyWindow(
+        $tally = ClosureVolumeWindowTally::byHour(
             $ranges,
             2,
             2,
-            ['m' => []],
+            [],
             ['2026-05-05' => true],
-            ['m' => ['2026-05-19 10:00:00' => true]],
-        )['m'][10];
+            ['2026-05-19 10:00:00' => true],
+        )[10];
 
         self::assertSame(1, $tally->primaryCount);
         self::assertSame(0, $tally->primaryBlocked);
@@ -131,14 +126,14 @@ final class ClosureVolumeReferenceWindowTest extends TestCase
         foreach (['2026-04-21', '2026-04-28', '2026-05-05', '2026-05-19', '2026-05-26'] as $day) {
             $covered[$day] = true;
         }
-        $tally = new ClosureVolumeReferenceCalendar()->tallyWindow(
+        $tally = ClosureVolumeWindowTally::byHour(
             $ranges,
             2,
             2,
-            ['m' => ['2026-05-05 10:00:00' => 4]],
+            ['2026-05-05 10:00:00' => 4],
             $covered,
-            ['m' => ['2026-05-19 10:00:00' => true, '2026-05-26 10:00:00' => true]],
-        )['m'][10];
+            ['2026-05-19 10:00:00' => true, '2026-05-26 10:00:00' => true],
+        )[10];
 
         $rate = $selector->fromTally($tally);
 

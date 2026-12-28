@@ -6,7 +6,7 @@ namespace App\Allocation\Infrastructure\Faker\Provider;
 
 use Faker\Provider\Base;
 
-/** @psalm-suppress PropertyNotSetInConstructor */
+/** @psalm-suppress PropertyNotSetInConstructor Faker\Provider\Base declares $unique without setting it in its constructor. */
 final class Assignment extends Base
 {
     /** @var list<string> */

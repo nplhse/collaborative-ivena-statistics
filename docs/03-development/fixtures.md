@@ -29,9 +29,9 @@ php bin/console app:statistics:rebuild-closure-volume-projection --apply
 php bin/console app:statistics:refresh-mviews --apply
 ```
 
-`make fixtures`, `make reset` and `make install-dev` run the load and the rebuilds with `XDEBUG_MODE=off` (the closure rebuild of `realistic` took 221 s instead of 383 s with `xdebug.mode=develop`). To debug a fixture run on purpose, set the mode yourself: `XDEBUG_MODE=debug make reset`. Calling `composer load-fixtures` directly keeps your PHP's Xdebug mode; tests and coverage targets are not affected.
+`make fixtures`, `make reset`, `composer setup-dev` and `composer setup-demo` run the load and the rebuilds with `XDEBUG_MODE=off` (the closure rebuild of `realistic` took 221 s instead of 383 s with `xdebug.mode=develop`). To debug a fixture run on purpose, set the mode yourself: `XDEBUG_MODE=debug make reset`. Calling `composer load-fixtures` directly keeps your PHP's Xdebug mode; tests and coverage targets are not affected.
 
-`make install-dev` runs the same load after creating the database. The load writes the data, export periods, data coverage, the allocation projection and the daily KPIs (`kpi_daily`); the two commands after it run the closure analysis with the closure volume projection and refresh the materialized views. They cannot run inside the load, because fixtures run in one database transaction and the closure rebuild takes a lock outside it. 
+`composer setup-dev` runs the same load after creating the database. The load writes the data, export periods, data coverage, the allocation projection and the daily KPIs (`kpi_daily`); the two commands after it run the closure analysis with the closure volume projection and refresh the materialized views. They cannot run inside the load, because fixtures run in one database transaction and the closure rebuild takes a lock outside it. 
 
 ### Partial groups
 
@@ -42,7 +42,7 @@ php bin/console app:statistics:refresh-mviews --apply
 | `allocations` | Participation plus pattern-based synthetic allocations and imports |
 | `content` | English demo CMS pages, including a nested user guide (`/guide`, three levels, some pages for signed-in users only) |
 | `minimal` | Small scenario for fast smoke tests |
-| `encounters` | Allocations plus synthetic encounter data of the demo hospital of `foo` for the last three months; `foo` gets `ROLE_ENCOUNTER_BETA` and an encounter grant (`UPLOAD`, `REVIEW`, `VIEW_CASES`) for that hospital ([synthetic-data-generator.md](synthetic-data-generator.md#encounter-data)) |
+| `encounters` | Allocations plus synthetic encounter data of the demo hospital of `foo` for the last three months; `foo` gets `ROLE_ENCOUNTER_BETA` and an encounter grant (`UPLOAD`, `REVIEW`, `VIEW_CASES`) for that hospital ([ED visit plugin](../../plugins/ed-visit/docs/development.md#synthetic-data-generator)) |
 | `dev` | Reference + allocations + encounters + content (full local demo) |
 | `statistics` | Reference data, participation and allocations used by statistics integration tests |
 
@@ -151,12 +151,7 @@ See [../04-features/statistics/projection-and-materialized-views.md](../04-featu
 
 `doctrine:fixtures:load` purges the database before loading. In `dev` and `test`, a materialized-view-aware purger drops overview MVs before truncate and recreates them afterward (`MaterializedViewAwareOrmPurger`).
 
-Loading fixtures is not a complete reset. Curated state that is seeded by a migration and reviewed in the app stays. Plugins name these tables and the work after the purge themselves (`FixturePurgeParticipantInterface`, tag `app.fixtures.purge_participant`, #1300); the ED visit plugin (`EdVisitFixturePurge`) keeps:
-
-- the MTS catalog (`encounter_mts_*`, [ADR 032](../02-architecture/decisions/032-mts-catalog-as-maintained-data.md));
-- the curated plausibility problem areas with their PZC codes and rules (`encounter_plausibility_area`, `_area_code`, `_area_diagram`, [ADR 033](../02-architecture/decisions/033-learning-plausibility-table.md), #1219).
-
-Plausibility snapshots and their cells are derived from the areas and from the purged data, so they are purged: the active, retired and learned snapshots are gone. After the purge, the plugin rebuilds one seed draft from the kept areas (`PlausibilityCuration::rebuildSeedDraft()`), in the same transaction as the purge and the fixtures. The draft is not activated: until an administrator or reviewer activates it on the plausibility page, the matcher's plausibility bonus is 0.
+Loading fixtures is not a complete reset. Curated state that is seeded by a migration and reviewed in the app stays. Plugins name these tables and the work after the purge themselves (`FixturePurgeParticipantInterface`, tag `app.fixtures.purge_participant`, #1300). The ED visit plugin keeps its curated catalog and plausibility areas ([development.md](../../plugins/ed-visit/docs/development.md#fixture-purge)).
 
 For a complete reset, including the areas back to their migration seed, use `make reset` (drops the database, runs the migrations, loads the fixtures).
 
@@ -184,7 +179,7 @@ make test PATH_ARG=tests/DataFixtures
 
 ## Related documentation
 
-- [../01-getting-started/local-setup.md](../01-getting-started/local-setup.md) — `make install-dev`, `make reset`
+- [../01-getting-started/local-setup.md](../01-getting-started/local-setup.md) — `composer setup-dev`, `make reset`
 - [development-workflow.md](development-workflow.md) — daily commands
 - [testing.md](testing.md) — test environment and MV refresh
 - [../02-architecture/overview.md](../02-architecture/overview.md) — bounded contexts and commands

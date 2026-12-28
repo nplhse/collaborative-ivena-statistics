@@ -24,7 +24,7 @@
                     {{ include('@User/settings/_sidebar.html.twig', {active: 'two_factor'}) }}
                     <div class="col-12 col-md-9 d-flex flex-column">
                         <div class="card-header">
-                            <h3 class="card-title">{{ 'title.settings.two_factor'|trans({}, 'user') }}</h3>
+                            <h2 class="card-title">{{ 'title.settings.two_factor'|trans({}, 'user') }}</h2>
                             <div class="card-actions">
                                 <span class="badge {{ enabled ? 'bg-green text-green-fg' : 'bg-secondary-lt' }}" data-test="two-factor-status">
                                     {{ (enabled ? 'label.settings.two_factor_on' : 'label.settings.two_factor_off')|trans({}, 'user') }}
@@ -45,7 +45,7 @@
                                 </div>
                             </div>
                             <div class="card-body" data-test="two-factor-backup-codes-section">
-                                <h3 class="card-title">{{ 'title.settings.two_factor_backup_codes'|trans({}, 'user') }}</h3>
+                                <h2 class="card-title">{{ 'title.settings.two_factor_backup_codes'|trans({}, 'user') }}</h2>
                                 {# Running low: the user should renew the codes before they run out. #}
                                 <p class="card-subtitle{{ backupCodesLeft <= 3 ? ' text-warning fw-bold' : '' }}" data-test="two-factor-backup-codes-left">
                                     {{ 'text.settings.two_factor.backup_codes_left'|trans({left: backupCodesLeft, total: backupCodesTotal}, 'user') }}
@@ -65,7 +65,7 @@
                             {# Administrators keep it while the obligation is on (app.security.two_factor.required_for_admins). #}
                             {% if not required %}
                             <div class="card-body flex-grow-1" data-test="two-factor-disable-section">
-                                <h3 class="card-title text-danger">{{ 'label.settings.two_factor_disable_heading'|trans({}, 'user') }}</h3>
+                                <h2 class="card-title text-danger">{{ 'label.settings.two_factor_disable_heading'|trans({}, 'user') }}</h2>
                                 <p class="card-subtitle">{{ 'help.settings.two_factor_disable'|trans({}, 'user') }}</p>
                                 <form method="post" action="{{ path('app_settings_two_factor_disable') }}" class="row g-2 align-items-end">
                                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_two_factor') }}">

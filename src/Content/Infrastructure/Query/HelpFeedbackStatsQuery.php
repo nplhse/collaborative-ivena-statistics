@@ -10,8 +10,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 /**
  * Answers per help article with one query, kept for the request (the admin list asks once per row).
- *
- * @psalm-suppress UnusedClass Wired via #[AsAlias] for HelpFeedbackStatsQueryInterface.
  */
 #[AsAlias(HelpFeedbackStatsQueryInterface::class)]
 final class HelpFeedbackStatsQuery implements HelpFeedbackStatsQueryInterface
@@ -19,7 +17,6 @@ final class HelpFeedbackStatsQuery implements HelpFeedbackStatsQueryInterface
     /** @var array<int, array{helpful: int, unhelpful: int}>|null */
     private ?array $counts = null;
 
-    /** @psalm-suppress PossiblyUnusedMethod Symfony autowires this service */
     public function __construct(
         private readonly Connection $connection,
     ) {

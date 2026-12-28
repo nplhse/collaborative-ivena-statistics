@@ -67,7 +67,7 @@ final class DayRangeTest extends TestCase
     public function testRejectsInvalidOptions(?string $from, ?string $to, ?int $days, string $message): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage($message);
+        $this->expectExceptionMessageIsOrContains($message);
 
         DayRange::fromOptions($from, $to, $days, 30, $this->yesterday());
     }

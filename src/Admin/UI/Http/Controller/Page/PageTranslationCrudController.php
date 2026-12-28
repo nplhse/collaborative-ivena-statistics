@@ -17,7 +17,11 @@ use App\Content\Domain\Entity\Page;
 use App\Content\Domain\Entity\PageTranslation;
 use App\Content\Infrastructure\Repository\PageRepository;
 use App\Shared\Application\Locale\SupportedLocales;
+use App\Shared\Domain\DatabaseId;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\QueryBuilder;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Asset;
@@ -27,6 +31,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\KeyValueStore;
 use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
@@ -90,6 +95,7 @@ final class PageTranslationCrudController extends AbstractCrudController
             ->setEntityLabelInPlural(new TranslatableMessage('label.page_translations', domain: 'content'))
             ->setSearchFields(['id', 'title', 'slug', 'path', 'locale'])
             ->addFormTheme('@Admin/page_translation/form_theme.html.twig')
+            ->addFormTheme('@Admin/form/content_icon_theme.html.twig')
             ->setDefaultSort(['path' => 'ASC']);
     }
 
@@ -197,10 +203,10 @@ final class PageTranslationCrudController extends AbstractCrudController
     {
         $translation = new PageTranslation();
         $request = $this->getContext()?->getRequest();
-        $pageId = $request?->query->getInt('pageId') ?: null;
+        $pageId = DatabaseId::fromInput($request?->query->get('pageId'));
         $locale = $request?->query->getString('locale') ?: null;
 
-        if (null !== $pageId && $pageId > 0) {
+        if (null !== $pageId) {
             $page = $this->pageRepository->find($pageId);
             if ($page instanceof Page) {
                 $translation->setPage($page);
@@ -220,12 +226,27 @@ final class PageTranslationCrudController extends AbstractCrudController
         return $translation;
     }
 
+    /**
+     * The page column shows Page::__toString(), which reads the page's translations: load the pages and their
+     * translations with the list (#2565). The aliases differ from `page`, which EasyAdmin joins to sort by the column.
+     */
+    #[\Override]
+    public function createIndexQueryBuilder(SearchDto $searchDto, EntityDto $entityDto, FieldCollection $fields, FilterCollection $filters): QueryBuilder
+    {
+        return parent::createIndexQueryBuilder($searchDto, $entityDto, $fields, $filters)
+            ->leftJoin('entity.page', 'labelPage')
+            ->leftJoin('labelPage.translations', 'labelPageTranslation')
+            ->addSelect('labelPage', 'labelPageTranslation');
+    }
+
     #[\Override]
     public function configureFields(string $pageName): iterable
     {
         yield FormField::addFieldset(new TranslatableMessage('admin.fieldset.identity', domain: 'admin'));
         yield AssociationField::new('page', new TranslatableMessage('label.page', domain: 'content'))
             ->setCrudController(PageCrudController::class)
+            // The choice labels come from Page::__toString(), which reads the translations: load them with the pages (#2565).
+            ->setQueryBuilder(static fn (QueryBuilder $queryBuilder): QueryBuilder => $queryBuilder->leftJoin('entity.translations', 'translation')->addSelect('translation'))
             ->setRequired(true);
         yield ChoiceField::new('locale', new TranslatableMessage('admin.field.locale', domain: 'admin'))
             ->setChoices(array_combine(SupportedLocales::ALL, SupportedLocales::ALL))
@@ -262,6 +283,7 @@ final class PageTranslationCrudController extends AbstractCrudController
             ->setHelp($this->buildMediaLibraryHelp().' '.$this->translator->trans('help.page.content_blocks_reorder', [], 'content'))
             ->setFormTypeOption('help_html', true)
             ->setEntryType(PageContentBlockType::class)
+            ->setFormTypeOption('entry_options.homepage', $this->isHomepageTranslation())
             ->setEntryIsComplex()
             ->setFormTypeOption('prototype_data', PageContentBlockType::newBlockData())
             // The editor works on the draft when there is one (ADR 036); an explicit save writes the content.
@@ -316,7 +338,6 @@ final class PageTranslationCrudController extends AbstractCrudController
     #[\Override]
     public function createNewFormBuilder(EntityDto $entityDto, KeyValueStore $formOptions, AdminContext $context): FormBuilderInterface
     {
-        /** @psalm-suppress ArgumentTypeCoercion */
         $builder = parent::createNewFormBuilder($entityDto, $formOptions, $context);
         $this->addPathSynchronizationListener($builder);
         $this->addBlockOrderListener($builder);
@@ -331,7 +352,6 @@ final class PageTranslationCrudController extends AbstractCrudController
     #[\Override]
     public function createEditFormBuilder(EntityDto $entityDto, KeyValueStore $formOptions, AdminContext $context): FormBuilderInterface
     {
-        /** @psalm-suppress ArgumentTypeCoercion */
         $builder = parent::createEditFormBuilder($entityDto, $formOptions, $context);
         $this->addPathSynchronizationListener($builder);
         $this->addBlockOrderListener($builder);
@@ -512,6 +532,13 @@ final class PageTranslationCrudController extends AbstractCrudController
                 ++$position;
             }
         });
+    }
+
+    private function isHomepageTranslation(): bool
+    {
+        $translation = $this->getContext()?->getEntity()->getInstance();
+
+        return $translation instanceof PageTranslation && true === $translation->getPage()?->isHomepage();
     }
 
     private function shouldSynchronizePath(PageTranslation $translation): bool

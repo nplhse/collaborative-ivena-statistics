@@ -14,8 +14,6 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 /**
  * Links the encounter grant management (ADR 028) and the key change (ADR 027) from the hospital edit
  * pages through the Allocation extension point, so Allocation does not depend on Encounter.
- *
- * @psalm-suppress UnusedClass Tagged via HospitalEditSectionProviderInterface.
  */
 final readonly class EncounterHospitalEditSectionProvider implements HospitalEditSectionProviderInterface
 {
@@ -37,7 +35,6 @@ final readonly class EncounterHospitalEditSectionProvider implements HospitalEdi
         $links = [];
         if ($this->authorizationChecker->isGranted(EncounterAttribute::MANAGE_GRANTS, $hospital)) {
             $links[] = new HospitalEditSectionLink('grants', 'encounter.hospital_edit.grants', 'app_encounter_grants', ['id' => $hospitalId]);
-            $links[] = new HospitalEditSectionLink('grants_new', 'encounter.hospital_edit.grants_new', 'app_encounter_grants_new', ['id' => $hospitalId]);
         }
         if ($this->authorizationChecker->isGranted(EncounterAttribute::CHANGE_KEY, $hospital)) {
             $links[] = new HospitalEditSectionLink('key_change', 'encounter.hospital_edit.key_change', 'app_encounter_key_change', ['id' => $hospitalId]);
