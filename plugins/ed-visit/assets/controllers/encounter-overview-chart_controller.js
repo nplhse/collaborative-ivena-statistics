@@ -1,6 +1,12 @@
 import { Controller } from '@hotwired/stimulus';
 import { applyChartNonce, loadApexCharts } from 'app/lib/load-apexcharts';
 
+// ApexCharts also passes the names of the categories of a horizontal bar chart.
+const formatCount = (value) =>
+    typeof value === 'number'
+        ? Math.round(value).toLocaleString(document.documentElement.lang)
+        : value;
+
 /**
  * Bar chart of the encounter overview (#1055).
  *
@@ -47,13 +53,14 @@ export function buildEncounterChartOptions(chart) {
             horizontalAlign: 'left',
             fontSize: '12px',
         },
-        xaxis: { categories: chart.categories ?? [], title: { text: '' } },
+        xaxis: {
+            categories: chart.categories ?? [],
+            title: { text: '' },
+            ...(chart.horizontal ? { labels: { formatter: formatCount } } : {}),
+        },
         yaxis: {
             title: { text: '' },
-            labels: {
-                formatter: (value) =>
-                    typeof value === 'number' ? String(Math.round(value)) : value,
-            },
+            labels: { formatter: formatCount },
         },
         grid: {
             strokeDashArray: 4,

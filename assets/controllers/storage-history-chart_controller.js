@@ -1,5 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { lineMarkers } from '../lib/chart-markers.js';
+import { roundAxis } from '../lib/axis-steps.js';
+import { formatDecimal } from '../lib/format-number.js';
 import { applyChartNonce, loadApexCharts } from '../lib/load-apexcharts.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -24,6 +26,30 @@ export function formatBytes(bytes) {
     }
 
     return `${value.toFixed(unit >= 2 ? 2 : 1)} ${UNITS[unit]}`;
+}
+
+/**
+ * Round steps in the unit of the largest value (#3452): a step that is round in bytes is not round in GB.
+ *
+ * @param {number} maxBytes
+ */
+export function storageAxis(maxBytes) {
+    if (maxBytes < 1024) {
+        return { min: 0, labels: { formatter: (value) => formatBytes(value) } };
+    }
+
+    const unit = Math.min(Math.floor(Math.log2(maxBytes) / 10), UNITS.length);
+    const unitBytes = 1024 ** unit;
+    const { max, tickAmount } = roundAxis(maxBytes / unitBytes, 5);
+
+    return {
+        min: 0,
+        max: max * unitBytes,
+        tickAmount,
+        labels: {
+            formatter: (value) => `${formatDecimal(value / unitBytes)} ${UNITS[unit - 1]}`,
+        },
+    };
 }
 
 /**
@@ -165,11 +191,7 @@ export default class extends Controller {
                     },
                 },
             },
-            yaxis: {
-                min: 0,
-                max: max > 0 ? max * 1.08 : undefined,
-                labels: { formatter: (value) => formatBytes(value) },
-            },
+            yaxis: storageAxis(max * 1.08),
             annotations: {
                 yaxis:
                     capacity === null

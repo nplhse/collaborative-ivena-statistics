@@ -1,9 +1,13 @@
 import { Controller } from '@hotwired/stimulus';
 import { isolatedPointMarkers, lineMarkers } from '../lib/chart-markers.js';
-import { formatShare } from '../lib/format-number.js';
+import { roundStep } from '../lib/axis-steps.js';
+import { formatCount, formatShare } from '../lib/format-number.js';
+
+import { applyChartNonce, loadApexCharts } from '../lib/load-apexcharts.js';
 
 const COLORS = ['#206bc4', '#d63939', '#f59f00'];
-import { applyChartNonce, loadApexCharts } from '../lib/load-apexcharts.js';
+// Both value axes have the same number of steps, so they share the grid lines.
+const AXIS_STEPS = 4;
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -51,6 +55,8 @@ export default class extends Controller {
             ...imported.map((value, index) => value + (rejected[index] ?? 0)),
         );
         const maxRate = Math.max(0, ...rejectionRates.filter((value) => value !== null));
+        const recordsStep = maxRecords === 0 ? 1 : Math.max(1, roundStep(maxRecords / AXIS_STEPS));
+        const rateStep = maxRate === 0 ? 25 : Math.max(1, roundStep(maxRate / AXIS_STEPS));
 
         const options = applyChartNonce({
             chart: {
@@ -100,17 +106,19 @@ export default class extends Controller {
                 {
                     seriesName: [names.imported ?? 'Imported', names.rejected ?? 'Rejected'],
                     min: 0,
-                    max: maxRecords === 0 ? undefined : Math.ceil(maxRecords * 1.1),
+                    max: AXIS_STEPS * recordsStep,
+                    tickAmount: AXIS_STEPS,
                     title: { text: names.records ?? 'Records' },
                     labels: {
-                        formatter: (value) => Math.round(value).toLocaleString(),
+                        formatter: (value) => formatCount(value),
                     },
                 },
                 {
                     seriesName: names.rate ?? 'Rejection rate',
                     opposite: true,
                     min: 0,
-                    max: maxRate === 0 ? 100 : Math.min(100, Math.ceil(maxRate * 1.2)),
+                    max: AXIS_STEPS * rateStep,
+                    tickAmount: AXIS_STEPS,
                     title: { text: '%' },
                     labels: {
                         formatter: (value) =>
@@ -138,9 +146,7 @@ export default class extends Controller {
                             return '–';
                         }
 
-                        return seriesIndex === 2
-                            ? formatShare(value)
-                            : Math.round(value).toLocaleString();
+                        return seriesIndex === 2 ? formatShare(value) : formatCount(value);
                     },
                 },
             },

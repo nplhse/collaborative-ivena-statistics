@@ -571,7 +571,7 @@ How to apply these rules (#2998, #3173):
 
 - Every chart MUST have a title that names the measure. The population MUST be clear. Axis titles MUST name the unit, if there is one.
 - Bars MUST start at zero. A line chart with a cut axis MUST say so in the axis title or a note.
-- Counts MUST have whole-number ticks, and SHOULD have round steps.
+- A value axis MUST have round steps (1, 2, 5, 10, 20, 25, 50, 100 and so on), and its numbers MUST have the format of the page language (`2.500` in German, `2,500` in English). Counts MUST have whole-number ticks. Use `forceNiceScale: true` without a calculated `max`; if the end of the axis must be calculated, use `roundAxis()` in [`axis-steps.js`](../../assets/lib/axis-steps.js).
 - Series SHOULD use the chart palette of the project, not the default of ApexCharts.
 - A chart with more than one series MUST have a legend or direct labels, and a second feature besides colour (order, marker, dash, label).
 - A line SHOULD connect measured values straight. A smoothed curve shows values that nobody measured and MUST NOT be used for counts.

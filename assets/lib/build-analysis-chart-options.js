@@ -11,7 +11,8 @@ import {
 } from './escaped-chart-labels.js';
 import { mergeGapLabels } from './gap-labels.js';
 import { categoryTooltipTitle } from './chart-tooltip-title.js';
-import { formatShare } from './format-number.js';
+import { roundAxis } from './axis-steps.js';
+import { formatCount, formatDecimal, formatShare } from './format-number.js';
 import { partialPointMarkers } from './time-series-levels.js';
 
 /**
@@ -336,7 +337,7 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
                 labels: {
                     formatter: (value) => {
                         const n = typeof value === 'number' ? value : Number(value);
-                        return Number.isFinite(n) ? String(Math.round(n)) : '—';
+                        return Number.isFinite(n) ? formatCount(n) : '—';
                     },
                     style: {
                         fontFamily: chartFontFamily,
@@ -587,19 +588,16 @@ export function buildAnalysisChartOptions(data, buildOptions = {}) {
         },
         yaxis: {
             min: 0,
-            max:
-                maxVal === 0
-                    ? undefined
-                    : percentScale
-                      ? maxVal <= 100 + PERCENT_SUM_TOLERANCE
-                          ? 100
-                          : Math.ceil(maxVal * 1.05)
-                      : Math.ceil(maxVal * 1.1),
+            ...(percentScale && maxVal > 0
+                ? maxVal <= 100 + PERCENT_SUM_TOLERANCE
+                    ? { max: 100 }
+                    : roundAxis(maxVal, 6)
+                : { forceNiceScale: true }),
             show: true,
             title: yAxisTitle,
             labels: {
                 show: true,
-                formatter: percentScale ? formatPercentTick : undefined,
+                formatter: percentScale ? formatPercentTick : (value) => formatDecimal(value),
                 style: {
                     fontFamily: chartFontFamily,
                 },
