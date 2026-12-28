@@ -2395,7 +2395,7 @@
       </trans-unit>
       <trans-unit id="De59b791d2" resname="stats.benchmark.case_distribution.help">
         <source>stats.benchmark.case_distribution.help</source>
-        <target>Farben zeigen die relative Anteilsdifferenz zwischen den Bereichen (Δ in %), nicht absolute Fallzahlen. Rot bedeutet, dass der Primärbereich höher ist, Grün bedeutet, dass der Primärbereich niedriger ist als der Vergleich.</target>
+        <target>Farben zeigen den relativen Unterschied der Anteile (Δ in %), nicht die Fallzahlen. Mittleres Blau bedeutet: etwa gleich.</target>
       </trans-unit>
       <trans-unit id="Dea197c29f" resname="stats.benchmark.cases">
         <source>stats.benchmark.cases</source>
@@ -7192,6 +7192,9 @@
       <trans-unit id="statsHeatmapLegendLess" resname="stats.heatmap.legend.less"><source>stats.heatmap.legend.less</source><target>weniger</target></trans-unit>
       <trans-unit id="statsHeatmapLegendMore" resname="stats.heatmap.legend.more"><source>stats.heatmap.legend.more</source><target>mehr</target></trans-unit>
       <trans-unit id="statsHeatmapLegendExportNote" resname="stats.heatmap.legend.export_note"><source>stats.heatmap.legend.export_note</source><target>heller = weniger, dunkler = mehr</target></trans-unit>
+      <trans-unit id="statsHeatmapLegendComparisonLess" resname="stats.heatmap.legend.comparison.less"><source>stats.heatmap.legend.comparison.less</source><target>A niedriger als B</target></trans-unit>
+      <trans-unit id="statsHeatmapLegendComparisonMore" resname="stats.heatmap.legend.comparison.more"><source>stats.heatmap.legend.comparison.more</source><target>A höher als B</target></trans-unit>
+      <trans-unit id="statsHeatmapLegendComparisonExportNote" resname="stats.heatmap.legend.comparison.export_note"><source>stats.heatmap.legend.comparison.export_note</source><target>heller = A niedriger als B, dunkler = A höher als B</target></trans-unit>
       <trans-unit id="statsHeatmapLegendHidden" resname="stats.heatmap.legend.hidden"><source>stats.heatmap.legend.hidden</source><target>nicht angezeigt</target></trans-unit>
       <trans-unit id="statsHeatmapLegendHiddenAbsent" resname="stats.heatmap.legend.hidden_or_absent"><source>stats.heatmap.legend.hidden_or_absent</source><target>nicht angezeigt oder kein Wert</target></trans-unit>
       <trans-unit id="statsHeatmapLegendNoComparison" resname="stats.heatmap.legend.no_comparison"><source>stats.heatmap.legend.no_comparison</source><target>kein Vergleich möglich</target></trans-unit>

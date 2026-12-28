@@ -73,7 +73,8 @@ export function buildChartExportOptions(
     const trimmedSubtitle = String(subtitle ?? '').trim();
     const baseHeight =
         typeof light.chart?.height === 'number' ? light.chart.height : (height ?? DEFAULT_HEIGHT);
-    const extraHeight = (trimmedTitle ? TITLE_SPACE : 0) + (trimmedSubtitle ? SUBTITLE_SPACE : 0);
+    const subtitleLines = trimmedSubtitle ? trimmedSubtitle.split('\n') : [];
+    const extraHeight = (trimmedTitle ? TITLE_SPACE : 0) + subtitleLines.length * SUBTITLE_SPACE;
     const chartFont =
         !light.chart?.fontFamily || light.chart.fontFamily === 'inherit'
             ? font
@@ -107,7 +108,7 @@ export function buildChartExportOptions(
         ...(trimmedSubtitle
             ? {
                   subtitle: {
-                      text: trimmedSubtitle,
+                      text: subtitleLines,
                       align: 'center',
                       margin: 14,
                       style: {
@@ -137,7 +138,8 @@ export function exportNoteIn(element) {
 }
 
 /**
- * The context line under the title: the page's scope and period, then the date of the export.
+ * The text under the title: the page's scope and period with the date of the export, then the note on its own line,
+ * because both together are wider than the image (#3377).
  *
  * @param {string} context for example "Public · Last 12 months"
  * @param {string} createdTemplate for example "Created on {date}"
@@ -157,12 +159,7 @@ export function formatExportContext(context, createdTemplate, date, locale, note
         const day = new Intl.DateTimeFormat(locale || 'en', { dateStyle: 'medium' }).format(date);
         parts.push(template.replace('{date}', day));
     }
-    const trimmedNote = String(note ?? '').trim();
-    if (trimmedNote) {
-        parts.push(trimmedNote);
-    }
-
-    return parts.join(' · ');
+    return [parts.join(' · '), String(note ?? '').trim()].filter(Boolean).join('\n');
 }
 
 /**

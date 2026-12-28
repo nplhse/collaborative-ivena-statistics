@@ -9,6 +9,7 @@ import { describe, it } from 'node:test';
 import { URL } from 'node:url';
 
 import {
+    buildDifferenceHeatmapColorScale,
     buildHeatmapColorScale,
     HEATMAP_COLORS,
 } from '../../../assets/lib/build-analysis-heatmap-options.js';
@@ -91,5 +92,24 @@ describe('buildHeatmapColorScale', () => {
         );
 
         assert.deepEqual(legend.match(/#[0-9a-f]{6}/g), HEATMAP_COLORS);
+    });
+});
+
+// #3377: the colour of a cell is the one of the first range that holds its value.
+describe('buildDifferenceHeatmapColorScale', () => {
+    const colorOf = (value, maxAbsDelta) =>
+        buildDifferenceHeatmapColorScale(maxAbsDelta).ranges.find(
+            ({ from, to }) => value >= from && value <= to,
+        )?.color;
+
+    it('goes from light for lower to dark for higher, with the middle level for about equal', () => {
+        assert.deepEqual(
+            [-20, -11, -9, 0, 9, 11, 20].map((value) => colorOf(value, 20)),
+            [LIGHTEST, LIGHTEST, LIGHT, MIDDLE, DARK, DARKEST, DARKEST],
+        );
+    });
+
+    it('shows no difference at all as about equal', () => {
+        assert.equal(colorOf(0, 0), MIDDLE);
     });
 });

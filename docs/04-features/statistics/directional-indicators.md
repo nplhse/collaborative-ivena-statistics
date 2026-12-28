@@ -48,6 +48,10 @@ Do not use this component for:
 
 A cell is blue when its share is higher than the overall share and orange when it is lower. A stronger colour means a larger deviation, and a small deviation has no colour. The colours carry no rating (#3298). The legend above the table names both directions.
 
+## Heatmap and indication mix of a comparison
+
+The weekday heatmap of Benchmarking and Insights compare shows the relative difference of the shares in the blue levels of the other heatmaps: light is lower on side A, medium blue is about equal, dark is higher (#3377). The legend names both directions. The ratio badges of the indication mix are grey. A higher share is not better or worse.
+
 ## Compare tiles
 
 [`_kpi_compare_tiles.html.twig`](../../../src/Statistics/UI/Twig/templates/_kpi_compare_tiles.html.twig) (overview self-benchmark, forced allocations on the overview, benchmarking, insights compare) colours the difference and the ratio badge by the same assessment:
