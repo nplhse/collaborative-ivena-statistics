@@ -117,6 +117,7 @@
                  data-transport-time-labels="{{ transportTimeLabels|json_encode|e('html_attr') }}"
                  data-transport-time-values="{{ transportTimeValues|json_encode|e('html_attr') }}"
                  data-transport-time-suppressed="{{ transportTimeSuppressed|json_encode|e('html_attr') }}"></div>
+            {{ include('@Statistics/_hidden_values_legend.html.twig', {spec: {chartType: 'bar', suppressedLabels: transportTimeSuppressed}}, with_context: false) }}
         </twig:ChartCard>
     </div>
 </div>
@@ -148,6 +149,7 @@
                  data-age-group-labels="{{ ageGroupLabels|json_encode|e('html_attr') }}"
                  data-age-group-values="{{ ageGroupValues|json_encode|e('html_attr') }}"
                  data-age-group-suppressed="{{ ageGroupSuppressed|json_encode|e('html_attr') }}"></div>
+            {{ include('@Statistics/_hidden_values_legend.html.twig', {spec: {chartType: 'bar', suppressedLabels: ageGroupSuppressed}}, with_context: false) }}
         </twig:ChartCard>
     </div>
     <div class="col-lg-4">

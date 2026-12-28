@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { withHiddenBarMarks } from '../lib/build-analysis-chart-options.js';
 import { buildHeatmapColorScale } from '../lib/build-analysis-heatmap-options.js';
 import {
     buildHeatmapSeries,
@@ -289,7 +290,12 @@ export default class extends Controller {
                 fontFamily: 'inherit',
                 zoom: { enabled: false },
             },
-            series: [{ name: this.casesLabelValue, data: values }],
+            series: withHiddenBarMarks(
+                [{ name: this.casesLabelValue, data: values }],
+                labels,
+                options.horizontal ?? false,
+                (_, index) => Boolean(options.suppressed?.[index]),
+            ),
             xaxis: {
                 categories: labels,
                 tickAmount: options.sparseTicks ? Math.min(6, labels.length) : undefined,

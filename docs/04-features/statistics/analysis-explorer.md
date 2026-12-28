@@ -339,6 +339,8 @@ A count is 0 without cases. A rate, a mean, a minimum or a maximum is not define
 - A hidden bar has a flat grey line on the zero line, always of the same size (#3311). A zero and a value that does not
   exist have no mark. A hidden part of a stacked bar has no place of its own, and a line has a gap. A note below the chart
   explains each case (`_hidden_values_legend.html.twig`), also in print and in the PNG export.
+  The bar charts of the overview, Insights, Benchmarking, the closed department assignments, the hospital population and
+  the monthly report use the same mark and note (#3441).
 - The CSV has an empty field for both states. Before #2996 a rate of a filled month was `0` there.
 - A chart that shows nothing because of hidden values is replaced by the text "All values hidden", without the image
   download and without its data in the page (`allHidden` in the chart spec). Zeros next to hidden values do not count as

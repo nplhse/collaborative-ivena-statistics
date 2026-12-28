@@ -18,6 +18,7 @@
             >
                 <twig:block name="hiddenActions">{{ overviewLink }}</twig:block>
                 <div class="chart-md" data-hospital-population-charts-target="allocationByTierChart"></div>
+                {{ include('@Statistics/_hidden_values_legend.html.twig', {spec: {chartType: 'bar', suppressedLabels: chartPayload.allocationByTier.suppressedLabels}}, with_context: false) }}
             </twig:ChartCard>
         </div>
         <div class="col-lg-4">
@@ -32,6 +33,7 @@
             >
                 <twig:block name="hiddenActions">{{ overviewLink }}</twig:block>
                 <div class="chart-md" data-hospital-population-charts-target="allocationBySizeChart"></div>
+                {{ include('@Statistics/_hidden_values_legend.html.twig', {spec: {chartType: 'bar', suppressedLabels: chartPayload.allocationBySize.suppressedLabels}}, with_context: false) }}
             </twig:ChartCard>
         </div>
         <div class="col-lg-4">
@@ -46,6 +48,7 @@
             >
                 <twig:block name="hiddenActions">{{ overviewLink }}</twig:block>
                 <div class="chart-md" data-hospital-population-charts-target="allocationByLocationChart"></div>
+                {{ include('@Statistics/_hidden_values_legend.html.twig', {spec: {chartType: 'bar', suppressedLabels: chartPayload.allocationByLocation.suppressedLabels}}, with_context: false) }}
             </twig:ChartCard>
         </div>
     </div>

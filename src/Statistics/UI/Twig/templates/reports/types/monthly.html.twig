@@ -92,6 +92,7 @@
                      data-analysis-chart-spec-value="{{ report.dailyChart|json_encode|e('html_attr') }}">
                     <div class="chart-lg" data-analysis-chart-target="chart"></div>
                 </div>
+                {{ include('@Statistics/_hidden_values_legend.html.twig', {spec: report.dailyChart}, with_context: false) }}
             </twig:ChartCard>
         </div>
         {% if showInsights %}

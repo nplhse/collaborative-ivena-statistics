@@ -49,6 +49,7 @@
              data-age-group-values="{{ pageCounts.values|json_encode|e('html_attr') }}"
              data-age-group-suppressed="{{ pageCounts.suppressed|json_encode|e('html_attr') }}"
              data-testid="stats-embedded-analysis-chart-page-counts"></div>
+        {{ include('@Statistics/_hidden_values_legend.html.twig', {spec: {chartType: 'bar', suppressedLabels: pageCounts.suppressed}}, with_context: false) }}
     {% elseif analysis.hasChart %}
         <div class="chart-sm" data-generic-analysis-chart-target="chart" data-testid="stats-embedded-analysis-chart"></div>
     {% else %}

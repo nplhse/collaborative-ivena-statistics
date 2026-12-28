@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { withHiddenBarMarks } from '../lib/build-analysis-chart-options.js';
 import { buildDifferenceHeatmapColorScale } from '../lib/build-analysis-heatmap-options.js';
 import {
     buildHeatmapSeries,
@@ -349,7 +350,9 @@ export default class extends Controller {
             },
             dataLabels: { enabled: false },
             stroke: { show: true, width: 1, colors: ['transparent'] },
-            series,
+            series: withHiddenBarMarks(series, categories, horizontal, (seriesIndex, index) =>
+                Boolean(options.suppressed?.[seriesIndex]?.[index]),
+            ),
             xaxis: {
                 categories,
                 labels: horizontal ? { formatter: axisFormatter } : { trim: true },

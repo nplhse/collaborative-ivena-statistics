@@ -98,6 +98,7 @@
             >
                 <twig:block name="hiddenActions">{{ include('@Statistics/_hidden_chart_actions.html.twig') }}</twig:block>
                 <div class="chart-lg" data-benchmarking-charts-target="ageGroupsChart"></div>
+                {{ include('@Statistics/_hidden_values_legend.html.twig', {spec: {chartType: 'bar', barGrouped: true, series: [{suppressedLabels: chartPayload.ageGroups.primarySuppressed}, {suppressedLabels: chartPayload.ageGroups.comparisonSuppressed}]}}, with_context: false) }}
             </twig:ChartCard>
 
             <twig:ChartCard
@@ -111,6 +112,7 @@
             >
                 <twig:block name="hiddenActions">{{ include('@Statistics/_hidden_chart_actions.html.twig') }}</twig:block>
                 <div class="chart-lg" data-benchmarking-charts-target="transportTimesChart"></div>
+                {{ include('@Statistics/_hidden_values_legend.html.twig', {spec: {chartType: 'bar', barGrouped: true, series: [{suppressedLabels: chartPayload.transportTimes.primarySuppressed}, {suppressedLabels: chartPayload.transportTimes.comparisonSuppressed}]}}, with_context: false) }}
             </twig:ChartCard>
         </div>
 

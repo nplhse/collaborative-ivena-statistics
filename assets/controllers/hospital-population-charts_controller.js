@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { withHiddenBarMarks } from '../lib/build-analysis-chart-options.js';
 import { chartColors } from '../lib/chart-colors.js';
 import { onThemeChange } from '../lib/chart-theme.js';
 import { registerExportableChart } from '../lib/chart-export-registry.js';
@@ -194,7 +195,12 @@ export default class extends Controller {
                 toolbar: { show: false },
                 fontFamily: 'inherit',
             },
-            series: data.series ?? [],
+            series: withHiddenBarMarks(
+                data.series ?? [],
+                data.categories ?? [],
+                false,
+                (_, index) => Boolean(suppressedLabels[index]),
+            ),
             colors: [color],
             xaxis: {
                 categories: data.categories ?? [],
