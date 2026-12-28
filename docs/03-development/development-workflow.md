@@ -386,26 +386,26 @@ The project follows Gitflow with `main` as the default branch ([ADR 024](../02-a
 
 ### Releases
 
-Release `0.3-beta` as an example. Every step on the release branch is a pull request into `release/0.3-beta`; the branch only takes fixes, version and docs, no new features.
+Release `0.5.0-beta` as an example. Since this release, the version has three numbers everywhere: branch, `APP_VERSION`, `composer.json`, changelog and tag. Every step on the release branch is a pull request into `release/0.5.0-beta`; the branch only takes fixes, version and docs, no new features.
 
 1. **Milestone:** no open issues or pull requests left in the milestone; move what does not make it. Check that the
    ["What's new for you" card](../04-features/onboarding/whats-new.md#adding-a-release) lists the release's
    user-facing features and its migration records the installation, or that the release deliberately has no card.
-2. **Branch:** create `release/0.3-beta` from `origin/develop` and push it.
-3. **Version:** set `APP_VERSION` in `src/Kernel.php` to the new version and `version` in `composer.json` to the same version without the `v`, with three numbers, for example `v0.5.0` and `0.5.0` (`PluginApiCheckTest` checks both, [plugin-api.md](../02-architecture/plugin-api.md#version)). Refresh the content hash of `composer.lock` (`composer update --lock`) and set the application range in `plugins/ed-visit/composer.json` to the new version, for example `~0.5.0`. The version feeds the footer, the health check, the Sentry release and the version check of plugins. **Plugin API:** compare the signature snapshot with the last release (`git diff <tag> -- tests/Plugin/Unit/Architecture/plugin-api.snapshot`), check that every change has an entry under "Unreleased" in [plugin-api.md](../02-architecture/plugin-api.md#changelog), and raise `Kernel::PLUGIN_API_VERSION` and `provide` in `composer.json` once if there are entries: major if one of them is incompatible, minor otherwise. Rename "Unreleased" to the new version. Exception for v0.5.0-beta: the plugin API is set to 1.0.0 and counting starts from there, so the version is not raised, and the entries under "Unreleased" become part of 1.0.0.
-4. **Changelog:** write the `## [0.3-beta] - <date>` section ([Changelog](#changelog)), with a short summary and, if needed, a link to the upgrade guide.
+2. **Branch:** create `release/0.5.0-beta` from `origin/develop` and push it.
+3. **Version:** set `APP_VERSION` in `src/Kernel.php` to the new version and `version` in `composer.json` to the same version without the `v`, with three numbers, for example `v0.5.0-beta` and `0.5.0-beta` (`PluginApiCheckTest` checks both, [plugin-api.md](../02-architecture/plugin-api.md#version)). Refresh the content hash of `composer.lock` (`composer update --lock`) and set the application range in `plugins/ed-visit/composer.json` to the new version, for example `~0.5.0`. The version feeds the footer, the health check, the Sentry release and the version check of plugins. **Plugin API:** compare the signature snapshot with the last release (`git diff <tag> -- tests/Plugin/Unit/Architecture/plugin-api.snapshot`), check that every change has an entry under "Unreleased" in [plugin-api.md](../02-architecture/plugin-api.md#changelog), and raise `Kernel::PLUGIN_API_VERSION` and `provide` in `composer.json` once if there are entries: major if one of them is incompatible, minor otherwise. Rename "Unreleased" to the new version.
+4. **Changelog:** write the `## [0.5.0-beta] - <date>` section ([Changelog](#changelog)), with a short summary and, if needed, a link to the upgrade guide.
 5. **Upgrade guide:** add a section for the new version to [upgrading.md](../05-operations/upgrading.md) (configuration changes, preconditions, one-time commands), or state that none are needed. Test the upgrade on a copy of the production data with `bin/ops/upgrade-test.sh` ([upgrade test](../05-operations/backup-restore.md#upgrade-test-on-a-copy-of-production)) and fix what it finds on the release branch.
 6. **Security policy:** update the supported versions in [SECURITY.md](../../SECURITY.md).
 7. **Roadmap:** in [roadmap.md](../roadmap.md), move the finished phase to "Looking back" with a short summary, update the status table and adjust the outlook if the plan for later phases has changed.
 8. **Security audit:** run the pre-release security review and `make audit`; fix findings on the release branch or record follow-up issues. Also summarise the deprecation notices production logged since the last release, `jq -r .message <deploy_path>/current/var/log/deprecation-*.log | sort | uniq -c | sort -rn` ([log locations](../05-operations/deployment.md)), and record an issue for each one our code causes (#1738).
-9. **Pull request into `main`:** open `release/0.3-beta` → `main` and wait until the GitHub checks are green.
-10. **Release notes:** create a draft GitHub release `v0.3-beta` (pre-release during the beta) with target `main`. Generate the notes from the changelog section, point links into `docs/` at the tag (`blob/v0.3-beta/docs/…`) and add a full-changelog compare link. Review the order and wording of the entries.
+9. **Pull request into `main`:** open `release/0.5.0-beta` → `main` and wait until the GitHub checks are green.
+10. **Release notes:** create a draft GitHub release `v0.5.0-beta` (pre-release during the beta) with target `main`. Generate the notes from the changelog section, point links into `docs/` at the tag (`blob/v0.5.0-beta/docs/…`) and add a full-changelog compare link. Review the order and wording of the entries.
 11. **Merge and publish:** merge the pull request into `main`, then publish the draft. Publishing creates the tag on the merge commit. Do not create the tag by hand or before the merge, and never move a published tag: Packagist keeps the first commit it saw for a version ([version immutability](https://packagist.org/about/version-immutability)). If a published tag is wrong, release a new version number (#3108).
 12. **Packagist:** a few minutes later, check that the new version is on Packagist with the commit of the tag. Both commands must show the same commit; the first one also shows the description, keywords and homepage of the package page:
 
     ```bash
-    composer show --all nplhse/collaborative-ivena-statistics v0.3-beta
-    git ls-remote origin refs/tags/v0.3-beta
+    composer show --all nplhse/collaborative-ivena-statistics v0.5.0-beta
+    git ls-remote origin refs/tags/v0.5.0-beta
     ```
 
 13. **Back-merge:** open a pull request `main` → `develop` and merge it, so `develop` contains the version, the changelog and every fix from the release branch. In the pull request, check that `version` in `composer.json` is `APP_VERSION` without the `v`; if not, set it there and refresh the content hash of `composer.lock` (`composer update --lock`). `PluginApiCheckTest` fails while the two differ.
@@ -415,10 +415,9 @@ Release `0.3-beta` as an example. Every step on the release branch is a pull req
 
 A hotfix fixes the released version: a security problem or a critical bug that cannot wait for the next release. During the beta only the latest beta gets hotfixes ([SECURITY.md](../../SECURITY.md)).
 
-1. Create `hotfix/0.2.1-beta` from `origin/main`.
-2. Fix with a test, as small as possible. Bump `APP_VERSION` to `v0.2.1-beta` and `version` in `composer.json` to `0.2.1-beta` (with the content hash of `composer.lock`), and add a `## [0.2.1-beta] - <date>` section to the changelog.
-   Until v0.5-beta is released, `main` has no `version` in `composer.json` (#2884): the hotfix bumps only `APP_VERSION`, and the back-merge sets `version` on `develop` (release step 13).
-3. Open the pull request into `main`, then follow steps 10 to 14 of the release checklist with `v0.2.1-beta`.
+1. Create `hotfix/0.5.1-beta` from `origin/main`.
+2. Fix with a test, as small as possible. Bump `APP_VERSION` to `v0.5.1-beta` and `version` in `composer.json` to `0.5.1-beta` (with the content hash of `composer.lock`), and add a `## [0.5.1-beta] - <date>` section to the changelog.
+3. Open the pull request into `main`, then follow steps 10 to 14 of the release checklist with `v0.5.1-beta`.
 4. If a release branch is open, also merge the hotfix into it, or make sure the back-merge into `develop` reaches it.
 
 **Dependabot security updates** open pull requests against `main` with the labels `security` and `hotfix`. Decide per pull request:
