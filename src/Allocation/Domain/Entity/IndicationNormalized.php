@@ -180,4 +180,23 @@ class IndicationNormalized implements \Stringable
     {
         return $this->groups;
     }
+
+    public function addGroup(IndicationGroup $group): static
+    {
+        if (!$this->groups->contains($group)) {
+            $this->groups->add($group);
+            $group->addIndication($this);
+        }
+
+        return $this;
+    }
+
+    public function removeGroup(IndicationGroup $group): static
+    {
+        if ($this->groups->removeElement($group)) {
+            $group->removeIndication($this);
+        }
+
+        return $this;
+    }
 }

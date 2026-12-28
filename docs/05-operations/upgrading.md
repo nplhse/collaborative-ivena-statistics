@@ -105,7 +105,7 @@ stored import files, first as a dry run, then for real:
 
 ```bash
 php bin/console app:import:backfill-short-names
-php bin/console app:import:backfill-short-names --force
+php bin/console app:import:backfill-short-names --apply
 ```
 
 **Do this before the next import.** Imports skip rows whose short name belongs to no hospital (#3404), so a hospital
@@ -116,7 +116,7 @@ with unassigned names loses these rows in new and reprocessed imports:
 3. Read the section "Unassigned names per hospital" of the report. It lists each hospital with its open names and the
    rows that imports would skip.
 4. Assign the names that belong to the hospital, and leave names of hospitals that do not take part unassigned.
-5. Run the command again without `--force` until only names remain that are left out on purpose. Then start the worker.
+5. Run the command again without `--apply` until only names remain that are left out on purpose. Then start the worker.
 
 The report covers only hospitals with stored files. For another hospital, the next import assigns the name if it is the
 only one in the file and does not clearly belong to another hospital; otherwise the import page lists the open names.

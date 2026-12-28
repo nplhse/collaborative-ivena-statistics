@@ -377,3 +377,19 @@ body.page-content .content-body > .row:first-child > :first-child {
 .ea-info-tooltip-icon {
     vertical-align: -0.125em;
 }
+
+/*
+ * Bootstrap's highlighted row keeps its light yellow in dark mode, where buttons and badges have light text (#3417).
+ * EasyAdmin has no component for a highlighted row.
+ */
+.ea-dark-scheme .table-warning {
+    --bs-table-bg: color-mix(in srgb, var(--badge-warning-tone) 14%, var(--gray-900));
+    --bs-table-color: var(--text-color);
+    --bs-table-border-color: var(--table-cell-border-color);
+}
+
+/* EasyAdmin uses the same dark orange in both schemes, which is too dark for dark mode. */
+.ea-dark-scheme {
+    --code-color: var(--orange-400);
+    --bs-code-color: var(--orange-400);
+}
