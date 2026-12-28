@@ -55,10 +55,8 @@ final readonly class OverviewHospitalInsightsProvider
             return [];
         }
 
-        $comparisonLabel = $this->translator->trans($comparison->labelKey(), [], 'statistics');
-
         $insights = [];
-        $volumeInsight = $this->volumeInsight($total, $comparisonLabel);
+        $volumeInsight = $this->volumeInsight($total, $this->translator->trans($comparison->labelKey(), [], 'statistics'));
         if ($volumeInsight instanceof HospitalInsight) {
             $insights[] = $volumeInsight;
         }
@@ -75,7 +73,7 @@ final readonly class OverviewHospitalInsightsProvider
                 $benchmarkReport->indicationMix,
                 null,
                 $benchmarkingUrl,
-                $comparisonLabel,
+                $this->translator->trans($comparison->shortLabelKey(), [], 'statistics'),
                 $reportingPeriodLabel,
             ),
         ];

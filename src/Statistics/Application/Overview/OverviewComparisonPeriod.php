@@ -28,4 +28,12 @@ final readonly class OverviewComparisonPeriod
     {
         return 'stats.overview.comparison.'.$this->kind->value;
     }
+
+    /**
+     * The same name without an article, for a place in brackets, e.g. "previous month".
+     */
+    public function shortLabelKey(): string
+    {
+        return 'stats.overview.insight.comparison.'.$this->kind->value;
+    }
 }

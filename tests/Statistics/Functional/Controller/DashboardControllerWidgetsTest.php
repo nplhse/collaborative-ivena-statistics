@@ -170,7 +170,7 @@ final class DashboardControllerWidgetsTest extends DashboardControllerTestCase
             1,
             $client->getCrawler()->filter('[data-testid^="stats-overview-hospital-insight-"]')->count(),
         );
-        $this->assertSelectorTextContains('[data-testid="stats-overview-hospital-insight-1"]', '+30.0% allocations over the previous month.');
+        $this->assertSelectorTextContains('[data-testid="stats-overview-hospital-insight-1"]', '+30.0% allocations compared with the previous month.');
         $this->assertSelectorTextContains('[data-testid="stats-executive-kpi-comparison-period"]', 'Comparison period:');
     }
 
