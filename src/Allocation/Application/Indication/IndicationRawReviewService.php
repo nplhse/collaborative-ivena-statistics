@@ -147,6 +147,10 @@ final readonly class IndicationRawReviewService
     {
         $this->denyUnlessGranted(IndicationRawReviewVoter::REVIEW, $raw);
 
+        if (IndicationRawReviewStatus::NeedsReview !== $raw->getReviewStatus()) {
+            throw new IndicationRawReviewRefused(IndicationRawReviewRefused::NOT_AWAITING_REVIEW, 'Only a proposed match can be rejected.');
+        }
+
         if ($raw->hasPendingCorrection()) {
             // Rejecting a correction confirms the approved match.
             $raw->setTarget($raw->getNormalized());
@@ -168,7 +172,7 @@ final readonly class IndicationRawReviewService
     {
         $this->denyUnlessGranted(IndicationRawReviewVoter::REVIEW, $raw);
 
-        $this->denyClosingAPendingCorrection($raw);
+        $this->denyUnlessClosable($raw);
         $raw->clearMatchAssignment();
         $raw->setReviewStatus(IndicationRawReviewStatus::NotMatchable);
         $raw->setReviewedAt($this->clock->now());
@@ -182,7 +186,7 @@ final readonly class IndicationRawReviewService
     {
         $this->denyUnlessGranted(IndicationRawReviewVoter::REVIEW, $raw);
 
-        $this->denyClosingAPendingCorrection($raw);
+        $this->denyUnlessClosable($raw);
         $raw->clearMatchAssignment();
         $raw->setReviewStatus(IndicationRawReviewStatus::Ignored);
         $raw->setReviewedAt($this->clock->now());
@@ -230,9 +234,13 @@ final readonly class IndicationRawReviewService
         }
     }
 
-    private function denyClosingAPendingCorrection(IndicationRaw $raw): void
+    private function denyUnlessClosable(IndicationRaw $raw): void
     {
-        // Closing would remove the approved match, while the allocations keep it.
+        // Closing an item with an approved match would remove the match, while the allocations keep it.
+        if (!$raw->getReviewStatus()->isOpen()) {
+            throw new IndicationRawReviewRefused(IndicationRawReviewRefused::ALREADY_DECIDED, 'Only an open indication can be closed without a match.');
+        }
+
         if ($raw->hasPendingCorrection()) {
             throw new IndicationRawReviewRefused(IndicationRawReviewRefused::CORRECTION_PENDING, 'A pending correction can only be approved or rejected.');
         }

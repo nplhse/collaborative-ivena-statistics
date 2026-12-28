@@ -389,6 +389,10 @@
         <source>flash.indication.review.refused.same_target</source>
         <target>This is already the approved match. Please choose another normalized indication.</target>
       </trans-unit>
+      <trans-unit id="IndRfAlrDecEn" resname="flash.indication.review.refused.already_decided">
+        <source>flash.indication.review.refused.already_decided</source>
+        <target>This indication was already decided. Someone may have decided it meanwhile.</target>
+      </trans-unit>
       <trans-unit id="Indce62bd3aec" resname="flash.indication.review.refused.correction_pending">
         <source>flash.indication.review.refused.correction_pending</source>
         <target>A proposed correction can only be approved or rejected.</target>
@@ -404,6 +408,10 @@
       <trans-unit id="Ind20f8acdcaa" resname="help.indication.review.propose_correction">
         <source>help.indication.review.propose_correction</source>
         <target>Another person must approve the correction. The approved match applies until then.</target>
+      </trans-unit>
+      <trans-unit id="FrmDatChooseEn" resname="form.datalist.choose_entry">
+        <source>form.datalist.choose_entry</source>
+        <target>Please choose an entry from the list.</target>
       </trans-unit>
       <trans-unit id="HlpIndNoSug" resname="help.indication.review.no_suggestions">
         <source>help.indication.review.no_suggestions</source>

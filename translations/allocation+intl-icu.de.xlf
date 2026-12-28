@@ -317,6 +317,10 @@
         <source>flash.indication.review.refused.same_target</source>
         <target>Das ist bereits das freigegebene Match. Bitte wählen Sie eine andere normalisierte Indikation.</target>
       </trans-unit>
+      <trans-unit id="IndRfAlrDecDe" resname="flash.indication.review.refused.already_decided">
+        <source>flash.indication.review.refused.already_decided</source>
+        <target>Über diese Indikation wurde bereits entschieden, vielleicht inzwischen von einer anderen Person.</target>
+      </trans-unit>
       <trans-unit id="Ind349dabf1b5" resname="flash.indication.review.refused.correction_pending">
         <source>flash.indication.review.refused.correction_pending</source>
         <target>Eine vorgeschlagene Korrektur kann nur freigegeben oder abgelehnt werden.</target>
@@ -332,6 +336,10 @@
       <trans-unit id="Indac0d831837" resname="help.indication.review.propose_correction">
         <source>help.indication.review.propose_correction</source>
         <target>Eine andere Person muss die Korrektur freigeben. Bis dahin gilt das freigegebene Match.</target>
+      </trans-unit>
+      <trans-unit id="FrmDatChooseDe" resname="form.datalist.choose_entry">
+        <source>form.datalist.choose_entry</source>
+        <target>Bitte wählen Sie einen Eintrag aus der Liste.</target>
       </trans-unit>
       <trans-unit id="HlpIndNoSug" resname="help.indication.review.no_suggestions">
         <source>help.indication.review.no_suggestions</source>
