@@ -19,7 +19,7 @@ The statistics separate chronological and seasonal time units and show gaps in t
 
 The main pages follow one visual hierarchy and binding design guidelines, with consistent colours for urgency and gender, better use on phones, with the keyboard and with screen readers, and complete printed pages. The homepage is now a page of the editor, and public pages can show key figures and saved Explorer views. Administrators get a system diagnostics page, a plugins page, and filters in the admin lists.
 
-The release also contains security and privacy hardening. Update existing installations soon: with this release, v0.4 no longer receives fixes.
+The release also contains security and privacy hardening. It updates egulias/email-validator to 4.0.7 for two security advisories published on 28 December 2026. Update existing installations soon: with this release, v0.4 no longer receives fixes.
 
 Existing installations: the release needs PHP 8.5.14 and has 21 migrations (two of them in the ED visit plugin), a renamed environment variable (`APP_URL` is now `DEFAULT_URI`), and one-time commands after the deploy (**BREAKING**). Two migrations cannot be reverted, so back up first, and assign the IVENA short names before the next import. Follow the [upgrade guide](docs/05-operations/upgrading.md#v04x-beta--v05-beta).
 
@@ -357,6 +357,8 @@ Existing installations: the release needs PHP 8.5.14 and has 21 migrations (two 
 - **admin:** Make highlighted rows readable in dark mode (#3417) ([#3468](https://github.com/nplhse/collaborative-ivena-statistics/pull/3468))
 - **allocation:** Protect approved matches and select targets explicitly (#3463, #3464) ([#3469](https://github.com/nplhse/collaborative-ivena-statistics/pull/3469))
 - **admin:** Label the values of sign-in security on phones (#3422) ([#3470](https://github.com/nplhse/collaborative-ivena-statistics/pull/3470))
+- **statistics:** Use the first active administrator instead of the username "admin" (#3485) ([#3487](https://github.com/nplhse/collaborative-ivena-statistics/pull/3487))
+- **allocation:** Keep new referring terms in the daily cleanup (#3486) ([#3488](https://github.com/nplhse/collaborative-ivena-statistics/pull/3488))
 
 ### Performance
 
@@ -462,6 +464,7 @@ Existing installations: the release needs PHP 8.5.14 and has 21 migrations (two 
 - **import:** Name the current version of reference packages (#3471) ([#3475](https://github.com/nplhse/collaborative-ivena-statistics/pull/3475))
 - **upgrading:** Complete the upgrade guide for v0.5-beta ([#3476](https://github.com/nplhse/collaborative-ivena-statistics/pull/3476))
 - Renew the screenshot of the README (#3231) ([#3479](https://github.com/nplhse/collaborative-ivena-statistics/pull/3479))
+- **changelog:** Add the fixes of the upgrade test to the v0.5.0-beta section ([#3491](https://github.com/nplhse/collaborative-ivena-statistics/pull/3491))
 
 ### Tests
 
@@ -531,6 +534,7 @@ Existing installations: the release needs PHP 8.5.14 and has 21 migrations (two 
 - Raise the PHP platform pin to 8.5.14 (#2926) ([#2928](https://github.com/nplhse/collaborative-ivena-statistics/pull/2928))
 - Declare the application version in composer.json for plugin requirements (#2884) ([#2927](https://github.com/nplhse/collaborative-ivena-statistics/pull/2927))
 - **plugin:** Let the core keep its migrations path first for plugins (#2895) ([#2940](https://github.com/nplhse/collaborative-ivena-statistics/pull/2940))
+- **deps:** Update egulias/email-validator to 4.0.7 ([#3490](https://github.com/nplhse/collaborative-ivena-statistics/pull/3490))
 
 ### Continuous integration
 
