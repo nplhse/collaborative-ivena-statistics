@@ -219,6 +219,27 @@ final class ClosureImportFeatureTest extends DatabaseKernelTestCase
     }
 
     /**
+     * A piece that belongs to no record is rejected with its cause; its short name column holds a timestamp, which
+     * must not appear as an unknown short name (#3492).
+     */
+    public function testAPieceOfATornRemarkIsRejectedWithItsCause(): void
+    {
+        [$hospitalId, $import, $profile] = $this->prepareGroupedExport();
+        $path = tempnam(sys_get_temp_dir(), 'torn');
+        file_put_contents($path, "KHS-Versorgungsgebiet;Krankenhaus-Kurzname\n<br />Ende;07.03.2026 03:45\n");
+        $rejectWriter = new InMemoryRejectWriter();
+
+        $summary = self::getContainer()->get(ClosureImporterFactory::class)
+            ->create(self::getContainer()->get(RowReaderFactory::class)->createFromCsvFile($path), $rejectWriter, new ShortNameRowCheck($hospitalId, [HospitalShortName::normalize('Klinikum Beispiel') => $hospitalId]))
+            ->import($import, $profile);
+        new Filesystem()->remove($path);
+
+        self::assertSame(1, $summary->rejected);
+        self::assertStringContainsString('TORN_RECORD', $rejectWriter->all()[0]['messages'][0]);
+        self::assertSame([], $summary->shortNameReport?->unknownNameRows);
+    }
+
+    /**
      * Writes the grouped export (see testGroupedExportIsSplitIntoOneRowPerDepartmentAndCareLevel) and a pending import for it.
      *
      * @return array{int, Import, ClosureHospitalProfile, string}

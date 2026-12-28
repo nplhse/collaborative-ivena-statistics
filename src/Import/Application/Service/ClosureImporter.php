@@ -12,6 +12,7 @@ use App\Import\Application\Exception\RowRejectException;
 use App\Import\Application\Mapping\ClosureHospitalProfile;
 use App\Import\Application\ShortName\ShortNameFindingsLog;
 use App\Import\Application\ShortName\ShortNameRowCheck;
+use App\Import\Application\Structure\TornClosureRecord;
 use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Adapter\DoctrineClosureIntervalPersister;
 use Psr\Log\LoggerInterface;
@@ -62,7 +63,8 @@ final readonly class ClosureImporter
                     $rows = $this->processor->split($record);
                 } catch (RowRejectException $e) {
                     // #2669, #3404: a record of another hospital or with an unknown short name is skipped, even when it cannot be split.
-                    if ($this->isSkipped($record, $profile)) {
+                    // A piece of a torn record has no short name; its column holds another value (#3492).
+                    if (!TornClosureRecord::isPiece($record) && $this->isSkipped($record, $profile)) {
                         continue;
                     }
 

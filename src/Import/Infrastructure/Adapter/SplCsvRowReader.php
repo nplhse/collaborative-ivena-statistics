@@ -6,6 +6,7 @@ namespace App\Import\Infrastructure\Adapter;
 
 use App\Import\Application\Contracts\CsvRecordObserverInterface;
 use App\Import\Application\Contracts\RowReaderInterface;
+use App\Import\Application\Structure\TornClosureRecord;
 use App\Import\Infrastructure\Charset\EncodingDetector;
 
 /**
@@ -19,6 +20,7 @@ use App\Import\Infrastructure\Charset\EncodingDetector;
  *    with ASCII equivalents (ä→ae, ö→oe, ü→ue, ß→ss)
  *  - Provides both raw rows (numeric arrays) and associative rows with normalized headers
  *  - Skips empty lines and trims values
+ *  - Joins closure records that a multi-line remark tore apart ({@see TornClosureRecord})
  *
  * Example:
  *   CSV Header: "Ärztlich Begleitet"
@@ -41,6 +43,7 @@ final class SplCsvRowReader implements RowReaderInterface
     private readonly string $escape;
     private readonly IvenaQuotedCsvParser $csvParser;
     private ?int $expectedColumnCount = null;
+    private readonly ?TornClosureRecord $tornRecord;
 
     /**
      * Physical lines read ahead for a quoted field that never closed, the next line last. They
@@ -106,6 +109,7 @@ final class SplCsvRowReader implements RowReaderInterface
         $normalized = \array_map($this->normalizeHeader(...), $rawHeaderRow);
         $this->headerRow = $this->makeUniqueHeaders($normalized);
         $this->expectedColumnCount = \count($this->headerRow);
+        $this->tornRecord = TornClosureRecord::forHeader($this->headerRow);
     }
 
     #[\Override]
@@ -116,6 +120,53 @@ final class SplCsvRowReader implements RowReaderInterface
 
     #[\Override]
     public function rows(): iterable
+    {
+        /** @var list<array{cells: list<string>, raw: string, lines: int}> $group a record and the pieces after it */
+        $group = [];
+        foreach ($this->records() as $record) {
+            $isPiece = $this->tornRecord instanceof TornClosureRecord && TornClosureRecord::isPiece($record['cells']);
+            if ([] !== $group && (!$isPiece || \count($group) > TornClosureRecord::MAX_PIECES)) {
+                foreach ($this->joinTornRecord($group) as $cells) {
+                    yield $cells;
+                }
+                $group = [];
+            }
+            $group[] = $record;
+        }
+
+        foreach ($this->joinTornRecord($group) as $cells) {
+            yield $cells;
+        }
+    }
+
+    /**
+     * @param list<array{cells: list<string>, raw: string, lines: int}> $group
+     *
+     * @return iterable<list<string>> one record when the group is a torn record, otherwise the group as it is
+     */
+    private function joinTornRecord(array $group): iterable
+    {
+        $joined = \count($group) > 1 ? $this->tornRecord?->join(array_column($group, 'cells')) : null;
+        if (null !== $joined) {
+            $this->observer?->recordRead(implode('', array_column($group, 'raw')), array_sum(array_column($group, 'lines')));
+            $this->observer?->recordRepaired();
+
+            yield $joined;
+
+            return;
+        }
+
+        foreach ($group as $record) {
+            $this->observer?->recordRead($record['raw'], $record['lines']);
+
+            yield $record['cells'];
+        }
+    }
+
+    /**
+     * @return iterable<array{cells: list<string>, raw: string, lines: int}>
+     */
+    private function records(): iterable
     {
         while (false !== ($row = $this->readCsvRow())) {
             if ($row === [null]) {
@@ -136,9 +187,7 @@ final class SplCsvRowReader implements RowReaderInterface
                 continue;
             }
 
-            $this->observer?->recordRead($this->observedRaw(), $this->lastPhysicalLines);
-
-            yield $utf8;
+            yield ['cells' => $utf8, 'raw' => $this->observedRaw(), 'lines' => $this->lastPhysicalLines];
         }
     }
 

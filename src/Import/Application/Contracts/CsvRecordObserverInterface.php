@@ -29,4 +29,9 @@ interface CsvRecordObserverInterface
      * @param int $physicalLines number of physical lines the record spans
      */
     public function recordRead(string $raw, int $physicalLines): void;
+
+    /**
+     * The record read last was joined from the pieces of a torn record (#3492).
+     */
+    public function recordRepaired(): void;
 }

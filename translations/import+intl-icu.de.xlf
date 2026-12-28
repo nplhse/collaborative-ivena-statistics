@@ -109,6 +109,10 @@
         <source>import.field.rowsPassed</source>
         <target>Erfolgreiche Zeilen</target>
       </trans-unit>
+      <trans-unit id="impFieldRepairedRecords" resname="import.field.repairedRecords">
+        <source>import.field.repairedRecords</source>
+        <target>Reparierte Datensätze</target>
+      </trans-unit>
       <trans-unit id="De45972b58" resname="import.field.rowsRejected">
         <source>import.field.rowsRejected</source>
         <target>Zurückgewiesene Zeilen</target>
