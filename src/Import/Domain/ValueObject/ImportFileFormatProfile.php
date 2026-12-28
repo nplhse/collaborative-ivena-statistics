@@ -18,6 +18,7 @@ namespace App\Import\Domain\ValueObject;
  * - `unknown_columns`: normalized header names that the importer of the type does not read.
  * - `grouped_records`: closure records with several departments in one record (one value per line, #1003);
  *   null for other import types.
+ * - `repaired_records`: closure records joined from the pieces of a torn record (#3492); 0 in profiles stored before.
  *
  * @psalm-type ImportFileFormatProfileData = array{
  *     version: int,
@@ -36,6 +37,7 @@ namespace App\Import\Domain\ValueObject;
  *     records_with_other_column_count: int,
  *     unknown_columns: list<string>,
  *     grouped_records: int|null,
+ *     repaired_records: int,
  * }
  */
 final readonly class ImportFileFormatProfile
@@ -75,8 +77,9 @@ final readonly class ImportFileFormatProfile
         public int $recordsWithOtherColumnCount,
         public array $unknownColumns,
         public ?int $groupedRecords,
+        public int $repairedRecords = 0,
     ) {
-        foreach ([$lineBreaksInFields, $quotedFields, $unquotedFields, $records, $multiLineRecords, $maxLinesPerRecord, $longestRecordBytes, $headerColumns, $recordsWithOtherColumnCount, $groupedRecords ?? 0, ...array_values($recordEndings)] as $count) {
+        foreach ([$lineBreaksInFields, $quotedFields, $unquotedFields, $records, $multiLineRecords, $maxLinesPerRecord, $longestRecordBytes, $headerColumns, $recordsWithOtherColumnCount, $groupedRecords ?? 0, $repairedRecords, ...array_values($recordEndings)] as $count) {
             if ($count < 0) {
                 throw new \InvalidArgumentException('Format profile counts must not be negative.');
             }
@@ -163,6 +166,7 @@ final readonly class ImportFileFormatProfile
             'records_with_other_column_count' => $this->recordsWithOtherColumnCount,
             'unknown_columns' => $this->unknownColumns,
             'grouped_records' => $this->groupedRecords,
+            'repaired_records' => $this->repairedRecords,
         ];
     }
 
@@ -204,7 +208,8 @@ final readonly class ImportFileFormatProfile
         }
         $longest = $data['longest_record'] ?? null;
         $grouped = $data['grouped_records'] ?? null;
-        if ((null !== $longest && !\is_int($longest)) || (null !== $grouped && !\is_int($grouped))) {
+        $repaired = $data['repaired_records'] ?? 0;
+        if ((null !== $longest && !\is_int($longest)) || (null !== $grouped && !\is_int($grouped)) || !\is_int($repaired)) {
             return null;
         }
 
@@ -225,6 +230,7 @@ final readonly class ImportFileFormatProfile
                 $ints['records_with_other_column_count'],
                 $unknownColumns,
                 $grouped,
+                $repaired,
             );
         } catch (\InvalidArgumentException) {
             return null;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Import\Application\Mapping;
 
 use App\Import\Application\ShortName\ShortNameRowCheck;
+use App\Import\Application\Structure\TornClosureRecord;
 
 final class ClosureHospitalGuard
 {
@@ -20,7 +21,7 @@ final class ClosureHospitalGuard
 
         foreach ($rows as $row) {
             $raw = $row['krankenhaus_kurzname'] ?? null;
-            if (!\is_string($raw)) {
+            if (!\is_string($raw) || TornClosureRecord::isPiece($row)) {
                 continue;
             }
 

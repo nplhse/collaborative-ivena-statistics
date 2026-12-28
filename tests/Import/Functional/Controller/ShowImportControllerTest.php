@@ -11,6 +11,7 @@ use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use App\Import\Domain\Enum\ImportType;
 use App\Import\Domain\ValueObject\ImportDataCoverage;
+use App\Import\Domain\ValueObject\ImportFileFormatProfile;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Tests\Support\Content\HelpPages;
 use App\User\Domain\Entity\User;
@@ -91,6 +92,9 @@ final class ShowImportControllerTest extends WebTestCase
             382,
             'Closure upload',
         );
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->find(Import::class, $importId)?->applyFormatProfile(new ImportFileFormatProfile('UTF-8', false, ['crlf' => 0, 'lf' => 0, 'cr' => 0], 0, 0, 0, 382, 0, 1, 1, null, 13, 0, [], 0, 43));
+        $em->flush();
 
         $client->loginUser($owner);
         $client->request(Request::METHOD_GET, \sprintf('/import/%d', $importId));
@@ -98,6 +102,7 @@ final class ShowImportControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Closure list');
         self::assertSelectorTextContains('#import-imported-records', '382 Closures imported');
+        self::assertSelectorTextSame('#import-repaired-records', '43');
         self::assertSelectorTextNotContains('body', 'Deduplicated');
         self::assertSelectorTextContains('body', 'All closure intervals and related data will be removed.');
         self::assertSelectorNotExists('a[href*="/explore/allocation"]');

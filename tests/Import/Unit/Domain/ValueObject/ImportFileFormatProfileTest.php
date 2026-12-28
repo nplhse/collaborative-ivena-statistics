@@ -62,8 +62,16 @@ final class ImportFileFormatProfileTest extends TestCase
         self::assertSame(['none', 'none', null], [$none->lineEnding(), $none->quoting(), $none->closureLayout()]);
     }
 
+    public function testAProfileStoredBeforeRepairsWereCountedHasNone(): void
+    {
+        $data = $this->profile()->toArray();
+        unset($data['repaired_records']);
+
+        self::assertSame(0, ImportFileFormatProfile::fromArray($data)?->repairedRecords);
+    }
+
     private function profile(): ImportFileFormatProfile
     {
-        return new ImportFileFormatProfile('ISO-8859-1', false, ['crlf' => 4, 'lf' => 1, 'cr' => 0], 6, 2, 50, 4, 2, 3, 180, 3, 13, 1, ['tag'], 1);
+        return new ImportFileFormatProfile('ISO-8859-1', false, ['crlf' => 4, 'lf' => 1, 'cr' => 0], 6, 2, 50, 4, 2, 3, 180, 3, 13, 1, ['tag'], 1, 2);
     }
 }

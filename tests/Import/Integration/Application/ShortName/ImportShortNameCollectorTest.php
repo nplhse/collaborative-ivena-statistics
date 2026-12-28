@@ -56,6 +56,21 @@ final class ImportShortNameCollectorTest extends KernelTestCase
     }
 
     /**
+     * The last piece of a torn remark holds a timestamp in the short name column (#3492).
+     */
+    public function testAPieceOfATornRemarkGivesNoShortName(): void
+    {
+        $path = $this->directory.'/torn.csv';
+        file_put_contents($path, "Versorgungsgebiet;Krankenhaus-Kurzname\n6;KH Nord\n<br />Ende;07.03.2026 03:45\n");
+
+        $collection = $this->collector([
+            ['id' => 1, 'hospital_id' => 7, 'type' => ImportType::CLOSURE, 'file_path' => $path, 'short_name_report' => null],
+        ])->collect();
+
+        self::assertEquals([new ShortNameObservation(7, 'KH Nord', 1, 1)], $collection->observations);
+    }
+
+    /**
      * @param list<string> $shortNames
      */
     private function csv(string $file, array $shortNames): string

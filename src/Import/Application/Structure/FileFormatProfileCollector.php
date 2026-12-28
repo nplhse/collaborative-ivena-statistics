@@ -38,6 +38,8 @@ final class FileFormatProfileCollector implements CsvRecordObserverInterface
 
     private int $longestRecordBytes = 0;
 
+    private int $repairedRecords = 0;
+
     /** Record number of the longest data record; the header is record 1. */
     private ?int $longestRecord = null;
 
@@ -79,6 +81,12 @@ final class FileFormatProfileCollector implements CsvRecordObserverInterface
         }
     }
 
+    #[\Override]
+    public function recordRepaired(): void
+    {
+        ++$this->repairedRecords;
+    }
+
     /**
      * @param list<string> $unknownColumns
      */
@@ -100,6 +108,7 @@ final class FileFormatProfileCollector implements CsvRecordObserverInterface
             $recordsWithOtherColumnCount,
             $unknownColumns,
             $groupedRecords,
+            $this->repairedRecords,
         );
     }
 
