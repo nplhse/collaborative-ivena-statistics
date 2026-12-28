@@ -47,6 +47,8 @@ final class DistributionLegendTemplateTest extends KernelTestCase
             'segments' => [new MonthlyReportSegment('Female', 1234, 12.25, 'bg-primary', 2.45)],
         ]);
 
+        // Only the visible text; DeltaBadgeTest covers the text for screen readers.
+        $html = (string) preg_replace('~<span class="visually-hidden">.*?</span>~s', '', $html);
         $text = trim((string) preg_replace('/\s+/u', ' ', new Crawler($html)->filter('.text-secondary')->text()));
         self::assertSame($expected, str_replace([' ,', '( ', ' )'], [',', '(', ')'], $text));
     }

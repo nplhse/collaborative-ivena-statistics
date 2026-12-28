@@ -96,15 +96,16 @@ final class DeltaIndicator
 
         $extra = trim($this->extraClass);
 
-        // "-1,7 %-Punkte" must not break at the hyphen of the unit (#1608).
-        return ('' === $extra ? $tone : $tone.' '.$extra).' text-nowrap';
+        // "-1,7 %-Punkte" must not break at the hyphen of the unit (#1608). Without position-relative, the visually hidden
+        // text of a column outside the visible part of a scrolling table makes the page wider (#3368).
+        return ('' === $extra ? $tone : $tone.' '.$extra).' text-nowrap position-relative';
     }
 
-    public function getAriaLabel(): string
+    public function getScreenReaderText(): string
     {
         // Screen readers get the spelled-out unit; "pp" would be read letter by letter.
         $delta = 'pp' === $this->unit
-            ? $this->format($this->translator->trans('stats.unit.percentage_points.long', [], 'statistics'))
+            ? $this->format($this->translator->trans('stats.unit.percentage_points.spoken', [], 'statistics'))
             : $this->getLabel();
 
         return $this->translator->trans($this->ariaKey, ['delta' => $delta], 'statistics');

@@ -25,7 +25,7 @@ final class DeltaBadgeTest extends KernelTestCase
 
         self::assertStringContainsString('badge bg-green-lt stats-rank-shift-badge', $html);
         self::assertStringContainsString('+1.2%', $html);
-        self::assertStringContainsString('aria-label="+1.2% versus comparison A"', $html);
+        self::assertStringContainsString('<span class="visually-hidden">+1.2% versus comparison A</span>', $html);
         self::assertStringContainsString('data-testid="delta"', $html);
         self::assertStringNotContainsString('pp', $html);
     }
@@ -40,7 +40,7 @@ final class DeltaBadgeTest extends KernelTestCase
             'ariaKey' => 'stats.top_lists.comparison.delta.aria',
         ]);
 
-        self::assertStringContainsString('class="text-red text-nowrap"', $html);
+        self::assertStringContainsString('class="text-red text-nowrap position-relative"', $html);
         self::assertMatchesRegularExpression('/-3\s*</', $html);
         self::assertStringNotContainsString('badge', $html);
     }
@@ -59,7 +59,7 @@ final class DeltaBadgeTest extends KernelTestCase
         self::assertStringContainsString('badge bg-red-lt stats-rank-shift-badge stats-ttp-marker', $html);
         self::assertStringContainsString('title="Regular: 8,0 %"', $html);
         self::assertStringContainsString('-4.5%', $html);
-        self::assertStringContainsString('aria-label="-4.5% versus the overall population"', $html);
+        self::assertStringContainsString('<span class="visually-hidden">-4.5% versus the overall population</span>', $html);
     }
 
     public function testZeroNeutralTextOmitsDirectionalColour(): void
@@ -73,7 +73,7 @@ final class DeltaBadgeTest extends KernelTestCase
             'ariaKey' => 'stats.case_flow.segment.delta.aria',
         ]);
 
-        self::assertStringContainsString('class="text-secondary text-nowrap"', $html);
+        self::assertStringContainsString('class="text-secondary text-nowrap position-relative"', $html);
         self::assertStringContainsString('0.0%', $html);
         self::assertStringNotContainsString('text-green', $html);
         self::assertStringNotContainsString('text-red', $html);
@@ -190,7 +190,7 @@ final class DeltaBadgeTest extends KernelTestCase
 
         self::assertMatchesRegularExpression('/>\+5.0 pp\s*</', $html);
         self::assertStringContainsString('title="percentage points (difference between two shares)"', $html);
-        self::assertStringContainsString('aria-label="+5.0 percentage points (difference between two shares) versus comparison A"', $html);
+        self::assertStringContainsString('<span class="visually-hidden">+5.0 percentage points versus comparison A</span>', $html);
         self::assertStringNotContainsString('%', $html);
     }
 
@@ -203,8 +203,8 @@ final class DeltaBadgeTest extends KernelTestCase
             'ariaKey' => 'stats.top_lists.comparison.delta.aria',
         ]);
 
-        self::assertStringContainsString('<span class="d-print-none">+13.4 pp</span>', $html);
-        self::assertStringContainsString('<span class="d-none d-print-inline">+13.4</span>', $html);
+        self::assertStringContainsString('<span class="d-print-none" aria-hidden="true">+13.4 pp</span>', $html);
+        self::assertStringContainsString('<span class="d-none d-print-inline" aria-hidden="true">+13.4</span>', $html);
     }
 
     public function testPercentagePointsKeepExplicitTitleAndUseGermanUnit(): void
@@ -225,7 +225,7 @@ final class DeltaBadgeTest extends KernelTestCase
         self::assertMatchesRegularExpression('/>-2,5 %-Punkte\s*</', $html);
         self::assertStringContainsString('text-nowrap', $html, 'the unit must not wrap at its hyphen (#1608)');
         self::assertStringContainsString('title="Regulär: 8,0 %"', $html);
-        self::assertStringContainsString('aria-label="-2,5 Prozentpunkte (Differenz zweier Anteile) gegenüber der Grundgesamtheit"', $html);
+        self::assertStringContainsString('<span class="visually-hidden">-2,5 Prozentpunkte gegenüber der Grundgesamtheit</span>', $html);
     }
 
     /**
