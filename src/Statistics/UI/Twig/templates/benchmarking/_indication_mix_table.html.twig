@@ -4,8 +4,6 @@
         {# #1858: a hidden side shows a symbol; difference and ratio are hidden as well. #}
         {% set cellHidden = (bucket.primarySuppressionLabel ?? null) is not null or (bucket.comparisonSuppressionLabel ?? null) is not null %}
         {% set absoluteDelta = bucket.primaryShare - bucket.comparisonShare %}
-        {% set ratioTone = bucket.ratio > 1 ? 'success' : (bucket.ratio < 1 ? 'danger' : 'primary') %}
-        {% set ratioBadgeClass = ratioTone == 'danger' ? 'bg-red-lt' : (ratioTone == 'success' ? 'bg-green-lt' : 'bg-primary-lt') %}
 
         <tr class="{{ loop.index0 >= initialCount ? 'd-none' : '' }}"
             {% if loop.index0 >= initialCount %}data-benchmark-indication-mix-expand-target="hiddenRow"{% endif %}
@@ -33,7 +31,7 @@
                 />
             </td>
             <td class="text-end">
-                <span class="badge {{ ratioBadgeClass }}">{{ (bucket.ratio ?? 0)|format_factor }}</span>
+                <span class="badge bg-secondary-lt">{{ (bucket.ratio ?? 0)|format_factor }}</span>
             </td>
             {% endif %}
         </tr>

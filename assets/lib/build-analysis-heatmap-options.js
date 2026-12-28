@@ -34,6 +34,27 @@ function resolveAnalysisChartFontFamily() {
 export const HEATMAP_COLORS = ['#abd0fd', '#79aeef', '#468ee1', '#1a71cb', '#17589e'];
 
 /**
+ * Colours of a difference between two sides (#3377): lighter is lower, the middle level is about equal, darker is higher.
+ *
+ * @param {number} maxAbsDelta largest difference in either direction
+ */
+export function buildDifferenceHeatmapColorScale(maxAbsDelta) {
+    const max = Math.max(maxAbsDelta, 0.1);
+    const equalBand = 0.05;
+    const bounds = [-max, -max * 0.5, -equalBand, equalBand, max * 0.5, max];
+
+    return {
+        min: -max,
+        max,
+        ranges: HEATMAP_COLORS.map((color, index) => ({
+            from: bounds[index],
+            to: bounds[index + 1],
+            color,
+        })),
+    };
+}
+
+/**
  * @param {number[][]} matrix
  * @param {string} [emptyColor] colour of cells without cases, see chart-colors.js
  */

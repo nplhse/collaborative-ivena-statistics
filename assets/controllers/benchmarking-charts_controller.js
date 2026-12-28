@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { buildDifferenceHeatmapColorScale } from '../lib/build-analysis-heatmap-options.js';
 import {
     buildHeatmapSeries,
     heatmapColumnIndexFromSeriesIndex,
@@ -109,24 +110,6 @@ export default class extends Controller {
             notApplicableLabel: this.notApplicableLabelValue,
             hiddenLabel: this.hiddenLabelValue,
         });
-    }
-
-    buildDeltaHeatmapColorScale(maxAbsDelta) {
-        const neutral = chartColors(this.element).emptyCell;
-        const max = Math.max(maxAbsDelta, 0.1);
-        const neutralBand = 0.05;
-
-        return {
-            min: -max,
-            max,
-            ranges: [
-                { from: -max, to: -max * 0.5, color: '#2fb344' },
-                { from: -max * 0.5, to: -neutralBand, color: '#74b816' },
-                { from: -neutralBand, to: neutralBand, color: neutral },
-                { from: neutralBand, to: max * 0.5, color: '#f76707' },
-                { from: max * 0.5, to: max, color: '#d63939' },
-            ],
-        };
     }
 
     setHeatmapMode(event) {
@@ -266,7 +249,7 @@ export default class extends Controller {
             return;
         }
 
-        const colorScale = this.buildDeltaHeatmapColorScale(heatmap.maxAbsDelta ?? 0);
+        const colorScale = buildDifferenceHeatmapColorScale(heatmap.maxAbsDelta ?? 0);
         const primaryLabel = this.primaryLabelValue || 'Primary';
         const comparisonLabel = this.comparisonLabelValue || 'Comparison';
 

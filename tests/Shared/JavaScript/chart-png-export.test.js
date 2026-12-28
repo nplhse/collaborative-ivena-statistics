@@ -80,7 +80,7 @@ describe('buildChartExportOptions', () => {
         assert.deepEqual(options.chart.toolbar, { show: false });
         assert.deepEqual(options.chart.animations, { enabled: false });
         assert.equal(options.title.text, 'Cases over time');
-        assert.equal(options.subtitle.text, 'Public · Last 12 months');
+        assert.deepEqual(options.subtitle.text, ['Public · Last 12 months']);
     });
 
     it('takes the rendered height when the options give none, and leaves out an empty title', () => {
@@ -106,10 +106,10 @@ describe('formatExportContext', () => {
         );
     });
 
-    it('ends with the note of the legend', () => {
+    it('puts the note of the legend on its own line', () => {
         assert.equal(
             formatExportContext('Public', 'Created on {date}', date, 'en', 'darker = more'),
-            'Public · Created on Dec 9, 2026 · darker = more',
+            'Public · Created on Dec 9, 2026\ndarker = more',
         );
     });
 
