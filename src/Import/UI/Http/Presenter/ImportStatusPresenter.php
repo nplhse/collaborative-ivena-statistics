@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Import\UI\Http\Presenter;
 
 use App\Import\Application\DTO\ImportDurationForecast;
+use App\Import\Application\Service\ImportCurrentStatus;
 use App\Import\Domain\Entity\Import;
 use App\Import\Domain\Enum\ImportStatus;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -25,6 +26,7 @@ final readonly class ImportStatusPresenter
     public function __construct(
         private TranslatorInterface $translator,
         private UrlGeneratorInterface $urlGenerator,
+        private ImportCurrentStatus $currentStatus,
     ) {
     }
 
@@ -51,7 +53,7 @@ final readonly class ImportStatusPresenter
             throw new \InvalidArgumentException('Import must be persisted.');
         }
 
-        $status = $import->getStatus() ?? ImportStatus::PENDING;
+        $status = $this->currentStatus->of($import);
         $statusKey = strtolower($status->name);
         $visuals = self::VISUALS[$statusKey] ?? self::VISUALS['pending'];
 
@@ -62,7 +64,7 @@ final readonly class ImportStatusPresenter
             'message' => $this->translator->trans('import.status.message.'.$statusKey, [], 'import'),
             'durationNote' => $this->resolveDurationNote($forecast),
             'progress' => $this->resolveProgress($import, $status),
-            'isFinal' => $import->isFinalStatus(),
+            'isFinal' => $status->isFinal(),
             'detailUrl' => $this->urlGenerator->generate('app_import_show', ['id' => $id]),
             'icon' => $visuals['icon'],
             'iconTone' => $visuals['tone'],
