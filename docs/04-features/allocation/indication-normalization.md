@@ -85,6 +85,12 @@ approving accepts exactly that target; a posted target that differs is refused. 
 rejects the proposal, which returns the item to `unreviewed` for a new proposal. The voter refuses the review
 when the first matcher or the reviewer has no id (#1870).
 
+A match can only be rejected while it awaits approval, and only an open item can be ignored or marked as not
+matchable. A form that was opened before the decision is refused with a message (#3463).
+
+In the field for the normalized indication, an incomplete text is accepted only when exactly one entry starts with it;
+the field then shows the complete name (#3464).
+
 ### Correct an approved match
 
 An approved match can be changed on the decision page of the item (#3456, `IndicationRawReviewService::correctMatch()`):

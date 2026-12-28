@@ -206,6 +206,22 @@ final class IndicationRawReviewServiceTest extends KernelTestCase
         $this->assertMatch($raw, IndicationRawReviewStatus::Matched, target: 'Old', normalized: 'Old');
     }
 
+    /**
+     * A form that was opened before the approval must not remove the approved match (#3463).
+     */
+    public function testAnApprovedMatchCannotBeRejectedOrClosed(): void
+    {
+        $reviewer = $this->reviewer();
+        [$raw] = $this->matchedRaw();
+        $this->login($reviewer);
+
+        $this->assertRefused(IndicationRawReviewRefused::NOT_AWAITING_REVIEW, fn () => $this->service->rejectMatch($raw, $reviewer));
+        $this->assertRefused(IndicationRawReviewRefused::ALREADY_DECIDED, fn () => $this->service->reviewNotMatchable($raw, $reviewer));
+        $this->assertRefused(IndicationRawReviewRefused::ALREADY_DECIDED, fn () => $this->service->reviewIgnore($raw, $reviewer));
+
+        $this->assertMatch($raw, IndicationRawReviewStatus::Matched, target: 'Old', normalized: 'Old');
+    }
+
     public function testCorrectMatchRefusesTheSameTargetAndAnOpenItem(): void
     {
         $reviewer = $this->reviewer();

@@ -98,6 +98,7 @@
                                 value: initial_label ?? '',
                                 'data-datalist-chooser-list-id-value': listId,
                                 'data-datalist-chooser-hidden-selector-value': hiddenSelector,
+                                'data-datalist-chooser-invalid-message-value': 'form.datalist.choose_entry'|trans({}, 'allocation'),
                             }),
                         }) }}
 
@@ -306,7 +307,11 @@
             button.addEventListener('change', () => {
                 const labelInput = document.querySelector('[name="{{ form.target_label.vars.full_name }}"]');
                 const hiddenInput = document.querySelector('[name="{{ form.target.vars.full_name }}"]');
-                if (labelInput) labelInput.value = button.dataset.label;
+                if (labelInput) {
+                    labelInput.value = button.dataset.label;
+                    // Clears the error of a text that matched no entry.
+                    labelInput.dispatchEvent(new Event('input'));
+                }
                 if (hiddenInput) hiddenInput.value = button.dataset.id;
             });
         });
