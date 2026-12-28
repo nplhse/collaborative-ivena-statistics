@@ -260,7 +260,7 @@ final class ClosedDepartmentAssignmentsControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-testid="stats-closed-department-inline-compare-hint"]');
         $this->assertSelectorTextContains('[data-testid="stats-closed-department-urgency"]', '+100.0 pp');
         // Share differences are descriptive, so they carry no assessment colour (#1230).
-        $this->assertSelectorExists('[data-testid="stats-closed-department-urgency"] span.text-secondary[aria-label]');
+        $this->assertSelectorExists('[data-testid="stats-closed-department-urgency"] span.text-secondary > .visually-hidden');
         $this->assertSelectorNotExists('[data-testid="stats-closed-department-urgency"] .text-green');
         $this->assertSelectorNotExists('[data-testid="stats-closed-department-urgency"] .text-red');
 

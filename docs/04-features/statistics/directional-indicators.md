@@ -108,14 +108,16 @@ change (+25 %). Never label it with `%`.
 
 | Where | How |
 |------|-----|
-| `Statistics:DeltaIndicator` | `unit="pp"`. The title defaults to the spelled-out unit unless `title` is set; the accessible name always uses it. |
+| `Statistics:DeltaIndicator` | `unit="pp"`. The title defaults to the spelled-out unit unless `title` is set; screen readers get `stats.unit.percentage_points.spoken`, which is shorter. |
 | Other statistics markup | `{{ include('@Statistics/_percentage_points_unit.html.twig') }}` after the number: short unit visible, spelled-out unit as `title` and visually hidden text. |
 | Engagement texts and e-mails | `'monthly_reminder.unit.percentage_points'\|trans({}, 'engagement')`, appended after a space. |
 
-Translation keys: `stats.unit.percentage_points.short` (`pp` / `%-Punkte`) and `stats.unit.percentage_points.long`
-(`statistics`), `monthly_reminder.unit.percentage_points` (`engagement`). Relative changes such as month-over-month
+Translation keys: `stats.unit.percentage_points.short` (`pp` / `%-Punkte`), `stats.unit.percentage_points.long` and
+`stats.unit.percentage_points.spoken` (`statistics`), `monthly_reminder.unit.percentage_points` (`engagement`). Relative changes such as month-over-month
 allocation counts or closure volume deviations stay `percent`.
 
 ## Rank shift
 
 [`_rank_shift_badge.html.twig`](../../../src/Statistics/UI/Twig/templates/_rank_shift_badge.html.twig) stays a separate include: new, up, or down. Top Lists comparison and the Transport Time Profile ranking use it. Do not fold rank movement into `DeltaIndicator`. Up and down are grey, because a higher rank only means more cases (#3298). “New” is blue.
+
+The rank shift badge and `DeltaIndicator` hide their short label from screen readers and carry the full sentence as visually hidden text (#3368).
