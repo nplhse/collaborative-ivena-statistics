@@ -590,6 +590,17 @@ class Import implements \Stringable
         }
     }
 
+    /** The name this import assigned to its hospital, while the import is new enough to show it as a notice (#3453). */
+    public function getRecentlyAssignedShortName(\DateTimeImmutable $now): ?string
+    {
+        return $now < $this->createdAt->modify('+7 days') ? $this->getShortNameReport()?->assignedName : null;
+    }
+
+    public function dismissAssignedShortName(): void
+    {
+        $this->applyShortNameReport($this->getShortNameReport()?->withoutAssignedName());
+    }
+
     public function hasRunBefore(): bool
     {
         return ($this->getRunCount() ?? 0) > 0;

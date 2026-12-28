@@ -13,6 +13,7 @@ use App\Import\UI\Http\Presenter\ImportDetailViewFactory;
 use App\Import\UI\Http\Presenter\ShortName\ImportOtherHospitalRowsViewFactory;
 use App\Import\UI\Http\Presenter\ShortName\ImportUnknownShortNameViewFactory;
 use App\User\Domain\Entity\User;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,6 +29,7 @@ final class ShowImportController extends AbstractController
         private readonly ImportOtherHospitalRowsViewFactory $otherHospitalRows,
         private readonly ImportUnknownShortNameViewFactory $unknownShortNames,
         private readonly ImportFileSharing $fileSharing,
+        private readonly ClockInterface $clock,
         #[Autowire(param: 'app.import.raw_data_retention.retention_period')]
         private readonly string $rawDataRetentionPeriod,
     ) {
@@ -46,6 +48,7 @@ final class ShowImportController extends AbstractController
             'import' => $import,
             'detail' => $this->detailViewFactory->create($import),
             'source_file_available' => $this->fileStorage->exists($import->getFilePath()),
+            'assigned_short_name' => $import->getRecentlyAssignedShortName($this->clock->now()),
             'other_hospital_rows' => $user instanceof User ? $this->otherHospitalRows->create($import, $user) : [],
             'unknown_names' => $this->unknownShortNames->create($import),
             'shared_file' => ['count' => \count($sharedWith), 'visible' => $sharedVisible],

@@ -86,6 +86,11 @@ final readonly class ImportShortNameReport
         ];
     }
 
+    public function withoutAssignedName(): self
+    {
+        return new self($this->otherHospitalRows, $this->unknownNameRows, otherHospitalPeriods: $this->otherHospitalPeriods);
+    }
+
     public function otherHospitalRowCount(): int
     {
         return array_sum($this->otherHospitalRows);

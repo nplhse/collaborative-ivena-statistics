@@ -98,7 +98,9 @@ file with exactly one name that belongs to no hospital, and compares it with the
 | resembles no hospital clearly, and the hospital has no name yet | assigned to the hospital, rows are imported |
 | resembles no hospital clearly, and the hospital has names | stays unassigned, no row is imported |
 
-The import page shows which name was assigned. **Limit:** when the first file of a hospital was uploaded for the wrong
+The import page shows which name was assigned, for 7 days after the import was created. Users who may manage the short
+names of the hospital can close the notice before (#3453). This removes the name from the import's report, so the notice
+is gone for everyone; the name stays assigned. **Limit:** when the first file of a hospital was uploaded for the wrong
 hospital and its name resembles no catalog name, the name is assigned to the wrong hospital. To correct it:
 
 1. Release the name in the settings of the wrong hospital and assign it to the right one.

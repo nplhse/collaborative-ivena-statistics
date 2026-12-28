@@ -793,6 +793,10 @@
         <source>import.assigned_short_name.change</source>
         <target>Change</target>
       </trans-unit>
+      <trans-unit id="impAssignedShortNameDismissEn" resname="import.assigned_short_name.dismiss">
+        <source>import.assigned_short_name.dismiss</source>
+        <target>Close notice</target>
+      </trans-unit>
       <trans-unit id="impNotImportedRowsTitleEn" resname="import.not_imported_rows.title">
         <source>import.not_imported_rows.title</source>
         <target>{count, plural, one {# row was not imported} other {# rows were not imported}}</target>
