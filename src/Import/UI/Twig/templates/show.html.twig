@@ -84,11 +84,16 @@
                         </div>
                     {% endif %}
 
-                    {% if import.shortNameReport.assignedName|default %}
-                        <twig:Alert type="info" icon="tabler:tag" class="mt-3 mb-0" data-test="import-assigned-short-name">
-                            {{ 'import.assigned_short_name.notice'|trans({name: import.shortNameReport.assignedName}, 'import') }}
-                            {% if is_granted(constant('App\\Allocation\\Infrastructure\\Security\\Voter\\HospitalVoter::MANAGE_SHORT_NAMES'), import.hospital) %}
+                    {% if assigned_short_name is not null %}
+                        {% set can_manage_short_names = is_granted(constant('App\\Allocation\\Infrastructure\\Security\\Voter\\HospitalVoter::MANAGE_SHORT_NAMES'), import.hospital) %}
+                        <twig:Alert type="info" icon="tabler:tag" class="mt-3 mb-0 {{ can_manage_short_names ? 'alert-dismissible' }}" data-test="import-assigned-short-name">
+                            {{ 'import.assigned_short_name.notice'|trans({name: assigned_short_name}, 'import') }}
+                            {% if can_manage_short_names %}
                                 <a class="alert-link m-0" href="{{ path('app_hospitals_edit_short_names', {id: import.hospital.id}) }}">{{ 'import.assigned_short_name.change'|trans({}, 'import') }}</a>
+                                <form class="m-0" method="post" action="{{ path('app_import_assigned_short_name_dismiss', {id: import.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('import_assigned_short_name_dismiss_' ~ import.id) }}">
+                                    <button type="submit" class="btn-close" aria-label="{{ 'import.assigned_short_name.dismiss'|trans({}, 'import') }}"></button>
+                                </form>
                             {% endif %}
                         </twig:Alert>
                     {% endif %}

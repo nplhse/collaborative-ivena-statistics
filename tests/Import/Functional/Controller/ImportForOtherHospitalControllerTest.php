@@ -28,6 +28,7 @@ use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -38,6 +39,8 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class ImportForOtherHospitalControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
+
     private const string CHECKSUM = 'c0ffee';
 
     /** @var list<string> */
@@ -214,6 +217,77 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="import-assigned-short-name"]', 'KH Nordstadt');
         self::assertSelectorExists(\sprintf('[data-test="import-assigned-short-name"] a[href="/hospitals/%d/edit/short-names"]', $nord->getId()));
         self::assertSelectorNotExists('[data-test="import-not-imported-rows"]');
+    }
+
+    public function testTheAssignedNameIsShownForSevenDays(): void
+    {
+        self::mockTime('2026-12-01 10:00:00');
+        $client = self::createClient();
+        [$owner, $nord, $sued] = $this->arrangeHospitals();
+        $import = $this->arrangeImport($owner, $nord, $sued);
+        $import->setCreatedAt(new \DateTimeImmutable('2026-12-01 10:00:00'));
+        $import->applyShortNameReport(new ImportShortNameReport(assignedName: 'KH Nordstadt'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $client->loginUser($owner);
+        $url = \sprintf('/import/%d', $import->getId());
+
+        self::mockTime('2026-12-08 09:59:59');
+        $client->request(Request::METHOD_GET, $url);
+        self::assertSelectorExists('[data-test="import-assigned-short-name"]');
+
+        self::mockTime('2026-12-08 10:00:00');
+        $client->request(Request::METHOD_GET, $url);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-test="import-assigned-short-name"]');
+    }
+
+    public function testClosingTheNoticeRemovesItAndKeepsTheRestOfTheReport(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord, $sued] = $this->arrangeHospitals();
+        $import = $this->arrangeImport($owner, $nord, $sued);
+        $import->applyShortNameReport(new ImportShortNameReport([(int) $sued->getId() => 240], assignedName: 'KH Nordstadt'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $client->loginUser($owner);
+
+        $crawler = $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
+        $client->submit($crawler->filter('[data-test="import-assigned-short-name"] form')->form());
+
+        self::assertResponseRedirects(\sprintf('/import/%d', $import->getId()));
+        $client->followRedirect();
+        self::assertSelectorNotExists('[data-test="import-assigned-short-name"]');
+        self::assertSelectorTextContains('[data-test="import-other-hospital"]', '240');
+    }
+
+    public function testOnlyUsersWhoManageTheAliasesCloseTheNotice(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord, $sued] = $this->arrangeHospitals();
+        $import = $this->arrangeImport($owner, $nord, $sued);
+        $import->applyShortNameReport(new ImportShortNameReport(assignedName: 'KH Nordstadt'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $client->loginUser($this->participant());
+
+        $client->request(Request::METHOD_POST, \sprintf('/import/%d/assigned-short-name/dismiss', $import->getId()));
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame('KH Nordstadt', $import->getShortNameReport()?->assignedName);
+    }
+
+    public function testTheNoticeIsNotClosedWithoutAValidToken(): void
+    {
+        $client = self::createClient();
+        [$owner, $nord, $sued] = $this->arrangeHospitals();
+        $import = $this->arrangeImport($owner, $nord, $sued);
+        $import->applyShortNameReport(new ImportShortNameReport(assignedName: 'KH Nordstadt'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $client->loginUser($owner);
+
+        $client->request(Request::METHOD_POST, \sprintf('/import/%d/assigned-short-name/dismiss', $import->getId()), ['_token' => 'invalid']);
+
+        self::assertResponseStatusCodeSame(403);
+        $client->request(Request::METHOD_GET, \sprintf('/import/%d', $import->getId()));
+        self::assertSelectorExists('[data-test="import-assigned-short-name"]');
     }
 
     public function testWithoutTheImportPermissionForTheOtherHospitalThereIsNoButton(): void
