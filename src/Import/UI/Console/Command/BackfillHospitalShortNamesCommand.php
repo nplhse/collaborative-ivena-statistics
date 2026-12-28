@@ -19,7 +19,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * Collects the IVENA hospital short names from the stored allocation and closure files and stores them (#2646,
- * ADR 055). A dry run by default; --force writes. Names stored before keep their assignment.
+ * ADR 055). A dry run by default; --apply writes. Names stored before keep their assignment.
  */
 #[AsCommand(
     name: 'app:import:backfill-short-names',
@@ -37,10 +37,10 @@ final readonly class BackfillHospitalShortNamesCommand
     public function __invoke(
         SymfonyStyle $io,
         #[Option(description: 'Store the names; without it the command only reports what it would do')]
-        bool $force = false,
+        bool $apply = false,
     ): int {
         $collection = $this->collector->collect();
-        $entries = $this->backfill->run($collection->observations, $force);
+        $entries = $this->backfill->run($collection->observations, $apply);
         $hospitalNames = $this->hospitalRepository->findIdNameMap();
 
         $io->table(
@@ -82,8 +82,8 @@ final readonly class BackfillHospitalShortNamesCommand
             \count($conflicts),
         ));
 
-        if (!$force) {
-            $io->note('Dry run: nothing was stored. Run again with --force to store the names.');
+        if (!$apply) {
+            $io->note('Dry run: nothing was stored. Run again with --apply to store the names.');
         }
 
         return Command::SUCCESS;
