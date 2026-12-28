@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a1cef6b872935deeeb847b4dfee5ee34",
+    "content-hash": "156b5857584d569ae20d19dc13b13805",
     "packages": [
         {
             "name": "azuyalabs/yasumi",
@@ -1631,16 +1631,16 @@
         },
         {
             "name": "egulias/email-validator",
-            "version": "4.0.5",
+            "version": "4.0.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/egulias/EmailValidator.git",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102"
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/9bef884e12278a7b89b64adbfb9379c021d3c102",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102",
+                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
                 "shasum": ""
             },
             "require": {
@@ -1686,7 +1686,7 @@
             ],
             "support": {
                 "issues": "https://github.com/egulias/EmailValidator/issues",
-                "source": "https://github.com/egulias/EmailValidator/tree/4.0.5"
+                "source": "https://github.com/egulias/EmailValidator/tree/4.0.7"
             },
             "funding": [
                 {
@@ -1694,7 +1694,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-22T16:52:20+00:00"
+            "time": "2026-12-28T15:37:14+00:00",
+            "published-time": "2026-12-28T15:38:22+00:00"
         },
         {
             "name": "guzzlehttp/psr7",
@@ -2240,7 +2241,7 @@
             "dist": {
                 "type": "path",
                 "url": "plugins/ed-visit",
-                "reference": "47a51e530aefeff0796875ef21f35ea1c27a4235"
+                "reference": "c3a80c82d3a09cc86dd742524289a6e6cb949d35"
             },
             "require": {
                 "doctrine/collections": "^3.1",
@@ -2254,7 +2255,7 @@
                 "ext-intl": "*",
                 "ext-mbstring": "*",
                 "nplhse/cois-plugin-api": "^1.0",
-                "nplhse/collaborative-ivena-statistics": ">=0.4.5-beta <0.6",
+                "nplhse/collaborative-ivena-statistics": "~0.5.0",
                 "php": ">=8.5.14",
                 "psr/clock": "^1.0",
                 "psr/log": "^3.0",
@@ -19411,5 +19412,5 @@
     "platform-overrides": {
         "php": "8.5.14"
     },
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.11.0"
 }

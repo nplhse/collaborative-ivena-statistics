@@ -38,6 +38,27 @@ Samples used in tests: `tests/Import/Fixtures/closure_import_sample.csv` (flat) 
 | `Eingetragen am`, `Geändert am` | Source timestamps | |
 | `Typ` | `ClosureFacilityKind` | `Klinik` is accepted. Unknown values reject the row. |
 
+## Torn remarks
+
+IVENA writes a quote inside a remark as `\"`. A spreadsheet program can read it as the end of the field. When it saves the
+file again, every further line of the remark becomes a record of its own that starts with `<br />`. The last of these
+pieces also holds the columns after the remark (#3492).
+
+`SplCsvRowReader` joins the pieces with their record (`TornClosureRecord`) only when all of this is true:
+
+- the last filled column of the record is `Bemerkung` or `Krankenhausinterne Bemerkung`,
+- the pieces between the record and the last piece hold nothing but text of the remark,
+- the joined record has no value beyond the last column of the header,
+- `Eingetragen am` and `Geändert am` are timestamps, and `Typ` is not empty.
+
+A joined record counts as one record, also for the line number of rejects. The import page shows the number of
+*Repaired records*, if there are any (`repaired_records` in the [format profile](format-profile.md)). The remark can keep a
+stray quote or backslash.
+
+If the pieces do not fit, nothing is joined. Each piece is rejected with `TORN_RECORD`, and its columns are not read as a
+hospital short name. The record itself is rejected because of its missing columns. Remedy: export the file again and
+upload it without opening it in a spreadsheet program. Imports from before this change need a reprocess.
+
 ## Ignored columns
 
 Derived calendar fields (day, weekday, month, month name, year) are not stored: `Tag (Schließungs-Beginn)` … `Jahr (Schließungs-Beginn)` and the same five for `Schließungs-Ende` (normalized `tag_schliessungs_beginn` … `jahr_schliessungs_ende`).

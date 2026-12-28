@@ -36,6 +36,7 @@ means "not recorded yet"; a profile of an unknown version reads as `null` too.
 | Column count | `header_columns`, `records_with_other_column_count` | Columns of the header, and data records with another number of fields. |
 | Unknown columns | `unknown_columns` | Normalized header names that the importer of the type neither reads (a required column or one of the optional columns the mappers, the dispatch area source or the row type detection read) nor leaves out on purpose (`ImportFileStructureCheck::KNOWN_IGNORED_HEADERS`, see [import-pipeline.md](import-pipeline.md#ignored-columns) and [closure-import.md](closure-import.md#ignored-columns); collected from the profiles of the production mirror, #2331). A column of a new IVENA export variant, an empty header cell (`col_N`) or a header whose umlauts were lost in a wrong encoding shows up here. |
 | Closure layout | `grouped_records` | Closure imports only (`null` otherwise): records whose `Fachgebiet`, `Fachbereich` or `Behandlungsdringlichkeit` hold several lines, i.e. several departments in one record ([closure-import.md](closure-import.md), #1003). *Grouped* when at least one record is grouped, otherwise *flat*. |
+| Repaired records | `repaired_records` | Closure records joined from the pieces of a [torn remark](closure-import.md#torn-remarks) (#3492); 0 in profiles stored before v0.5-beta. Shown on the import page, not in the lines below. |
 
 ## Where it is shown
 

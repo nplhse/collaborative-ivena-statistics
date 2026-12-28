@@ -18,6 +18,6 @@ final class ImportReferenceCatalogInput
     #[Option(description: 'Write the rows; without it the command only shows what the import would do')]
     public bool $apply = false;
 
-    #[Option(description: 'ID of the user recorded as creator of the new rows (default: the user "admin")')]
+    #[Option(description: 'ID of the user recorded as creator of the new rows (default: the first active administrator)')]
     public ?string $user = null;
 }

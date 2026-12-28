@@ -10,6 +10,7 @@ use App\Import\Application\Contracts\ImportSourceFileReaderInterface;
 use App\Import\Application\Exception\ImportFilePathOutsideBaseException;
 use App\Import\Application\Factory\RowReaderFactory;
 use App\Import\Application\Service\ImportFileStorage;
+use App\Import\Application\Structure\TornClosureRecord;
 use App\Import\Domain\Enum\ImportType;
 
 /**
@@ -78,7 +79,7 @@ final readonly class ImportShortNameCollector
         $names = [];
         foreach ($this->rowReaderFactory->createFromCsvFile($path)->rowsAssoc() as $row) {
             $raw = $row[self::COLUMN] ?? null;
-            if (!\is_string($raw)) {
+            if (!\is_string($raw) || TornClosureRecord::isPiece($row)) {
                 continue;
             }
 

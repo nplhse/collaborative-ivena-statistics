@@ -93,6 +93,10 @@
         <source>import.field.rowsPassed</source>
         <target>Successful rows</target>
       </trans-unit>
+      <trans-unit id="impFieldRepairedRecords" resname="import.field.repairedRecords">
+        <source>import.field.repairedRecords</source>
+        <target>Repaired records</target>
+      </trans-unit>
       <trans-unit id="OGahhM8" resname="import.field.rowsRejected">
         <source>import.field.rowsRejected</source>
         <target>Rejected rows</target>

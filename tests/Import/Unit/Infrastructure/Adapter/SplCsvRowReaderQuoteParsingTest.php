@@ -196,6 +196,28 @@ final class SplCsvRowReaderQuoteParsingTest extends TestCase
         self::assertSame('Klinik', $rows[0]['typ']);
     }
 
+    /**
+     * A spreadsheet program tore the first closure into three records (#3492); the pieces after the second closure do
+     * not fit and stay as they are.
+     */
+    public function testATornClosureRecordIsJoinedAndOtherPiecesStay(): void
+    {
+        $path = $this->writeRaw(
+            "KHS-Versorgungsgebiet;Datum (Schließungs-Beginn);Bemerkung;Eingetragen am;Geändert am;Typ\r\n"
+            ."1;07.03.2026;\"Station \\Nord\\\"\" zu.\";;;\r\n"
+            ."<br />;;;;;\r\n"
+            ."\"<br />Ende.\"\"\";07.03.2026 03:45;07.03.2026 04:00;Klinik;;\r\n"
+            ."2;08.03.2026;kurz;08.03.2026 01:00;08.03.2026 01:00;Klinik\r\n"
+            ."<br />Rest;;;;;\r\n"
+            ."3;09.03.2026;;09.03.2026 01:00;09.03.2026 01:00;Klinik\r\n",
+        );
+
+        $rows = iterator_to_array($this->createReader($path)->rows(), false);
+
+        self::assertSame(['1', '2', '<br />Rest', '3'], array_column($rows, 0));
+        self::assertSame(["Station \\Nord\\\" zu.\n<br />\n<br />Ende.\"", '07.03.2026 03:45', '07.03.2026 04:00', 'Klinik'], \array_slice($rows[0], 2));
+    }
+
     private function writeRaw(string $content): string
     {
         $path = tempnam(sys_get_temp_dir(), 'ivena_csv_');

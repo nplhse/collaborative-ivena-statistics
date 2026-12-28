@@ -61,6 +61,26 @@ final class UserRepositoryActiveAdministratorTest extends DatabaseKernelTestCase
     }
 
     /**
+     * A participant and a disabled administrator have lower ids than 'alice' and 'bob'. Expected: 'alice'.
+     */
+    public function testTheFirstActiveAdministratorHasTheLowestId(): void
+    {
+        UserFactory::new()->asParticipant()->create(['username' => 'admin']);
+        $this->admin('disabled', ['isEnabled' => false]);
+        $alice = $this->admin('alice');
+        $this->admin('bob');
+
+        self::assertSame($alice->getId(), $this->repository->findFirstActiveAdministrator()?->getId());
+    }
+
+    public function testWithoutAnActiveAdministratorThereIsNoFirstOne(): void
+    {
+        $this->admin('disabled', ['isEnabled' => false]);
+
+        self::assertNull($this->repository->findFirstActiveAdministrator());
+    }
+
+    /**
      * @param array<string, mixed> $attributes
      */
     private function admin(string $username, array $attributes = []): User

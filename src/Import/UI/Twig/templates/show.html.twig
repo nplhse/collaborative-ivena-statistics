@@ -221,6 +221,14 @@
                                 {{ import.rowsRejected ?? 0 }}
                             </div>
                         </div>
+                        {% if (import.formatProfile.repairedRecords ?? 0) > 0 %}
+                        <div class="datagrid-item">
+                            <div class="datagrid-title">{{ 'import.field.repairedRecords'|trans({}, 'import') }}</div>
+                            <div class="datagrid-content" id="import-repaired-records">
+                                {{ import.formatProfile.repairedRecords }}
+                            </div>
+                        </div>
+                        {% endif %}
                         <div class="datagrid-item">
                             <div class="datagrid-title">{{ 'import.field.rejectionRate'|trans({}, 'import') }}</div>
                             <div class="datagrid-content">

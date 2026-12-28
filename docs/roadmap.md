@@ -14,7 +14,8 @@ each release contained is listed in the [changelog](../CHANGELOG.md).
 | Foundation Complete | v0.2-beta | September – October 2026 | Done |
 | Feature Complete | v0.3-beta | November 2026 | Done |
 | Hardening Complete | v0.4-beta | December 2026 | Done |
-| Platform Ready | v0.5-beta | January 2027 | Planned |
+| Platform Ready | v0.5-beta | December 2026 | Done |
+| Core and Installations | v0.6-beta | January 2027 | Planned |
 | Release candidate | v1.0.0-rc.1 | February 2027 | Planned |
 | Stable release | v1.0.0 | March 2027 | Planned |
 | After 1.0 | – | from 2027 | Backlog |
@@ -90,18 +91,32 @@ Technical readiness for the release candidate (814 closed issues), without new f
 - Operations: console commands that preview by default, Sentry for domain operations, browser errors and the
   scheduler, an onboarding overview for administrators, mobile layouts and chart downloads.
 
+### Platform Ready (v0.5-beta, December 2026)
+
+A current, supported platform and the groundwork for plugins as separate packages (1,220 closed issues and pull
+requests). The phase was planned without new features. As the last milestone before the feature freeze, it also took a
+limited set of them:
+
+- Platform: Symfony 8.2 with a short path to 8.4 LTS, PHP 8.5, PostgreSQL 18 with weekly checks of the next versions, a
+  test suite that fails on deprecations, and a documented platform support policy
+  ([ADR 053](02-architecture/decisions/053-platform-support-policy.md)).
+- Plugins: plugin API 1.0.0, the ED visit plugin as its own Composer package inside this repository, and plugin
+  contributions to the Analysis Explorer and the statistics overview.
+- Import and data: rows assigned by the IVENA short names of the hospitals, editable catalog aliases, and vehicles,
+  pathogens and referring hospitals extracted from the IVENA free text.
+- Statistics: chronological and seasonal time units, visible gaps, one display of the data coverage, and means and
+  medians judged by the number of their valid values.
+- Interface: binding design guidelines, one visual hierarchy on the main pages, better use on phones, with the keyboard
+  and with screen readers, and a homepage that is a page of the editor.
+
 ## Looking ahead
 
-### Platform Ready (v0.5-beta)
+### Core and Installations (v0.6-beta)
 
-No new features. IVENA 1.0 ships on a current, supported platform and with a short path
-to the next long-term support release of Symfony (8.4 LTS), so that later work goes into the
-product instead of catching up on upgrades. That means the Symfony 8.2 upgrade with selective
-adoption of its features, no open deprecations, CI on the current PHP and PostgreSQL versions,
-current admin and frontend packages, automated update checks and a documented platform support
-policy ([ADR 053](02-architecture/decisions/053-platform-support-policy.md)). The regression tests from
-v0.4-beta are the safety net for these upgrades; anything that changes user-visible behaviour
-moves to After 1.0.
+A cleanup release without new features: the application becomes a core that installations build on. Each installation
+gets its own project with its own dependencies and adds plugins through Composer. The ED visit plugin moves into its own
+repository, core and plugin migrations are separated, and removing a plugin becomes a controlled process. The upgrade to
+v0.6-beta is only possible from v0.5.x.
 
 ### Release candidate (v1.0.0-rc.1)
 

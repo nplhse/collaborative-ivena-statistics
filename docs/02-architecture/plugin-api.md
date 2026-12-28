@@ -26,7 +26,7 @@ The plugin API has its own version, independent of the application version and o
 A plugin also depends on the application, which has its own version: `Kernel::APP_VERSION` and `version` in
 `composer.json` of the application package `nplhse/collaborative-ivena-statistics` (ADR 057, #2884). Both name the
 same version; `composer.json` writes it without the `v` and with three numbers and an optional pre-release `-alpha`,
-`-beta` or `-rc`, for example `0.5.0`. `PluginApiCheckTest` checks both rules.
+`-beta` or `-rc`, for example `0.5.0-beta`. `PluginApiCheckTest` checks both rules.
 
 ## Connect a plugin
 
@@ -505,14 +505,18 @@ entry under "Unreleased" is major, otherwise to the next minor version, and not 
 changes of a release are the diff of the snapshot since the last release tag
 (`git diff <tag> -- tests/Plugin/Unit/Architecture/plugin-api.snapshot`).
 
-With v0.5.0-beta the plugin API is set to 1.0.0, and counting starts from there. Until then the API is still being built,
-and no change raises the version, also not an incompatible one.
+With v0.5.0-beta the plugin API is set to 1.0.0, and counting starts from there.
 
 ## Changelog
 
 ### Unreleased
 
-Changes on `develop` that belong to 1.0.0 until the release.
+No changes yet.
+
+### 1.0.0
+
+The state of application 0.5.0-beta: the lists on this page as of that release. The entries below describe the changes
+while the API was being built.
 
 - `@Statistics/_header_scope_actions.html.twig` (#1403) also prints scope and period below the page title. A page that compares
   two sides switches the line off with the variable `statsHidePrintContext` (minor).
@@ -650,7 +654,3 @@ Changes on `develop` that belong to 1.0.0 until the release.
 - `PersonalDataKind` (#3266): `PluginDataTable::$personColumns` takes this enum instead of a string, with the cases
   `DataPreparationDecision` (before: `encounter_decisions`) and `PluginEntry` (major).
 - `FactBucket` (#2844): a bucket key may have 64 characters instead of 63, the length of an MTS code (minor).
-
-### 1.0.0
-
-The state of application 0.5.0: the lists on this page as of that release.

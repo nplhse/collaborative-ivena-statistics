@@ -28,7 +28,7 @@ Public ids are stable across environments; database ids are not. After a restore
 |---|---|
 | `app:reference:export` | Write the database catalog as a package (default `var/reference/catalog-<timestamp>.json`; `--types=` for a partial package, `--notes=`) |
 | `app:reference:validate` | Check a package without importing it (default `var/reference/catalog.json`) |
-| `app:reference:import` | Add a package to a database (`--mode=add`, default) or replace the whole catalog (`--mode=replace`); default `var/reference/catalog.json`; preview unless `--apply`; `--user=<user id>` (default: the user `admin`) |
+| `app:reference:import` | Add a package to a database (`--mode=add`, default) or replace the whole catalog (`--mode=replace`); default `var/reference/catalog.json`; preview unless `--apply`; `--user=<user id>` (default: the active administrator with the lowest ID) |
 | `app:dev:reset-operational-data` | dev/test only: delete the data that blocks a restore |
 | `app:reference:propose-from-rejects` | Report catalog values that import rejects miss |
 
@@ -50,7 +50,7 @@ The import validates the whole package first, then plans every row:
 
 One conflict stops the import before anything is written; every conflict is listed with its path in the file. Without `--apply` the command prints the plan only. With `--apply` all rows are written in one transaction with the ids from the package, and the reference data cache is cleared.
 
-New rows get `createdBy` from `--user=<user id>` (default: the user `admin`); reviewed raw indications also get it as `reviewedBy`. Imported hospitals do not participate and have no owner. Imported districts have no geometry, and the import never starts a boundary fetch. An additive import is not a restore: it never removes or renames anything.
+New rows get `createdBy` from `--user=<user id>` (default: the active administrator with the lowest ID); reviewed raw indications also get it as `reviewedBy`. Imported hospitals do not participate and have no owner. Imported districts have no geometry, and the import never starts a boundary fetch. An additive import is not a restore: it never removes or renames anything.
 
 ## Restore (`--mode=replace`)
 

@@ -236,6 +236,18 @@ final class ImportFileFormatProfileCollectionTest extends TestCase
         );
     }
 
+    /**
+     * The second record is torn after its remark: three records in the file, two after the repair (#3492).
+     */
+    public function testATornRecordCountsAsOneRepairedRecord(): void
+    {
+        $header = 'krankenhaus_kurzname;datum_schliessungs_beginn;bemerkung;eingetragen_am;geaendert_am;typ';
+
+        $profile = $this->profile($header."\nKH;A;B;01.01.2026 10:00;01.01.2026 10:00;Klinik\nKH;A;B;;;\n<br />C;01.01.2026 10:00;01.01.2026 10:00;Klinik;;\n");
+
+        self::assertSame([2, 1], [$profile->records, $profile->repairedRecords]);
+    }
+
     private function allocationHeader(): string
     {
         return implode(';', ImportFileStructureCheck::requiredHeaders(ImportType::ALLOCATION));

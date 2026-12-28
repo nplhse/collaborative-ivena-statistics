@@ -78,8 +78,10 @@ final class ReferringTermRegistry implements ReferringTermRegistryInterface
             <<<'SQL'
 DELETE FROM referring_term t
 WHERE t.decision IS NULL
+  AND t.created_at < :created_before
   AND NOT EXISTS (SELECT 1 FROM allocation_referring_term l WHERE l.referring_term_id = t.id)
 SQL,
+            ['created_before' => $this->clock->now()->modify('-1 day')->format('Y-m-d H:i:s')],
         );
     }
 
