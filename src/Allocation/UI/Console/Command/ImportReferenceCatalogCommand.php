@@ -66,7 +66,7 @@ final readonly class ImportReferenceCatalogCommand
         $user = $this->resolveUser($input->user);
         if (!$user instanceof User) {
             $io->error(null === $input->user
-                ? 'No user "admin" found. Create a user first or pass --user=<user id>.'
+                ? 'No active administrator found. Create one first or pass --user=<user id>.'
                 : sprintf('No user found with ID %d.', (int) trim($input->user)));
 
             return Command::FAILURE;
@@ -226,7 +226,7 @@ final readonly class ImportReferenceCatalogCommand
     private function resolveUser(?string $userId): ?User
     {
         return null === $userId
-            ? $this->userRepository->findOneBy(['username' => 'admin'])
+            ? $this->userRepository->findFirstActiveAdministrator()
             : $this->userRepository->find((int) trim($userId));
     }
 }

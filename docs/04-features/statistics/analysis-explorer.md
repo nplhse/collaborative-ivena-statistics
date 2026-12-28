@@ -32,7 +32,8 @@ bin/console app:statistics:explorer-views:sync          # preview: counts views 
 bin/console app:statistics:explorer-views:sync --apply
 ```
 
-The seeder assigns `createdBy` to the admin user (`username: admin`).
+The seeder assigns `createdBy` of new system views to the active administrator with the lowest ID. Existing system views
+keep their creator. Without an active administrator the command stops with an error.
 
 ### Access model
 

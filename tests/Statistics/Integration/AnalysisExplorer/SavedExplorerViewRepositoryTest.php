@@ -8,6 +8,7 @@ use App\Statistics\AnalysisExplorer\Application\ExplorerSystemViewSeeder;
 use App\Statistics\Domain\Entity\SavedExplorerView;
 use App\Statistics\Infrastructure\Repository\SavedExplorerViewRepository;
 use App\User\Domain\Factory\UserFactory;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
@@ -104,6 +105,25 @@ final class SavedExplorerViewRepositoryTest extends KernelTestCase
         self::assertContains('urgency-over-time', $slugs);
         self::assertContains('allocations-weekday-by-day-time-heatmap', $slugs);
         self::assertContains('beds-distribution-by-location', $slugs);
+    }
+
+    /**
+     * The first administrator is disabled after the first sync, so 'successor' takes over. Expected: the existing view
+     * counts as up to date and keeps its creator; a new view belongs to 'successor'.
+     */
+    public function testAnotherFirstAdministratorDoesNotChangeExistingViews(): void
+    {
+        $this->seeder->sync(['allocations-over-time']);
+        $first = UserFactory::find(['username' => 'admin']);
+        $successor = UserFactory::new()->asAdmin()->create(['username' => 'successor']);
+        $first->setIsEnabled(false);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $result = $this->seeder->sync(['allocations-over-time', 'gender-distribution']);
+
+        self::assertSame([1, 0, 1], [$result->created, $result->updated, $result->skipped]);
+        self::assertTrue($this->repository->findBySlug('allocations-over-time')?->wasCreatedBy($first));
+        self::assertTrue($this->repository->findBySlug('gender-distribution')?->wasCreatedBy($successor));
     }
 
     /**
