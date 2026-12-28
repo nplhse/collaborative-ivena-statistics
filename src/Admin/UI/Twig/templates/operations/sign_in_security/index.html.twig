@@ -157,18 +157,18 @@
             <tbody>
                 {% for incident in incidents %}
                     <tr data-incident="{{ incident.id }}">
-                        <td>
+                        <td data-label="{{ 'sign_in_security.incident.started'|trans({}, 'admin') }}">
                             {{ incident.startedAt|format_datetime('medium', 'short') }}
                             {% if incident.flagged %}
                                 <twig:ea:Badge color="danger">{{ 'sign_in_security.daily.flagged'|trans({}, 'admin') }}</twig:ea:Badge>
                             {% endif %}
                         </td>
-                        <td>{{ incident.endedAt|format_datetime('medium', 'short') }}</td>
-                        <td class="text-end">{{ incident.failures|format_number }}</td>
-                        <td class="text-end">{{ incident.refused|format_number }}</td>
-                        <td class="text-end">{{ incident.distinctIdentifiers|format_number }}</td>
-                        <td class="text-end">{{ incident.distinctIps|format_number }}</td>
-                        <td class="text-end">{{ (incident.accountsLocked + incident.lockThresholdsReached)|format_number }}</td>
+                        <td data-label="{{ 'sign_in_security.incident.ended'|trans({}, 'admin') }}">{{ incident.endedAt|format_datetime('medium', 'short') }}</td>
+                        <td class="text-end" data-label="{{ 'sign_in_security.column.failures'|trans({}, 'admin') }}">{{ incident.failures|format_number }}</td>
+                        <td class="text-end" data-label="{{ 'sign_in_security.column.refused'|trans({}, 'admin') }}">{{ incident.refused|format_number }}</td>
+                        <td class="text-end" data-label="{{ 'sign_in_security.small_screen.identifiers'|trans({}, 'admin') }}">{{ incident.distinctIdentifiers|format_number }}</td>
+                        <td class="text-end" data-label="{{ 'sign_in_security.column.ips'|trans({}, 'admin') }}">{{ incident.distinctIps|format_number }}</td>
+                        <td class="text-end" data-label="{{ 'sign_in_security.column.locks'|trans({}, 'admin') }}">{{ (incident.accountsLocked + incident.lockThresholdsReached)|format_number }}</td>
                         <td class="actions text-end">
                             <a class="action-detail" href="{{ path('app_admin_dashboard_operations_sign_in_security_incident', {id: incident.id}) }}">{{ 'sign_in_security.incident.show'|trans({}, 'admin') }}</a>
                         </td>

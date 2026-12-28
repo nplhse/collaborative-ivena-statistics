@@ -3661,6 +3661,14 @@
         <source>sign_in_security.column.locks</source>
         <target>Sperren</target>
       </trans-unit>
+      <trans-unit id="signInSecuritySmallScreenIdentifiers" resname="sign_in_security.small_screen.identifiers">
+        <source>sign_in_security.small_screen.identifiers</source>
+        <target>Namen</target>
+      </trans-unit>
+      <trans-unit id="signInSecuritySmallScreenUsername" resname="sign_in_security.small_screen.username">
+        <source>sign_in_security.small_screen.username</source>
+        <target>Name</target>
+      </trans-unit>
       <trans-unit id="sis98B839A6" resname="sign_in_security.locked.title">
         <source>sign_in_security.locked.title</source>
         <target>Gesperrte Konten</target>
