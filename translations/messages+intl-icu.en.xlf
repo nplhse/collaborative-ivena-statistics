@@ -1087,6 +1087,10 @@
         <source>label.indication.proposed_target</source>
         <target>Proposed target</target>
       </trans-unit>
+      <trans-unit id="Ind2148b7c907" resname="label.indication.current_target">
+        <source>label.indication.current_target</source>
+        <target>Approved match</target>
+      </trans-unit>
       <trans-unit id="EnDtIndic3" resname="label.indication.raw_count">
         <source>label.indication.raw_count</source>
         <target>Raw indications</target>

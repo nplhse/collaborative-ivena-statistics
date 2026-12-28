@@ -73,9 +73,42 @@ final readonly class IndicationRawReviewService
         $this->em->flush();
         $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'indication', 'action' => 'match_and_approve']);
 
-        $rawId = $raw->getId();
-        if (null !== $rawId) {
-            $this->messageBus->dispatch(new BackfillAllocationsForIndicationRawMessage($rawId));
+        $this->dispatchBackfill($raw);
+    }
+
+    /**
+     * Replaces the target of an approved match (#3456). An administrator corrects it directly. The correction of a
+     * reviewer needs the approval of another person, and the approved match stays in use until then.
+     */
+    public function correctMatch(IndicationRaw $raw, IndicationNormalized $target, User $user, ?string $comment = null): void
+    {
+        $this->denyUnlessGranted(IndicationRawReviewVoter::EDIT_MATCH);
+
+        if (IndicationRawReviewStatus::Matched !== $raw->getReviewStatus()) {
+            throw new IndicationRawReviewRefused(IndicationRawReviewRefused::NOT_MATCHED, 'Only an approved match can be corrected.');
+        }
+
+        if ($target === $raw->getTarget()) {
+            throw new IndicationRawReviewRefused(IndicationRawReviewRefused::SAME_TARGET, 'The correction has the same target as the approved match.');
+        }
+
+        $isAdmin = $this->authorizationChecker->isGranted(UserRole::ADMIN);
+        $now = $this->clock->now();
+        $raw->setFirstMatchedBy($user);
+        $raw->setFirstMatchedAt($now);
+        if ($isAdmin) {
+            $raw->setTarget($target);
+            $raw->setReviewedAt($now);
+            $raw->setReviewedBy($user);
+        } else {
+            $raw->proposeCorrection($target);
+        }
+        $this->applyComment($raw, $comment);
+        $this->em->flush();
+        $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'indication', 'action' => $isAdmin ? 'correct_match' : 'propose_correction']);
+
+        if ($isAdmin) {
+            $this->dispatchBackfill($raw);
         }
     }
 
@@ -99,6 +132,7 @@ final readonly class IndicationRawReviewService
             throw new IndicationRawReviewRefused(IndicationRawReviewRefused::TARGET_CHANGED, 'The approved target differs from the proposed one.');
         }
 
+        $raw->setTarget($raw->getTarget());
         $raw->setReviewStatus(IndicationRawReviewStatus::Matched);
         $raw->setReviewedAt($this->clock->now());
         $raw->setReviewedBy($user);
@@ -106,18 +140,23 @@ final readonly class IndicationRawReviewService
         $this->em->flush();
         $this->metrics?->count(MetricCatalog::REVIEW_DECISIONS, ['area' => 'indication', 'action' => 'approve_match']);
 
-        $rawId = $raw->getId();
-        if (null !== $rawId) {
-            $this->messageBus->dispatch(new BackfillAllocationsForIndicationRawMessage($rawId));
-        }
+        $this->dispatchBackfill($raw);
     }
 
     public function rejectMatch(IndicationRaw $raw, User $user, ?string $comment = null): void
     {
         $this->denyUnlessGranted(IndicationRawReviewVoter::REVIEW, $raw);
 
-        $raw->clearMatchAssignment();
-        $raw->setReviewStatus(IndicationRawReviewStatus::Unreviewed);
+        if ($raw->hasPendingCorrection()) {
+            // Rejecting a correction confirms the approved match.
+            $raw->setTarget($raw->getNormalized());
+            $raw->setFirstMatchedBy($user);
+            $raw->setFirstMatchedAt($this->clock->now());
+            $raw->setReviewStatus(IndicationRawReviewStatus::Matched);
+        } else {
+            $raw->clearMatchAssignment();
+            $raw->setReviewStatus(IndicationRawReviewStatus::Unreviewed);
+        }
         $raw->setReviewedAt($this->clock->now());
         $raw->setReviewedBy($user);
         $this->applyComment($raw, $comment);
@@ -129,6 +168,7 @@ final readonly class IndicationRawReviewService
     {
         $this->denyUnlessGranted(IndicationRawReviewVoter::REVIEW, $raw);
 
+        $this->denyClosingAPendingCorrection($raw);
         $raw->clearMatchAssignment();
         $raw->setReviewStatus(IndicationRawReviewStatus::NotMatchable);
         $raw->setReviewedAt($this->clock->now());
@@ -142,6 +182,7 @@ final readonly class IndicationRawReviewService
     {
         $this->denyUnlessGranted(IndicationRawReviewVoter::REVIEW, $raw);
 
+        $this->denyClosingAPendingCorrection($raw);
         $raw->clearMatchAssignment();
         $raw->setReviewStatus(IndicationRawReviewStatus::Ignored);
         $raw->setReviewedAt($this->clock->now());
@@ -179,6 +220,22 @@ final readonly class IndicationRawReviewService
 
         $raw->setReviewComment($comment);
         $this->em->flush();
+    }
+
+    private function dispatchBackfill(IndicationRaw $raw): void
+    {
+        $rawId = $raw->getId();
+        if (null !== $rawId) {
+            $this->messageBus->dispatch(new BackfillAllocationsForIndicationRawMessage($rawId));
+        }
+    }
+
+    private function denyClosingAPendingCorrection(IndicationRaw $raw): void
+    {
+        // Closing would remove the approved match, while the allocations keep it.
+        if ($raw->hasPendingCorrection()) {
+            throw new IndicationRawReviewRefused(IndicationRawReviewRefused::CORRECTION_PENDING, 'A pending correction can only be approved or rejected.');
+        }
     }
 
     private function applyComment(IndicationRaw $raw, ?string $comment): void

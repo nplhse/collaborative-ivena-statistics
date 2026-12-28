@@ -21,6 +21,8 @@ interface IndicationNormalizedBackfillStoreInterface
 
     public function updateAllocationSecondaryForRawId(int $indicationRawId): int;
 
+    public function updateMciCasesForRawId(int $indicationRawId): int;
+
     public function updateProjectionForRawId(int $indicationRawId): int;
 
     public function countOrUpdateRawNormalizedFromTarget(bool $dryRun): int;

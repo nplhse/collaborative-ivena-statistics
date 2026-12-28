@@ -365,6 +365,46 @@
         <source>help.indication.review.close_without_match</source>
         <target>Close without assigning a normalized indication.</target>
       </trans-unit>
+      <trans-unit id="Ind7e5891784e" resname="btn.indication.correct_match">
+        <source>btn.indication.correct_match</source>
+        <target>Correct match</target>
+      </trans-unit>
+      <trans-unit id="Indc9a4624bc2" resname="btn.indication.propose_correction">
+        <source>btn.indication.propose_correction</source>
+        <target>Propose correction</target>
+      </trans-unit>
+      <trans-unit id="Indec32c7f39d" resname="flash.indication.review.corrected">
+        <source>flash.indication.review.corrected</source>
+        <target>Match corrected. Allocations and MCI cases will be updated in the background.</target>
+      </trans-unit>
+      <trans-unit id="Ind049d1f9ec0" resname="flash.indication.review.correction_proposed">
+        <source>flash.indication.review.correction_proposed</source>
+        <target>Correction proposed and awaiting approval. The approved match applies until then.</target>
+      </trans-unit>
+      <trans-unit id="Ind0a39156ef7" resname="flash.indication.review.refused.not_matched">
+        <source>flash.indication.review.refused.not_matched</source>
+        <target>Only an approved match can be corrected. Someone may have changed it meanwhile.</target>
+      </trans-unit>
+      <trans-unit id="Ind47e25f2cbb" resname="flash.indication.review.refused.same_target">
+        <source>flash.indication.review.refused.same_target</source>
+        <target>This is already the approved match. Please choose another normalized indication.</target>
+      </trans-unit>
+      <trans-unit id="Indce62bd3aec" resname="flash.indication.review.refused.correction_pending">
+        <source>flash.indication.review.refused.correction_pending</source>
+        <target>A proposed correction can only be approved or rejected.</target>
+      </trans-unit>
+      <trans-unit id="Ind34fd7a6b06" resname="help.indication.review.correction_pending">
+        <source>help.indication.review.correction_pending</source>
+        <target>Proposed correction. The approved match {name} ({code}) applies until another person approves the correction.</target>
+      </trans-unit>
+      <trans-unit id="Indd3dcf6f5e0" resname="help.indication.review.correct_match">
+        <source>help.indication.review.correct_match</source>
+        <target>Replaces the approved match for all cases with this indication, also in the statistics.</target>
+      </trans-unit>
+      <trans-unit id="Ind20f8acdcaa" resname="help.indication.review.propose_correction">
+        <source>help.indication.review.propose_correction</source>
+        <target>Another person must approve the correction. The approved match applies until then.</target>
+      </trans-unit>
       <trans-unit id="HlpIndNoSug" resname="help.indication.review.no_suggestions">
         <source>help.indication.review.no_suggestions</source>
         <target>No suggestions. Choose the normalized indication in the field on the left.</target>

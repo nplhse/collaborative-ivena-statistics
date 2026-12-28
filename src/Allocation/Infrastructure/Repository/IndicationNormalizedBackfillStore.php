@@ -59,7 +59,7 @@ SET indication_normalized_id = COALESCE(r.normalized_id, r.target_id)
 FROM indication_raw r
 WHERE r.id = a.indication_raw_id
   AND r.id = :rawId
-  AND a.indication_normalized_id IS NULL
+  AND a.indication_normalized_id IS DISTINCT FROM COALESCE(r.normalized_id, r.target_id)
   AND COALESCE(r.normalized_id, r.target_id) IS NOT NULL
 SQL,
             ['rawId' => $indicationRawId],
@@ -76,7 +76,24 @@ SET secondary_indication_normalized_id = COALESCE(r.normalized_id, r.target_id)
 FROM indication_raw r
 WHERE r.id = a.secondary_indication_raw_id
   AND r.id = :rawId
-  AND a.secondary_indication_normalized_id IS NULL
+  AND a.secondary_indication_normalized_id IS DISTINCT FROM COALESCE(r.normalized_id, r.target_id)
+  AND COALESCE(r.normalized_id, r.target_id) IS NOT NULL
+SQL,
+            ['rawId' => $indicationRawId],
+        );
+    }
+
+    #[\Override]
+    public function updateMciCasesForRawId(int $indicationRawId): int
+    {
+        return (int) $this->connection->executeStatement(
+            <<<'SQL'
+UPDATE mci_case m
+SET indication_normalized_id = COALESCE(r.normalized_id, r.target_id)
+FROM indication_raw r
+WHERE r.id = m.indication_raw_id
+  AND r.id = :rawId
+  AND m.indication_normalized_id IS DISTINCT FROM COALESCE(r.normalized_id, r.target_id)
   AND COALESCE(r.normalized_id, r.target_id) IS NOT NULL
 SQL,
             ['rawId' => $indicationRawId],
