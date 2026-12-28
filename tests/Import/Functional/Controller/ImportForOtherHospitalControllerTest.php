@@ -254,7 +254,7 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
 
         MciCaseFactory::createOne(['hospital' => $sued, 'import' => $first, 'createdAt' => new \DateTimeImmutable('2026-03-31 23:59')]);
         $client->request(Request::METHOD_GET, $url);
-        self::assertSelectorTextContains($row, 'Already imported');
+        self::assertSelectorTextContains($row, 'Allocations already imported');
         self::assertSelectorTextContains('[data-test="import-other-rows-imported"]', 'Nothing to do');
         self::assertSelectorTextNotContains($row, 'Create import');
         self::assertSelectorExists($row.\sprintf(' a[href="/import/%d"]', $first->getId()));
@@ -298,7 +298,7 @@ final class ImportForOtherHospitalControllerTest extends WebTestCase
         $client->loginUser($owner);
         $client->request(Request::METHOD_GET, $url);
         self::assertSelectorTextContains('[data-test="import-other-hospital"]', 'Klinik West');
-        self::assertSelectorTextNotContains('[data-test="import-other-hospital"]', 'Already imported');
+        self::assertSelectorTextNotContains('[data-test="import-other-hospital"]', 'Allocations already imported');
         self::assertSelectorNotExists('[data-test="import-other-hospital"] a');
 
         $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_ADMIN']]));

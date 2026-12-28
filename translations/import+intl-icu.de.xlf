@@ -835,7 +835,7 @@
       </trans-unit>
       <trans-unit id="impNotImportedRowsAlreadyImportedDe" resname="import.not_imported_rows.already_imported">
         <source>import.not_imported_rows.already_imported</source>
-        <target>Bereits importiert</target>
+        <target>Zuweisungen bereits importiert</target>
       </trans-unit>
       <trans-unit id="impNotImportedRowsShowImportsDe" resname="import.not_imported_rows.show_imports">
         <source>import.not_imported_rows.show_imports</source>

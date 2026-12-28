@@ -124,7 +124,7 @@ The import page shows, to everyone who may view the import:
   source import. When an import of that type and hospital with the same file content (checksum) exists, the line
   links to it instead, for users who may open that import (#3406).
   When the hospital already has as many allocations and MCI cases as the file held rows of it, counted from the first to
-  the last creation day of these rows, the line says "Already imported" and links to the import, or to the filtered import
+  the last creation day of these rows, the line says "Allocations already imported" and links to the import, or to the filtered import
   list when several imports hold them (#3448). Only users with access to that hospital see this. The comparison uses the
   number and the period, not the single allocations. With another number, **Create import** stays; the run removes
   duplicates. Closure imports and imports that did not run since v0.5.0-beta store no period, so they are not compared.
