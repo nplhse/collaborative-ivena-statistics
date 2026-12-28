@@ -510,11 +510,15 @@ core migrations create tables that the plugin baseline creates as well, so the p
   steps of the release order stay.
 - **Baseline.** The core baseline and the plugin baseline describe the schema of application 0.5.0. Existing
   installations have this schema already. They mark the baselines as executed and do not run them.
+- **ED tables move to the plugin.** The plugin baseline creates all tables of the plugin, including the 14 tables that
+  core migrations created before #1300 (for example `ed_visit`), and adds the MTS catalog and the plausibility seed
+  data. The core baseline contains none of them. An installation without the plugin therefore has no ED tables. On
+  existing installations the tables and their data stay unchanged.
 - **Later migrations.** Migrations added after application 0.5.0, also in a 0.5.x hotfix, are not part of the
   baselines. They stay normal migrations and run on new and existing installations. If a baseline contained them,
   existing installations would never run them.
 - **Old core migrations.** The core migrations up to application 0.5.0 are removed with #2755, including those that
-  created ED tables before #1300. This replaces the statement in
+  created ED tables before #1300; the plugin baseline takes over these tables. This replaces the statement in
   [Migrations and reinstallation](#migrations-and-reinstallation) that they stay as they are.
 
 ## Risks
