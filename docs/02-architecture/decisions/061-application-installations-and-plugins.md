@@ -218,7 +218,7 @@ or real data of a plugin. The protection therefore depends on the operation:
 | Operation | Protection |
 |---|---|
 | First setup of an empty database | none needed, nothing can be lost |
-| Loading the fixtures again (deletes everything) | explicit approval for every database that is not empty; always refused when it holds real imports |
+| Loading the fixtures again (deletes everything) | explicit approval for every database that is not empty; outside the demo always refused when it holds real imports |
 | Adding synthetic data of the application | deletes nothing; only for the chosen hospitals and period, not where real imports exist |
 | Adding synthetic data of a plugin | deletes nothing; only within the scope of the event, not where the hospital has real data in the period |
 
@@ -228,7 +228,11 @@ or real data of a plugin. The protection therefore depends on the operation:
 - Every path that deletes data goes through the same check. `composer load-fixtures` has none today.
 - The approval can be given as a question or, for CI and the regular reset of a demo, as an explicit command line
   option. A run without interaction alone is no approval. The option replaces only the question. It never skips the
-  checks, so a database with real imports stays protected.
+  checks, so a development database with real imports stays protected.
+- The demo is the exception for real imports: there, the approval is sufficient. Every uploaded file counts as a real
+  import, also a synthetic one from a presentation, and would block the regular reset. The guard of ADR 023 already
+  makes sure that the demo uses only a local demo database. The reset therefore also deletes real exports that were
+  loaded into the demo.
 
 ### Tests across the repositories
 

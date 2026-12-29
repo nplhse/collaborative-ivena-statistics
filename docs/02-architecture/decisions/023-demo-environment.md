@@ -293,8 +293,8 @@ With application 0.6.0, a demo is an installation of its own, created from the p
 - The application contains no plugin, so a demo shows ED data only when the ED visit plugin is installed. Plugins can
   add sample data after the application has created its own.
 - Loading the fixtures again needs an explicit approval, as a question or as a command line option, for example for the
-  regular reset of a demo. The option does not skip the checks. A database with real imports is refused, also when they
-  were loaded with the target hospital override.
+  regular reset of a demo. The option does not skip the guard of the demo database. Uploaded files do not block the
+  reset: it deletes them too, also real exports that were loaded with the target hospital override.
 
 ## Consequences
 
