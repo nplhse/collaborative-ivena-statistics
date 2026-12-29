@@ -133,11 +133,9 @@ as a project and raises the constraint with every update, so its `versioning-str
 
 **Allowed is not the same as tested.** Until 1.0 the ED visit plugin allows `>=0.6.0-beta <1.0` of the application, and
 the plugin API version (ADR 057) blocks known incompatible combinations. Only the combinations that ran in CI are
-tested. The wide range is no promise of compatibility. Every plugin version states its own minimum: the version with the
-migration baseline (#2755) needs application 0.7.0 or later, because application 0.6.0 still creates the tables of the
-plugin itself. Composer chooses the fitting plugin version. In addition to the tests with the committed lock file, CI
-tests the application regularly or before a release with newly resolved dependencies within the supported ranges. One
-such run is sufficient; there is no matrix of dependency versions.
+tested. The wide range is no promise of compatibility. In addition to the tests with the committed lock file, CI tests
+the application regularly or before a release with newly resolved dependencies within the supported ranges. One such run
+is sufficient; there is no matrix of dependency versions.
 
 ### Plugins in an installation
 
@@ -263,6 +261,10 @@ of its own.
 - The migration baseline (#2755) and the removal of plugin data (#2752) follow in v0.7-beta. Until then an installation
   without the ED visit plugin has its unused tables and the MTS reference data. This interim state is accepted and
   documented.
+- **Tables of the ED visit plugin:** from its first release on, the plugin creates its tables and reference data itself
+  when they are missing. When they exist, it leaves them unchanged. The same plugin version therefore works with
+  application 0.6, which still creates these tables, and with 0.7, which does not. The baseline only cleans up the
+  migrations of the application.
 - The application is released first, then the plugin, the project template and our installation. The combination is
   tested before the first release.
 - Until the switch, production stays on v0.5.x and receives hotfixes from the application repository.
