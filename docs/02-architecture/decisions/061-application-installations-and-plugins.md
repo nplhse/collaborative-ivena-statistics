@@ -133,9 +133,11 @@ as a project and raises the constraint with every update, so its `versioning-str
 
 **Allowed is not the same as tested.** Until 1.0 the ED visit plugin allows `>=0.6.0-beta <1.0` of the application, and
 the plugin API version (ADR 057) blocks known incompatible combinations. Only the combinations that ran in CI are
-tested. The wide range is no promise of compatibility. In addition to the tests with the committed lock file, CI tests
-the application regularly or before a release with newly resolved dependencies within the supported ranges. One such run
-is sufficient; there is no matrix of dependency versions.
+tested. The wide range is no promise of compatibility. Every plugin version states its own minimum: the version with the
+migration baseline (#2755) needs application 0.7.0 or later, because application 0.6.0 still creates the tables of the
+plugin itself. Composer chooses the fitting plugin version. In addition to the tests with the committed lock file, CI
+tests the application regularly or before a release with newly resolved dependencies within the supported ranges. One
+such run is sufficient; there is no matrix of dependency versions.
 
 ### Plugins in an installation
 

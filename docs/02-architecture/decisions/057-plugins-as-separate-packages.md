@@ -509,7 +509,8 @@ open (#2757). Where the text above says something else, these points apply:
 - **Release order:** application 0.6.0, then plugin `v0.1.0`, then the project template and our installation. The
   combination is tested before the first release. A missing plugin release no longer blocks the application release.
 - **Minimum version:** the separate plugin package needs application 0.6.0 or later and allows `>=0.6.0-beta <1.0` until
-  application 1.0. The required check of the plugin CI therefore starts with 0.6.0, not with 0.5.0.
+  application 1.0. The required check of the plugin CI therefore starts with 0.6.0, not with 0.5.0. The plugin version
+  with the migration baseline (#2755) raises the minimum to 0.7.0.
 - **Scope:** application 0.6.0 contains the separation and the changes it needs, and no change of the database schema.
   The migration baseline (#2755) and the removal of plugin data (#2752) follow with 0.7.0. Until then an installation
   without the plugin still has the tables and the MTS data that core migrations create.
