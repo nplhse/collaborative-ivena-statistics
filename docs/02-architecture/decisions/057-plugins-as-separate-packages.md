@@ -2,8 +2,10 @@
 
 **Status:** accepted (#2464: preparation in the application repository, done in #2698, #2714, #2731, #2737 and
 #2743 and the remaining step 1 below, with application 0.5.0; the move into its own repository follows in #2758 with
-application 0.6.0; the complete plugin lifecycle with data purge follows in #2752, also with 0.6.0; plugins in
-general instead of encounter plugins only: #2464, step A3f)
+application 0.6.0; the complete plugin lifecycle with data purge follows in #2752 with 0.7.0; plugins in
+general instead of encounter plugins only: #2464, step A3f). Amended by ADR 061: installation model, release order,
+minimum version and scope of 0.6.0, see [the
+amendment](#amendment-december-2026-adr-061-installations-and-release-order).
 
 ## Context
 
@@ -494,6 +496,26 @@ today.
   required check. It was a make target, not a job of the GitHub workflows. Since #2890 the job "Without the ED
   visit plugin" of `tests.yml` runs it on every pull request that changes code.
 
+## Amendment (December 2026, ADR 061): installations and release order
+
+[ADR 061](061-application-installations-and-plugins.md) decides the installation and update model that this ADR left
+open (#2757). Where the text above says something else, these points apply:
+
+- **Ownership:** the installation, not the application, decides which plugins and versions it uses. It has its own
+  `composer.json` and `composer.lock`, and it is what gets deployed. The application no longer requires the ED visit
+  plugin, and it contains no Deployer recipe.
+- **Plugin operations** keep their phases. They run in the deployment of the installation. The application provides the
+  console commands and describes the steps in general terms.
+- **Release order:** application 0.6.0, then plugin `v0.1.0`, then the project template and our installation. The
+  combination is tested before the first release. A missing plugin release no longer blocks the application release.
+- **Minimum version:** the separate plugin package needs application 0.6.0 or later and allows `>=0.6.0-beta <1.0` until
+  application 1.0. The required check of the plugin CI therefore starts with 0.6.0, not with 0.5.0.
+- **Scope:** application 0.6.0 contains the separation and the changes it needs, and no change of the database schema.
+  The migration baseline (#2755) and the removal of plugin data (#2752) follow with 0.7.0. Until then an installation
+  without the plugin still has the tables and the MTS data that core migrations create.
+
+The plugin API, its version and the rules for migrations and data of a removed plugin do not change.
+
 ## Risks
 
 - **Composer and the build check disagree:** both read the same declaration in Composer's metadata, which keeps
@@ -586,4 +608,5 @@ today.
   [029-encounter-import-lifecycle.md](029-encounter-import-lifecycle.md),
   [035-navigation-tree-and-contextual-sidebar.md](035-navigation-tree-and-contextual-sidebar.md),
   [053-platform-support-policy.md](053-platform-support-policy.md), [../extension-points.md](../extension-points.md)
+- Amended by [061-application-installations-and-plugins.md](061-application-installations-and-plugins.md)
 - Issues #2464, #2598, #2667, #2698, #2714, #2719, #2731, #2737, #2743, #2752, #2755, #2757, #2758

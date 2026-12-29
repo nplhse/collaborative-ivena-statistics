@@ -16,6 +16,7 @@ each release contained is listed in the [changelog](../CHANGELOG.md).
 | Hardening Complete | v0.4-beta | December 2026 | Done |
 | Platform Ready | v0.5-beta | December 2026 | Done |
 | Core and Installations | v0.6-beta | January 2027 | Planned |
+| Final Polish | v0.7-beta | January 2027 | Planned |
 | Release candidate | v1.0.0-rc.1 | February 2027 | Planned |
 | Stable release | v1.0.0 | March 2027 | Planned |
 | After 1.0 | – | from 2027 | Backlog |
@@ -113,10 +114,15 @@ limited set of them:
 
 ### Core and Installations (v0.6-beta)
 
-A cleanup release without new features: the application becomes a core that installations build on. Each installation
-gets its own project with its own dependencies and adds plugins through Composer. The ED visit plugin moves into its own
-repository, core and plugin migrations are separated, and removing a plugin becomes a controlled process. The upgrade to
-v0.6-beta is only possible from v0.5.x.
+The separation of application, installation and plugins, without new features: the application becomes a Composer
+package that installations build on. Each installation is a small project with its own dependencies and configuration,
+and adds plugins through Composer. The ED visit plugin moves into its own repository. The database schema does not
+change ([ADR 061](02-architecture/decisions/061-application-installations-and-plugins.md)).
+
+### Final Polish (v0.7-beta)
+
+The last beta before the release candidate. Core and plugin migrations are separated, removing a plugin becomes a
+controlled process, and the remaining work on the interface and the statistics is finished.
 
 ### Release candidate (v1.0.0-rc.1)
 
