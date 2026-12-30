@@ -129,8 +129,8 @@ analysis tables, so it does not wait for a rebuild.
 Phases are a derived view (ADR 015). A population is hospital, scope,
 speciality and department, without urgency. Every event gets rows for each
 closed department (per speciality, because a department can close under two
-specialities), the specialities of those departments, and the hospital. Every
-population carries all five metrics: `emergency` (SK1), `inpatient` (SK2),
+specialities) and the specialities of those departments. Every row also carries
+the observed and expected volume of the whole hospital. The five metrics are `emergency` (SK1), `inpatient` (SK2),
 `outpatient` (SK3), `resus` and `cathlab`. Resource metrics count allocations
 of any urgency and are never added to the SK total.
 
@@ -140,12 +140,12 @@ A closure binds a metric to a population:
   opens SK1–SK3); overlapping and adjacent half-open intervals are united
 - `resus` / `cathlab`: hours in which SK1, SK2 and SK3 are closed in the same
   department at the same time, possibly by several intervals
-- speciality and hospital: where any of their departments binds the metric
+- speciality: where any of its departments binds the metric
 
 `closure_relevance` is `closed` (department binds the metric, or every known
-department of a speciality/hospital does), `partial` (some departments do;
-`closed_department_count` keeps how many) or `none` (calculated for comparison
-only, using the population's whole closure extent). Known departments are the
+department of a speciality does), `partial` (some departments do;
+`closed_department_count` keeps how many) or `none` (not closed). Metrics with
+`none` are not stored (#3507). Known departments are the
 departments with allocations in the loaded window plus the closed ones; there
 is no hospital–department table. Burden, profiles and the event figures count
 only `closed` and `partial`.
@@ -390,7 +390,7 @@ hour and series. The start window is six hours before the actual `starts_at`
 and the first six hours after it. The end window is the last six hours before
 the actual `ends_at` and six hours after it. Inside one event the rate is
 observed divided by evaluable hours; a partial piece enters by its overlap.
-Missing values and quality `insufficient` or `incomplete` do not enter as zero.
+Missing values (quality `insufficient` or `incomplete`) do not enter as zero.
 Events are then equally weighted: the mean as the typical course and the
 interquartile range as the spread (#1020; a median of sparse counts is mostly 0). Below four
 contributing events the profile shows an empty state instead of an average

@@ -20,7 +20,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * is described in SeedsBurdenWarmingFixture; which entries the warmer fills is tested in ClosureVolumeBurdenWarmerTest.
  *
  * A frame request that hits the cache does not calculate: every calculation starts with the existence check
- * `ClosureVolumeProjectionQuery::hasRows()` (`… FROM closure_volume_hour WHERE hospital_id IN …`), which the test counts.
+ * `ClosureVolumeProjectionQuery::hasRows()` (`… FROM closure_volume_population WHERE hospital_id IN …`), which the test counts.
  */
 #[ResetDatabase]
 final class ClosureVolumeBurdenWarmingTest extends WebTestCase
@@ -160,7 +160,7 @@ final class ClosureVolumeBurdenWarmingTest extends WebTestCase
             $frameUrl,
             $prepare,
             'turbo-frame#stats-closure-volume-burden [data-testid="stats-closure-kpi-deviation"]',
-            'FROM closure_volume_hour WHERE hospital_id IN',
+            'FROM closure_volume_population WHERE hospital_id IN',
         );
     }
 

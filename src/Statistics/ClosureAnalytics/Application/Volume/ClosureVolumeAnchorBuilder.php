@@ -10,12 +10,12 @@ namespace App\Statistics\ClosureAnalytics\Application\Volume;
 final readonly class ClosureVolumeAnchorBuilder
 {
     /**
-     * All five metrics for every department, speciality and the hospital an event touches (ADR 015).
+     * All five metrics for every department and speciality an event touches (ADR 015).
      *
      * A department binds an urgency metric while an interval opens that urgency, and a resource
      * metric while SK1–SK3 are closed at the same time, possibly by several intervals. A speciality
-     * or the hospital binds a metric where any of its departments does; relevance compares the
-     * closed departments with all known departments of the population.
+     * binds a metric where any of its departments does; relevance compares the closed departments
+     * with all known departments of the population.
      *
      * @param list<array<string, int|string>>   $rows             event_id, speciality_id, department_id, starts_at, ends_at, care_level
      * @param array<int, array<int, list<int>>> $knownDepartments event id => speciality => known departments of the hospital
@@ -55,10 +55,6 @@ final readonly class ClosureVolumeAnchorBuilder
             foreach ($members as $member) {
                 $specialityUniverse[$member['speciality']][$member['department']] = true;
             }
-            $hospitalUniverse = [];
-            foreach ($specialityUniverse as $departments) {
-                $hospitalUniverse += $departments;
-            }
 
             /** @var array<string, array<string, list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>>> $bound member => metric => segments */
             $bound = [];
@@ -95,9 +91,8 @@ final readonly class ClosureVolumeAnchorBuilder
                 $bySpeciality[$member['speciality']][] = $key;
             }
             foreach ($bySpeciality as $specialityId => $keys) {
-                $anchors = [...$anchors, ...$this->aggregateAnchors($eventId, $hospitalId, 'speciality', $specialityId, $keys, \count($specialityUniverse[$specialityId] ?? []), $members, $bound)];
+                $anchors = [...$anchors, ...$this->specialityAnchors($eventId, $hospitalId, $specialityId, $keys, \count($specialityUniverse[$specialityId] ?? []), $members, $bound)];
             }
-            $anchors = [...$anchors, ...$this->aggregateAnchors($eventId, $hospitalId, 'hospital', 0, array_keys($members), \count($hospitalUniverse), $members, $bound)];
         }
 
         return $anchors;
@@ -110,10 +105,9 @@ final readonly class ClosureVolumeAnchorBuilder
      *
      * @return list<ClosureVolumeAnchor>
      */
-    private function aggregateAnchors(
+    private function specialityAnchors(
         int $eventId,
         int $hospitalId,
-        string $scope,
         int $specialityId,
         array $keys,
         int $universe,
@@ -139,7 +133,7 @@ final readonly class ClosureVolumeAnchorBuilder
             $anchors[] = new ClosureVolumeAnchor(
                 $eventId,
                 $hospitalId,
-                $scope,
+                'speciality',
                 $specialityId,
                 0,
                 $metric,

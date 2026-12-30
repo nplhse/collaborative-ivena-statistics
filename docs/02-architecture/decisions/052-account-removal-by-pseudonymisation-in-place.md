@@ -201,7 +201,8 @@ The hospital master record stays (its existence is public); all data of the hosp
 
 - imports with source files and rejected rows, allocations, MCI cases;
 - closures and their derived rows (`closure_interval`, `closure_event`, `closure_analysis_interval`,
-  `closure_relation_candidate`, `closure_rebuild_request`, `closure_volume_hour`, `closure_volume_population_hour`);
+  `closure_relation_candidate`, `closure_rebuild_request`, `closure_volume_hour`, `closure_volume_population`,
+  `closure_volume_population_hour`);
 - encounters and ED visits with their imports, key state, decisions, pending assignments, matches, carry-overs and
   validation samples;
 - the hospital's rows in `allocation_stats_projection` and `kpi_daily`; the materialized views are refreshed

@@ -639,7 +639,7 @@ The primary series is the closed department (`scope = department` in
 `closure_volume_hour`). The closed departments and care levels are listed in
 the UI. On the event course tab, an optional speciality reference overlay uses
 `scope = speciality` (broader than the closed units). The hospital series is
-context. Every population carries five metrics (ADR 015): SK 1, SK 2, SK 3,
+context and comes from the hospital volume on the same rows. There are five metrics (ADR 015): SK 1, SK 2, SK 3,
 resuscitation room (`requires_resus`) and cardiac catheter (`requires_cathlab`). Care
 levels emergency, inpatient and outpatient close SK 1, SK 2 and SK 3; care level
 `other` is stored as `other` and closes SK1–SK3 only in this evaluation. Shock
@@ -709,7 +709,7 @@ totals are not the sum of child totals. Several hospitals are summed as
 numerators and denominators; their percentages are not averaged.
 
 `app:statistics:rebuild-closure-volume-projection --apply` rebuilds the analysis and
-then `closure_volume_hour`. A full rebuild swaps the side table. A hospital
+then `closure_volume_hour`. A full rebuild swaps the side tables. A hospital
 rebuild replaces only that hospital in one transaction. The previous table stays
 readable until commit. The projection stores no method version. Closure imports
 schedule analysis asynchronously; the same run then builds volume for those
@@ -719,15 +719,26 @@ only allocations schedules volume. A retry cleanup does not schedule a second
 rebuild. The worker memory limit stays 256 MB. The build walks one hospital in
 weekly partitions and logs runtime and memory per partition.
 
-**Storage (#2110, v0.3.3-beta).** The rows are stored once per population-hour in
-`closure_volume_population_hour`, with the values of the five metrics as columns
-(`<metric>_<column>`); `closure_volume_hour` is a view that returns one row per
-metric with the former columns, so every reader is unchanged. This needs about a
-third of the space of one row per metric (on the production data of December 2026:
-2.5 GB → about 0.8 GB). All values are stored per metric, only the key is shared,
-so the layout loses nothing. Writes go to the table, never to the view
-(`ClosureVolumeHourStorage`); a full rebuild fills a new table and swaps it
-together with the view.
+**Storage (#3507, v0.5.1-beta).** Two tables hold the projection (`ClosureVolumeHourStorage`):
+
+- `closure_volume_population`: one row per event and population, with the values that are equal for all its hours:
+  relevance, number of closed departments and reference cutoff per metric, and the provisional reason.
+- `closure_volume_population_hour`: one row per population and hour, with small counters per metric and one bit per
+  metric for each flag. The duration belongs to the key, so metrics that cut an hour differently get their own row. The
+  hours are deleted with their population.
+
+`closure_volume_hour` is a view that returns one row per metric. It calculates the expected volume, the evaluable
+seconds, the reference mode and the quality from the counters. The expected volume uses the floating-point formula of
+the rebuild, so the values are the same as the calculated ones. Do not filter on the calculated column `quality` when
+the values themselves decide: PostgreSQL has no statistics for it and then expects far too few rows.
+
+Not stored are the scope `hospital` and metrics that an event did not close (relevance `none`), because no page reads
+them. On a copy of the production data of December 2026 the projection needs 426 MB instead of 2.2 GB.
+
+The migration and the publishing of a rebuild run as SQL inside PostgreSQL and load no rows into PHP. A full rebuild
+still fills a build table with one row per metric first, so it needs several times the final space for a short time
+(estimated 3 GB on that copy). A rebuild of single hospitals replaces their rows; autovacuum frees the space of the
+old rows for the next rebuild. Writes go to the tables, never to the view.
 
 ### Volume read performance
 

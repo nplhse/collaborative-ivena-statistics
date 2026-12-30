@@ -157,6 +157,10 @@ SQL, $params, $types);
         return $breakdown;
     }
 
+    /**
+     * Observed and expected volume are only both set in hours of the quality `reliable` or `limited`. The queries do
+     * not name the quality as well: the view calculates it, so PostgreSQL would expect far too few rows (#3507).
+     */
     public function phase(ClosureAnalyticsCriteria $criteria, ClosureProfileRef $profile, ClosureVolumeStratum $stratum): ClosureProfilePhaseTotals
     {
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
@@ -172,7 +176,6 @@ usable AS (
       AND {$stratumSql}
       {$specialitySql}
       AND h.in_closure IS TRUE
-      AND h.quality IN ('reliable', 'limited')
       AND h.evaluable_seconds > 0
       AND h.observed_area IS NOT NULL
       AND h.expected_area IS NOT NULL
@@ -207,7 +210,6 @@ usable AS (
       AND {$stratumSql}
       {$specialitySql}
       AND h.in_closure IS TRUE
-      AND h.quality IN ('reliable', 'limited')
       AND h.evaluable_seconds > 0
       AND h.observed_area IS NOT NULL
       AND h.expected_area IS NOT NULL
@@ -229,7 +231,6 @@ usable AS (
       AND {$stratumSql}
       {$specialitySql}
       AND h.in_closure IS TRUE
-      AND h.quality IN ('reliable', 'limited')
       AND h.evaluable_seconds > 0
       AND h.observed_area IS NOT NULL
       AND h.expected_area IS NOT NULL

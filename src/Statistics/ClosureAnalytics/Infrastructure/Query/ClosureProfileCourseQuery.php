@@ -136,6 +136,9 @@ SQL, $params, $types);
     }
 
     /**
+     * Observed and expected volume are only both set in hours of the quality `reliable` or `limited`. The query does
+     * not name the quality as well: the view calculates it, so PostgreSQL would expect far too few rows (#3507).
+     *
      * @return list<ClosureProfileCourseSeries>
      */
     public function course(ClosureAnalyticsCriteria $criteria, ClosureVolumeStratum $stratum, bool $alignToEnd): array
@@ -205,7 +208,6 @@ usable AS (
        AND h.bucket_end > b.bin_start
     WHERE {$stratumSql}
       AND {$specialitySql}
-      AND h.quality IN ('reliable', 'limited')
       AND h.evaluable_seconds > 0
       AND h.bucket_seconds > 0
       AND h.observed_area IS NOT NULL
