@@ -43,7 +43,7 @@ final class CurationPackageCommandTest extends KernelTestCase
 
     public function testExportWritesAPackageThatImportsBackUnchanged(): void
     {
-        UserFactory::createOne(['username' => 'admin']);
+        UserFactory::new()->asAdmin()->create();
         $export = $this->command('app:encounter:curation:export');
 
         self::assertSame(Command::SUCCESS, $export->execute(['--output' => $this->file]));
@@ -57,7 +57,7 @@ final class CurationPackageCommandTest extends KernelTestCase
 
     public function testDryRunListsTheAdditionsAndWritesNothing(): void
     {
-        UserFactory::createOne(['username' => 'admin']);
+        UserFactory::new()->asAdmin()->create();
         file_put_contents($this->file, CurationPackageData::json(CurationPackageData::newInstance()));
         $tester = $this->command('app:encounter:curation:import');
 
@@ -86,9 +86,25 @@ final class CurationPackageCommandTest extends KernelTestCase
         );
     }
 
+    /** A participant named "admin" and a disabled administrator have lower IDs than the active administrator. */
+    public function testImportWithoutUserRecordsTheFirstActiveAdministrator(): void
+    {
+        UserFactory::new()->asParticipant()->create(['username' => 'admin']);
+        UserFactory::new()->asAdmin()->create(['isEnabled' => false]);
+        $administrator = UserFactory::new()->asAdmin()->create(['username' => 'chief']);
+        UserFactory::new()->asAdmin()->create();
+        file_put_contents($this->file, CurationPackageData::json(CurationPackageData::newInstance()));
+
+        self::assertSame(Command::SUCCESS, $this->command('app:encounter:curation:import')->execute(['--source' => $this->file, '--apply' => true]));
+        self::assertSame(
+            [(string) $administrator->getId()],
+            array_map(strval(...), $this->connection()->fetchFirstColumn("SELECT DISTINCT actor_id FROM audit_log WHERE intent = 'encounter.curation.entry_created'")),
+        );
+    }
+
     public function testConflictsStopTheImport(): void
     {
-        UserFactory::createOne(['username' => 'admin']);
+        UserFactory::new()->asAdmin()->create();
         file_put_contents($this->file, CurationPackageData::json(CurationPackageData::package(
             diagrams: [CurationPackageData::entry('allergie', 'Allergie (Erwachsene)', 'Allergy', 'orbis_export'), CurationPackageData::entry('kieferprobleme', 'Kieferprobleme')],
         )));
@@ -120,7 +136,7 @@ final class CurationPackageCommandTest extends KernelTestCase
 
     public function testDryRunListsRulesAddedToAnExistingArea(): void
     {
-        UserFactory::createOne(['username' => 'admin']);
+        UserFactory::new()->asAdmin()->create();
         file_put_contents($this->file, CurationPackageData::json(CurationPackageData::package(
             diagrams: [CurationPackageData::seededAllergy(), ...CurationPackageData::seededTraumaDiagrams()],
             areas: [CurationPackageData::seededAbdominalTrauma(rules: [
@@ -145,9 +161,9 @@ final class CurationPackageCommandTest extends KernelTestCase
         self::assertSame(Command::FAILURE, $tester->execute(['--source' => $this->file, '--user' => '999999']));
         self::assertStringContainsString('No user found with ID 999999.', $this->flat($tester->getDisplay()));
         self::assertSame(Command::FAILURE, $tester->execute(['--source' => $this->file]));
-        self::assertStringContainsString('No user "admin" found. Pass an existing user ID with --user=.', $this->flat($tester->getDisplay()));
+        self::assertStringContainsString('No active administrator found. Create one first or pass --user=<user id>.', $this->flat($tester->getDisplay()));
 
-        UserFactory::createOne(['username' => 'admin']);
+        UserFactory::new()->asAdmin()->create();
         self::assertSame(Command::FAILURE, $tester->execute(['--source' => $this->file]));
         $display = $this->flat($tester->getDisplay());
         self::assertStringContainsString('is not a valid curation package (1 problem(s))', $display);
