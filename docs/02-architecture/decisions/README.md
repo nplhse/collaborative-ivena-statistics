@@ -38,7 +38,7 @@ Each ADR includes:
 | [020](020-portable-reference-catalog.md) | Portable reference catalog, private reference data outside the repository, and synthetic data from code | accepted |
 | [021](021-wall-clock-access.md) | Read the current time only through the Symfony clock | accepted |
 | [022](022-synthetic-data-generation.md) | Synthetic data generation with hospital profiles, pattern packages and scenario overlays | accepted |
-| [023](023-demo-environment.md) | Separate demo environment with its own database, storage and synthetic data | accepted |
+| [023](023-demo-environment.md) | Separate demo environment with its own database, storage and synthetic data (amended: ADR 061) | accepted |
 | [024](024-gitflow-with-main-as-default-branch.md) | Gitflow with `main` as the default branch | accepted |
 | [025](025-audit-log-correlation-and-timeline-grouping.md) | Audit log correlation and timeline grouping | accepted |
 | [026](026-encounter-data-context-and-exchange-format.md) | Encounter data context, source profiles and canonical exchange format (amended: ADR 037) | accepted |
@@ -72,10 +72,11 @@ Each ADR includes:
 | [054](054-free-text-extraction.md) | Extraction of vehicle call signs and pathogens from the IVENA free text | accepted |
 | [055](055-one-hospital-per-import-and-ivena-short-names.md) | One hospital per import, matched by IVENA short names | accepted |
 | [056](056-health-status-in-sentry.md) | Health status in Sentry | accepted |
-| [057](057-plugins-as-separate-packages.md) | Plugins as separate Composer packages (amended: ADR 059) | accepted |
+| [057](057-plugins-as-separate-packages.md) | Plugins as separate Composer packages (amended: ADR 059, ADR 061) | accepted |
 | [058](058-differencing-between-published-results.md) | Differencing between published results | accepted |
 | [059](059-plugin-contributions-to-statistics.md) | Plugin contributions to statistics | accepted |
 | [060](060-saved-explorer-views-on-public-pages.md) | Saved Explorer views on public pages | accepted |
+| [061](061-application-installations-and-plugins.md) | Application, installations and plugins | accepted |
 
 ## Template
 

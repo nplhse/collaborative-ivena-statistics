@@ -1,6 +1,7 @@
 # ADR 023: Separate demo environment with its own database, storage and synthetic data
 
-**Status:** accepted
+**Status:** accepted (amended: ADR 061, see
+[the amendment](#amendment-december-2026-adr-061-the-demo-as-an-installation))
 
 ## Context
 
@@ -282,6 +283,19 @@ Alternatives considered: a `staging` environment of its own (more configuration 
 installation), a deploy task per staging feature in `deploy.php` (more code than the host options
 need), and staging in the production account (shared quota and database server).
 
+## Amendment (December 2026, ADR 061): the demo as an installation
+
+With application 0.6.0, a demo is an installation of its own, created from the project template
+([ADR 061](061-application-installations-and-plugins.md)). The isolation described above stays valid.
+
+- The project template brings the development packages that the demo needs. Composer does not install `require-dev` of
+  the application in an installation.
+- The application contains no plugin, so a demo shows ED data only when the ED visit plugin is installed. Plugins can
+  add sample data after the application has created its own.
+- Loading the fixtures again needs an explicit approval, as a question or as a command line option, for example for the
+  regular reset of a demo. The option does not skip the guard of the demo database. Uploaded files do not block the
+  reset: it deletes them too, also real exports that were loaded with the target hospital override.
+
 ## Consequences
 
 - Dev and demo run side by side (ports 8000 and 8001) without sharing data, uploads or caches.
@@ -313,4 +327,5 @@ need), and staging in the production account (shared quota and database server).
 ## References
 
 - Issue #791, operations guide [demo-environment.md](../../05-operations/demo-environment.md)
-- [ADR 020](020-portable-reference-catalog.md), [ADR 022](022-synthetic-data-generation.md)
+- [ADR 020](020-portable-reference-catalog.md), [ADR 022](022-synthetic-data-generation.md),
+  [ADR 061](061-application-installations-and-plugins.md)
