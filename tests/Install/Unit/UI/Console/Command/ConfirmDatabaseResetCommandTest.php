@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Install\Unit\UI\Console\Command;
 
-use App\Install\UI\Console\Command\ConfirmSampleDataCommand;
+use App\Install\Infrastructure\Query\ExistingInstallationQuery;
+use App\Install\UI\Console\Command\ConfirmDatabaseResetCommand;
+use App\Install\UI\Console\DatabaseResetApproval;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Driver\PDO\Exception as DriverException;
 use Doctrine\DBAL\Exception\ConnectionException;
@@ -14,22 +16,21 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
-final class ConfirmSampleDataCommandTest extends TestCase
+final class ConfirmDatabaseResetCommandTest extends TestCase
 {
-    public function testStopsInAnotherEnvironmentWithoutAQuestion(): void
+    public function testNeverRunsInProductionEvenWithAnApproval(): void
     {
         $tester = $this->tester('prod', installed: true);
 
-        self::assertSame(Command::FAILURE, $tester->execute(['environment' => 'demo']));
-        self::assertStringContainsString('This needs APP_ENV=demo, but the application runs with APP_ENV=prod', $this->display($tester));
-        self::assertStringNotContainsString('Replace the data?', $this->display($tester));
+        self::assertSame(Command::FAILURE, $tester->execute(['--replace-data' => true]));
+        self::assertStringContainsString('only runs with APP_ENV=dev or demo, not with APP_ENV=prod', $this->display($tester));
     }
 
     public function testDoesNotAskForAnEmptyDatabase(): void
     {
         $tester = $this->tester('dev', installed: false);
 
-        self::assertSame(Command::SUCCESS, $tester->execute(['environment' => 'dev']));
+        self::assertSame(Command::SUCCESS, $tester->execute([]));
         self::assertSame('', $this->display($tester));
     }
 
@@ -37,7 +38,7 @@ final class ConfirmSampleDataCommandTest extends TestCase
     {
         $tester = $this->tester('dev', installed: null);
 
-        self::assertSame(Command::SUCCESS, $tester->execute(['environment' => 'dev']));
+        self::assertSame(Command::SUCCESS, $tester->execute([]));
         self::assertSame('', $this->display($tester));
     }
 
@@ -50,20 +51,37 @@ final class ConfirmSampleDataCommandTest extends TestCase
     }
 
     #[DataProvider('answers')]
-    public function testAsksBeforeAnInstallationIsReplaced(string $answer, int $status): void
+    public function testAsksBeforeAnInstallationIsDeleted(string $answer, int $status): void
     {
         $tester = $this->tester('dev', installed: true);
         $tester->setInputs([$answer]);
 
-        self::assertSame($status, $tester->execute(['environment' => 'dev']));
+        self::assertSame($status, $tester->execute([]));
         self::assertStringContainsString('The database "app" (APP_ENV=dev) already holds an installation', $this->display($tester));
     }
 
-    public function testKeepsAnInstallationWhenNobodyCanAnswer(): void
+    public function testARunWithoutATerminalIsNoApproval(): void
     {
         $tester = $this->tester('dev', installed: true);
 
-        self::assertSame(Command::FAILURE, $tester->execute(['environment' => 'dev'], ['interactive' => false]));
+        self::assertSame(Command::FAILURE, $tester->execute([], ['interactive' => false]));
+        self::assertSame(Command::SUCCESS, $tester->execute(['--replace-data' => true], ['interactive' => false]));
+    }
+
+    public function testRealImportsAreProtectedEvenWithAnApproval(): void
+    {
+        $tester = $this->tester('dev', installed: true, realImports: true);
+
+        self::assertSame(Command::FAILURE, $tester->execute(['--replace-data' => true]));
+        self::assertStringContainsString('holds imports that are not synthetic', $this->display($tester));
+    }
+
+    public function testInTheDemoAnApprovalIsSufficientForUploadedFiles(): void
+    {
+        $tester = $this->tester('demo', installed: true, realImports: true);
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['--replace-data' => true]));
+        self::assertSame(Command::FAILURE, $tester->execute([], ['interactive' => false]));
     }
 
     /** The output with SymfonyStyle's line wrapping undone. */
@@ -75,10 +93,11 @@ final class ConfirmSampleDataCommandTest extends TestCase
     /**
      * @param bool|null $installed null: the database does not exist
      */
-    private function tester(string $kernelEnvironment, ?bool $installed): CommandTester
+    private function tester(string $environment, ?bool $installed, bool $realImports = false): CommandTester
     {
         $connection = $this->createStub(Connection::class);
         $connection->method('getDatabase')->willReturn('app');
+        $connection->method('fetchOne')->willReturn($realImports);
         if (null === $installed) {
             $connection->method('createSchemaManager')->willThrowException(new ConnectionException(DriverException::new(new \PDOException('database "app" does not exist')), null));
         } else {
@@ -87,6 +106,6 @@ final class ConfirmSampleDataCommandTest extends TestCase
             $connection->method('createSchemaManager')->willReturn($schemaManager);
         }
 
-        return new CommandTester(new ConfirmSampleDataCommand($connection, $kernelEnvironment));
+        return new CommandTester(new ConfirmDatabaseResetCommand(new DatabaseResetApproval(new ExistingInstallationQuery($connection, $environment), $connection, $environment)));
     }
 }

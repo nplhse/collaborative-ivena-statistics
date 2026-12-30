@@ -149,7 +149,7 @@ backup-restore: ## Restore the newest backup in BACKUP_DIR, or BACKUP=<directory
 env-check: ## Validate environment variables (dev profile; use --check-profile=beta on server)
 	@$(CONSOLE) app:check:environment --skip-database
 
-fixtures: ## Purge the database and load dev demo fixtures
+fixtures: ## Replace the content of the database with the sample data; asks first
 	@$(FIXTURES_XDEBUG) $(SYMFONY) composer load-fixtures
 
 TRANS_DOMAINS := messages statistics allocation import user content onboarding feedback engagement admin shared errors validators
@@ -353,14 +353,16 @@ purge-runtime: ## Remove compiled assets, uploads, imports, cache, and logs
 	@mkdir -p var/imports var/imports/rejects
 	@rm -rf var/cache/* var/logs/*
 
-purge: purge-runtime ## Clear runtime files, drop and recreate the DB (no fixtures)
-	@$(SYMFONY) composer setup-database
+purge: ## Clear runtime files, drop and recreate the DB (no fixtures); asks first, refuses real imports
+	@$(CONSOLE) app:database:confirm-reset $(if $(REPLACE_DATA),--replace-data)
+	@$(MAKE) purge-runtime
+	@$(CONSOLE) doctrine:database:drop --if-exists --force
+	@$(CONSOLE) doctrine:database:create
+	@$(CONSOLE) doctrine:migrations:migrate --no-interaction
 	@$(MAKE) warmup
 
-reset: purge-runtime ## Like purge, then load demo fixtures
-	@$(SYMFONY) composer setup-database
-	@$(MAKE) warmup
-	@$(MAKE) fixtures
+reset: purge ## Like purge, then load demo fixtures (asks once)
+	@$(FIXTURES_XDEBUG) $(CONSOLE) app:fixtures:load --replace-data --no-debug
 
 clear: ## Remove vendor/, compiled assets, cache and logs
 	@rm -rf vendor/*

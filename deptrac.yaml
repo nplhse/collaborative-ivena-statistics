@@ -417,6 +417,12 @@ deptrac:
                     type: directory
                     value: src/Install/Application/.*
         -
+            name: Install_Infrastructure
+            collectors:
+                -
+                    type: directory
+                    value: src/Install/Infrastructure/.*
+        -
             name: Install_UI
             collectors:
                 -
@@ -1127,8 +1133,14 @@ deptrac:
             - User_Domain
             - User_Infrastructure
             - User_UI
+        Install_Infrastructure:
+            - Install_Application
+            - Shared_Application
+            - Shared_Domain
+            - Shared_Infrastructure
         Install_UI:
             - Install_Application
+            - Install_Infrastructure
             - Install_UI
             - Shared_Application
             - Shared_Domain

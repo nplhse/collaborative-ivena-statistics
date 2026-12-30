@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DataFixtures\Purger;
 
+use App\Install\Infrastructure\Query\ExistingInstallationQuery;
 use App\Statistics\Infrastructure\MaterializedView\StatisticsMaterializedViewDropper;
 use App\Statistics\Infrastructure\MaterializedView\StatisticsMaterializedViewGroups;
 use App\Statistics\Infrastructure\Query\Overview\OverviewMaterializedViewsInstaller;
@@ -21,6 +22,7 @@ final readonly class MaterializedViewAwareOrmPurgerFactory implements PurgerFact
         private OverviewMaterializedViewsInstaller $materializedViewsInstaller,
         /** @var iterable<FixturePurgeParticipantInterface> */
         private iterable $participants,
+        private ExistingInstallationQuery $installation,
     ) {
     }
 
@@ -42,6 +44,7 @@ final readonly class MaterializedViewAwareOrmPurgerFactory implements PurgerFact
             $this->materializedViewDropper,
             $this->materializedViewsInstaller,
             $this->participants,
+            $this->installation,
             $em->getConnection(),
         );
     }

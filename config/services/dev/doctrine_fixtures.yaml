@@ -13,6 +13,7 @@ when@dev: &materialized_view_orm_purger
                 $materializedViewsInstaller: '@App\Statistics\Infrastructure\Query\Overview\OverviewMaterializedViewsInstaller'
                 # Plugins keep their maintained tables and rebuild derived data (FixturePurgeParticipantInterface, #1300).
                 $participants: !tagged_iterator app.fixtures.purge_participant
+                $installation: '@App\Install\Infrastructure\Query\ExistingInstallationQuery'
 
 when@test: *materialized_view_orm_purger
 when@demo: *materialized_view_orm_purger

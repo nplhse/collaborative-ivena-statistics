@@ -171,15 +171,9 @@
         "post-update-cmd": [
             "@auto-scripts"
         ],
-        "setup-database": [
-            "@php bin/console doctrine:database:drop --if-exists --force",
-            "@php bin/console doctrine:database:create",
-            "@php bin/console doctrine:migrations:migrate --no-interaction"
-        ],
         "load-fixtures": [
-            "@php bin/console doctrine:fixtures:load --group=dev --no-interaction --no-debug",
-            "@php bin/console app:statistics:rebuild-closure-volume-projection --apply",
-            "@php bin/console app:statistics:refresh-mviews --apply"
+            "Composer\\Config::disableProcessTimeout",
+            "@php bin/console app:fixtures:load --no-debug"
         ],
         "setup-instance": [
             "@php bin/console cache:clear",
@@ -190,18 +184,17 @@
         "setup-dev": [
             "Composer\\Config::disableProcessTimeout",
             "@putenv XDEBUG_MODE=off",
-            "@php bin/console app:install:confirm-sample-data dev",
-            "@setup-instance",
-            "@load-fixtures",
+            "@php bin/console cache:clear",
+            "@php bin/console app:fixtures:load dev --no-debug",
+            "@php bin/console asset-map:compile",
             "@setup-test-env"
         ],
         "setup-demo": [
             "Composer\\Config::disableProcessTimeout",
             "@putenv XDEBUG_MODE=off",
             "rm -rf var/cache/demo",
-            "@php bin/console app:install:confirm-sample-data demo",
-            "@setup-instance",
-            "@load-fixtures"
+            "@php bin/console app:fixtures:load demo --no-debug",
+            "@php bin/console asset-map:compile"
         ],
         "setup-test-env": [
             "@php bin/console cache:clear --no-warmup --env test",
@@ -224,10 +217,9 @@
     },
     "scripts-descriptions": {
         "setup-instance": "Create the database if it is missing, run the migrations and build the assets; never drops data",
-        "setup-dev": "Set up a development environment: setup-instance, sample data and the test database",
-        "setup-demo": "Set up a demo (APP_ENV=demo): setup-instance and sample data",
-        "setup-database": "Drop and recreate the database without sample data",
-        "load-fixtures": "Replace the content of the database with sample data",
+        "setup-dev": "Set up a development environment: database, sample data, assets and the test database",
+        "setup-demo": "Set up a demo (APP_ENV=demo): database, sample data and assets",
+        "load-fixtures": "Replace the content of the database with sample data; asks first",
         "setup-test-env": "Drop and recreate the test database"
     },
     "conflict": {
