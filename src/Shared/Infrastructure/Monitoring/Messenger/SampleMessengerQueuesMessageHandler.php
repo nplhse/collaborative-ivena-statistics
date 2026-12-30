@@ -16,6 +16,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * Stores one sample per hour of the Doctrine queues (messenger_messages, ADR 003): messages ready to be handled,
  * waiting for a retry or delay, in the failure queue, and the age of the oldest ready one (ADR 019). Running it
  * again in the same hour replaces that hour's sample. Doctrine stores the queue's times in UTC without a zone.
+ * Queues that cannot be read get no sample (#3501).
  */
 #[AsMessageHandler]
 final readonly class SampleMessengerQueuesMessageHandler
@@ -26,6 +27,7 @@ final readonly class SampleMessengerQueuesMessageHandler
         private Connection $connection,
         private ClockInterface $clock,
         private CurrentJobRunInterface $jobRun,
+        private MessengerQueueAccess $queueAccess,
         private ?OperationalMetrics $metrics = null,
     ) {
     }
@@ -33,6 +35,12 @@ final readonly class SampleMessengerQueuesMessageHandler
     /** @psalm-suppress UnusedParam The message type selects the handler; it carries no data. */
     public function __invoke(SampleMessengerQueuesMessage $message): void
     {
+        if (!$this->queueAccess->isReadable()) {
+            $this->jobRun->markSkipped('queues_not_readable');
+
+            return;
+        }
+
         $now = $this->clock->now()->setTimezone(new \DateTimeZone('UTC'));
         $state = $this->connection->fetchAssociative(
             <<<'SQL'

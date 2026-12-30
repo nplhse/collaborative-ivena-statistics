@@ -24,4 +24,10 @@ final readonly class MessengerTransportRowDto
     {
         return null !== $this->queueName;
     }
+
+    /** False when the transport has a queue that cannot be read (#3501). */
+    public function isMeasured(): bool
+    {
+        return null !== $this->pending;
+    }
 }

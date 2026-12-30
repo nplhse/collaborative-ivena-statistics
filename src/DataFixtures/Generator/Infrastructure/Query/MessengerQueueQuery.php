@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\DataFixtures\Generator\Infrastructure\Query;
 
 use App\DataFixtures\Generator\Application\Run\WorkerState;
+use App\Shared\Infrastructure\Monitoring\Messenger\MessengerQueueAccess;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 
 /**
  * Reads the Doctrine Messenger queues the background stage of a generation run uses (`high` for imports, `low` for
- * projections and the final stage). Read-only; without the table (another transport) the state is unknown.
+ * projections and the final stage). Read-only; without the table or with another transport the state is unknown.
  */
 final readonly class MessengerQueueQuery
 {
@@ -21,12 +22,13 @@ final readonly class MessengerQueueQuery
     public function __construct(
         private Connection $connection,
         private ClockInterface $clock,
+        private MessengerQueueAccess $queueAccess,
     ) {
     }
 
     public function workerState(): WorkerState
     {
-        if (!$this->connection->createSchemaManager()->tablesExist(['messenger_messages'])) {
+        if (!$this->queueAccess->isReadable() || !$this->connection->createSchemaManager()->tablesExist(['messenger_messages'])) {
             return WorkerState::unknown();
         }
 

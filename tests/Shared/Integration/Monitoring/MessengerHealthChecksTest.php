@@ -14,6 +14,7 @@ use App\Shared\Infrastructure\Monitoring\Health\MessengerRetryHealthCheck;
 use App\Shared\Infrastructure\Monitoring\Health\MessengerStalledHealthCheck;
 use App\Shared\Infrastructure\Monitoring\Health\ScheduledJobsHealthCheck;
 use App\Shared\Infrastructure\Monitoring\JobRun\JobRunThresholdConfig;
+use App\Shared\Infrastructure\Monitoring\Messenger\MessengerQueueAccess;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -129,6 +130,17 @@ final class MessengerHealthChecksTest extends KernelTestCase
         $outcome = $this->outcome($this->stalled());
 
         self::assertSame([HealthCheckStatus::Healthy, 'ok'], $outcome);
+    }
+
+    public function testQueuesThatCannotBeReadAreDegradedInsteadOfHealthy(): void
+    {
+        $query = new MessengerHealthQuery($this->connection(), new MessengerQueueAccess('redis://localhost'));
+
+        $backlog = $this->outcome(new MessengerBacklogHealthCheck($query, $this->settings(), $this->clock()));
+        $stalled = $this->outcome(new MessengerStalledHealthCheck($query, $this->settings(), $this->clock()));
+
+        self::assertSame([HealthCheckStatus::Degraded, 'unknown: the queues cannot be read'], $backlog);
+        self::assertSame([HealthCheckStatus::Degraded, 'unknown: the queues cannot be read'], $stalled);
     }
 
     public function testTenAttemptsAreTooFewToJudgeTheRetryRate(): void
@@ -451,7 +463,7 @@ SQL,
 
     private function query(): MessengerHealthQuery
     {
-        return new MessengerHealthQuery($this->connection());
+        return new MessengerHealthQuery($this->connection(), new MessengerQueueAccess('doctrine://default'));
     }
 
     private function connection(): Connection

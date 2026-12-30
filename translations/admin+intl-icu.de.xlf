@@ -925,6 +925,14 @@
         <source>ops.messenger.card.oldest</source>
         <target>Älteste wartet seit {date}</target>
       </trans-unit>
+      <trans-unit id="opsMsgUnknown01de" resname="ops.messenger.unknown">
+        <source>ops.messenger.unknown</source>
+        <target>Unbekannt</target>
+      </trans-unit>
+      <trans-unit id="opsMsgUnknown02de" resname="ops.messenger.unknown.hint">
+        <source>ops.messenger.unknown.hint</source>
+        <target>Die Warteschlangen lassen sich mit diesem Transport nicht auslesen.</target>
+      </trans-unit>
       <trans-unit id="opsMsg20de" resname="ops.messenger.section.transports">
         <source>ops.messenger.section.transports</source>
         <target>Transports</target>

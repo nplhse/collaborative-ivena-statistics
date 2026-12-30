@@ -16,7 +16,7 @@ Sentry stays the place for exceptions and traces. No level stores message payloa
 
 ## Messenger page
 
-Choose 24 hours (default), 7 days or 30 days. The queues always show their current state.
+Choose 24 hours (default), 7 days or 30 days. The queues always show their current state, or "Unknown" when they cannot be read ([other transports](../02-architecture/messenger-and-scheduler.md#other-transports)).
 
 - **KPIs:**
   - handled messages, and how many only after a retry
@@ -25,7 +25,7 @@ Choose 24 hours (default), 7 days or 30 days. The queues always show their curre
   - average and longest duration, and the highest peak memory
   - messages pending now, and those waiting for a retry
   - last activity, and the size of the failure queue (links to **Failed messages**)
-- **History:** handled, retried and failed messages as bars; average duration and the queue backlog as lines. One point per hour, per day for 30 days. Gaps in the backlog line mean no queue sample was taken: the scheduler or the worker did not run.
+- **History:** handled, retried and failed messages as bars; average duration and the queue backlog as lines. One point per hour, per day for 30 days. Gaps in the backlog line mean no queue sample was taken: the scheduler or the worker did not run, or the queues cannot be read.
 - **Transports:** per transport, pending messages, messages waiting for a retry, the oldest pending message and the counters of the period. `scheduler_default` has no queue ("No queue to measure"); whether its jobs run shows in the job runs.
 - **Message types:** attempts, success and retry rate, duration, highest peak memory and last activity per message class.
 - **Recent failures:** failed attempts grouped by message type and exception class: how many were retried, how many given up. Details are in Sentry and, for messages given up, in the failure queue.

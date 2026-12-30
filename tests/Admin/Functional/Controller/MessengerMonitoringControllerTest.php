@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Admin\Functional\Controller;
 
+use App\Shared\Infrastructure\Monitoring\Messenger\MessengerQueueAccess;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -77,6 +78,20 @@ final class MessengerMonitoringControllerTest extends WebTestCase
         $history = json_decode((string) $crawler->filter('[data-controller="messenger-history-chart"]')->attr('data-messenger-history-chart-chart-value'), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($history);
         self::assertSame(13, array_sum($history['handled']), 'the chart gets the history of the period');
+    }
+
+    public function testQueuesThatCannotBeReadAreShownAsUnknown(): void
+    {
+        $client = $this->adminClient();
+        self::getContainer()->set(MessengerQueueAccess::class, new MessengerQueueAccess('redis://localhost'));
+        $this->queued('failed', '2026-11-12 12:30', '2026-11-12 12:30');
+
+        $crawler = $client->request(Request::METHOD_GET, '/admin/operations/messenger');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('Unknown', trim($crawler->filter('[data-messenger-kpi="pending"]')->text()));
+        self::assertSame('Unknown', trim($crawler->filter('tr[data-transport="async_priority_high"] td')->first()->text()));
+        self::assertSame('1', trim($crawler->filter('tr[data-transport="failed"] td')->first()->text()), 'the failure queue is always in the database');
     }
 
     public function testThePeriodIsChosenInTheQuery(): void

@@ -13,11 +13,12 @@ use App\Shared\Application\Health\HealthCheckStatus;
 final readonly class MessengerStatusDto
 {
     /**
-     * @param array<string, int> $pendingByQueue messages ready to be handled, per queue (failure queue excluded)
+     * @param array<string, int>|null $pendingByQueue messages ready to be handled, per queue (failure queue excluded);
+     *                                                null when the queues cannot be read (#3501)
      */
     public function __construct(
         public HealthCheckStatus $status,
-        public array $pendingByQueue,
+        public ?array $pendingByQueue,
         public int $failedCount,
         public ?\DateTimeImmutable $oldestPendingAt,
         public string $detailUrl,
@@ -25,8 +26,8 @@ final readonly class MessengerStatusDto
     ) {
     }
 
-    public function pendingTotal(): int
+    public function pendingTotal(): ?int
     {
-        return array_sum($this->pendingByQueue);
+        return null === $this->pendingByQueue ? null : array_sum($this->pendingByQueue);
     }
 }

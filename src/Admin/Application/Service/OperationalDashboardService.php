@@ -78,11 +78,13 @@ final readonly class OperationalDashboardService
             }
         }
 
+        $readable = $this->messengerMonitoringService->queuesReadable();
+
         return new MessengerStatusDto(
             status: $status,
-            pendingByQueue: $pendingByQueue,
+            pendingByQueue: $readable ? $pendingByQueue : null,
             failedCount: $queues[MessengerMonitoringService::FAILED_QUEUE]['pending'] ?? 0,
-            oldestPendingAt: $oldestPendingAt,
+            oldestPendingAt: $readable ? $oldestPendingAt : null,
             detailUrl: $this->adminUrlGenerator->setRoute('app_admin_dashboard_operations_messenger')->generateUrl(),
             failedMessagesUrl: $this->generateFailedMessagesUrl(),
         );

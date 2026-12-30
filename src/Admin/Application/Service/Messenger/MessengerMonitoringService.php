@@ -10,6 +10,7 @@ use App\Admin\Application\DTO\Messenger\MessengerMessageTypeRowDto;
 use App\Admin\Application\DTO\Messenger\MessengerMonitoringReportDto;
 use App\Admin\Application\DTO\Messenger\MessengerTransportRowDto;
 use App\Admin\Infrastructure\Repository\MessengerMonitoringRepository;
+use App\Shared\Infrastructure\Monitoring\Messenger\MessengerQueueAccess;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -39,6 +40,7 @@ final readonly class MessengerMonitoringService
     public function __construct(
         private MessengerMonitoringRepository $repository,
         private ClockInterface $clock,
+        private MessengerQueueAccess $queueAccess,
     ) {
     }
 
@@ -49,13 +51,15 @@ final readonly class MessengerMonitoringService
         $countsByTransport = $this->repository->countsByTransport($since);
         $queues = $this->repository->queues($now);
 
+        $readable = $this->queueAccess->isReadable();
+
         $transports = [];
         $totals = new MessengerCountsDto();
         $pending = 0;
         $waiting = 0;
         foreach (array_unique([...array_keys(self::TRANSPORTS), ...array_keys($countsByTransport)]) as $name) {
             $queueName = self::TRANSPORTS[$name] ?? null;
-            $queue = null === $queueName ? null : ($queues[$queueName] ?? ['pending' => 0, 'waiting' => 0, 'oldestPendingAt' => null]);
+            $queue = null === $queueName || (!$readable && self::FAILED_QUEUE !== $queueName) ? null : ($queues[$queueName] ?? ['pending' => 0, 'waiting' => 0, 'oldestPendingAt' => null]);
             $counts = $countsByTransport[$name] ?? new MessengerCountsDto();
             $transports[] = new MessengerTransportRowDto($name, $queueName, $queue['pending'] ?? null, $queue['waiting'] ?? null, $queue['oldestPendingAt'] ?? null, $counts);
 
@@ -74,8 +78,8 @@ final readonly class MessengerMonitoringService
         return new MessengerMonitoringReportDto(
             $period,
             $totals,
-            $pending,
-            $waiting,
+            $readable ? $pending : null,
+            $readable ? $waiting : null,
             $queues[self::FAILED_QUEUE]['pending'] ?? 0,
             $this->repository->lastActivity(),
             $transports,
@@ -83,6 +87,14 @@ final readonly class MessengerMonitoringService
             $this->repository->failures($since, self::FAILURE_ROWS),
             $this->history($now, $since, $period),
         );
+    }
+
+    /**
+     * False when only the failure queue can be read, because the other queues use another transport (#3501).
+     */
+    public function queuesReadable(): bool
+    {
+        return $this->queueAccess->isReadable();
     }
 
     /**

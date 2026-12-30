@@ -18,6 +18,19 @@ Configured in `config/packages/messenger.yaml`:
 
 Default DSN: `doctrine://default?auto_setup=0` (PostgreSQL `messenger_messages` table).
 
+### Other transports
+
+Doctrine is the only supported transport ([ADR 061](decisions/061-application-installations-and-plugins.md)). `MessengerQueueAccess` checks whether `MESSENGER_TRANSPORT_DSN` points to the table `messenger_messages` of the default connection. If it does not, the application cannot see waiting or running work (#3501):
+
+- Three operations are refused: the restore of a backup, `app:reference:import --mode=replace` and `app:dev:reset-operational-data`. There is no option to skip this check.
+- The health checks `messenger_backlog` and `messenger_stalled` are `degraded` with the value `unknown: the queues cannot be read`.
+- The admin dashboard and the Messenger page show the queues as unknown. The hourly job `messenger_queue_sample` ends as skipped and stores no sample.
+- `app:check:environment` shows a warning.
+
+The failure queue is not affected: the transport `failed` always uses the database.
+
+Limit: only the variable is checked. A transport that is changed directly in `config/packages/messenger.yaml` is not recognised.
+
 ## Message routing (examples)
 
 | Message | Transport |

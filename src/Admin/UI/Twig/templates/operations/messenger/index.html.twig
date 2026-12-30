@@ -80,8 +80,13 @@
         <div class="col-sm-6 col-xl-2">
             <div class="card h-100"><div class="card-body">
                 <div class="text-secondary small">{{ 'ops.messenger.kpi.pending'|trans({}, 'admin') }}</div>
-                <div class="fs-3 fw-bold" data-messenger-kpi="pending">{{ report.pending|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
-                <div class="text-secondary small">{{ 'ops.messenger.kpi.waiting'|trans({count: report.waitingForRetry}, 'admin') }}</div>
+                {% if report.pending is null %}
+                    <div class="fs-5 fw-bold" data-messenger-kpi="pending">{{ 'ops.messenger.unknown'|trans({}, 'admin') }}</div>
+                    <div class="text-secondary small">{{ 'ops.messenger.unknown.hint'|trans({}, 'admin') }}</div>
+                {% else %}
+                    <div class="fs-3 fw-bold" data-messenger-kpi="pending">{{ report.pending|format_number({fraction_digit: 0, rounding_mode: 'halfup'}) }}</div>
+                    <div class="text-secondary small">{{ 'ops.messenger.kpi.waiting'|trans({count: report.waitingForRetry}, 'admin') }}</div>
+                {% endif %}
             </div></div>
         </div>
         <div class="col-sm-6 col-xl-2">
@@ -145,7 +150,9 @@
                     {% for row in report.transports %}
                         <tr data-transport="{{ row.name }}">
                             <th scope="row" class="fw-semibold"><code>{{ row.name }}</code></th>
-                            {% if row.hasQueue %}
+                            {% if row.hasQueue and not row.measured %}
+                                <td colspan="3" class="text-secondary small">{{ 'ops.messenger.unknown'|trans({}, 'admin') }}</td>
+                            {% elseif row.hasQueue %}
                                 <td class="text-end">{{ row.pending }}</td>
                                 <td class="text-end">{{ row.waitingForRetry }}</td>
                                 <td>{{ _self.time(row.oldestPendingAt) }}</td>

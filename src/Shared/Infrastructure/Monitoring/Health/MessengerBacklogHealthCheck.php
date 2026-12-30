@@ -12,6 +12,7 @@ use Psr\Clock\ClockInterface;
 /**
  * Messenger backlog (ADR 019): degraded or unhealthy when the oldest message that is ready to be handled waits
  * longer than the configured limits. An empty queue is healthy; delayed messages and the failure queue do not count.
+ * Queues that cannot be read are degraded, not healthy (#3501).
  */
 final readonly class MessengerBacklogHealthCheck implements HealthCheckContributorInterface
 {
@@ -28,9 +29,14 @@ final readonly class MessengerBacklogHealthCheck implements HealthCheckContribut
     public function check(): HealthCheckResult
     {
         $now = $this->clock->now();
+        $queues = $this->query->readyQueues($now);
+        if (null === $queues) {
+            return new HealthCheckResult(self::KEY, HealthCheckStatus::Degraded, MessengerHealthQuery::UNKNOWN);
+        }
+
         $oldestQueue = null;
         $oldestMinutes = 0;
-        foreach ($this->query->readyQueues($now) as $queue => $state) {
+        foreach ($queues as $queue => $state) {
             $minutes = intdiv(max(0, $now->getTimestamp() - $state['oldestAt']->getTimestamp()), 60);
             if (null === $oldestQueue || $minutes > $oldestMinutes) {
                 $oldestQueue = $queue;

@@ -7,6 +7,7 @@ namespace App\Tests\Admin\Integration\Service;
 use App\Admin\Application\DTO\HealthStatusDto;
 use App\Admin\Application\Service\OperationalDashboardService;
 use App\Shared\Application\Health\HealthCheckStatus;
+use App\Shared\Infrastructure\Monitoring\Messenger\MessengerQueueAccess;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -73,6 +74,18 @@ final class OperationalDashboardServiceTest extends KernelTestCase
         self::assertSame(['high' => 0, 'low' => 0, 'mail' => 0], $status->pendingByQueue);
         self::assertSame(0, $status->failedCount);
         self::assertNull($status->oldestPendingAt);
+    }
+
+    public function testQueuesThatCannotBeReadAreUnknownButTheFailureQueueStillCounts(): void
+    {
+        self::getContainer()->set(MessengerQueueAccess::class, new MessengerQueueAccess('redis://localhost'));
+        $this->queued('failed', '2026-11-13 11:30', '2026-11-13 11:30');
+
+        $status = $this->service()->getMessengerStatus($this->health());
+
+        self::assertNull($status->pendingByQueue);
+        self::assertNull($status->pendingTotal());
+        self::assertSame(1, $status->failedCount);
     }
 
     public function testTheCardLinksToTheMessengerPageAndTheFailureQueue(): void

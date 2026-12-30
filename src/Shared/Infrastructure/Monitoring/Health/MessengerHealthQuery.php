@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Monitoring\Health;
 
+use App\Shared\Infrastructure\Monitoring\Messenger\MessengerQueueAccess;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
@@ -15,18 +16,27 @@ final readonly class MessengerHealthQuery
 {
     public const string FAILED_QUEUE = 'failed';
 
+    /** Value of a check that needs the queues when they cannot be read. */
+    public const string UNKNOWN = 'unknown: the queues cannot be read';
+
     public function __construct(
         private Connection $connection,
+        private MessengerQueueAccess $queueAccess,
     ) {
     }
 
     /**
      * Messages ready to be handled now, per queue (the failure queue and delayed messages are not ready).
+     * Null when the queues cannot be read (#3501).
      *
-     * @return array<string, array{pending: int, oldestAt: \DateTimeImmutable}>
+     * @return array<string, array{pending: int, oldestAt: \DateTimeImmutable}>|null
      */
-    public function readyQueues(\DateTimeImmutable $now): array
+    public function readyQueues(\DateTimeImmutable $now): ?array
     {
+        if (!$this->queueAccess->isReadable()) {
+            return null;
+        }
+
         $rows = $this->connection->fetchAllAssociative(
             <<<'SQL'
 SELECT queue_name, COUNT(*) AS pending, MIN(created_at) AS oldest_at
