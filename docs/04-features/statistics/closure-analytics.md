@@ -733,12 +733,17 @@ the rebuild, so the values are the same as the calculated ones. Do not filter on
 the values themselves decide: PostgreSQL has no statistics for it and then expects far too few rows.
 
 Not stored are the scope `hospital` and metrics that an event did not close (relevance `none`), because no page reads
-them. On a copy of the production data of December 2026 the projection needs 426 MB instead of 2.2 GB.
+them. The hospital volume is still on every department and speciality row. Its expected value uses the reference window
+around the closure of this population, not the window around the whole event as in the former hospital rows. On a copy
+of the production data of December 2026 the projection needs 426 MB instead of 2.2 GB.
 
 The migration and the publishing of a rebuild run as SQL inside PostgreSQL and load no rows into PHP. A full rebuild
 still fills a build table with one row per metric first, so it needs several times the final space for a short time
-(estimated 3 GB on that copy). A rebuild of single hospitals replaces their rows; autovacuum frees the space of the
+(3.8 GB on that copy, temporary files included). A rebuild of single hospitals replaces their rows; autovacuum frees the space of the
 old rows for the next rebuild. Writes go to the tables, never to the view.
+
+The view repeats the formula of `ClosureVolumeRate`. A change of the formula therefore needs a migration that creates the
+view again and a full rebuild. `ClosureVolumeHourStorageTest` fails when only one of both changes.
 
 ### Volume read performance
 

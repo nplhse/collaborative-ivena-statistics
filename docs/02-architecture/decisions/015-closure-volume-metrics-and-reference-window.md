@@ -24,7 +24,7 @@ The October 2026 benchmark (hospital 40, 822 events) showed that materializing h
 - SK metrics are blocked by closures of the matching urgency. Care level `other` counts as SK1–SK3.
 - `resus` and `cathlab` are blocked only where SK1, SK2 and SK3 are closed simultaneously in the same department, possibly from several overlapping intervals.
 - On speciality scope, a reference hour is dropped for a metric as soon as any department of the speciality blocks that metric in that hour. Counts of single departments are never subtracted from an aggregate.
-- The hospital volume is not blocked. *Amended by #3507 (v0.5.1-beta):* the hospital has no rows of its own any more. Its observed and expected volume stays on every department and speciality row.
+- The hospital volume is not blocked. *Amended by #3507 (v0.5.1-beta):* the hospital has no rows of its own any more. The observed and expected hospital volume stays on every department and speciality row; the expected volume uses the reference window around the closure of that row's population.
 
 **Reference window.** Symmetric: `[event_start − 4 weeks, event_start)` and `[event_end, event_end + 4 weeks)`. The event extent, including gaps between its segments, is excluded. Context hours (±6 h) remain part of the reference. Weekday/hour matching, the day-time bucket fallback and the minimum of four reference slots are unchanged. Reference windows are never snapped to calendar days or weeks; shared time blocks are a data-loading detail only.
 

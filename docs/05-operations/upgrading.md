@@ -36,7 +36,16 @@ vendor/bin/dep deploy -o keep_maintenance=true
 ```
 
 The migration converts the rows inside PostgreSQL and drops the old table. It took 30 to 41 s on that copy (3.3 million
-rows) and 28 MB of PHP memory. Then switch the maintenance mode off:
+rows) and 28 MB of PHP memory. It first checks that the new tables can store every row unchanged.
+
+If it stops with "closure_volume_population_hour contradicts itself", nothing was changed: the message lists the hospitals.
+Rebuild them with the former release, which is still in `<deploy_path>/current`, then deploy again:
+
+```bash
+php bin/console app:statistics:rebuild-closure-volume-projection --apply --hospital=<id>
+```
+
+After the deploy, switch the maintenance mode off:
 
 ```bash
 vendor/bin/dep maintenance:off      # or on the server: php bin/console app:maintenance off
@@ -57,8 +66,9 @@ not close only come back with a rebuild; v0.5.0-beta shows them only in the refe
 ### Later: full rebuilds
 
 A full rebuild (`app:statistics:rebuild-closure-volume-projection --apply`) still needs several times the size of the
-projection as temporary space, about 3 GB with these data (estimate). Rebuild single hospitals with `--hospital=<id>` when the storage is
-short. Imports rebuild single hospitals only.
+projection as temporary space: 3.8 GB on that copy (3.0 GB tables, 0.8 GB temporary files), plus the transaction log.
+Before v0.7-beta, start one only with at least 5 GB free. Rebuild single hospitals with `--hospital=<id>` when the storage
+is short. Imports rebuild single hospitals only.
 
 ## v0.4.x-beta → v0.5-beta
 
