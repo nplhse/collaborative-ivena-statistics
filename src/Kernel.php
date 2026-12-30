@@ -15,7 +15,9 @@ use App\Statistics\Infrastructure\DependencyInjection\StatisticsWidgetPass;
 use App\User\Domain\Security\UserRole;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Kernel as BaseKernel;
+use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 
 /**
  * Not final: the tests boot variants without some bundles (tests/Support/Kernel/KernelWithoutBundles, #1300).
@@ -25,10 +27,62 @@ use Symfony\Component\HttpKernel\Kernel as BaseKernel;
 class Kernel extends BaseKernel
 {
     use MicroKernelTrait;
+
     public const string APP_VERSION = 'v0.5.0-beta';
 
     /** Version of the plugin API (ADR 057); `provide` in composer.json names the same version. */
     public const string PLUGIN_API_VERSION = '1.0.0';
+
+    /**
+     * The bundles of the application, then those of the installation (ADR 061).
+     *
+     * @psalm-suppress MoreSpecificReturnType Symfony still documents the bundle interface that it deprecated in 8.1.
+     */
+    #[\Override]
+    public function registerBundles(): iterable
+    {
+        /** @var iterable<mixed, array<string, bool>> $bundles */
+        $bundles = array_merge(...array_map(static fn (string $dir): array => require $dir.'/bundles.php', $this->configDirs()));
+
+        foreach ($bundles as $class => $envs) {
+            if ($envs[$this->environment] ?? $envs['all'] ?? false) {
+                yield new $class();
+            }
+        }
+    }
+
+    /**
+     * The configuration of the application, then that of the installation, which overrides it (ADR 061).
+     */
+    protected function configureContainer(ContainerConfigurator $container): void
+    {
+        foreach ($this->configDirs() as $dir) {
+            $container->import($dir.'/{packages}/*.{php,yaml}');
+            $container->import($dir.'/{packages}/'.$this->environment.'/*.{php,yaml}');
+            $container->import($dir.'/{services}.yaml');
+        }
+    }
+
+    protected function configureRoutes(RoutingConfigurator $routes): void
+    {
+        foreach ($this->configDirs() as $dir) {
+            $routes->import($dir.'/{routes}/'.$this->environment.'/*.{php,yaml}');
+            $routes->import($dir.'/{routes}/*.{php,yaml}');
+            $routes->import($dir.'/{routes}.yaml');
+        }
+    }
+
+    /**
+     * Two directories in an installation, where the application is a package; one in the repository of the application.
+     *
+     * @return list<string>
+     */
+    private function configDirs(): array
+    {
+        $coreDir = \dirname(__DIR__);
+
+        return array_values(array_unique([$coreDir.'/config', $this->getProjectDir().'/config']));
+    }
 
     #[\Override]
     public function boot(): void
@@ -65,6 +119,8 @@ class Kernel extends BaseKernel
     #[\Override]
     protected function prepareContainer(ContainerBuilder $container): void
     {
+        // The directory of the application: vendor/... in an installation, where kernel.project_dir is the installation (ADR 061).
+        $container->setParameter('app.core_dir', \dirname(__DIR__));
         $container->setParameter('app.version', self::APP_VERSION);
         $container->registerExtension(new AppExtension());
 
