@@ -487,6 +487,33 @@ final class ClosureProfileQueryTest extends KernelTestCase
     }
 
     /**
+     * #3512: two events that start together have the same reference cutoff, but another reference once they end at
+     * different times. The hour both share counts with the values of the first event, whatever order the rows are read in.
+     */
+    public function testAnHourSharedByEventsWithTheSameStartCountsWithTheFirstEvent(): void
+    {
+        self::bootKernel();
+        $seed = $this->seedHospital();
+        $connection = self::getContainer()->get(Connection::class);
+        $first = $this->insertEvent($connection, $seed['hospitalId'], '2026-06-20 10:00:00', '2026-06-20 11:00:00');
+        $second = $this->insertEvent($connection, $seed['hospitalId'], '2026-06-20 10:00:00', '2026-06-20 12:00:00');
+        $this->insertInterval($connection, $first, $seed, $seed['specialityB'], $seed['departmentB'], '2026-06-20 10:00:00', '2026-06-20 11:00:00', 'unit-tie');
+        $this->insertInterval($connection, $second, $seed, $seed['specialityB'], $seed['departmentB'], '2026-06-20 10:00:00', '2026-06-20 12:00:00', 'unit-tie');
+        $this->insertVolume($connection, $second, $seed, $seed['specialityB'], '2026-06-20 10:00:00', '2026-06-20 11:00:00', 2, 5, 'reliable', '2026-06-20 10:00:00', true);
+        $this->insertVolume($connection, $first, $seed, $seed['specialityB'], '2026-06-20 10:00:00', '2026-06-20 11:00:00', 2, 3, 'reliable', '2026-06-20 10:00:00', true);
+        $this->rebuildProjection((int) $seed['importId']);
+        $profile = ClosureProfileRef::speciality($seed['hospitalId'], $seed['specialityB']);
+
+        $phase = self::getContainer()->get(ClosureProfilePhaseQuery::class)->phase(
+            $this->criteria($seed['hospitalId'], '2026-01-01', '2027-01-01')->withProfile($profile),
+            $profile,
+            ClosureVolumeStratum::Sk1,
+        );
+
+        self::assertEqualsWithDelta(3.0, (float) $phase->dedupedExpected, 0.0001);
+    }
+
+    /**
      * @return array{hospitalId: int, importId: int, specialityA: int, specialityB: int, departmentA: int, departmentB: int}
      */
     private function seedHospital(): array

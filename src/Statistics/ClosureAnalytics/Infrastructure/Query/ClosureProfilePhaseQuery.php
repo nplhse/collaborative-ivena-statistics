@@ -216,8 +216,8 @@ usable AS (
 )
 SELECT SUM(observed_area) AS observed_area, SUM(expected_area) AS expected_area
 FROM (
-    SELECT (array_agg(observed_area ORDER BY reference_cutoff ASC))[1] AS observed_area,
-           (array_agg(expected_area ORDER BY reference_cutoff ASC))[1] AS expected_area
+    SELECT (array_agg(observed_area ORDER BY reference_cutoff ASC, event_id ASC))[1] AS observed_area,
+           (array_agg(expected_area ORDER BY reference_cutoff ASC, event_id ASC))[1] AS expected_area
     FROM usable
     GROUP BY speciality_id, department_id, metric_kind, bucket_start
 ) deduped
