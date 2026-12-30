@@ -15,7 +15,7 @@ app:<context-or-group>:<subject>:<verb-noun>   # sub-features, e.g. app:statisti
 ```
 
 - The middle part is the bounded context (`import`, `statistics`, `encounter`, `user`, …) or one of the operator
-  groups `geo`, `media`, `backup`, `reference`, `demo`, `generate` and `dev`.
+  groups `geo`, `media`, `backup`, `reference`, `demo`, `generate`, `dev`, `database` and `fixtures`.
 - Read-only diagnostics of any context live under `app:check:<subject>` ([Checks](#checks)). Checks that belong to
   one tool stay in its group: `app:generate:check-catalog`, `app:backup:verify`, `app:reference:validate`,
   `app:generate:patterns:validate`.
@@ -66,6 +66,7 @@ Exceptions that act without `--apply`:
 | Command | Why |
 |---|---|
 | `app:maintenance on\|off` | The argument is the action |
+| `app:fixtures:load` | Creates the first sample data without a question; asks before it deletes existing data, or takes `--replace-data` |
 | `app:backup:create` | Writes a new backup and changes nothing else |
 | `app:user:create`, `app:user:delete`, `app:user:promote-admin`, `app:user:demote-admin`, `app:user:reset-two-factor`, `app:user:unlock` | Interactive; ask for confirmation and show the username |
 | `app:import:start <id>`, `app:generate:run:retry <run>` | One explicit action on one import or run |
@@ -117,7 +118,7 @@ Read-only diagnostics. They never write data or repair anything and need no `--a
 | Command | Purpose |
 |---|---|
 | `app:check:environment` | Validate required environment variables (`--check-profile=prod\|beta\|dev`, `--skip-database`). Exit code `1` when a check fails, `2` for an unknown profile. See [configuration.md](configuration.md#appcheckenvironment), [../05-operations/deployment.md](../05-operations/deployment.md). |
-| `app:install:confirm-sample-data <dev\|demo>` | First step of `composer setup-dev` and `composer setup-demo`. Fails when the application runs in another environment, and asks before sample data replaces an existing installation. Changes nothing itself. |
+| `app:database:confirm-reset` | First step of `make purge` and `make reset`. Fails outside `dev` and `demo`, fails in `dev` when the database holds real imports, and asks before an existing installation is deleted. `--replace-data` replaces only the question. Changes nothing itself. |
 | `app:check:health` | Run the checks of `GET /health` locally and show every result, including checks that could not run. `--format=json` for scripts. Exit codes `0` healthy, `1` degraded, `2` unhealthy, `3` unknown format. See [../05-operations/health-check.md](../05-operations/health-check.md#console-appcheckhealth). |
 | `app:check:dispatch-areas` | List dispatch areas with allocations but no complete map shape, and districts assigned across a state border. Exit code `1` if an area with allocations has no complete shape. See [../05-operations/hospital-geodata.md](../05-operations/hospital-geodata.md). |
 | `app:check:indication-review` | Consistency of the indication raw review data (legacy migration, allocations, projection). `--format=json`, `--show-samples`. Exit code `1` when a FAIL check reports issues. See [../04-features/allocation/indication-normalization.md](../04-features/allocation/indication-normalization.md). |
@@ -273,6 +274,7 @@ Writing commands preview without `--apply`. `--hospital` is the integer hospital
 |---|---|
 | `app:dev:reset-operational-data` | Delete everything that blocks a catalog restore: allocations, MCI cases, imports and rejects, closures, projections, KPIs, reminder dispatches, access grants, hospital owners, hospital job runs and notifications, saved user views. Users and the reference catalog stay. One transaction, then materialized views are refreshed. Refuses outside `dev`/`test`/`demo`, while queues hold messages, or while a restore runs (shared lock). Without `--apply` it only lists the rows; with `--apply` it asks before deleting unless `--no-interaction`. See [ADR 020](../02-architecture/decisions/020-portable-reference-catalog.md). |
 | `app:dev:generate-encoding-csv` | dev/test: generate CSV encoding test fixtures into `tests/Import/Fixtures/csv` (tracked, read by the encoding unit tests), or into `--output-dir`. Its test writes into a temporary directory and compares the bytes with the tracked files (#2014). |
+| `app:fixtures:load [dev\|demo]` | dev/demo: replace the content of the database with the sample data. Runs the check of `app:database:confirm-reset`, creates the database if it is missing, runs the migrations, loads the fixture group `dev`, rebuilds the closure volume projection and refreshes the materialized views. Asks instead of using `--apply`; `--replace-data` replaces only the question. The argument stops the command when the application runs in another environment. See [fixtures.md](../03-development/fixtures.md#protection-of-existing-data). |
 | `app:generate:check-catalog` | dev/test, read-only: check that the installed reference catalog has every name and PZC code the generator writes. Lists per type what resolves, what is missing and what is ambiguous, with the fix; `--mapping=<file>` instead of `FIXTURES_CATALOG_MAPPING`, `--all` lists every resolved name. The fixtures and the other `app:generate:` commands run the same check first. See [synthetic-data-generator.md](../03-development/synthetic-data-generator.md#generator-on-another-catalog). |
 | `app:generate:dataset` | dev/test/demo: generate a shared period for `--hospital=<id>` (repeatable) or `--all-participating`, each hospital with its own profile, as a tracked generation run (projections in the worker). `--from`/`--to` as months `YYYY-MM`, both inclusive (default: `--months`, 12, up to the month before last; `--from` without `--to` runs up to the month before last), `--seed`, `--patterns`, `--existing=refuse\|fill\|replace` (default `refuse`; real imports are never touched), `--annual-volume`/`--closure-share`/`--configuration` for one hospital or `--profiles=<json>` (hospital ID → profile fields) for several; without `--apply` it only shows the plan; `--skip-blocked` leaves blocked hospitals out, `--notify`, `--retry=<run id> --apply` generates the hospitals of a run again that failed during generation. See [synthetic-data-generator.md](../03-development/synthetic-data-generator.md#datasets-for-several-hospitals-and-months). |
 | `app:generate:imports` | Add a synthetic allocation import and closure import for one month: `--hospital=<id>` (repeatable), `--month=YYYY-MM`, optional `--seed`; without `--apply` it only shows the planned counts. The table shows each hospital's profile: configuration, expected allocations per day before weekday and season, and share of closed department-hours (see [synthetic-data-generator.md](../03-development/synthetic-data-generator.md#hospital-profiles)). Refuses a month after the last day (`FIXTURES_UNTIL` or yesterday) and a month that already has allocations, closures or a synthetic import for the hospital. Runs the new imports through the pipeline: allocation projection, closure analysis and closure volume projection of the hospitals, materialized views. `--async` tracks a generation run and leaves this to a Messenger worker, `--notify` (with `--async`) notifies the hospital owners when it is done. See [ADR 022](../02-architecture/decisions/022-synthetic-data-generation.md). |
@@ -285,7 +287,7 @@ Writing commands preview without `--apply`. `--hospital` is the integer hospital
 | `app:generate:patterns:write-defaults` | dev/test: write the code defaults of the allocation patterns as a pattern package (`--output`, default `var/patterns/defaults.json`; `--overwrite` replaces an existing file). See [synthetic-data-generator.md](../03-development/synthetic-data-generator.md#pattern-packages). |
 | `app:generate:patterns:validate <file>` | dev/test: check a pattern package (a path or a file name in `var/patterns/`) against the format and, unless `--no-catalog`, against the installed reference catalog and the catalog mapping. See [synthetic-data-generator.md](../03-development/synthetic-data-generator.md#pattern-packages). |
 
-For full fixture loading, use `doctrine:fixtures:load` with groups — see [../03-development/fixtures.md](../03-development/fixtures.md).
+To load single fixture groups, use `doctrine:fixtures:load` — see [../03-development/fixtures.md](../03-development/fixtures.md).
 
 ---
 

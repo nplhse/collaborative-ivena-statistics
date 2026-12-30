@@ -24,14 +24,14 @@ make reset
 # or
 symfony composer load-fixtures
 # equivalent:
-php bin/console doctrine:fixtures:load --group=dev --no-interaction --no-debug
-php bin/console app:statistics:rebuild-closure-volume-projection --apply
-php bin/console app:statistics:refresh-mviews --apply
+php bin/console app:fixtures:load --no-debug
 ```
+
+`app:fixtures:load` checks the database ([protection](#protection-of-existing-data)), creates it if it is missing, runs the migrations, loads the group `dev`, rebuilds the closure volume projection and refreshes the materialized views. A step that fails stops the command with an error.
 
 `make fixtures`, `make reset`, `composer setup-dev` and `composer setup-demo` run the load and the rebuilds with `XDEBUG_MODE=off` (the closure rebuild of `realistic` took 221 s instead of 383 s with `xdebug.mode=develop`). To debug a fixture run on purpose, set the mode yourself: `XDEBUG_MODE=debug make reset`. Calling `composer load-fixtures` directly keeps your PHP's Xdebug mode; tests and coverage targets are not affected.
 
-`composer setup-dev` runs the same load after creating the database. The load writes the data, export periods, data coverage, the allocation projection and the daily KPIs (`kpi_daily`); the two commands after it run the closure analysis with the closure volume projection and refresh the materialized views. They cannot run inside the load, because fixtures run in one database transaction and the closure rebuild takes a lock outside it. 
+`composer setup-dev` runs the same command. The load writes the data, export periods, data coverage, the allocation projection and the daily KPIs (`kpi_daily`); the two steps after it run the closure analysis with the closure volume projection and refresh the materialized views. They cannot run inside the load, because fixtures run in one database transaction and the closure rebuild takes a lock outside it. 
 
 ### Partial groups
 
@@ -133,7 +133,7 @@ To test real IVENA files locally, replace the synthetic catalog with a private p
 5. `php bin/console app:geo:geocode-hospitals --state=<id> --apply` for missing coordinates, optionally isochrones.
 6. Upload a real IVENA file and import it.
 
-`make reset` returns to the synthetic installation.
+To return to the synthetic installation, delete the real imports with step 3, then run `make reset`.
 
 This brings in the real hospitals as well. To keep fictional hospitals, for example to generate synthetic data on the real catalog, use the [composed catalog](synthetic-data-generator.md#composed-catalog) instead.
 
@@ -146,6 +146,22 @@ php bin/console app:statistics:rebuild-projection --apply
 ```
 
 See [../04-features/statistics/projection-and-materialized-views.md](../04-features/statistics/projection-and-materialized-views.md) for the relationship between the projection table and materialized views.
+
+## Protection of existing data
+
+Loading the fixtures deletes everything in the database, including the users. `app:fixtures:load`, `composer setup-dev`, `composer setup-demo`, `make fixtures`, `make purge` and `make reset` therefore run the same check first (ADR 061):
+
+| Database | What happens |
+|---|---|
+| missing or without migrations | runs without a question |
+| holds an installation | asks; without a terminal it stops |
+| holds real imports, `dev` | always refused |
+| holds real imports, `demo` | asks: every file uploaded in a presentation counts as real, and the demo only uses a local demo database (ADR 023) |
+
+- **Without a terminal** (CI, scripts), approve with `app:fixtures:load --replace-data` or `make reset REPLACE_DATA=1`. The approval replaces only the question, never the check for real imports.
+- **A real import** is every import whose file path does not start with `synthetic/`.
+- **To replace a database with real imports**, use another database, drop it yourself (`doctrine:database:drop --force`), or delete the imports first with `app:dev:reset-operational-data --apply`.
+- **`doctrine:fixtures:load`** refuses real imports as well, in every environment except `demo`. With `--no-interaction` it deletes other data without a question.
 
 ## Purging in development
 

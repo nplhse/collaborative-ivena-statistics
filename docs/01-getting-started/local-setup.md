@@ -66,11 +66,12 @@ With Docker, `make start` starts PostgreSQL and Mailpit.
 | Command | Runs with | Effect |
 |---|---|---|
 | `composer setup-instance` | every environment | Clears the cache, creates the database if it is missing, runs the migrations and compiles the assets. Never drops data |
-| `composer setup-dev` | `dev` | `setup-instance`, then loads the sample data, then recreates the test database |
-| `composer setup-demo` | `demo` | `setup-instance`, then loads the sample data |
+| `composer setup-dev` | `dev` | Creates and migrates the database, loads the sample data, compiles the assets, then recreates the test database |
+| `composer setup-demo` | `demo` | Creates and migrates the database, loads the sample data and compiles the assets |
 
 `setup-dev` and `setup-demo` replace everything in the database, including the users. They ask first if the database
-already holds an installation, and stop without a change when nobody can answer. The word "demo" stands for the
+already holds an installation, and stop without a change when nobody can answer. In `dev` they refuse a database with real
+imports, for example a copy of production ([protection](../03-development/fixtures.md#protection-of-existing-data)). The word "demo" stands for the
 [demo environment](../05-operations/demo-environment.md) with its banner and its own database, not for the sample data.
 
 If only the last step of `setup-dev` fails, the application is usable and the test database is missing: set
@@ -94,8 +95,8 @@ The sample data brings its own users: [../03-development/fixtures.md](../03-deve
 |--------|----------|
 | `upgrade-dev` | Pull/update: keep existing dev DB, recreate test DB (incl. test cache clear), migrate, refresh assets (importmap, bundle assets in `public/bundles/`, asset map), `make node_modules` |
 | `upgrade-prod` | Same as upgrade-dev with prod env and `--no-dev`; ends with `app:plugin:status --strict` |
-| `purge` | Remove assets, uploads, `var/imports`, logs, cache; drop and recreate the DB; no fixtures |
-| `reset` | Like `purge`, then load fixtures |
+| `purge` | Asks first and refuses real imports; then remove assets, uploads, `var/imports`, logs, cache; drop and recreate the DB; no fixtures |
+| `reset` | Like `purge`, then load fixtures; asks once |
 | `warmup` | Recompile assets and warm cache only (no DB changes) |
 | `node_modules` | Install npm dev dependencies from `package-lock.json` (ESLint, Prettier) |
 | `lint-js` | Check JavaScript formatting (Prettier) and ESLint rules |
@@ -112,8 +113,8 @@ symfony serve -d
 ## Prepare the database manually (optional)
 
 ```bash
-composer setup-database     # drops the database without asking and creates it again, empty
-composer load-fixtures      # replaces the content of the database with the sample data, without asking
+make purge                  # drops the database and creates it again, empty; also deletes uploads and imports; asks first
+composer load-fixtures      # replaces the content of the database with the sample data; asks first
 composer setup-test-env     # clears the test cache and recreates the test database
 ```
 
