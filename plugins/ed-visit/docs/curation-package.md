@@ -24,7 +24,7 @@ full validation before any write, and a dry run.
 | Command | Purpose |
 |---|---|
 | `app:encounter:curation:export` | Write the curated state into one package. `--output=` sets the file (default `var/encounter/curation-<Ymd-His>.json`); `--notes=` adds a note. The package is validated before it is written. The command lists how many provisional rows it left out. |
-| `app:encounter:curation:import` | Add a package to this instance (`--source=`, required). Without `--apply` it only shows the additions and the conflicts. `--user=<user id>` (default: the user `admin`) is recorded as actor in the audit log. Exits 1 on an invalid file or any conflict. |
+| `app:encounter:curation:import` | Add a package to this instance (`--source=`, required). Without `--apply` it only shows the additions and the conflicts. `--user=<user id>` (default: the active administrator with the lowest ID) is recorded as actor in the audit log. Exits 1 on an invalid file or any conflict. |
 
 Both are console-only and therefore admin-only.
 

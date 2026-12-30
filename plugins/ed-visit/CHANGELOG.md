@@ -41,6 +41,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Empty tables of the ED match review no longer mention a search that the page does not have (#3296).
 - Screen readers skip the share bars on the ED visit page. The category and the share are next to the bars as text (#3333).
 - The value axes of the charts on the ED visit page have the thousands separator of the page language (#3452).
+- `app:encounter:curation:import` without `--user` records the first active administrator as actor. It no longer needs a
+  user named `admin` (#3489).
 
 ### Removed
 

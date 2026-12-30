@@ -6,6 +6,7 @@ namespace Cois\Plugin\EdVisit\UI\Console\Command;
 
 use App\Shared\Application\Audit\PluginAuditInterface;
 use App\User\Domain\Entity\User;
+use App\User\Domain\Security\UserRole;
 use Cois\Plugin\EdVisit\Application\Curation\Import\CurationConflict;
 use Cois\Plugin\EdVisit\Application\Curation\Import\CurationImportApplier;
 use Cois\Plugin\EdVisit\Application\Curation\Import\CurationImportPlan;
@@ -50,7 +51,7 @@ final readonly class ImportCurationPackageCommand
         string $source = '',
         #[Option(description: 'Add the rows; without it the command only shows what the import would add and the conflicts')]
         bool $apply = false,
-        #[Option(description: 'ID of the user recorded as actor in the audit log (default: the user "admin")')]
+        #[Option(description: 'ID of the user recorded as actor in the audit log (default: the active administrator with the lowest ID)')]
         ?string $user = null,
     ): int {
         $dryRun = !$apply;
@@ -69,7 +70,7 @@ final readonly class ImportCurationPackageCommand
         $actor = $this->resolveUser($user);
         if (!$actor instanceof User) {
             $io->error(null === $user
-                ? 'No user "admin" found. Pass an existing user ID with --user=.'
+                ? 'No active administrator found. Create one first or pass --user=<user id>.'
                 : \sprintf('No user found with ID %d.', (int) trim($user)));
 
             return Command::FAILURE;
@@ -189,10 +190,17 @@ final readonly class ImportCurationPackageCommand
         return [] === $rules ? '–' : implode(', ', array_map(static fn (AreaRuleData $rule): string => \sprintf('%s +%d', $rule->code, $rule->points), $rules));
     }
 
+    /** Without an ID the same user as in `app:reference:import`: the first active administrator. */
     private function resolveUser(?string $userId): ?User
     {
         $repository = $this->entityManager->getRepository(User::class);
+        if (null !== $userId) {
+            return $repository->find((int) trim($userId));
+        }
 
-        return null === $userId ? $repository->findOneBy(['username' => 'admin']) : $repository->find((int) trim($userId));
+        return array_find(
+            $repository->findBy(['isEnabled' => true, 'isVerified' => true, 'deletedAt' => null], ['id' => 'ASC']),
+            static fn (User $user): bool => \in_array(UserRole::ADMIN, $user->getRoles(), true),
+        );
     }
 }
