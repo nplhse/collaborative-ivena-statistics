@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\DataFixtures\Integration\Generator\Infrastructure\Query;
 
 use App\DataFixtures\Generator\Infrastructure\Query\MessengerQueueQuery;
+use App\Shared\Infrastructure\Monitoring\Messenger\MessengerQueueAccess;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Clock;
@@ -70,6 +71,13 @@ final class MessengerQueueQueryTest extends KernelTestCase
         self::assertFalse($state->isIdle());
     }
 
+    public function testQueuesThatCannotBeReadAreUnknown(): void
+    {
+        $query = new MessengerQueueQuery(self::getContainer()->get(Connection::class), Clock::get(), new MessengerQueueAccess('redis://localhost'));
+
+        self::assertFalse($query->workerState()->known);
+    }
+
     private function message(string $queue, string $availableAt, ?string $deliveredAt = null): void
     {
         self::getContainer()->get(Connection::class)->insert('messenger_messages', [
@@ -84,6 +92,6 @@ final class MessengerQueueQueryTest extends KernelTestCase
 
     private function query(): MessengerQueueQuery
     {
-        return new MessengerQueueQuery(self::getContainer()->get(Connection::class), Clock::get());
+        return new MessengerQueueQuery(self::getContainer()->get(Connection::class), Clock::get(), new MessengerQueueAccess('doctrine://default'));
     }
 }

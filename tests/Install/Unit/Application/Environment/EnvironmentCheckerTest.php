@@ -232,6 +232,18 @@ final class EnvironmentCheckerTest extends TestCase
         self::assertFalse($report->hasWarnings());
     }
 
+    public function testATransportWhoseQueuesCannotBeReadIsAWarning(): void
+    {
+        $report = $this->checker->check(
+            EnvironmentCheckProfile::Prod,
+            $this->validProdVariables(['MESSENGER_TRANSPORT_DSN' => 'redis://localhost:6379/messages']),
+            true,
+        );
+
+        self::assertSame(EnvironmentCheckStatus::Warn, $this->statusFor($report, 'MESSENGER_TRANSPORT_DSN'));
+        self::assertFalse($report->hasFailures());
+    }
+
     public function testBetaProfilePassesWithFullConfiguration(): void
     {
         $report = $this->checker->check(

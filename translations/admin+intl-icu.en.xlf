@@ -925,6 +925,14 @@
         <source>ops.messenger.card.oldest</source>
         <target>Oldest waiting since {date}</target>
       </trans-unit>
+      <trans-unit id="opsMsgUnknown01" resname="ops.messenger.unknown">
+        <source>ops.messenger.unknown</source>
+        <target>Unknown</target>
+      </trans-unit>
+      <trans-unit id="opsMsgUnknown02" resname="ops.messenger.unknown.hint">
+        <source>ops.messenger.unknown.hint</source>
+        <target>The queues of this transport cannot be read.</target>
+      </trans-unit>
       <trans-unit id="opsMsg20" resname="ops.messenger.section.transports">
         <source>ops.messenger.section.transports</source>
         <target>Transports</target>

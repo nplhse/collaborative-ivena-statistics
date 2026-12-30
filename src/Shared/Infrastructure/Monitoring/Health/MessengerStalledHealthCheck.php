@@ -13,6 +13,7 @@ use Psr\Clock\ClockInterface;
  * Stalled processing (ADR 019): unhealthy when messages have been ready for longer than the limit and no worker
  * recorded any handling attempt for as long. This catches a stopped worker, which leaves no failed message behind.
  * An empty queue or an idle worker is never a failure.
+ * Queues that cannot be read are degraded, not healthy (#3501).
  */
 final readonly class MessengerStalledHealthCheck implements HealthCheckContributorInterface
 {
@@ -29,10 +30,15 @@ final readonly class MessengerStalledHealthCheck implements HealthCheckContribut
     public function check(): HealthCheckResult
     {
         $now = $this->clock->now();
+        $queues = $this->query->readyQueues($now);
+        if (null === $queues) {
+            return new HealthCheckResult(self::KEY, HealthCheckStatus::Degraded, MessengerHealthQuery::UNKNOWN);
+        }
+
         $limit = $now->modify(\sprintf('-%d minutes', $this->settings->stalledAfterMinutes));
 
         $waiting = 0;
-        foreach ($this->query->readyQueues($now) as $state) {
+        foreach ($queues as $state) {
             if ($state['oldestAt'] < $limit) {
                 $waiting += $state['pending'];
             }

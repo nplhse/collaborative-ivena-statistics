@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Storage\Integration\Infrastructure\Backup;
 
+use App\Shared\Infrastructure\Monitoring\Messenger\MessengerQueueAccess;
 use App\Storage\Application\Backup\BackupFailed;
 use App\Storage\Infrastructure\Backup\PostgresDatabaseRestorer;
 use App\Storage\Infrastructure\Backup\PostgresTools;
@@ -164,6 +165,14 @@ final class PostgresDatabaseRestorerTest extends DatabaseKernelTestCase
         self::assertSame('pg_restore 18', $version);
     }
 
+    public function testPreflightRefusesWhenTheQueuesCannotBeRead(): void
+    {
+        $this->expectException(BackupFailed::class);
+        $this->expectExceptionMessageIsOrContains('waiting work cannot be seen');
+
+        $this->restorer('redis://localhost')->preflight();
+    }
+
     public function testPreflightRefusesAnOpenTransaction(): void
     {
         self::$scratch->beginTransaction();
@@ -201,7 +210,7 @@ final class PostgresDatabaseRestorerTest extends DatabaseKernelTestCase
      * The stand-in for pg_restore records the filtered table of contents in $this->lists.
      */
     #[\Override]
-    protected function restorer(): PostgresDatabaseRestorer
+    protected function restorer(string $transportDsn = 'doctrine://default'): PostgresDatabaseRestorer
     {
         $toc = <<<'TOC'
             ;
@@ -226,7 +235,7 @@ final class PostgresDatabaseRestorerTest extends DatabaseKernelTestCase
             self::$scratch->executeStatement('INSERT INTO public.hospital VALUES (1), (2)');
         });
 
-        return new PostgresDatabaseRestorer(self::$scratch, $tools);
+        return new PostgresDatabaseRestorer(self::$scratch, $tools, new MessengerQueueAccess($transportDsn));
     }
 
     #[\Override]

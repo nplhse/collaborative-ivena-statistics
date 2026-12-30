@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Install\Application\Environment;
 
 use App\Shared\Infrastructure\Monitoring\Health\DatabaseHealthQuery;
+use App\Shared\Infrastructure\Monitoring\Messenger\MessengerQueueAccess;
 
 final readonly class EnvironmentChecker
 {
@@ -255,6 +256,10 @@ final readonly class EnvironmentChecker
     private function checkMessengerTransportDsn(EnvironmentCheckProfile $profile, array $variables): EnvironmentCheckItem
     {
         $value = $this->value($variables, 'MESSENGER_TRANSPORT_DSN');
+
+        if ('' !== $value && !new MessengerQueueAccess($value)->isReadable()) {
+            return $this->item('MESSENGER_TRANSPORT_DSN', EnvironmentCheckStatus::Warn, 'only doctrine://default with the table messenger_messages is supported; restores are refused and the queue state is unknown');
+        }
 
         if ('' !== $value) {
             return $this->item('MESSENGER_TRANSPORT_DSN', EnvironmentCheckStatus::Ok, 'set');

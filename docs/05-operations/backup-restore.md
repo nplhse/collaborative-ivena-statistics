@@ -100,7 +100,7 @@ Before anything is replaced, the command shows the plan (backup, target database
 
 | Step | What happens |
 |------|--------------|
-| Preflight | lock (no backup or restore at the same time), `pg_restore` available, no messages waiting in the queues (`failed` does not count), target directories writable |
+| Preflight | lock (no backup or restore at the same time), `pg_restore` available, the queues can be read ([only with the Doctrine transport](../02-architecture/messenger-and-scheduler.md#other-transports)) and hold no waiting messages (`failed` does not count), target directories writable |
 | Backup verification | the complete check of `app:backup:verify`; any problem stops the restore |
 | File staging | each archive is extracted next to its target directory (`.<dir>.restore-<time>`) and checked file by file against its checksum list |
 | Database restore | schema `public` is dropped and recreated (with `--keep-previous`: renamed to `pre_restore_<time>`), the dump is restored into the new `public` in one transaction (PostGIS objects and the rows of `lock_keys` skipped), and the row count of every table must match the manifest (`lock_keys` is not counted) |

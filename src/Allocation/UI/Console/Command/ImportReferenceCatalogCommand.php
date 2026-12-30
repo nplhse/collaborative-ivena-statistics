@@ -144,6 +144,12 @@ final readonly class ImportReferenceCatalogCommand
 
         try {
             $busy = $this->guard->busyQueues();
+            if (null === $busy) {
+                $io->error('MESSENGER_TRANSPORT_DSN does not point to the queue table of the application, so waiting work cannot be seen. Nothing was changed. Only the Doctrine transport is supported.');
+
+                return Command::FAILURE;
+            }
+
             if ([] !== $busy) {
                 $io->error('Messages are waiting or being handled. Stop the workers and wait until the queues are empty.');
                 $io->table(['Queue', 'Messages'], array_map(

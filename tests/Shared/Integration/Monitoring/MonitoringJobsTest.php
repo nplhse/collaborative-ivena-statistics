@@ -8,6 +8,7 @@ use App\Shared\Application\Monitoring\Message\CleanUpMonitoringMessage;
 use App\Shared\Application\Monitoring\Message\SampleMessengerQueuesMessage;
 use App\Shared\Infrastructure\Monitoring\JobRun\CurrentJobRun;
 use App\Shared\Infrastructure\Monitoring\Messenger\CleanUpMonitoringMessageHandler;
+use App\Shared\Infrastructure\Monitoring\Messenger\MessengerQueueAccess;
 use App\Shared\Infrastructure\Monitoring\Messenger\SampleMessengerQueuesMessageHandler;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -22,7 +23,7 @@ final class MonitoringJobsTest extends KernelTestCase
     public function testTheQueueSampleCountsReadyWaitingAndFailedMessages(): void
     {
         $this->queueOfFourMessages();
-        $handler = new SampleMessengerQueuesMessageHandler($this->connection(), new MockClock('2026-10-26 09:20:00', 'UTC'), new CurrentJobRun());
+        $handler = new SampleMessengerQueuesMessageHandler($this->connection(), new MockClock('2026-10-26 09:20:00', 'UTC'), new CurrentJobRun(), new MessengerQueueAccess('doctrine://default'));
 
         $handler(new SampleMessengerQueuesMessage());
 
@@ -36,7 +37,7 @@ final class MonitoringJobsTest extends KernelTestCase
         $this->queueOfFourMessages();
         $jobRun = new CurrentJobRun();
         $jobRun->begin();
-        $handler = new SampleMessengerQueuesMessageHandler($this->connection(), $clock, $jobRun);
+        $handler = new SampleMessengerQueuesMessageHandler($this->connection(), $clock, $jobRun, new MessengerQueueAccess('doctrine://default'));
         $handler(new SampleMessengerQueuesMessage());
         $this->queued('low', '2026-10-26 09:25:00', '2026-10-26 09:25:00');
         $clock->sleep(600);
@@ -50,7 +51,7 @@ final class MonitoringJobsTest extends KernelTestCase
 
     public function testAnEmptyQueueIsSampledAsZero(): void
     {
-        $handler = new SampleMessengerQueuesMessageHandler($this->connection(), new MockClock('2026-10-26 09:20:00', 'UTC'), new CurrentJobRun());
+        $handler = new SampleMessengerQueuesMessageHandler($this->connection(), new MockClock('2026-10-26 09:20:00', 'UTC'), new CurrentJobRun(), new MessengerQueueAccess('doctrine://default'));
 
         $handler(new SampleMessengerQueuesMessage());
 
@@ -58,6 +59,18 @@ final class MonitoringJobsTest extends KernelTestCase
             ['pending' => 0, 'waiting' => 0, 'failed' => 0, 'oldest_pending_age_seconds' => null],
             $this->connection()->fetchAssociative('SELECT pending, waiting, failed, oldest_pending_age_seconds FROM messenger_queue_sample'),
         );
+    }
+
+    public function testQueuesThatCannotBeReadGetNoSample(): void
+    {
+        $jobRun = new CurrentJobRun();
+        $jobRun->begin();
+        $handler = new SampleMessengerQueuesMessageHandler($this->connection(), new MockClock('2026-10-26 09:20:00', 'UTC'), $jobRun, new MessengerQueueAccess('redis://localhost'));
+
+        $handler(new SampleMessengerQueuesMessage());
+
+        self::assertSame([], $this->samples());
+        self::assertSame('queues_not_readable', $jobRun->skipReason());
     }
 
     public function testRetentionFoldsOldHoursIntoDaysAndDeletesExpiredRows(): void

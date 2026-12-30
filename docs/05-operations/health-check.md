@@ -64,7 +64,7 @@ Thresholds are configured in `config/packages/app.yaml` (`app.storage.thresholds
 
 ### Messenger and scheduler checks
 
-Limits are configured under `app.messenger_monitoring.health` and `app.job_runs.<job>.overdue_after_minutes`; the values below are the defaults. "Ready" means in a queue other than `failed`, not delayed and not in progress. An empty queue or an idle worker is never a failure.
+Limits are configured under `app.messenger_monitoring.health` and `app.job_runs.<job>.overdue_after_minutes`; the values below are the defaults. "Ready" means in a queue other than `failed`, not delayed and not in progress. An empty queue or an idle worker is never a failure. With a transport other than the default Doctrine one, `messenger_backlog` and `messenger_stalled` are `degraded` with the value `unknown: the queues cannot be read` ([other transports](../02-architecture/messenger-and-scheduler.md#other-transports)).
 
 | Check | `degraded` | `unhealthy` |
 |-------|------------|-------------|
