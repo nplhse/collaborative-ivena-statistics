@@ -1,0 +1,3 @@
+# Written by Symfony when the container is built with debug.
+/config/reference.php
+/config/schema.json
