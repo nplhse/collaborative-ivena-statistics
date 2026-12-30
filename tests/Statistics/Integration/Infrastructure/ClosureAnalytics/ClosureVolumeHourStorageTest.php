@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Statistics\Integration\Infrastructure\ClosureAnalytics;
 
+use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeRate;
+use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceMode;
 use App\Statistics\ClosureAnalytics\Infrastructure\Projection\ClosureVolumeHourStorage;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\DBAL\Connection;
@@ -106,6 +108,31 @@ final class ClosureVolumeHourStorageTest extends DatabaseKernelTestCase
     }
 
     /**
+     * The view repeats the formula of ClosureVolumeRate, because the expected volume is not stored. This test fails when
+     * only one of both changes: the pages would then keep showing the old expected volume.
+     */
+    public function testTheViewCalculatesTheExpectedVolumeLikeTheRebuild(): void
+    {
+        $rows = [];
+        $hour = new \DateTimeImmutable('2026-06-02 00:00:00');
+        foreach ([[1, 8, 900], [2, 7, 1200], [5, 24, 2700], [13, 42, 3600], [75, 28, 60], [3, 4, 7200]] as $i => [$assignments, $slots, $seconds]) {
+            $start = $hour->modify('+'.($i * 3).' hours');
+            $rate = new ClosureVolumeRate($assignments / $slots, ClosureVolumeReferenceMode::WeekdayHour, $slots, $assignments);
+            $rows[] = [
+                'bucket_start' => $start->format('Y-m-d H:i:s'),
+                'bucket_end' => $start->modify("+{$seconds} seconds")->format('Y-m-d H:i:s'),
+                'expected_area' => \sprintf('%.4F', $rate->expectedForSeconds($seconds)),
+                'evaluable_seconds' => $seconds,
+                'bucket_seconds' => $seconds,
+                'reference_slot_count' => $slots,
+                'reference_assignment_count' => $assignments,
+            ] + self::ROW;
+        }
+
+        self::assertEquals($rows, $this->publishAndRead($rows));
+    }
+
+    /**
      * @param list<array<string, int|string|null>> $rows
      *
      * @return list<array<string, int|string|null>>
@@ -125,7 +152,7 @@ final class ClosureVolumeHourStorageTest extends DatabaseKernelTestCase
 
         $columns = implode(', ', array_keys(self::ROW));
         /** @var list<array<string, int|string|null>> $read */
-        $read = $connection->fetchAllAssociative("SELECT {$columns} FROM closure_volume_hour ORDER BY array_position(ARRAY['emergency', 'inpatient', 'outpatient', 'resus', 'cathlab'], metric_kind::text)");
+        $read = $connection->fetchAllAssociative("SELECT {$columns} FROM closure_volume_hour ORDER BY array_position(ARRAY['emergency', 'inpatient', 'outpatient', 'resus', 'cathlab'], metric_kind::text), bucket_start");
 
         return array_map(static fn (array $row): array => array_map(
             static fn (mixed $value): mixed => \is_bool($value) ? ($value ? 'true' : 'false') : $value,
