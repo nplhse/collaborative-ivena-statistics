@@ -56,8 +56,8 @@ only for development and tests.
   demo and trying it out. The application itself is no longer documented as a project to install.
 - An installation is a regular Symfony project. It owns its `composer.json`, its `composer.lock` and its configuration,
   and can add services, templates, bundles and plugins with the usual mechanisms. Nothing in `vendor/` is edited.
-- The template contains only the code that joins the parts: a kernel class, the entry points, the configuration imports,
-  the asset setup and Composer scripts. It contains no application logic and follows the Symfony directory structure.
+- The template contains only the code that joins the parts: an empty kernel class that extends the kernel of the
+  application, the entry points, the asset setup and Composer scripts. It contains no application logic and follows the Symfony directory structure.
 - The steps of a setup are implemented in the application. The scripts of an installation only call its commands, so
   that a change of these steps needs no change in existing installations.
 - The application finds its own files independently of the project directory. The project directory, including `var/`,
@@ -76,8 +76,10 @@ change in an installation, the upgrade notes describe it. We build no template u
 
 ### Configuration
 
-- An installation imports the default configuration of the application and adds its own files after it. The imports make
-  visible where the configuration comes from.
+- The kernel of the application loads its own bundles, default configuration and routes, then those in `config/` of the
+  installation. The kernel of an installation inherits this and stays empty. Its `config/bundles.php` lists only the
+  bundles it adds, and its `config/` holds only its own values. The docs state that all other values come from the
+  application, because no file of the installation shows it.
 - Symfony merges the files. We add no merge rules of our own. The result depends on the definition of each option: most
   single values are replaced, some lists are extended, others are replaced as a whole, and some options cannot be set
   twice. The docs describe the supported options and name the cases that are not obvious.
@@ -305,8 +307,9 @@ of its own.
 - **A fork per installation:** rejected. Every update is a merge.
 - **Only a separate deployment repository:** rejected. It needs a mechanism of our own and is hard to run locally.
 - **Copy the full configuration into each installation:** rejected. Every update would have to be compared by hand.
-- **Load the configuration of the application inside the kernel:** rejected. Imports show where the configuration comes
-  from.
+- **Import the configuration of the application in files of each installation:** rejected during the implementation
+  (#2757). It needs three more files per installation. Some values of the installation had no effect, because the services
+  file of the application was loaded after them.
 - **Documentation or an example folder instead of a project template:** rejected. Files would have to be created or
   copied by hand, next to the usual `create-project`.
 - **Pin all dependencies to the versions of the application release:** rejected, see [Dependencies and
