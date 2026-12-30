@@ -2,4 +2,5 @@
 # the application's: the default applies only while no configuration sets the option.
 stimulus:
     controller_paths:
-        - '%kernel.project_dir%/assets/controllers'
+        - '%app.core_dir%/assets/controllers'
+    controllers_json: '%app.core_dir%/assets/controllers.json'

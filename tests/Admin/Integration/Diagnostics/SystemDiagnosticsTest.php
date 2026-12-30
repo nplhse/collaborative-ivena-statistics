@@ -54,6 +54,7 @@ final class SystemDiagnosticsTest extends KernelTestCase
             security: self::getContainer()->get(SecurityDiagnostics::class),
             clock: new MockClock(),
             projectDir: $this->projectDir,
+            coreDir: $this->projectDir,
             environment: 'prod',
             debug: false,
             appVersion: 'v9.9.9',

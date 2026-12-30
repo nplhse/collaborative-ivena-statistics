@@ -29,6 +29,8 @@ final readonly class SystemDiagnostics
         private ClockInterface $clock,
         #[Autowire(param: 'kernel.project_dir')]
         private string $projectDir,
+        #[Autowire(param: 'app.core_dir')]
+        private string $coreDir,
         #[Autowire(param: 'kernel.environment')]
         private string $environment,
         #[Autowire(param: 'kernel.debug')]
@@ -253,7 +255,7 @@ final readonly class SystemDiagnostics
     private function composer(): array
     {
         /** @var array{require?: array<string, string>, suggest?: array<string, string>} $composer */
-        $composer = json_decode((string) file_get_contents($this->projectDir.'/composer.json'), true, flags: \JSON_THROW_ON_ERROR);
+        $composer = json_decode((string) file_get_contents($this->coreDir.'/composer.json'), true, flags: \JSON_THROW_ON_ERROR);
 
         return $composer;
     }

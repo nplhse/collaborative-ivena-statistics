@@ -2,7 +2,7 @@
 asset_mapper:
     # The paths to make available to the asset mapper.
     paths:
-        - assets/
+        - '%app.core_dir%/assets/'
     missing_import_mode: strict
     # Withhold package versions younger than 7 days from importmap:outdated and importmap:update (#648).
     minimum_release_age: 604800

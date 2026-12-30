@@ -27,6 +27,32 @@ See [bounded-contexts.md](bounded-contexts.md) for context responsibilities and 
 - Doctrine mapping: attributes on the entities, found by the container scan (`auto_discover_entities` in `config/packages/doctrine.yaml`); plugin bundles add their own mapping
 - App configuration: `config/packages/app.yaml`, see [../06-reference/configuration.md](../06-reference/configuration.md)
 
+## Application and installation
+
+An installation is a small Symfony project that requires the application as a Composer package
+([ADR 061](decisions/061-application-installations-and-plugins.md)). Two parameters keep the directories apart:
+
+| Parameter | Directory | Use it for |
+|---|---|---|
+| `app.core_dir` | the application, in an installation `vendor/nplhse/collaborative-ivena-statistics` | files that are part of the application: templates, translations, assets, migrations |
+| `kernel.project_dir` | the installation | everything that belongs to the installation: `var/`, `.env.local`, `composer.lock`, installed packages |
+
+In the repository of the application both are the same directory. A wrong parameter is therefore not noticed there, and
+in an installation a missing template override causes no error. `ApplicationAsPackageTest` boots the small installation in
+`tests/Fixtures/Installation/` and checks a page, the error page, the admin templates and the configuration.
+
+The kernel of an installation is empty: `class Kernel extends \App\Kernel {}`. `App\Kernel` loads in this order:
+
+1. bundles, configuration and routes of the application,
+2. `config/bundles.php`, `config/packages/`, `config/services.yaml` and `config/routes/` of the installation.
+
+An installation keeps the usual `config/packages/asset_mapper.yaml` of Symfony with its own `assets/` directory. The
+JavaScript packages that `importmap:install` downloads are stored there, and pages fail without this path.
+
+Values of the installation override those of the application. Symfony merges some lists instead of replacing them, and it
+refuses a second `security.access_control`. With `APP_ENV=dev` an installation also needs the development bundles of
+`config/bundles.php` (Maker, Debug, Web Profiler and others), because they are enabled for this environment.
+
 ## Colocated templates
 
 Twig templates live next to their controllers under `src/*/UI/Twig/templates/`, not in a root `templates/` directory. See [decisions/004-colocated-templates.md](decisions/004-colocated-templates.md).

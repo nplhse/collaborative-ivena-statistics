@@ -11,6 +11,8 @@ $finder = new PhpCsFixer\Finder()
     ->exclude('var')
     // Fixtures for the wall clock PHPStan rules contain the patterns on purpose.
     ->exclude('PHPStan/Unit/Rules/data')
+    // Written by Symfony when the container of the test installation is built with debug.
+    ->notPath('Fixtures/Installation/config/reference.php')
 ;
 
 return new PhpCsFixer\Config()

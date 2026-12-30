@@ -1,0 +1,7 @@
+parameters:
+    # The application sets this parameter in config/services.yaml, which it loads after its packages.
+    app.media_max_size: '25M'
+
+app:
+    blog:
+        title: 'Blog of the installation'

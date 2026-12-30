@@ -1,0 +1,3 @@
+asset_mapper:
+    # An installation downloads the JavaScript packages itself (importmap:install). The tests use those of the repository.
+    vendor_dir: '%app.core_dir%/assets/vendor'

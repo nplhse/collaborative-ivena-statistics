@@ -20,15 +20,15 @@ final readonly class DemoDistrictGeometries
 
     public function __construct(
         private EntityManagerInterface $entityManager,
-        #[Autowire(param: 'kernel.project_dir')]
-        private string $projectDir,
+        #[Autowire(param: 'app.core_dir')]
+        private string $coreDir,
     ) {
     }
 
     public function store(): void
     {
         /** @var array{licence: string, attribution: string, features: list<array{properties: array{ags: string}, geometry: array<string, mixed>}>} $data */
-        $data = json_decode((string) file_get_contents($this->projectDir.'/'.HesseDistrictPolygons::GEOJSON), true, 512, \JSON_THROW_ON_ERROR);
+        $data = json_decode((string) file_get_contents($this->coreDir.'/'.HesseDistrictPolygons::GEOJSON), true, 512, \JSON_THROW_ON_ERROR);
 
         $districts = [];
         foreach ($this->entityManager->getRepository(District::class)->findAll() as $district) {

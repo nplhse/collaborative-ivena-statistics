@@ -23,20 +23,23 @@ twig:
         'app_demo_mode': '%app.demo_mode%'
 
     paths:
-        '%kernel.project_dir%/src/Admin/UI/Twig/templates': Admin
-        '%kernel.project_dir%/src/Allocation/UI/Twig/templates': Allocation
-        '%kernel.project_dir%/src/Content/UI/Twig/templates': Content
-        '%kernel.project_dir%/src/Encounter/UI/Twig/templates': Encounter
-        '%kernel.project_dir%/src/Engagement/UI/Twig/templates': Engagement
-        '%kernel.project_dir%/src/Feedback/UI/Twig/templates': Feedback
-        '%kernel.project_dir%/src/Import/UI/Twig/templates': Import
-        '%kernel.project_dir%/src/Notification/UI/Twig/templates': Notification
-        '%kernel.project_dir%/src/Plugin/UI/Twig/templates': Plugin
-        '%kernel.project_dir%/src/User/UI/Twig/templates': User
-        '%kernel.project_dir%/src/Research/UI/Twig/templates': Research
-        '%kernel.project_dir%/src/Shared/UI/Twig/templates': Shared
-        '%kernel.project_dir%/src/Statistics/UI/Twig/templates': Statistics
-        '%kernel.project_dir%/src/Storage/UI/Twig/templates': Storage
+        '%app.core_dir%/src/Admin/UI/Twig/templates': Admin
+        '%app.core_dir%/src/Allocation/UI/Twig/templates': Allocation
+        '%app.core_dir%/src/Content/UI/Twig/templates': Content
+        '%app.core_dir%/src/Encounter/UI/Twig/templates': Encounter
+        '%app.core_dir%/src/Engagement/UI/Twig/templates': Engagement
+        '%app.core_dir%/src/Feedback/UI/Twig/templates': Feedback
+        '%app.core_dir%/src/Import/UI/Twig/templates': Import
+        '%app.core_dir%/src/Notification/UI/Twig/templates': Notification
+        '%app.core_dir%/src/Plugin/UI/Twig/templates': Plugin
+        '%app.core_dir%/src/User/UI/Twig/templates': User
+        '%app.core_dir%/src/Research/UI/Twig/templates': Research
+        '%app.core_dir%/src/Shared/UI/Twig/templates': Shared
+        '%app.core_dir%/src/Statistics/UI/Twig/templates': Statistics
+        '%app.core_dir%/src/Storage/UI/Twig/templates': Storage
+        # Overrides of bundle templates. Symfony finds them only in templates/ of the project, which belongs to the installation.
+        '%app.core_dir%/templates/bundles/EasyAdminBundle': EasyAdmin
+        '%app.core_dir%/templates/bundles/TwigBundle': Twig
 
     form_themes:
         - 'bootstrap_5_layout.html.twig'

@@ -27,7 +27,7 @@ final readonly class DataPrepToolRenderer
         private UrlGeneratorInterface $urlGenerator,
         private DataPrepRelease $release,
         private DataPrepContributions $contributions,
-        #[Autowire('%kernel.project_dir%/src/Encounter/UI/DataPrep')]
+        #[Autowire('%app.core_dir%/src/Encounter/UI/DataPrep')]
         private string $sourceDirectory,
     ) {
     }
