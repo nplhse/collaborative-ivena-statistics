@@ -37,11 +37,12 @@ final readonly class CatalogMaintenanceGuard
     }
 
     /**
-     * Messages waiting or in progress per queue; the failure queue does not count.
+     * Messages waiting or in progress per queue; the failure queue does not count. Null when the queues cannot be
+     * read: the caller must refuse then.
      *
-     * @return array<string, int>
+     * @return array<string, int>|null
      */
-    public function busyQueues(): array
+    public function busyQueues(): ?array
     {
         return $this->queues->busyQueues();
     }

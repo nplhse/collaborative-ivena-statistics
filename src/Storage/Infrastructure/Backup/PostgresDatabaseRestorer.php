@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Storage\Infrastructure\Backup;
 
+use App\Shared\Infrastructure\Monitoring\Messenger\MessengerQueueAccess;
 use App\Storage\Application\Backup\BackupFailed;
 use App\Storage\Application\Backup\BackupFormat;
 use App\Storage\Application\Contract\DatabaseRestorerInterface;
@@ -33,6 +34,7 @@ final readonly class PostgresDatabaseRestorer implements DatabaseRestorerInterfa
     public function __construct(
         private Connection $connection,
         private PostgresTools $tools,
+        private MessengerQueueAccess $queueAccess,
     ) {
     }
 
@@ -49,6 +51,10 @@ final readonly class PostgresDatabaseRestorer implements DatabaseRestorerInterfa
 
         if ($this->connection->isTransactionActive()) {
             throw new BackupFailed('A database transaction is already open.');
+        }
+
+        if (!$this->queueAccess->isReadable()) {
+            throw new BackupFailed('MESSENGER_TRANSPORT_DSN does not point to the queue table of the application, so waiting work cannot be seen.', 'Only the Doctrine transport is supported.');
         }
 
         try {

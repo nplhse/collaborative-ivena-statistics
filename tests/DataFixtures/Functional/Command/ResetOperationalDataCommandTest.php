@@ -17,6 +17,7 @@ use App\DataFixtures\Reset\OperationalDataReset;
 use App\Import\Domain\Entity\Import;
 use App\Import\Infrastructure\Factory\ImportFactory;
 use App\Notification\Infrastructure\Factory\NotificationFactory;
+use App\Shared\Infrastructure\Monitoring\Messenger\MessengerQueueAccess;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
@@ -80,6 +81,20 @@ final class ResetOperationalDataCommandTest extends KernelTestCase
 
         self::assertSame(Command::FAILURE, $exitCode);
         self::assertStringContainsString('Stop the workers', $this->flat($tester->getDisplay()));
+        self::assertSame(1, $this->em()->getRepository(Import::class)->count([]));
+    }
+
+    public function testRefusesWhenTheQueuesCannotBeRead(): void
+    {
+        self::bootKernel();
+        self::getContainer()->set(MessengerQueueAccess::class, new MessengerQueueAccess('redis://localhost'));
+        $tester = new CommandTester(new Application(self::$kernel)->find('app:dev:reset-operational-data'));
+        $this->operationalData();
+
+        $exitCode = $tester->execute(['--apply' => true], ['interactive' => false]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('waiting work cannot be seen', $this->flat($tester->getDisplay()));
         self::assertSame(1, $this->em()->getRepository(Import::class)->count([]));
     }
 

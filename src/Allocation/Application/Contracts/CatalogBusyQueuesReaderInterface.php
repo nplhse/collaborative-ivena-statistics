@@ -10,9 +10,10 @@ namespace App\Allocation\Application\Contracts;
 interface CatalogBusyQueuesReaderInterface
 {
     /**
-     * Messages waiting or in progress per queue; the failure queue does not count.
+     * Messages waiting or in progress per queue; the failure queue does not count. Null when the queues cannot be
+     * read, so nobody knows whether work is waiting (#3501).
      *
-     * @return array<string, int>
+     * @return array<string, int>|null
      */
-    public function busyQueues(): array;
+    public function busyQueues(): ?array;
 }

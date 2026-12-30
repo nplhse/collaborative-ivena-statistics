@@ -10,6 +10,7 @@ use App\Allocation\Domain\Entity\Hospital;
 use App\Allocation\Domain\Entity\State;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Shared\Infrastructure\Monitoring\Messenger\MessengerQueueAccess;
 use App\Tests\Support\ReferenceCatalog\ReferenceCatalogPackageData as Data;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -212,6 +213,21 @@ final class ImportReferenceCatalogCommandTest extends KernelTestCase
 
         self::assertSame(Command::FAILURE, $exitCode);
         self::assertStringContainsString('Stop the workers', $this->flat($tester->getDisplay()));
+        self::assertSame(0, $this->em()->getRepository(State::class)->count([]));
+    }
+
+    public function testReplaceRefusesWhenTheQueuesCannotBeRead(): void
+    {
+        self::bootKernel();
+        self::getContainer()->set(MessengerQueueAccess::class, new MessengerQueueAccess('redis://localhost'));
+        $tester = new CommandTester(new Application(self::$kernel)->find('app:reference:import'));
+        UserFactory::new()->asAdmin()->create();
+        $this->writePackage(Data::complete());
+
+        $exitCode = $tester->execute(['--source' => $this->file, '--mode' => 'replace', '--apply' => true]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('waiting work cannot be seen', $this->flat($tester->getDisplay()));
         self::assertSame(0, $this->em()->getRepository(State::class)->count([]));
     }
 
