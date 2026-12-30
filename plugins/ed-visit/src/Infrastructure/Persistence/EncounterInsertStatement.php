@@ -6,6 +6,7 @@ namespace Cois\Plugin\EdVisit\Infrastructure\Persistence;
 
 use Cois\Plugin\EdVisit\Domain\Entity\EdVisit;
 use Doctrine\DBAL\Types\Type;
+use Doctrine\DBAL\Types\TypeProvider;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -74,7 +75,7 @@ final readonly class EncounterInsertStatement
         return new self(
             sprintf('UPDATE ed_visit SET %s WHERE encounter_id = ?', implode(', ', $assignments)),
             [...$setParams, $encounterId],
-            [...$setTypes, Type::getType(Types::INTEGER)],
+            [...$setTypes, self::typeProvider($em)->get(Types::INTEGER)],
         );
     }
 
@@ -87,6 +88,7 @@ final readonly class EncounterInsertStatement
     private static function columns(EntityManagerInterface $em, string $class, object $entity, array $joinColumnValues = []): array
     {
         $metadata = $em->getClassMetadata($class);
+        $typeProvider = self::typeProvider($em);
 
         $columns = [];
         $params = [];
@@ -100,7 +102,7 @@ final readonly class EncounterInsertStatement
             $value = $metadata->getFieldValue($entity, $field);
             $columns[] = $mapping->columnName;
             $params[] = $value instanceof \BackedEnum ? $value->value : $value;
-            $types[] = Type::getType($mapping->type);
+            $types[] = $typeProvider->get($mapping->type);
         }
 
         foreach ($metadata->associationMappings as $field => $mapping) {
@@ -112,7 +114,7 @@ final readonly class EncounterInsertStatement
             $columns[] = $joinColumn->name;
             if (\array_key_exists($joinColumn->name, $joinColumnValues)) {
                 $params[] = $joinColumnValues[$joinColumn->name];
-                $types[] = Type::getType(Types::INTEGER);
+                $types[] = $typeProvider->get(Types::INTEGER);
 
                 continue;
             }
@@ -122,9 +124,14 @@ final readonly class EncounterInsertStatement
             // The entity's own id getter: reading the id of a reference that is not loaded yet does not load it
             // (reflection on such a lazy object may see no id).
             $params[] = \is_object($related) && method_exists($related, 'getId') ? $related->getId() : null;
-            $types[] = Type::getType($targetMetadata->getTypeOfField($targetMetadata->getSingleIdentifierFieldName()) ?? 'integer');
+            $types[] = $typeProvider->get($targetMetadata->getTypeOfField($targetMetadata->getSingleIdentifierFieldName()) ?? 'integer');
         }
 
         return [$columns, $params, $types];
+    }
+
+    private static function typeProvider(EntityManagerInterface $em): TypeProvider
+    {
+        return $em->getConnection()->getConfiguration()->getTypeProvider();
     }
 }
