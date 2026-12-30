@@ -16,7 +16,8 @@ use Doctrine\Migrations\AbstractMigration;
  * an event did not close. The layout is a copy of ClosureVolumeHourStorage at this version; the migration must not
  * follow later changes of that class.
  *
- * All rows are converted inside PostgreSQL, none is loaded into PHP. During the migration both layouts exist; the new
+ * The migration first checks that the compact layout can store the rows unchanged, and stops if not. All rows are
+ * converted inside PostgreSQL, none is loaded into PHP. During the migration both layouts exist; the new
  * one needs about a fifth of the space of the old one.
  */
 final class Version20261230230359 extends AbstractMigration
@@ -65,6 +66,15 @@ final class Version20261230230359 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
+        $contradicting = $this->contradictingEvents();
+        $this->abortIf(
+            [] !== $contradicting,
+            \sprintf(
+                'closure_volume_population_hour contradicts itself, so the compact layout cannot store it without changing values. Nothing was changed. Rebuild these hospitals with the former release, then migrate again (hospital: number of events): %s.',
+                implode(', ', array_map(static fn (int|string $hospital, int|string $events): string => "{$hospital}: {$events}", array_keys($contradicting), $contradicting)),
+            ),
+        );
+
         $this->addSql('DROP VIEW closure_volume_hour');
         $this->addSql('DROP INDEX uniq_closure_volume_population_hour_grain');
         $this->addSql('DROP INDEX idx_closure_volume_population_hour_population');
@@ -144,6 +154,49 @@ final class Version20261230230359 extends AbstractMigration
         }
         $this->addSql('CREATE VIEW closure_volume_hour AS '.implode(' UNION ALL ', $branches));
         $this->addSql('ANALYZE closure_volume_population_hour');
+    }
+
+    /**
+     * Events whose rows the compact layout would change: a value of the population differs between its hours, or a value
+     * the view calculates does not follow from the counters. Counts above SMALLINT and one population in two hospitals
+     * stop the migration on their own.
+     *
+     * @return array<int|string, int|string> hospital id => number of events
+     */
+    private function contradictingEvents(): array
+    {
+        $broken = [];
+        $reasons = [];
+        foreach (self::METRICS as $metric) {
+            foreach (['closure_relevance', 'closed_department_count', 'reference_cutoff'] as $name) {
+                $broken[] = "min(o.{$metric}_{$name}) IS DISTINCT FROM max(o.{$metric}_{$name})";
+            }
+            $reasons[] = "CASE WHEN o.{$metric}_bucket_end IS NOT NULL THEN coalesce(o.{$metric}_provisional_reason, '') END";
+            // The tolerance is one unit of the last decimal: a value on the edge may be rounded either way.
+            $broken[] = <<<SQL
+                bool_or(o.{$metric}_closure_relevance <> 'none' AND (
+                    o.{$metric}_observed_area <> trunc(o.{$metric}_observed_area)
+                    OR o.{$metric}_observed_hospital <> trunc(o.{$metric}_observed_hospital)
+                    OR o.{$metric}_reference_slot_count IS NULL
+                    OR o.{$metric}_provisional IS DISTINCT FROM (o.{$metric}_provisional_reason IS NOT NULL)
+                    OR o.{$metric}_evaluable_seconds IS DISTINCT FROM CASE WHEN o.{$metric}_observed_area IS NULL THEN 0 ELSE o.{$metric}_bucket_seconds END
+                    OR o.{$metric}_quality IS DISTINCT FROM CASE WHEN o.{$metric}_observed_area IS NULL THEN 'incomplete'
+                        ELSE CASE o.{$metric}_reference_mode WHEN 'weekday_hour' THEN 'reliable' WHEN 'day_time_bucket' THEN 'limited' ELSE 'insufficient' END END
+                    OR (o.{$metric}_expected_area IS NULL) <> (o.{$metric}_reference_mode = 'insufficient')
+                    OR abs(o.{$metric}_expected_area - o.{$metric}_reference_assignment_count::FLOAT8 / nullif(o.{$metric}_reference_slot_count, 0) * o.{$metric}_bucket_seconds / 3600) > 0.0001
+                ))
+                SQL;
+        }
+        $broken[] = 'min(least('.implode(', ', $reasons).')) IS DISTINCT FROM max(greatest('.implode(', ', $reasons).'))';
+
+        /** @var array<int|string, int|string> $events */
+        $events = $this->connection->fetchAllKeyValue(
+            'SELECT hospital_id, count(DISTINCT event_id) FROM (SELECT o.hospital_id, o.event_id FROM closure_volume_population_hour o'
+            ." WHERE o.scope <> 'hospital' GROUP BY o.hospital_id, o.event_id, o.scope, o.speciality_id, o.department_id"
+            .' HAVING '.implode(' OR ', $broken).') broken GROUP BY hospital_id ORDER BY hospital_id',
+        );
+
+        return $events;
     }
 
     private function createHoursSql(): string
