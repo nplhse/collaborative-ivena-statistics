@@ -42,6 +42,7 @@ final readonly class MaterializedViewAwareOrmPurgerFactory implements PurgerFact
             $this->materializedViewDropper,
             $this->materializedViewsInstaller,
             $this->participants,
+            $em->getConnection(),
         );
     }
 
