@@ -12,6 +12,54 @@ cd <deploy_path>/current
 
 Commands that write data preview by default. Run them without `--apply` first, read the output, then apply. A command that finds nothing to do can be skipped.
 
+## v0.5.0-beta → v0.5.1-beta
+
+Storage hotfix (#3507): the closure volume projection was the largest table (2.9 GB of 7 GB on the production
+instance). It moves into two compact tables, `closure_volume_population` and `closure_volume_population_hour`, and needs
+about a fifth of the space before. The view `closure_volume_hour` keeps its columns, and the closure analytics show the
+same figures with one exception: the total volume of closure profiles is now always calculated from the same event when
+several events start together (#3512). It could change slightly between two calls before. One migration, no configuration
+changes and no one-time commands.
+
+### Before the deploy
+
+1. **Back up** the database and files ([backup-restore.md](backup-restore.md)).
+2. **Free space:** while the migration runs, the old table and the new ones exist side by side, and PostgreSQL sorts on
+   disk. On a copy of the production data the new tables took 0.45 GB, and the migration wrote 1.8 GB of temporary files
+   (not all at the same time) and 0.5 GB of transaction log. Check that about 2.5 GB are free.
+3. Do not start a full rebuild of the closure volume before the deploy: it needs several GB more.
+
+### Deploy
+
+```bash
+vendor/bin/dep deploy -o keep_maintenance=true
+```
+
+The migration converts the rows inside PostgreSQL and drops the old table. It took 30 to 41 s on that copy (3.3 million
+rows) and 28 MB of PHP memory. Then switch the maintenance mode off:
+
+```bash
+vendor/bin/dep maintenance:off      # or on the server: php bin/console app:maintenance off
+```
+
+Going back: `php bin/console doctrine:migrations:migrate prev` restores the former table with every row the pages read
+(about 1 minute; it needs the space of the old table again). The rows of the scope `hospital` and of metrics an event did
+not close only come back with a rebuild; v0.5.0-beta shows them only in the reference quality of
+`app:check:closure-volume`.
+
+### Check
+
+- `GET /health` reports `healthy` and the footer shows `v0.5.1-beta`.
+- `php bin/console dbal:run-sql "SELECT pg_size_pretty(pg_total_relation_size('closure_volume_population_hour') + pg_total_relation_size('closure_volume_population'))"`
+  shows the new size, and *Closure analytics* shows the same events and figures as before.
+- `php bin/console app:check:closure-volume` no longer lists the scope `hospital`.
+
+### Later: full rebuilds
+
+A full rebuild (`app:statistics:rebuild-closure-volume-projection --apply`) still needs several times the size of the
+projection as temporary space, about 3 GB with these data (estimate). Rebuild single hospitals with `--hospital=<id>` when the storage is
+short. Imports rebuild single hospitals only.
+
 ## v0.4.x-beta → v0.5-beta
 
 This release needs PHP 8.5. It contains database migrations (two of them from the plugin `ed-visit`), a renamed
