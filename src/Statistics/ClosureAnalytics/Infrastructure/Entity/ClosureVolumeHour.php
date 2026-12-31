@@ -8,8 +8,8 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Read-only description of the view closure_volume_hour (#2867). View over closure_volume_population_hour with one
- * row per metric. The key is the key of the table plus the metric; the view itself has none.
+ * Read-only description of the view closure_volume_hour (#2867). View over closure_volume_population and
+ * closure_volume_population_hour with one row per metric; the view itself has no key.
  *
  * The closure queries read it with DBAL; this class only describes its columns. It is kept out of the schema diff
  * (doctrine.orm.schema_ignore_classes) and checked against the database by ClosureTableClassesTest.

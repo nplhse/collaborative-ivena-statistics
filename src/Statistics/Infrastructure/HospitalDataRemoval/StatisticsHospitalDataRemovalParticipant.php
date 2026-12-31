@@ -15,7 +15,7 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 /**
  * Removes the derived statistics of a hospital (#1539, ADR 052 section 9) after its imports and allocations went:
  * projection rows and closure analysis and volume rows that are keyed by the hospital (`closure_volume_hour` is a view
- * over the population table). The closure rebuilds the import deletions queued stay: they recompute what depends on
+ * over the two volume tables). The closure rebuilds the import deletions queued stay: they recompute what depends on
  * the removed rows and find nothing left for the hospital itself. Then the overview
  * materialized views are refreshed (or deferred) and the closure volume cache is cleared, so no number of the
  * hospital is served any more. Comparison groups recompute from what is left; a group that falls below the minimum
@@ -30,7 +30,6 @@ final readonly class StatisticsHospitalDataRemovalParticipant implements Hospita
         'closure_relation_candidates' => 'closure_relation_candidate',
         'closure_events' => 'closure_event',
         'closure_analysis_intervals' => 'closure_analysis_interval',
-        'closure_volume_population_hours' => 'closure_volume_population_hour',
     ];
 
     public function __construct(
@@ -65,6 +64,13 @@ final readonly class StatisticsHospitalDataRemovalParticipant implements Hospita
         foreach (self::TABLES as $item => $table) {
             $removed[$item] = (int) $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE hospital_id = :hospital', $table), ['hospital' => $hospitalId]);
         }
+        // The hours carry no hospital of their own; they are deleted first, because deleting their population would
+        // remove them uncounted (ON DELETE CASCADE).
+        $removed['closure_volume_population_hours'] = (int) $this->connection->executeStatement(
+            'DELETE FROM closure_volume_population_hour h USING closure_volume_population p WHERE p.id = h.population_id AND p.hospital_id = :hospital',
+            ['hospital' => $hospitalId],
+        );
+        $this->connection->executeStatement('DELETE FROM closure_volume_population WHERE hospital_id = :hospital', ['hospital' => $hospitalId]);
 
         $this->materializedViews->refreshOrDefer('hospital_data_removed');
         $this->closureVolumeCache->clear();
