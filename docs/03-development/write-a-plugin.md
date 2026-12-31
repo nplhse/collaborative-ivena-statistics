@@ -80,6 +80,21 @@ The plugin reads core tables with SQL only in its `Infrastructure`
 layer, analytical reads in query classes (`Infrastructure/Query/`). It writes them only through services of the
 application, for encounters through `EncounterWriterInterface`.
 
+### Match records with allocations
+
+The application stores the result of a matching, not the way to it: `encounter.allocation_id` for an assigned encounter,
+and `encounter_pending_assignment` for a record that is still open. All plugins see this result.
+
+- Records with a case key or a known allocation need no matching of their own. `EncounterAssignmentsInterface` finds
+  their encounter ([Encounter assignments](../02-architecture/extension-points.md#encounter-assignments)).
+- A plugin that compares records with allocations by similarity keeps its candidates, scores and decisions in its own
+  tables. It writes the result with `EncounterAllocationAssignmentsInterface::apply()`, in the same transaction and under
+  the encounter hospital lock. The ED visit plugin works this way
+  ([matching.md](../../plugins/ed-visit/docs/matching.md)).
+
+The application has no shared matching process with rules supplied by plugins. If your plugin needs one, describe the case
+in [#3528](https://github.com/nplhse/collaborative-ivena-statistics/issues/3528).
+
 ## 4. The hooks
 
 What a plugin adds to the application follows from the hooks it implements; there is no plugin type. Every section of
