@@ -112,6 +112,16 @@ final class AddSampleVisitsTest extends KernelTestCase
         yield 'demo' => ['large', ['Small', 'Large']];
     }
 
+    public function testOnlyTheLastTwelveMonthsOfALongerPeriodGetVisits(): void
+    {
+        self::addSampleVisits('minimal', firstDay: '2025-08-01');
+
+        $months = $this->connection()->fetchFirstColumn("SELECT substring(i.file_path from '([0-9-]+)[.]csv$') FROM import i JOIN encounter_import ei ON ei.import_id = i.id WHERE i.hospital_id = ? ORDER BY 1", [$this->hospital()->getId()]);
+        self::assertCount(12, $months);
+        self::assertSame('2025-10', $months[0]);
+        self::assertSame('2026-09', $months[11]);
+    }
+
     public function testTheHospitalOfFooIsOneOfThem(): void
     {
         self::assertContains((int) $this->hospital()->getId(), array_map(intval(...), $this->connection()->fetchFirstColumn('SELECT DISTINCT hospital_id FROM encounter')));
@@ -248,7 +258,7 @@ final class AddSampleVisitsTest extends KernelTestCase
         yield 'September' => ['2026-09'];
     }
 
-    private static function addSampleVisits(string $profile = 'large', OutputInterface $output = new NullOutput()): void
+    private static function addSampleVisits(string $profile = 'large', OutputInterface $output = new NullOutput(), string $firstDay = '2026-08-01'): void
     {
         $listener = self::getContainer()->get(AddSampleVisits::class);
         self::assertInstanceOf(AddSampleVisits::class, $listener);
@@ -256,7 +266,7 @@ final class AddSampleVisitsTest extends KernelTestCase
         $hospitalIds = self::getContainer()->get(Connection::class)->fetchFirstColumn('SELECT DISTINCT hospital_id FROM allocation ORDER BY hospital_id');
         $seed = self::getContainer()->get(FixtureVolumeResolver::class)->resolve()->seed;
 
-        $listener(new SampleDataGenerated($hospitalIds, new \DateTimeImmutable('2026-08-01'), new \DateTimeImmutable(self::UNTIL), $profile, $seed, $output));
+        $listener(new SampleDataGenerated($hospitalIds, new \DateTimeImmutable($firstDay), new \DateTimeImmutable(self::UNTIL), $profile, $seed, $output));
     }
 
     /**

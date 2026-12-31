@@ -21,7 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - The plugin adds its synthetic ED visits through the event `SampleDataGenerated` of the application, also to an existing
-  demo with `app:fixtures:load-plugins`. They cover the whole period instead of three months and, depending on the
+  demo with `app:fixtures:load-plugins`. They cover the last twelve months instead of three and, depending on the
   fixture profile, one to three hospitals, and they are matched with the allocations. The fixture group `encounters` is
   gone (#2757).
 - The plugin is a standalone Composer package with its own `phpunit.dist.xml`, PHPStan and PHP-CS-Fixer configuration

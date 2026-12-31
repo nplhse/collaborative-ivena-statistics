@@ -47,11 +47,11 @@ Two output paths:
 **Sample data of an installation:** `AddSampleVisits` listens to `SampleDataGenerated` (ADR 061), so `app:fixtures:load` adds the visits after the sample data of the application. For an existing demo, run `app:fixtures:load-plugins`; `doctrine:fixtures:load` alone loads no visits.
 
 - **Hospitals:** the number depends on `FIXTURES_PROFILE`: one with `single` and `minimal`, two with `medium` (default of the development), three with `realistic` and `large` (default of the demo). The first is the hospital of the demo user `foo`, the others have the other sizes, the small one first. The ED statistics show one hospital at a time, so more hospitals would mainly take more time.
-- **Period:** every month of the event, one import per month. The random days of the visits without allocation can lie anywhere in the first month, and a repeat visit up to 36 hours after the last day.
+- **Period:** the last twelve calendar months of the event, one import per month. Earlier allocations of a longer period have no visits. The random days of the visits without allocation can lie anywhere in the first month, and a repeat visit up to 36 hours after the last day.
 - **Matching:** the matcher runs for every month after the visits are written.
-- **Another run** leaves out a month that exists and adds a missing one. A month is written completely or not at all. The matcher runs again for all months and keeps links and decisions.
+- **Another run** leaves out a month that exists and adds a missing one. A month is written completely or not at all. The matcher runs again for these months and keeps links and decisions.
 - **Access:** `foo` gets `ROLE_ENCOUNTER_BETA` and an encounter grant with `UPLOAD`, `REVIEW` and `VIEW_CASES` for its own hospital. The other hospitals are visible to administrators.
-- **Duration:** about 460 visits per second (measured locally): about 50 seconds with `minimal` or `medium` (about 23,000 visits) and about 4½ minutes with `large` (about 131,000 visits in 25 months). A shorter period (`FIXTURES_MONTHS`) loads faster.
+- **Duration** (measured locally): about 20 seconds with `single` (about 10,000 visits), about 50 seconds with `minimal` or `medium` (about 21,000 visits), about 2 minutes with `realistic` (about 56,000 visits) and about 3 minutes with `large` (about 64,000 visits). A shorter period (`FIXTURES_MONTHS`) loads faster.
 
 **Limits:** the truth of the database path lives only in the returned objects and in `truth.json`; nothing stores it in the database. The demo wizard and `app:generate:dataset` do not generate encounters, and replacing a hospital's months does not touch its encounter imports.
 

@@ -22,8 +22,9 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 /**
  * Adds the ED visits to the sample data of the application (ADR 061): one to three hospitals of different sizes,
- * depending on the fixture profile and starting with the one of the demo user `foo`, over the whole period of the event,
- * matched with the allocations. The ED statistics show one hospital at a time, so more hospitals would only cost time.
+ * depending on the fixture profile and starting with the one of the demo user `foo`, for the last twelve months of the
+ * event, matched with the allocations. The ED statistics show one hospital at a time, so more hospitals would only cost
+ * time.
  *
  * It can run again. A month is written completely or not at all, and a month that exists is left out. The matcher runs
  * for every month each time, because an earlier run may have stopped before it; it keeps links and decisions.
@@ -38,6 +39,9 @@ final readonly class AddSampleVisits
     /** The other profiles get one hospital of each size. */
     private const array HOSPITALS_BY_PROFILE = ['single' => 1, 'minimal' => 1, 'medium' => 2];
 
+    /** Calendar months, counted back from the last one of the event. */
+    private const int MONTHS = 12;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private SyntheticEncounterLoader $loader,
@@ -47,7 +51,7 @@ final readonly class AddSampleVisits
 
     public function __invoke(SampleDataGenerated $event): void
     {
-        $months = ImportBatchPlanner::months($event->firstDay, $event->lastDay);
+        $months = \array_slice(ImportBatchPlanner::months($event->firstDay, $event->lastDay), -self::MONTHS);
 
         foreach ($this->hospitals($event) as $hospitalId => $name) {
             $this->grantAccessToDemoUser($hospitalId);
