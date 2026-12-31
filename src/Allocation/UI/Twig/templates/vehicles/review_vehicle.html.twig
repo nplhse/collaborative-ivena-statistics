@@ -31,7 +31,7 @@
     {% set has_code = vehicle.regionCode is not null %}
     {% set is_open = vehicle.status.value == 'proposed' %}
 
-    {{ form_start(form, {attr: {id: 'vehicle-review-form'}}) }}
+    {{ form_start(form, {attr: {id: 'vehicle-review-form', 'data-controller': 'vehicle-dispatch-area'}}) }}
     <div class="row row-cards">
         <div class="col-lg-8">
             <div class="card h-100">
@@ -65,12 +65,18 @@
                     <div class="row">
                         <div class="col-sm-4">{{ form_row(form.type, {disabled: not can_decide}) }}</div>
                         <div class="col-sm-8">
-                            {{ form_row(form.dispatchArea, {disabled: not can_decide or not has_code}) }}
+                            {{ form_row(form.dispatchArea, {
+                                disabled: not can_decide or not has_code,
+                                attr: form.dispatchArea.vars.attr|merge({
+                                    'data-vehicle-dispatch-area-target': 'area',
+                                    'data-action': 'change->vehicle-dispatch-area#toggleApplyToCode',
+                                }),
+                            }) }}
                         </div>
                     </div>
 
                     {% if can_decide and has_code and open_without_area_of_code > 0 %}
-                        <label class="form-check" data-test="vehicle-review-apply-to-code" id="vehicle-review-apply-to-code">
+                        <label class="form-check" data-test="vehicle-review-apply-to-code" data-vehicle-dispatch-area-target="applyToCode">
                             {# Plain input: the form theme wraps the widget in its own .form-check, which breaks the label layout. #}
                             <input type="checkbox" class="form-check-input" id="{{ form.applyToCode.vars.id }}" name="{{ form.applyToCode.vars.full_name }}" value="1"{{ form.applyToCode.vars.checked ? ' checked' }}>
                             {% do form.applyToCode.setRendered %}
@@ -124,7 +130,7 @@
                         <div class="form-selectgroup form-selectgroup-boxes d-flex flex-column gap-2">
                             {% for candidate in candidates %}
                                 <label class="form-selectgroup-item w-100" data-test="vehicle-review-candidate">
-                                    <input type="radio" class="form-selectgroup-input{{ can_decide ? ' vehicle-candidate-pick' }}" name="vehicle-review-candidate" value="{{ candidate.id }}"
+                                    <input type="radio" class="form-selectgroup-input" name="vehicle-review-candidate" value="{{ candidate.id }}" {% if can_decide %}data-action="change->vehicle-dispatch-area#pick"{% endif %}
                                         {{ selected_id == candidate.id ~ '' ? 'checked' }} {{ not can_decide ? 'disabled' }}>
                                     <span class="form-selectgroup-label d-flex align-items-start gap-2 text-start p-3">
                                         {% if can_decide %}<span class="me-1"><span class="form-selectgroup-check"></span></span>{% endif %}
@@ -252,21 +258,4 @@
             </div>
         {% endif %}
     {% endif %}
-
-    <script nonce="{{ csp_nonce('script') }}">
-        const areaSelect = document.querySelector('[name="{{ form.dispatchArea.vars.full_name }}"]');
-        const applyToCode = document.getElementById('vehicle-review-apply-to-code');
-        const toggleApplyToCode = () => {
-            // Without a dispatch centre there is nothing to take over for the code.
-            if (applyToCode && areaSelect) applyToCode.classList.toggle('d-none', areaSelect.value === '');
-        };
-        document.querySelectorAll('.vehicle-candidate-pick').forEach((radio) => {
-            radio.addEventListener('change', () => {
-                if (areaSelect) areaSelect.value = radio.value;
-                toggleApplyToCode();
-            });
-        });
-        areaSelect?.addEventListener('change', toggleApplyToCode);
-        toggleApplyToCode();
-    </script>
 {% endblock %}

@@ -58,7 +58,7 @@
     {% set show_save_comment = can_edit_match or can_review %}
     {% set show_actions = show_close_without_match or show_reject or show_propose or show_accept or show_admin_approve or show_match_and_approve or show_correct %}
 
-    {{ form_start(form, {attr: {id: 'indication-raw-review-form'}}) }}
+    {{ form_start(form, {attr: {id: 'indication-raw-review-form', 'data-controller': 'indication-suggestion'}}) }}
     {% set listId = form.target.vars.id ~ '-datalist' %}
     {% set hiddenSelector = '#' ~ form.target.vars.id %}
 
@@ -99,6 +99,7 @@
                                 'data-datalist-chooser-list-id-value': listId,
                                 'data-datalist-chooser-hidden-selector-value': hiddenSelector,
                                 'data-datalist-chooser-invalid-message-value': 'form.datalist.choose_entry'|trans({}, 'allocation'),
+                                'data-indication-suggestion-target': 'label',
                             }),
                         }) }}
 
@@ -108,7 +109,7 @@
                             {% endfor %}
                         </datalist>
 
-                        {{ form_widget(form.target) }}
+                        {{ form_widget(form.target, {attr: form.target.vars.attr|merge({'data-indication-suggestion-target': 'id'})}) }}
                     {% else %}
                         {{ form_row(form.target_label, {
                             disabled: true,
@@ -168,8 +169,8 @@
                         <div class="form-selectgroup form-selectgroup-boxes d-flex flex-column gap-2">
                             {% for candidate in candidates %}
                                 <label class="form-selectgroup-item w-100" data-test="indication-review-candidate">
-                                    <input type="radio" class="form-selectgroup-input{{ show_assignment ? ' suggestion-pick' }}" name="indication-review-candidate" value="{{ candidate.id }}"
-                                        data-label="{{ candidate.label }}" data-id="{{ candidate.id }}"
+                                    <input type="radio" class="form-selectgroup-input" name="indication-review-candidate" value="{{ candidate.id }}"
+                                        data-label="{{ candidate.label }}" {% if show_assignment %}data-action="change->indication-suggestion#pick"{% endif %}
                                         {{ candidate.proposed or candidate.current or (initial_label ?? '') == candidate.label ? 'checked' }} {{ not show_assignment ? 'disabled' }}>
                                     <span class="form-selectgroup-label d-flex align-items-start gap-2 text-start p-3">
                                         {% if show_assignment %}<span class="me-1"><span class="form-selectgroup-check"></span></span>{% endif %}
@@ -301,19 +302,4 @@
     {% if sample_allocations is not empty %}
         <div class="mt-3">{{ include('@Allocation/sample_allocations/_table.html.twig') }}</div>
     {% endif %}
-
-    <script nonce="{{ csp_nonce('script') }}">
-        document.querySelectorAll('.suggestion-pick').forEach((button) => {
-            button.addEventListener('change', () => {
-                const labelInput = document.querySelector('[name="{{ form.target_label.vars.full_name }}"]');
-                const hiddenInput = document.querySelector('[name="{{ form.target.vars.full_name }}"]');
-                if (labelInput) {
-                    labelInput.value = button.dataset.label;
-                    // Clears the error of a text that matched no entry.
-                    labelInput.dispatchEvent(new Event('input'));
-                }
-                if (hiddenInput) hiddenInput.value = button.dataset.id;
-            });
-        });
-    </script>
 {% endblock %}
