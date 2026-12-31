@@ -12,6 +12,16 @@ cd <deploy_path>/current
 
 Commands that write data preview by default. Run them without `--apply` first, read the output, then apply. A command that finds nothing to do can be skipped.
 
+## v0.5.1-beta → v0.5.2-beta
+
+Hotfix for the review tools (#3518, #3519, #3524). No migration, no configuration changes and no one-time commands.
+
+After the deploy, open **Tools → Vehicle review**. It ended with a timeout before. The filter "Vehicle type" of the
+allocation list finds only confirmed vehicles, so it stays empty until spellings are confirmed there.
+
+Check indications that were matched by picking a suggestion since v0.4.5-beta: if another target was already proposed, the
+picked suggestion could be ignored and the proposed target was saved.
+
 ## v0.5.0-beta → v0.5.1-beta
 
 Storage hotfix (#3507): the closure volume projection was the largest table (2.9 GB of 7 GB on the production
