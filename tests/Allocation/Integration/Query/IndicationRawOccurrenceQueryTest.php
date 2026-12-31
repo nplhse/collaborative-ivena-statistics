@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Allocation\Integration\Query;
 
+use App\Allocation\Application\DTO\SampleAllocation;
 use App\Allocation\Domain\Enum\AllocationGender;
 use App\Allocation\Domain\Enum\AllocationTransportType;
 use App\Allocation\Domain\Enum\AllocationUrgency;
@@ -105,5 +106,52 @@ final class IndicationRawOccurrenceQueryTest extends KernelTestCase
         self::assertCount(1, $this->query->fetchSampleAllocations((int) $raw->getId(), [(int) $hospital->getId()]));
         self::assertSame([], $this->query->fetchSampleAllocations((int) $raw->getId(), [(int) $hospital->getId() + 1]));
         self::assertSame([], $this->query->fetchSampleAllocations((int) $raw->getId(), []));
+    }
+
+    /**
+     * Seven allocations of one hospital, created on 1 to 7 March. The raw indication is the primary one on days 1, 3, 5
+     * and 7, the secondary one on days 2, 5 and 6 (day 5: both), and day 4 does not name it. Newest first, without day 4
+     * and with day 5 once: 7, 6, 5, 3, 2, and with a limit of 2: 7, 6.
+     */
+    public function testSampleAllocationsAreTheNewestOfBothColumns(): void
+    {
+        $raw = IndicationRawFactory::createOne(['code' => 906, 'name' => 'Sampled Raw']);
+        $other = IndicationRawFactory::createOne(['code' => 907, 'name' => 'Other Raw']);
+        $user = UserFactory::createOne();
+        $state = StateFactory::createOne();
+        $dispatchArea = DispatchAreaFactory::createOne(['state' => $state]);
+        $hospital = HospitalFactory::createOne(['state' => $state, 'dispatchArea' => $dispatchArea, 'createdBy' => $user]);
+        $import = ImportFactory::createOne(['hospital' => $hospital, 'createdBy' => $user]);
+        SpecialityFactory::createOne();
+        DepartmentFactory::createOne();
+        AssignmentFactory::createOne();
+        OccasionFactory::createOne();
+        foreach ([1 => [$raw, null], 2 => [$other, $raw], 3 => [$raw, $other], 4 => [$other, null], 5 => [$raw, $raw], 6 => [$other, $raw], 7 => [$raw, null]] as $day => [$primary, $secondary]) {
+            AllocationFactory::createOne([
+                'import' => $import,
+                'hospital' => $hospital,
+                'state' => $state,
+                'dispatchArea' => $dispatchArea,
+                'indicationRaw' => $primary,
+                'secondaryIndicationRaw' => $secondary,
+                'createdAt' => new \DateTimeImmutable(sprintf('2026-03-%02d 12:00', $day)),
+            ]);
+        }
+
+        self::assertSame(['7', '6', '5', '3', '2'], $this->sampleDays((int) $raw->getId(), null));
+        self::assertSame(['7', '6'], $this->sampleDays((int) $raw->getId(), [(int) $hospital->getId()], 2));
+    }
+
+    /**
+     * @param list<int>|null $hospitalIds
+     *
+     * @return list<string>
+     */
+    private function sampleDays(int $rawId, ?array $hospitalIds, int $limit = 5): array
+    {
+        return array_map(
+            static fn (SampleAllocation $sample): string => $sample->createdAt->format('j'),
+            $this->query->fetchSampleAllocations($rawId, $hospitalIds, $limit),
+        );
     }
 }

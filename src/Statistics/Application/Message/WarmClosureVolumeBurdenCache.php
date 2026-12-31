@@ -11,7 +11,7 @@ namespace App\Statistics\Application\Message;
 final readonly class WarmClosureVolumeBurdenCache
 {
     /**
-     * @param list<int>|null $hospitalIds the hospitals the rebuild touched; null for all hospitals with closure data
+     * @param list<int>|null $hospitalIds null for all hospitals with closure data
      */
     public function __construct(public ?array $hospitalIds = null)
     {
