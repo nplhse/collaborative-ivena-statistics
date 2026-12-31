@@ -316,12 +316,13 @@ final class ClosureProfileQueryTest extends KernelTestCase
             self::getContainer()->get(ClosureEventQuery::class)->countEvents($criteria->withProfile(ClosureProfileRef::group($seed['hospitalId'], $overlapKey))),
         );
 
-        $profileCriteria = $criteria->withProfile(ClosureProfileRef::group($seed['hospitalId'], $rateKey));
-        $barSeries = $courses->courseBarSeries($profileCriteria, false, [0])[0];
+        $profile = ClosureProfileRef::group($seed['hospitalId'], $rateKey);
+        $eventIds = $this->eventIds($criteria->withProfile($profile));
+        $barSeries = $courses->courseBarSeries($profile, $eventIds, false, [0])[0];
         self::assertArrayHasKey('sk1', $barSeries);
         self::assertCount(9, $barSeries['sk1']);
-        self::assertCount(9, $courses->courseBarSeries($profileCriteria, true, [0])[0]['sk1']);
-        $phaseBreakdown = $phases->assignmentPhaseBreakdown($profileCriteria);
+        self::assertCount(9, $courses->courseBarSeries($profile, $eventIds, true, [0])[0]['sk1']);
+        $phaseBreakdown = $phases->assignmentPhaseBreakdown($profile, $eventIds);
         self::assertCount(\count(ClosureVolumeStratum::choices()), $phaseBreakdown);
     }
 
@@ -358,9 +359,9 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $phases = self::getContainer()->get(ClosureProfilePhaseQuery::class);
         $key = (string) $lists->linksForEvent($eventId, $seed['hospitalId'])->groupKey;
         $from = new \DateTimeImmutable($month.'-01');
-        $criteria = $this->criteria($seed['hospitalId'], $from->format('Y-m-d'), $from->modify('+1 month')->format('Y-m-d'))
-            ->withProfile(ClosureProfileRef::group($seed['hospitalId'], $key));
-        $profile = $phases->assignmentPhaseBreakdown($criteria)[0];
+        $ref = ClosureProfileRef::group($seed['hospitalId'], $key);
+        $criteria = $this->criteria($seed['hospitalId'], $from->format('Y-m-d'), $from->modify('+1 month')->format('Y-m-d'));
+        $profile = $phases->assignmentPhaseBreakdown($ref, $this->eventIds($criteria->withProfile($ref)))[0];
 
         $berlin = new \DateTimeZone('Europe/Berlin');
         $event = self::getContainer()->get(ClosureEventAllocationQuery::class)->phaseBreakdown(
@@ -419,14 +420,57 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $lists = self::getContainer()->get(ClosureProfileListQuery::class);
         $phases = self::getContainer()->get(ClosureProfilePhaseQuery::class);
         $key = (string) $lists->linksForEvent($events[0], $seed['hospitalId'])->groupKey;
-        $criteria = $this->criteria($seed['hospitalId'], '2026-06-01', '2026-08-01')
-            ->withProfile(ClosureProfileRef::group($seed['hospitalId'], $key));
-        $all = $phases->assignmentPhaseBreakdown($criteria)[0];
+        $ref = ClosureProfileRef::group($seed['hospitalId'], $key);
+        $criteria = $this->criteria($seed['hospitalId'], '2026-06-01', '2026-08-01')->withProfile($ref);
+        $all = $phases->assignmentPhaseBreakdown($ref, $this->eventIds($criteria))[0];
 
         self::assertSame(
             [$evaluable, $totals, $means],
             [$all->evaluableEvents, [$all->beforeTotal, $all->duringTotal, $all->afterTotal], [$all->beforeMean, $all->duringMean, $all->afterMean]],
         );
+    }
+
+    /**
+     * #3517: the closures of a profile are resolved once and passed on as ids. Speciality A has one closure in the
+     * period (10 to 12) and one before it; speciality B has one in the period.
+     */
+    public function testPhaseBreakdownCountsTheAllocationsOfTheProfilePerStratum(): void
+    {
+        self::bootKernel();
+        $seed = $this->seedHospital();
+        $connection = self::getContainer()->get(Connection::class);
+        $events = [];
+        foreach ([['2026-06-10', 'A'], ['2026-05-20', 'A'], ['2026-06-20', 'B']] as [$day, $name]) {
+            $events[] = $event = $this->insertEvent($connection, $seed['hospitalId'], $day.' 10:00:00', $day.' 12:00:00');
+            $this->insertInterval($connection, $event, $seed, $seed['speciality'.$name], $seed['department'.$name], $day.' 10:00:00', $day.' 12:00:00', 'unit-strata');
+        }
+        $flags = ['requiresResus' => false, 'requiresCathlab' => false];
+        $this->insertAllocation($seed, '2026-06-10 09:30:00', ['urgency' => AllocationUrgency::OUTPATIENT] + $flags);
+        $this->insertAllocation($seed, '2026-06-10 10:30:00', ['requiresResus' => true] + $flags);
+        $this->insertAllocation($seed, '2026-06-10 11:30:00', ['urgency' => AllocationUrgency::INPATIENT, 'requiresCathlab' => true] + $flags);
+        $this->insertAllocation($seed, '2026-06-10 12:30:00', $flags);
+        $this->insertAllocation($seed, '2026-06-10 11:00:00', ['speciality' => SpecialityFactory::find($seed['specialityB'])] + $flags);
+        $this->insertAllocation($seed, '2026-05-20 11:00:00', $flags);
+        $this->rebuildProjection($seed['importId']);
+        $profile = ClosureProfileRef::speciality($seed['hospitalId'], $seed['specialityA']);
+
+        $eventIds = $this->eventIds($this->criteria($seed['hospitalId'], '2026-06-01', '2026-07-01')->withProfile($profile));
+        self::assertSame([$events[0]], $eventIds);
+
+        $phases = self::getContainer()->get(ClosureProfilePhaseQuery::class);
+        $counts = [];
+        foreach ($phases->assignmentPhaseBreakdown($profile, $eventIds) as $row) {
+            $counts[$row->stratum->value] = [$row->beforeTotal, $row->duringTotal, $row->afterTotal];
+        }
+        self::assertSame([
+            ClosureVolumeStratum::All->value => [1, 2, 1],
+            ClosureVolumeStratum::Sk1->value => [0, 1, 1],
+            ClosureVolumeStratum::Sk2->value => [0, 1, 0],
+            ClosureVolumeStratum::Sk3->value => [1, 0, 0],
+            ClosureVolumeStratum::Resus->value => [0, 1, 0],
+            ClosureVolumeStratum::Cathlab->value => [0, 1, 0],
+        ], $counts);
+        self::assertNull($phases->assignmentPhaseBreakdown($profile, [])[0]->duringTotal);
     }
 
     public function testCombinedSeriesCountsAssignmentsOncePerEventSlice(): void
@@ -505,8 +549,8 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $profile = ClosureProfileRef::speciality($seed['hospitalId'], $seed['specialityB']);
 
         $phase = self::getContainer()->get(ClosureProfilePhaseQuery::class)->phase(
-            $this->criteria($seed['hospitalId'], '2026-01-01', '2027-01-01')->withProfile($profile),
             $profile,
+            $this->eventIds($this->criteria($seed['hospitalId'], '2026-01-01', '2027-01-01')->withProfile($profile)),
             ClosureVolumeStratum::Sk1,
         );
 
@@ -533,13 +577,13 @@ final class ClosureProfileQueryTest extends KernelTestCase
             $this->insertVolume($connection, $event, $seed, $speciality, sprintf('2026-06-20 %d:00:00', $hour), sprintf('2026-06-20 %d:00:00', $hour + 1), $observed, 1, 'reliable', '2026-06-20 10:00:00', true, $urgency);
         }
         $this->rebuildProjection($seed['importId']);
-        $criteria = $this->criteria($seed['hospitalId'], '2026-01-01', '2027-01-01')
-            ->withProfile(ClosureProfileRef::hospital($seed['hospitalId']));
+        $profile = ClosureProfileRef::hospital($seed['hospitalId']);
+        $eventIds = $this->eventIds($this->criteria($seed['hospitalId'], '2026-01-01', '2027-01-01')->withProfile($profile));
         $courses = self::getContainer()->get(ClosureProfileCourseQuery::class);
         $seriesIds = [0, $seed['specialityA'], $seed['specialityB'], 999_999];
 
         // Hours -6 to +2 from the start at 10:00: the hour from 10 to 11 is at index 6, the hour from 11 to 12 at 7.
-        $start = $courses->courseBarSeries($criteria, false, $seriesIds);
+        $start = $courses->courseBarSeries($profile, $eventIds, false, $seriesIds);
         self::assertSame([null, null, null, null, null, null, 7, 3, null], $start[0]['sk1']);
         self::assertSame([null, null, null, null, null, null, 2, 3, null], $start[$seed['specialityA']]['sk1']);
         self::assertSame([null, null, null, null, null, null, 5, null, null], $start[$seed['specialityB']]['sk1']);
@@ -547,7 +591,7 @@ final class ClosureProfileQueryTest extends KernelTestCase
         self::assertSame(array_fill(0, 9, null), $start[999_999]['sk1']);
 
         // Hours -3 to +5 from the end at 12:00: the hour from 10 to 11 is at index 1, the hour from 11 to 12 at 2.
-        $end = $courses->courseBarSeries($criteria, true, $seriesIds);
+        $end = $courses->courseBarSeries($profile, $eventIds, true, $seriesIds);
         self::assertSame([null, 7, 3, null, null, null, null, null, null], $end[0]['sk1']);
         self::assertSame([null, 2, 3, null, null, null, null, null, null], $end[$seed['specialityA']]['sk1']);
         self::assertSame([null, 5, null, null, null, null, null, null, null], $end[$seed['specialityB']]['sk1']);
@@ -572,8 +616,8 @@ final class ClosureProfileQueryTest extends KernelTestCase
         $profile = ClosureProfileRef::speciality(0, $first['specialityB']);
 
         $phase = self::getContainer()->get(ClosureProfilePhaseQuery::class)->phase(
-            $this->criteria([$first['hospitalId'], $second['hospitalId']], '2026-01-01', '2027-01-01')->withProfile($profile),
             $profile,
+            $this->eventIds($this->criteria([$first['hospitalId'], $second['hospitalId']], '2026-01-01', '2027-01-01')->withProfile($profile)),
             ClosureVolumeStratum::Sk1,
         );
 
@@ -675,11 +719,12 @@ SQL, [
 
     /**
      * @param array{hospitalId: int, importId: int, specialityA: int, departmentA: int} $seed
+     * @param array<string, mixed>                                                      $attributes
      */
-    private function insertAllocation(array $seed, string $createdAt): void
+    private function insertAllocation(array $seed, string $createdAt, array $attributes = []): void
     {
         $hospital = HospitalFactory::find($seed['hospitalId']);
-        AllocationFactory::createOne([
+        AllocationFactory::createOne($attributes + [
             'state' => $hospital->getState(),
             'dispatchArea' => $hospital->getDispatchArea(),
             'urgency' => AllocationUrgency::EMERGENCY,
@@ -754,6 +799,14 @@ SQL, [
             TimeSeriesGrain::Month,
             new StatisticsFilter(StatisticsFilterScope::Hospital, $hospitalIds[0], null, StatisticsFilterPeriod::AllTime, null),
         );
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function eventIds(ClosureAnalyticsCriteria $criteria): array
+    {
+        return self::getContainer()->get(ClosureProfileQuery::class)->eventIds($criteria);
     }
 
     private function department(ClosureProfileView $view, string $name): ClosureProfileDepartment

@@ -7,7 +7,6 @@ namespace App\Statistics\ClosureAnalytics\UI\Http\Controller;
 use App\Statistics\Application\DTO\StatisticsFilter;
 use App\Statistics\Application\StatisticsQueryValue;
 use App\Statistics\ClosureAnalytics\Application\ClosureAnalyticsCriteriaFactory;
-use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsFilter;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileCompositionRow;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileCourseBandBuilder;
@@ -245,8 +244,7 @@ final class ClosureProfileController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $profileCriteria = $criteria->withProfile($profile);
-        $view = $this->profiles->view($profileCriteria, ClosureVolumeStratum::All);
+        $view = $this->profiles->view($criteria->withProfile($profile), ClosureVolumeStratum::All);
         if (!$view instanceof ClosureProfileView) {
             throw $this->createNotFoundException();
         }
@@ -275,9 +273,9 @@ final class ClosureProfileController extends AbstractController
                     'durationLabel' => $this->translator->trans('stats.closure.profile.events', domain: 'statistics'),
                 ],
             ],
-            'startCourses' => $this->coursePayloads($view->startCourse, false, $profileCriteria),
-            'endCourses' => $this->coursePayloads($view->endCourse, true, $profileCriteria),
-            'assignmentPhaseBreakdown' => $this->phases->assignmentPhaseBreakdown($profileCriteria),
+            'startCourses' => $this->coursePayloads($view, $view->startCourse, false),
+            'endCourses' => $this->coursePayloads($view, $view->endCourse, true),
+            'assignmentPhaseBreakdown' => $this->phases->assignmentPhaseBreakdown($profile, $view->eventIds),
             'assignmentPhaseBreakdownProfile' => true,
             'profileTab' => StatisticsQueryValue::oneOf($request->query, 'tab', ['overview', 'composition'], 'overview'),
             'compositionRows' => $this->compositionRows($view),
@@ -333,9 +331,9 @@ final class ClosureProfileController extends AbstractController
      *
      * @return list<array<string, mixed>>
      */
-    private function coursePayloads(array $courses, bool $alignToEnd, ClosureAnalyticsCriteria $criteria): array
+    private function coursePayloads(ClosureProfileView $view, array $courses, bool $alignToEnd): array
     {
-        $barSeries = $this->courses->courseBarSeries($criteria, $alignToEnd, array_map($this->seriesId(...), $courses));
+        $barSeries = $this->courses->courseBarSeries($view->ref, $view->eventIds, $alignToEnd, array_map($this->seriesId(...), $courses));
 
         return array_map(
             fn (ClosureProfileCourseSeries $series): array => $this->coursePayload($series, $alignToEnd, $barSeries[$this->seriesId($series)]),

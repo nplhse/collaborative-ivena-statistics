@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosureAnalytics\Infrastructure\Query;
 
-/** Fetch methods for queries over {@see ClosureTemporalSql::base()}, see {@see withoutJit()}. Needs a property `$connection`. */
+/** Fetch methods for queries over {@see ClosureTemporalSql::base()} or the hourly closure volume, see {@see withoutJit()}. Needs a property `$connection`. */
 trait WithoutJitTrait
 {
     /**

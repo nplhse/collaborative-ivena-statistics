@@ -171,8 +171,8 @@ them to an absolute timeline before calculating elapsed durations, so daylight
 saving changes produce 23- or 25-hour days.
 
 Allocations are counted from the same population as on every other statistics
-surface: rows of `allocation_stats_projection` (#1790). The queries read
-`allocation` for its public ID and names, restricted to rows in the projection
+surface: rows of `allocation_stats_projection` (#1790). The profile phases read
+it directly. The other queries read `allocation` for its public ID and names, restricted to rows in the projection
 (`ClosureAllocationPopulationSql`). After deduplication both tables hold the same
 rows; the restriction matters while the projection of a new import is still
 being built. Closure bounds are absolute instants; they are converted to
@@ -530,6 +530,10 @@ compiled every query with JIT: on a copy of the production data about 0.65 s of 
 about 1 s, and twice the time for a scope of all hospitals.
 The queries of the closure profiles do the same through `WithoutJitTrait` (#3517). The bars of all courses of a profile
 come from one query per direction (`ClosureProfileCourseQuery::courseBarSeries()`), grouped by speciality.
+A profile page resolves its closures once (`ClosureProfileQuery::eventIds()`) and passes the ids to the course and phase
+queries, as one array for `= ANY(:profile_event_ids)`. PostgreSQL then knows the events when it plans the query. With a
+subquery over the base it read every hour of the hospital. The allocations before, during and after the closures come
+from `allocation_stats_projection`, which has an index on hospital and creation time.
 
 The base CTEs do not join `closure_analysis_source` (#2740). Only the interval detail shows the latest recorded and
 changed time of an interval's sources, so `ClosureIntervalDetailQuery` reads them for its one interval. On a copy of

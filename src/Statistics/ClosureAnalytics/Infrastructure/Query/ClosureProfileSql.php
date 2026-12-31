@@ -64,11 +64,18 @@ SQL;
     }
 
     /**
-     * @param array<string, mixed> $params
-     * @param array<string, mixed> $types
+     * Parameters of a query over the closures of a profile. The ids are one PostgreSQL array for
+     * `= ANY(:profile_event_ids)`, so the planner knows the events: with a subquery it read every hour of the hospital
+     * and expected far too few rows (#3517).
+     *
+     * @param list<int> $eventIds
+     *
+     * @return array{array<string, mixed>, array<string, mixed>}
      */
-    public static function bindProfileAssignmentParams(ClosureProfileRef $profile, array &$params, array &$types): void
+    public static function eventParams(ClosureProfileRef $profile, array $eventIds): array
     {
+        $params = ['profile_event_ids' => '{'.implode(',', $eventIds).'}'];
+        $types = ['profile_event_ids' => ParameterType::STRING];
         if (ClosureProfileKind::Department === $profile->kind) {
             $params['profile_department_id'] = (int) $profile->key;
             $types['profile_department_id'] = ParameterType::INTEGER;
@@ -77,5 +84,7 @@ SQL;
             $params['profile_speciality_id'] = (int) $profile->key;
             $types['profile_speciality_id'] = ParameterType::INTEGER;
         }
+
+        return [$params, $types];
     }
 }
