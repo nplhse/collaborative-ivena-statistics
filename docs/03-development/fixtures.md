@@ -27,11 +27,27 @@ symfony composer load-fixtures
 php bin/console app:fixtures:load --no-debug
 ```
 
-`app:fixtures:load` checks the database ([protection](#protection-of-existing-data)), creates it if it is missing, runs the migrations, loads the group `dev`, rebuilds the closure volume projection and refreshes the materialized views. A step that fails stops the command with an error.
+`app:fixtures:load` checks the database ([protection](#protection-of-existing-data)), creates it if it is missing, runs the migrations, loads the group `dev`, and runs `app:fixtures:load-plugins`. A step that fails stops the command with an error.
 
 `make fixtures`, `make reset`, `composer setup-dev` and `composer setup-demo` run the load and the rebuilds with `XDEBUG_MODE=off` (the closure rebuild of `realistic` took 221 s instead of 383 s with `xdebug.mode=develop`). To debug a fixture run on purpose, set the mode yourself: `XDEBUG_MODE=debug make reset`. Calling `composer load-fixtures` directly keeps your PHP's Xdebug mode; tests and coverage targets are not affected.
 
-`composer setup-dev` runs the same command. The load writes the data, export periods, data coverage, the allocation projection and the daily KPIs (`kpi_daily`); the two steps after it run the closure analysis with the closure volume projection and refresh the materialized views. They cannot run inside the load, because fixtures run in one database transaction and the closure rebuild takes a lock outside it. 
+`composer setup-dev` runs the same command. The load writes the data, export periods, data coverage, the allocation projection and the daily KPIs (`kpi_daily`); `app:fixtures:load-plugins` then runs the closure analysis with the closure volume projection and refreshes the materialized views. This cannot run inside the load, because fixtures run in one database transaction and the closure rebuild takes a lock outside it. 
+
+### Sample data of plugins
+
+`app:fixtures:load-plugins` lets the installed plugins add their sample data and updates the statistics once afterwards (ADR 061). Run it alone after you added a plugin to an existing demo or development database:
+
+```bash
+php bin/console app:fixtures:load-plugins --no-debug
+```
+
+- It deletes nothing and can run again. A plugin creates only what is missing.
+- It reads the hospitals and the period from the existing synthetic allocations. Without them it stops with an error.
+- A hospital with real imports in the period is left out and named, also in the demo. An import without an export period, for example of encounter data, counts for every period.
+- Profile and seed come from the current configuration. The command does not know with which values the existing data was loaded.
+- The demo wizard (`app:demo:hospital:create`) does not run the plugins. Run the command afterwards.
+
+The ED visit plugin does not use this yet. Its sample data is still a normal fixture of the group `dev`. How a plugin adds data: [Write a plugin](write-a-plugin.md#sample-data).
 
 ### Partial groups
 

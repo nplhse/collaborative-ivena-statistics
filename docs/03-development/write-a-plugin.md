@@ -144,6 +144,43 @@ migrations on an empty and on a migrated database, `app:plugin:status --strict`,
 application that check the plugin (`PluginBoundaryTest`, `PluginIntegrationSurfaceTest`)
 ([Operations contract](../02-architecture/plugin-api.md#operations-contract)).
 
+## Sample data
+
+A plugin can add its own data to the sample data of development and demo installations (ADR 061). This is optional. The
+application dispatches the event `SampleDataGenerated`, and the plugin listens to it:
+
+```php
+#[AsEventListener]
+final readonly class AddSampleNotes
+{
+    public function __invoke(SampleDataGenerated $event): void
+    {
+        foreach ($event->hospitalIds as $hospitalId) {
+            // Add the notes that are still missing.
+        }
+        $event->output->writeln('Hospital notes: 6 created.');
+    }
+}
+```
+
+- **Stay within the event.** Use only its hospitals and its period. A hospital with real imports in the period is not in
+  the event. A hospital can have allocations in only a part of the period.
+- **Derive the data from the allocations** where this is possible, so both fit together. Read only allocations whose
+  import path starts with `synthetic/`, and give an import of the plugin such a path as well. An import with another path
+  counts as real and protects the database from being replaced.
+- **Make it repeatable.** A second run creates nothing twice, and a run after an interruption adds what is missing.
+  For example, use a unique key and `ON CONFLICT DO NOTHING`.
+- **Use the seed of the event** for every random choice, not the global random state.
+- **Do the work that belongs to the data**, for example matching. Do not rebuild the statistics: the command does it once
+  after all plugins.
+- **Throw an exception when something is missing**, for example an optional package, and name it. The command then fails.
+
+`app:fixtures:load` runs the listeners at the end. For a plugin that is added to an existing demo, run
+`php bin/console app:fixtures:load-plugins`. It deletes nothing.
+
+Load the listener only in the environments `dev`, `test` and `demo`, because `src/DataFixtures` is not registered in `prod`.
+`AddSampleNotes` (`HospitalNotes`) and `AddSampleStays` (`InpatientStay`) in `tests/Fixtures/Plugin/` are complete examples.
+
 ## Example: a plugin for inpatient stays
 
 A plugin for inpatient or intensive care stays shows how the steps fit together. It would have the key

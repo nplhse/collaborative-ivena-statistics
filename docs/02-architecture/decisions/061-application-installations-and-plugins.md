@@ -177,8 +177,8 @@ or the cases. The application does not know which plugins listen, and there is n
 5. The command reports success. The data and its statistics can be used at once.
 
 **A plugin can be added to an existing demo.** Its contribution then runs for the existing data, without loading the
-fixtures of the application again. The same event is used. For this case and for the demo wizard, it is sufficient to
-update only the affected statistics.
+fixtures of the application again (`app:fixtures:load-plugins`). The same event is used. For this case and for the demo
+wizard, it is sufficient to update only the affected statistics.
 
 **The event** describes the available sample data: the hospitals, the period, the profile or volume, the seed and an
 output for progress messages. It is a description, not an order to cover everything. It does not assume a complete demo.
