@@ -155,8 +155,8 @@ Numbers: only the share of linked visits and what derives from links changes, by
 a "previously confirmed" proposal counts as unlinked until confirmed.
 
 **Manual run**: `php bin/console app:encounter:match --hospital=<id> --from=YYYY-MM-DD [--to=YYYY-MM-DD] --apply` (without `--to` through yesterday; without `--apply` it only checks the options)
-prints counts only (including the new links and proposals the plausibility bonus decided). Synthetic encounters
-loaded by the fixtures are not matched until it runs.
+prints counts only (including the new links and proposals the plausibility bonus decided). The visits of the
+sample data are matched when they are loaded.
 
 **Configuration** (`ed_visit.matching`): `auto_accept_threshold` (0.90), `proposal_threshold`
 (0.50), `pass1` and `pass2` with `minutes_before`, `minutes_after`, `max_age_difference` (20/45/2 and

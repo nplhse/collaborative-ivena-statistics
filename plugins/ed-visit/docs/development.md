@@ -6,8 +6,7 @@ Implemented in #1052: development, tests and the demo use generated encounters o
 allocations with known true links, never real data. The generator creates linked visits with time
 and age noise, self-presenters, EMS arrivals without allocation, repeat visits under one case number,
 visits without ED admission time and late assessments; it writes them straight into the database
-(fixture group `encounters`, part of `dev`; the demo user `foo` gets the beta role and an encounter
-grant with `UPLOAD`, `REVIEW` and `VIEW_CASES` for its hospital) or as canonical `ed_visit` files with a test key file,
+(part of the sample data of development and demo installations) or as canonical `ed_visit` files with a test key file,
 overlapping exports and a truth file (`app:generate:encounter-files`). Details:
 [below](#synthetic-data-generator).
 
@@ -45,7 +44,14 @@ Two output paths:
 - **Database** (`SyntheticEncounterLoader::load()`, `SyntheticEncounterWriter`): one completed import of type `ENCOUNTER` per month, path `synthetic/encounters/seed-<seed>/<hospital public id>/<month>.csv` (no file; the dataset engine sees neither real nor generated allocation data in it), profile `synthetic`. Rows go through the import's row mapper and `insertIfNew()`, so they are stored as an upload would store them. The hospital's key state gets the check value of the synthetic key (`SyntheticEncounterKey`, derived from seed and hospital); a hospital with encounter data under another key, or with a key change in progress, is refused. The writer returns the encounter id with the truth of each visit.
 - **Files** (`app:generate:encounter-files --hospital=<id> --month=YYYY-MM [--seed=] [--output-dir=]`, default `var/encounter-synthetic/<hospital public id>/<month>/`): the key file `encounter-key.json` for the data preparation tool, two overlapping canonical `ed_visit` exports (`SyntheticEncounterExports`: part 1 days 1–20, part 2 from day 11) and `truth.json` (case key, fingerprints, group, true allocation id and noise flags per visit, allocations without visit). Uploaded in order as "Encounter data (beta)", part 2 counts the visits of days 11–20 as known, and a late assessment on those days gets a new fingerprint and is reported as a suspected duplicate.
 
-**Fixtures:** the `encounters` group (part of `dev`, so also of the demo install) loads the visits of the demo hospital of `foo` for the last three months of the period (`EncounterFixture`); other hospitals get none. `foo`, the owner of that hospital, gets `ROLE_ENCOUNTER_BETA` and an encounter grant with `UPLOAD`, `REVIEW` and `VIEW_CASES` for it, so the demo user sees the visits; administrators see them through their role.
+**Sample data of an installation:** `AddSampleVisits` listens to `SampleDataGenerated` (ADR 061), so `app:fixtures:load` adds the visits after the sample data of the application. For an existing demo, run `app:fixtures:load-plugins`; `doctrine:fixtures:load` alone loads no visits.
+
+- **Hospitals:** the number depends on `FIXTURES_PROFILE`: one with `single` and `minimal`, two with `medium` (default of the development), three with `realistic` and `large` (default of the demo). The first is the hospital of the demo user `foo`, the others have the other sizes, the small one first. The ED statistics show one hospital at a time, so more hospitals would mainly take more time.
+- **Period:** the last twelve calendar months of the event, one import per month. Earlier allocations of a longer period have no visits. The random days of the visits without allocation can lie anywhere in the first month, and a repeat visit up to 36 hours after the last day.
+- **Matching:** the matcher runs for every month after the visits are written.
+- **Another run** leaves out a month that exists and adds a missing one. A month is written completely or not at all. The matcher runs again for these months and keeps links and decisions.
+- **Access:** `foo` gets `ROLE_ENCOUNTER_BETA` and an encounter grant with `UPLOAD`, `REVIEW` and `VIEW_CASES` for its own hospital. The other hospitals are visible to administrators.
+- **Duration** (measured locally): about 20 seconds with `single` (about 10,000 visits), about 50 seconds with `minimal` or `medium` (about 21,000 visits), about 2 minutes with `realistic` (about 56,000 visits) and about 3 minutes with `large` (about 64,000 visits). A shorter period (`FIXTURES_MONTHS`) loads faster.
 
 **Limits:** the truth of the database path lives only in the returned objects and in `truth.json`; nothing stores it in the database. The demo wizard and `app:generate:dataset` do not generate encounters, and replacing a hospital's months does not touch its encounter imports.
 
