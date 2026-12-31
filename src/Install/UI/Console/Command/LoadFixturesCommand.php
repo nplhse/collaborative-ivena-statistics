@@ -26,9 +26,9 @@ final readonly class LoadFixturesCommand
         ['command' => 'doctrine:database:create', '--if-not-exists' => true],
         ['command' => 'doctrine:migrations:migrate', '--allow-no-migration' => true],
         ['command' => 'doctrine:fixtures:load', '--group' => ['dev']],
-        // Outside the transaction of the fixtures: the rebuild takes a lock that cannot be acquired inside it.
-        ['command' => 'app:statistics:rebuild-closure-volume-projection', '--apply' => true],
-        ['command' => 'app:statistics:refresh-mviews', '--apply' => true],
+        // Also updates the statistics, outside the transaction of the fixtures: the closure rebuild takes a lock that
+        // cannot be acquired inside it.
+        ['command' => 'app:fixtures:load-plugins'],
     ];
 
     public function __construct(

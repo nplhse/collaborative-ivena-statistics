@@ -427,6 +427,7 @@ App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\Fix
 App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\Generator\\Application\\ImportBatchPlanner'
 App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\Generator\\Infrastructure\\Random\\RandomStreams'
 App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\Purger\\FixturePurgeParticipantInterface'
+App\Plugin\Contract\PluginApiSurface::const FIXTURES[] = 'App\\DataFixtures\\SampleData\\Application\\Event\\SampleDataGenerated'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Allocation\\Application\\DTO\\DataCatalog\\ValueRange'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Allocation\\Application\\Explore\\Catalog\\CatalogGlossaryEntry'
 App\Plugin\Contract\PluginApiSurface::const HOOKS[] = 'App\\Allocation\\Application\\Explore\\Catalog\\CatalogGlossaryEntryProviderInterface'

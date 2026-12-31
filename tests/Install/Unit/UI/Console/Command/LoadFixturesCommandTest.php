@@ -31,8 +31,7 @@ final class LoadFixturesCommandTest extends TestCase
             'doctrine:database:create',
             'doctrine:migrations:migrate',
             'doctrine:fixtures:load',
-            'app:statistics:rebuild-closure-volume-projection',
-            'app:statistics:refresh-mviews',
+            'app:fixtures:load-plugins',
         ], $this->ran);
     }
 
@@ -76,8 +75,7 @@ final class LoadFixturesCommandTest extends TestCase
             'doctrine:database:create' => ['if-not-exists'],
             'doctrine:migrations:migrate' => ['allow-no-migration'],
             'doctrine:fixtures:load' => ['group'],
-            'app:statistics:rebuild-closure-volume-projection' => ['apply'],
-            'app:statistics:refresh-mviews' => ['apply'],
+            'app:fixtures:load-plugins' => [],
         ];
         foreach ($steps as $name => $options) {
             $step = new Command($name);

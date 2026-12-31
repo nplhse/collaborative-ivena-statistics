@@ -122,6 +122,7 @@ final class PluginApiSurface
         'App\DataFixtures\Generator\Application\ImportBatchPlanner',
         'App\DataFixtures\Generator\Infrastructure\Random\RandomStreams',
         'App\DataFixtures\Purger\FixturePurgeParticipantInterface',
+        'App\DataFixtures\SampleData\Application\Event\SampleDataGenerated',
     ];
 
     /**
