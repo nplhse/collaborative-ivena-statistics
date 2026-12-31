@@ -17,9 +17,15 @@ Commands that write data preview by default. Run them without `--apply` first, r
 Storage hotfix (#3507): the closure volume projection was the largest table (2.9 GB of 7 GB on the production
 instance). It moves into two compact tables, `closure_volume_population` and `closure_volume_population_hour`, and needs
 about a fifth of the space before. The view `closure_volume_hour` keeps its columns, and the closure analytics show the
-same figures with one exception: the total volume of closure profiles is now always calculated from the same event when
-several events start together (#3512). It could change slightly between two calls before. One migration, no configuration
-changes and no one-time commands.
+same figures with one exception: the total volume of closure profiles and its deviation from the reference.
+
+- When several events start together, the total is now always calculated from the same event (#3512). It could change
+  slightly between two calls before.
+- Profiles over several hospitals now add up the hours of all hospitals (#3515). Before, the same hour of several hospitals
+  counted only once, so the total was too low. Expect clearly higher totals there. Profiles of one hospital do not change
+  because of this.
+
+One migration, no configuration changes and no one-time commands.
 
 ### Before the deploy
 
