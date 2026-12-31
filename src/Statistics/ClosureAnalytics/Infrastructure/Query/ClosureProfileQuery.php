@@ -24,6 +24,8 @@ use Psr\Clock\ClockInterface;
 /** One closure profile: header data, durations, departments and data coverage. */
 final readonly class ClosureProfileQuery
 {
+    use WithoutJitTrait;
+
     private const int QUARTILE_MINIMUM = 5;
     private const int COVERAGE_YEAR_ORIGIN = 2015;
     private const int COVERAGE_YEAR_COLUMNS = 5;
@@ -264,7 +266,7 @@ SQL, [
     private function duration(string $base, array $params, array $types, ClosureProfileRef $profile): array
     {
         $speciality = ClosureProfileSql::volumePredicate($profile, true);
-        $row = $this->connection->fetchAssociative(<<<SQL
+        $row = $this->fetchAssociativeWithoutJit(<<<SQL
 WITH {$base}
 SELECT COUNT(*)::int AS event_count,
        percentile_cont(0.5) WITHIN GROUP (ORDER BY seconds) AS median_seconds,
@@ -290,7 +292,7 @@ SQL, $params, $types);
         $eventCount = false === $row ? 0 : (int) $row['event_count'];
         $individuals = [];
         if ($eventCount > 0 && $eventCount < self::QUARTILE_MINIMUM) {
-            $values = $this->connection->fetchAllAssociative(<<<SQL
+            $values = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base}
 SELECT SUM(EXTRACT(EPOCH FROM (segment_end - segment_start))) / 60.0 AS minutes
 FROM event_segments
@@ -331,7 +333,7 @@ SQL, $params, $types);
      */
     private function careLevels(string $base, array $params, array $types): array
     {
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base}
 SELECT care_level, COUNT(DISTINCT event_key)::int AS event_count
 FROM valid_closures
@@ -387,7 +389,7 @@ SQL, [
      */
     private function specialityMembers(string $base, array $params, array $types): array
     {
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base}
 SELECT DISTINCT s.id AS speciality_id,
        s.name AS speciality_name,
@@ -515,7 +517,7 @@ SQL, $assignmentParams, $assignmentTypes);
             return array_values($rows);
         }
 
-        $found = $this->connection->fetchAllAssociative(<<<SQL
+        $found = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
 closure_depts AS (
     SELECT DISTINCT department_id FROM valid_closures
@@ -556,7 +558,7 @@ SQL, $params, $types);
      */
     private function coverage(string $base, array $params, array $types): ClosureProfileCoverage
     {
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
 span AS (
     SELECT DISTINCT event_key::bigint AS event_id, starts_at, ends_at
@@ -673,7 +675,7 @@ SQL, $params, $types);
      */
     private function heatmap(string $base, array $params, array $types): array
     {
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base}
 SELECT EXTRACT(ISODOW FROM e.starts_at)::int AS weekday,
        FLOOR(EXTRACT(HOUR FROM e.starts_at) / 2)::int AS slot,

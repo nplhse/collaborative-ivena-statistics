@@ -12,11 +12,12 @@ use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileRef;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceConfig;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeStratum;
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\ParameterType;
 
 /** Hourly course of a closure profile around the start or the end of its closures. */
 final readonly class ClosureProfileCourseQuery
 {
+    use WithoutJitTrait;
+
     public function __construct(
         private Connection $connection,
         private ClosureVolumeReferenceConfig $referenceConfig,
@@ -24,12 +25,17 @@ final readonly class ClosureProfileCourseQuery
     }
 
     /**
-     * @return array<string, list<int|float|null>>
+     * The allocations per hour of several course series with one query. Series 0 combines all specialities. The
+     * values are rounded per event and series, so it can differ from the sum of the specialities.
+     *
+     * @param list<int> $seriesIds
+     *
+     * @return array<int, array<string, list<int|null>>> metric => values per hour, by series id
      */
-    public function courseBarSeries(ClosureAnalyticsCriteria $criteria, bool $alignToEnd, int $seriesId): array
+    public function courseBarSeries(ClosureAnalyticsCriteria $criteria, bool $alignToEnd, array $seriesIds): array
     {
         $profile = $criteria->profile;
-        if (!$profile instanceof ClosureProfileRef) {
+        if (!$profile instanceof ClosureProfileRef || [] === $seriesIds) {
             return [];
         }
 
@@ -38,13 +44,8 @@ final readonly class ClosureProfileCourseQuery
         [$firstOffset, $offsetEnd] = $this->courseOffsets($alignToEnd);
         $populationSql = $this->volumeHourPopulationSql($profile);
         ClosureProfileSql::bindProfileAssignmentParams($profile, $params, $types);
-        $seriesSql = $seriesId > 0 ? 'AND h.speciality_id = :course_series_id' : '';
-        if ($seriesId > 0) {
-            $params['course_series_id'] = $seriesId;
-            $types['course_series_id'] = ParameterType::INTEGER;
-        }
 
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
 profile_events AS (
     SELECT DISTINCT CAST(v.event_key AS bigint) AS event_id,
@@ -66,7 +67,8 @@ bins AS (
     CROSS JOIN offsets o
 ),
 per_event_bucket AS (
-    SELECT b.hour_offset,
+    SELECT CASE WHEN GROUPING(h.speciality_id) = 1 THEN 0 ELSE h.speciality_id END AS series_id,
+           b.hour_offset,
            b.event_id,
            COALESCE(SUM(
                CASE WHEN h.metric_kind = 'emergency'
@@ -103,33 +105,34 @@ per_event_bucket AS (
        AND h.observed_area IS NOT NULL
        AND h.bucket_seconds > 0
        {$populationSql}
-       {$seriesSql}
-    GROUP BY b.hour_offset, b.event_id
+    GROUP BY GROUPING SETS ((b.hour_offset, b.event_id, h.speciality_id), (b.hour_offset, b.event_id))
 )
-SELECT hour_offset,
+SELECT series_id,
+       hour_offset,
        SUM(sk1)::int AS sk1,
        SUM(sk2)::int AS sk2,
        SUM(sk3)::int AS sk3,
        SUM(resus)::int AS resus,
        SUM(cathlab)::int AS cathlab
 FROM per_event_bucket
-GROUP BY hour_offset
-ORDER BY hour_offset ASC
+GROUP BY series_id, hour_offset
 SQL, $params, $types);
 
-        $byOffset = [];
+        $bySeries = [];
         foreach ($rows as $row) {
-            $byOffset[(int) $row['hour_offset']] = $row;
+            $bySeries[(int) $row['series_id']][(int) $row['hour_offset']] = $row;
         }
 
         $series = [];
-        foreach (['sk1', 'sk2', 'sk3', 'resus', 'cathlab'] as $key) {
-            $values = [];
-            for ($offset = $firstOffset; $offset < $offsetEnd; ++$offset) {
-                $row = $byOffset[$offset] ?? null;
-                $values[] = \is_array($row) ? (int) ($row[$key] ?? 0) : null;
+        foreach ($seriesIds as $seriesId) {
+            foreach (['sk1', 'sk2', 'sk3', 'resus', 'cathlab'] as $key) {
+                $values = [];
+                for ($offset = $firstOffset; $offset < $offsetEnd; ++$offset) {
+                    $row = $bySeries[$seriesId][$offset] ?? null;
+                    $values[] = \is_array($row) ? (int) ($row[$key] ?? 0) : null;
+                }
+                $series[$seriesId][$key] = $values;
             }
-            $series[$key] = $values;
         }
 
         return $series;
@@ -179,7 +182,7 @@ SQL : '';
             ? 'SELECT * FROM per_series UNION ALL SELECT * FROM per_combined'
             : 'SELECT * FROM per_series';
 
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
 profile_events AS (
     SELECT DISTINCT e.id AS event_id, e.starts_at, e.ends_at
@@ -344,7 +347,7 @@ WHERE {$hospitalSql}
 GROUP BY b.hour_offset
 SQL;
 
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
 profile_events AS (
     SELECT DISTINCT e.id AS event_id, e.starts_at, e.ends_at
@@ -384,7 +387,7 @@ SQL, $params, $types);
         array $types,
         string $anchor,
     ): array {
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
 profile_events AS (
     SELECT DISTINCT e.id AS event_id, e.starts_at, e.ends_at

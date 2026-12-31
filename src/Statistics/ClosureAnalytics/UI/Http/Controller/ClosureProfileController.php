@@ -275,8 +275,8 @@ final class ClosureProfileController extends AbstractController
                     'durationLabel' => $this->translator->trans('stats.closure.profile.events', domain: 'statistics'),
                 ],
             ],
-            'startCourses' => array_map(fn (ClosureProfileCourseSeries $series): array => $this->coursePayload($series, false, $profileCriteria), $view->startCourse),
-            'endCourses' => array_map(fn (ClosureProfileCourseSeries $series): array => $this->coursePayload($series, true, $profileCriteria), $view->endCourse),
+            'startCourses' => $this->coursePayloads($view->startCourse, false, $profileCriteria),
+            'endCourses' => $this->coursePayloads($view->endCourse, true, $profileCriteria),
             'assignmentPhaseBreakdown' => $this->phases->assignmentPhaseBreakdown($profileCriteria),
             'assignmentPhaseBreakdownProfile' => true,
             'profileTab' => StatisticsQueryValue::oneOf($request->query, 'tab', ['overview', 'composition'], 'overview'),
@@ -329,9 +329,31 @@ final class ClosureProfileController extends AbstractController
     }
 
     /**
+     * @param list<ClosureProfileCourseSeries> $courses
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function coursePayloads(array $courses, bool $alignToEnd, ClosureAnalyticsCriteria $criteria): array
+    {
+        $barSeries = $this->courses->courseBarSeries($criteria, $alignToEnd, array_map($this->seriesId(...), $courses));
+
+        return array_map(
+            fn (ClosureProfileCourseSeries $series): array => $this->coursePayload($series, $alignToEnd, $barSeries[$this->seriesId($series)]),
+            $courses,
+        );
+    }
+
+    private function seriesId(ClosureProfileCourseSeries $series): int
+    {
+        return $series->combined ? 0 : $series->specialityId;
+    }
+
+    /**
+     * @param array<string, list<int|null>> $barSeries
+     *
      * @return array<string, mixed>
      */
-    private function coursePayload(ClosureProfileCourseSeries $series, bool $alignToEnd, ClosureAnalyticsCriteria $criteria): array
+    private function coursePayload(ClosureProfileCourseSeries $series, bool $alignToEnd, array $barSeries): array
     {
         $categories = [];
         $observed = [];
@@ -356,8 +378,6 @@ final class ClosureProfileController extends AbstractController
             ];
         }
 
-        $seriesId = $series->combined ? 0 : $series->specialityId;
-
         return [
             'closureBands' => ClosureProfileCourseBandBuilder::bands($points, $alignToEnd),
             'anchorCategory' => ClosureProfileCourseBandBuilder::anchorCategory($points),
@@ -365,8 +385,8 @@ final class ClosureProfileController extends AbstractController
             'offsetAxisLabel' => $this->translator->trans($alignToEnd ? 'stats.closure.profile.course.end_axis' : 'stats.closure.profile.course.start_axis', domain: 'statistics'),
             'hourUnit' => $this->translator->trans('stats.closure.duration.unit.hour', domain: 'statistics'),
             'alignToEnd' => $alignToEnd,
-            'chartId' => ($alignToEnd ? 'end' : 'start').'-'.$seriesId,
-            'barSeries' => $this->courses->courseBarSeries($criteria, $alignToEnd, $seriesId),
+            'chartId' => ($alignToEnd ? 'end' : 'start').'-'.$this->seriesId($series),
+            'barSeries' => $barSeries,
             'barNames' => [
                 'sk1' => $this->translator->trans('label.urgency.code.emergency', domain: 'messages'),
                 'sk2' => $this->translator->trans('label.urgency.code.inpatient', domain: 'messages'),

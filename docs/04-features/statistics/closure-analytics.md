@@ -528,6 +528,8 @@ fills them for the same criteria as the burden. The key also holds the write ver
 (#2589). The planner overestimated the base by far (the lateral join over `closure_analysis_source`), so PostgreSQL
 compiled every query with JIT: on a copy of the production data about 0.65 s of compilation for a query that runs
 about 1 s, and twice the time for a scope of all hospitals.
+The queries of the closure profiles do the same through `WithoutJitTrait` (#3517). The bars of all courses of a profile
+come from one query per direction (`ClosureProfileCourseQuery::courseBarSeries()`), grouped by speciality.
 
 The base CTEs do not join `closure_analysis_source` (#2740). Only the interval detail shows the latest recorded and
 changed time of an interval's sources, so `ClosureIntervalDetailQuery` reads them for its one interval. On a copy of

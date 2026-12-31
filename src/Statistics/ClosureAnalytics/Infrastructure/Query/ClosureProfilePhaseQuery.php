@@ -18,6 +18,8 @@ use Doctrine\DBAL\Connection;
 /** Totals of a closure profile before, during and after its closures. */
 final readonly class ClosureProfilePhaseQuery
 {
+    use WithoutJitTrait;
+
     public function __construct(
         private Connection $connection,
         private ClosureVolumeReferenceConfig $referenceConfig,
@@ -66,7 +68,7 @@ final readonly class ClosureProfilePhaseQuery
         }
 
         /** @var list<array<string, int|string|float|null>> $rows */
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
 profile_events AS (
     SELECT DISTINCT CAST(v.event_key AS bigint) AS event_id,
@@ -166,7 +168,7 @@ SQL, $params, $types);
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
         $stratumSql = ClosureProfileSql::stratumSql($stratum, $params, $types);
         $specialitySql = ClosureProfileSql::volumePredicate($profile, true);
-        $rates = $this->connection->fetchAssociative(<<<SQL
+        $rates = $this->fetchAssociativeWithoutJit(<<<SQL
 WITH {$base},
 usable AS (
     SELECT h.event_id, h.speciality_id, h.department_id, h.metric_kind,
@@ -200,7 +202,7 @@ SELECT COUNT(*)::int AS contributing,
        AVG(expected_rate) AS expected_mean
 FROM per_event
 SQL, $params, $types);
-        $volume = $this->connection->fetchAssociative(<<<SQL
+        $volume = $this->fetchAssociativeWithoutJit(<<<SQL
 WITH {$base},
 usable AS (
     SELECT h.hospital_id, h.speciality_id, h.department_id, h.metric_kind, h.bucket_start,
@@ -222,7 +224,7 @@ FROM (
     GROUP BY hospital_id, speciality_id, department_id, metric_kind, bucket_start
 ) deduped
 SQL, $params, $types);
-        $reused = false !== $this->connection->fetchOne(<<<SQL
+        $reused = false !== $this->fetchOneWithoutJit(<<<SQL
 WITH {$base},
 usable AS (
     SELECT h.event_id, h.hospital_id, h.speciality_id, h.department_id, h.metric_kind, h.bucket_start

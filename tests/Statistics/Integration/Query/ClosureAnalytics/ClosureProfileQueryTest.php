@@ -317,10 +317,10 @@ final class ClosureProfileQueryTest extends KernelTestCase
         );
 
         $profileCriteria = $criteria->withProfile(ClosureProfileRef::group($seed['hospitalId'], $rateKey));
-        $barSeries = $courses->courseBarSeries($profileCriteria, false, 0);
+        $barSeries = $courses->courseBarSeries($profileCriteria, false, [0])[0];
         self::assertArrayHasKey('sk1', $barSeries);
         self::assertCount(9, $barSeries['sk1']);
-        self::assertCount(9, $courses->courseBarSeries($profileCriteria, true, 0)['sk1']);
+        self::assertCount(9, $courses->courseBarSeries($profileCriteria, true, [0])[0]['sk1']);
         $phaseBreakdown = $phases->assignmentPhaseBreakdown($profileCriteria);
         self::assertCount(\count(ClosureVolumeStratum::choices()), $phaseBreakdown);
     }
@@ -511,6 +511,46 @@ final class ClosureProfileQueryTest extends KernelTestCase
         );
 
         self::assertEqualsWithDelta(3.0, (float) $phase->dedupedExpected, 0.0001);
+    }
+
+    /** #3517: one query returns the bars of every speciality and of all specialities together. */
+    public function testBarSeriesAreCountedPerSpecialityAndTogetherAroundStartAndEnd(): void
+    {
+        self::bootKernel();
+        $seed = $this->seedHospital();
+        $connection = self::getContainer()->get(Connection::class);
+        $event = $this->insertEvent($connection, $seed['hospitalId'], '2026-06-20 10:00:00', '2026-06-20 12:00:00');
+        foreach ([[$seed['specialityA'], $seed['departmentA']], [$seed['specialityB'], $seed['departmentB']]] as [$speciality, $department]) {
+            $this->insertInterval($connection, $event, $seed, $speciality, $department, '2026-06-20 10:00:00', '2026-06-20 12:00:00', 'unit-bars');
+        }
+        // Speciality, hour, observed allocations, urgency.
+        foreach ([
+            [$seed['specialityA'], 10, 2, 1],
+            [$seed['specialityA'], 11, 3, 1],
+            [$seed['specialityB'], 10, 5, 1],
+            [$seed['specialityB'], 10, 1, 2],
+        ] as [$speciality, $hour, $observed, $urgency]) {
+            $this->insertVolume($connection, $event, $seed, $speciality, sprintf('2026-06-20 %d:00:00', $hour), sprintf('2026-06-20 %d:00:00', $hour + 1), $observed, 1, 'reliable', '2026-06-20 10:00:00', true, $urgency);
+        }
+        $this->rebuildProjection($seed['importId']);
+        $criteria = $this->criteria($seed['hospitalId'], '2026-01-01', '2027-01-01')
+            ->withProfile(ClosureProfileRef::hospital($seed['hospitalId']));
+        $courses = self::getContainer()->get(ClosureProfileCourseQuery::class);
+        $seriesIds = [0, $seed['specialityA'], $seed['specialityB'], 999_999];
+
+        // Hours -6 to +2 from the start at 10:00: the hour from 10 to 11 is at index 6, the hour from 11 to 12 at 7.
+        $start = $courses->courseBarSeries($criteria, false, $seriesIds);
+        self::assertSame([null, null, null, null, null, null, 7, 3, null], $start[0]['sk1']);
+        self::assertSame([null, null, null, null, null, null, 2, 3, null], $start[$seed['specialityA']]['sk1']);
+        self::assertSame([null, null, null, null, null, null, 5, null, null], $start[$seed['specialityB']]['sk1']);
+        self::assertSame([null, null, null, null, null, null, 1, null, null], $start[$seed['specialityB']]['sk2']);
+        self::assertSame(array_fill(0, 9, null), $start[999_999]['sk1']);
+
+        // Hours -3 to +5 from the end at 12:00: the hour from 10 to 11 is at index 1, the hour from 11 to 12 at 2.
+        $end = $courses->courseBarSeries($criteria, true, $seriesIds);
+        self::assertSame([null, 7, 3, null, null, null, null, null, null], $end[0]['sk1']);
+        self::assertSame([null, 2, 3, null, null, null, null, null, null], $end[$seed['specialityA']]['sk1']);
+        self::assertSame([null, 5, null, null, null, null, null, null, null], $end[$seed['specialityB']]['sk1']);
     }
 
     /** #3515: the same hour of two hospitals is two hours, not an hour shared by two events. */
