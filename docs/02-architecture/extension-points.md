@@ -137,6 +137,23 @@ Lets a plugin keep the tables it maintains in the app when fixtures are loaded (
 derived from them after the purge (`afterPurge()`, in the executor's transaction, before the materialized views are
 installed again). See [fixtures](../03-development/fixtures.md#purging-in-development).
 
+## Sample data of plugins
+
+**Scope:** fixture API (experimental)
+
+**Event:** `SampleDataGenerated` (`src/DataFixtures/SampleData/Application/Event/`), a Symfony event; listen with
+`#[AsEventListener]`
+
+**Dispatched by:** `app:fixtures:load-plugins` (dev, test, demo), which `app:fixtures:load` runs as its last step
+
+**Implementations:** in the test environment `AddSampleNotes` (`tests/Fixtures/Plugin/HospitalNotes/`) and
+`AddSampleStays` (`tests/Fixtures/Plugin/InpatientStay/`)
+
+Lets a plugin add its own sample data to the sample data of the application (ADR 061). The event names the hospitals,
+the first and the last day, the configured profile and seed, and an output for messages. The command dispatches it once
+and updates the statistics after all listeners. An exception of a listener stops the command. The rules for a listener:
+[Write a plugin](../03-development/write-a-plugin.md#sample-data).
+
 ## Statistics Insights
 
 **Scope:** internal
@@ -1069,6 +1086,7 @@ the migrations is all a deployment needs:
   `DayRange` for the `--from`/`--to`/`--days` options of console commands (#953), `HospitalLookupInterface`, the [Statistics page API](#statistics-pages), and for synthetic data (dev, test and
   demo only) a fixture API: `FixtureHospitals`, `PatternAllocationFixture`, `FixtureVolumeResolver`,
   `ImportBatchPlanner`, `RandomStreams`, [`FixturePurgeParticipantInterface`](#fixture-purge-participants),
+  [`SampleDataGenerated`](#sample-data-of-plugins),
   `EncounterAccessGrant`, `EncounterImport`, `ImportDataCoverage`. A bundle loads its fixture services only in the
   environments with the fixtures bundle, as `EdVisitBundle` does with `config/services_fixtures.php`.
   The exact list is `App\Plugin\Contract\PluginApiSurface`, described in [plugin-api.md](plugin-api.md#hooks);

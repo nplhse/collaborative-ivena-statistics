@@ -302,6 +302,7 @@ them, without a compatibility promise. `PluginApiSurface::FIXTURES`.
 - `App\DataFixtures\Generator\Application\ImportBatchPlanner`
 - `App\DataFixtures\Generator\Infrastructure\Random\RandomStreams`
 - `App\DataFixtures\Purger\FixturePurgeParticipantInterface`
+- `App\DataFixtures\SampleData\Application\Event\SampleDataGenerated`
 
 ### Test support
 
@@ -511,7 +512,8 @@ With v0.5.0-beta the plugin API is set to 1.0.0, and counting starts from there.
 
 ### Unreleased
 
-No changes yet.
+- Event `SampleDataGenerated` in the fixture API (#2757): a plugin can listen to it and add its own
+  [sample data](extension-points.md#sample-data-of-plugins) to the sample data of the application (minor).
 
 ### 1.0.0
 
