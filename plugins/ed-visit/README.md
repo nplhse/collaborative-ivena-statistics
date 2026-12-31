@@ -106,7 +106,7 @@ repository:
 
 | Dependency | For a separate repository |
 |---|---|
-| Tables created by core migrations from before the split (`ed_visit`, `encounter_match`, `encounter_mts_*`, `encounter_plausibility_*`, `encounter_validation_*`, `encounter_suspected_duplicate`); new tables of the plugin are in `migrations/` (three migrations) | keep the core migrations; the plugin's own migrations move with it |
+| Tables created by core migrations from before the split (`ed_visit`, `encounter_match`, `encounter_mts_*`, `encounter_plausibility_*`, `encounter_validation_*`, `encounter_suspected_duplicate`); new tables of the plugin are in `migrations/` | solved: `Version20261206161347` creates these 15 tables and their reference data when all of them are missing and changes nothing when they exist. It stops when only some exist. `OwnTablesMigrationTest` compares both ways. The plugin therefore works with an application that still creates the tables and with one that does not (#2755) |
 | Test helpers of the application (`App\Tests\Support\…`) | not part of the plugin API; the plugin CI runs inside a checkout of the application |
 | Tool configuration: the application's `psalm.xml`, Rector, twig-cs-fixer, ESLint and Prettier still cover the plugin | own configuration in the plugin repository |
 | `.github/` of the plugin | runs only in its own repository |

@@ -51,7 +51,8 @@ report since #1155 ([learning job](#learning-job-1155)).
   ([MTS glossary](mts-glossary.md)); then the exact cell if it has at least `ed_visit.plausibility.min_observations`
   observations (positives + negatives, default 10), otherwise the fallback cell of the PZC's area, otherwise 0. No
   PZC, no diagram or no active snapshot: 0. Indicator cells are not read. Points are capped at +3.
-- **Seed.** The migration `Version20261113235145` carries the a-priori draft of #1136 (no real data, no counts) and
+- **Seed.** The migration `Version20261113235145` (and `Version20261206161347` of the plugin for a database without
+  these tables) carries the a-priori draft of #1136 (no real data, no counts) and
   builds one snapshot with status `draft` and origin `seed` from it: 24 problem areas with 114 PZC codes (list
   1.3.11) and 61 rules at +3, giving 61 fallback cells and 373 exact cells with counts 0. No snapshot is active, so
   the bonus is 0 until a person activates one. Codes named "sonstige" as a catch-all, transfers (KST),

@@ -18,6 +18,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The data coverage on the ED visit page shows all stored visits per month and lists the months without visits as possible
   gaps, in the common display of the application (#3247).
 
+- A migration creates the 15 tables that so far only the application created (visits, matches, MTS catalog, plausibility,
+  validation samples, suspected duplicates) with their reference data when they are missing. It changes nothing in a
+  database that has them (#2758).
+
 ### Changed
 
 - The plugin adds its synthetic ED visits through the event `SampleDataGenerated` of the application, also to an existing

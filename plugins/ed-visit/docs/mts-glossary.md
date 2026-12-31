@@ -14,8 +14,8 @@ the links to the data catalog need the participant role.
   `merged`, first seen), `encounter_mts_alias` (kind, alias code, label, target code) and
   `encounter_mts_diagram_indicator` (assignments as definitions). The migration seeds the content of
   `mts-de.json` (40 diagrams, 70 indicators, `curated`, `orbis_export`) and the English diagram names that were
-  translations before; the values are carried in the migration. `encounter` keeps storing plain codes without
-  a foreign key, and the import keeps storing the source code unchanged, so every stored code stays valid.
+  translations before; the values are carried in the migration, and again in `Version20261206161347` of the plugin
+  for a database without these tables. `encounter` keeps storing plain codes without a foreign key, and the import keeps storing the source code unchanged, so every stored code stays valid.
   Development fixtures do not purge these tables.
 - **Resolution.** `MtsCatalog` reads the tables (`MtsCatalogQuery`) and resolves a code in one step: an active
   entry (`curated` or `provisional`) to itself, a merged entry or other alias code to its active target; a code
