@@ -203,7 +203,7 @@ SQL, $params, $types);
         $volume = $this->connection->fetchAssociative(<<<SQL
 WITH {$base},
 usable AS (
-    SELECT h.speciality_id, h.department_id, h.metric_kind, h.bucket_start,
+    SELECT h.hospital_id, h.speciality_id, h.department_id, h.metric_kind, h.bucket_start,
            h.observed_area, h.expected_area, h.reference_cutoff, h.event_id
     FROM closure_volume_hour h
     WHERE h.event_id IN (SELECT DISTINCT event_key::bigint FROM valid_closures)
@@ -219,13 +219,13 @@ FROM (
     SELECT (array_agg(observed_area ORDER BY reference_cutoff ASC, event_id ASC))[1] AS observed_area,
            (array_agg(expected_area ORDER BY reference_cutoff ASC, event_id ASC))[1] AS expected_area
     FROM usable
-    GROUP BY speciality_id, department_id, metric_kind, bucket_start
+    GROUP BY hospital_id, speciality_id, department_id, metric_kind, bucket_start
 ) deduped
 SQL, $params, $types);
         $reused = false !== $this->connection->fetchOne(<<<SQL
 WITH {$base},
 usable AS (
-    SELECT h.event_id, h.speciality_id, h.department_id, h.metric_kind, h.bucket_start
+    SELECT h.event_id, h.hospital_id, h.speciality_id, h.department_id, h.metric_kind, h.bucket_start
     FROM closure_volume_hour h
     WHERE h.event_id IN (SELECT DISTINCT event_key::bigint FROM valid_closures)
       AND {$stratumSql}
@@ -237,7 +237,7 @@ usable AS (
 )
 SELECT 1
 FROM usable
-GROUP BY speciality_id, department_id, metric_kind, bucket_start
+GROUP BY hospital_id, speciality_id, department_id, metric_kind, bucket_start
 HAVING COUNT(DISTINCT event_id) > 1
 LIMIT 1
 SQL, $params, $types);

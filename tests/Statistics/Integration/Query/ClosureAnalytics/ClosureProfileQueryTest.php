@@ -513,6 +513,36 @@ final class ClosureProfileQueryTest extends KernelTestCase
         self::assertEqualsWithDelta(3.0, (float) $phase->dedupedExpected, 0.0001);
     }
 
+    /** #3515: the same hour of two hospitals is two hours, not an hour shared by two events. */
+    public function testTheSameHourOfTwoHospitalsCountsForBoth(): void
+    {
+        self::bootKernel();
+        $first = $this->seedHospital();
+        $second = [...$first, 'hospitalId' => (int) HospitalFactory::createOne([
+            'state' => StateFactory::first(),
+            'dispatchArea' => DispatchAreaFactory::first(),
+        ])->getId()];
+        $connection = self::getContainer()->get(Connection::class);
+        foreach ([[$first, 2, 3], [$second, 4, 5]] as [$seed, $observed, $expected]) {
+            $event = $this->insertEvent($connection, $seed['hospitalId'], '2026-06-20 10:00:00', '2026-06-20 11:00:00');
+            $this->insertInterval($connection, $event, $seed, $seed['specialityB'], $seed['departmentB'], '2026-06-20 10:00:00', '2026-06-20 11:00:00', 'unit-shared');
+            $this->insertVolume($connection, $event, $seed, $seed['specialityB'], '2026-06-20 10:00:00', '2026-06-20 11:00:00', $observed, $expected, 'reliable', '2026-06-20 10:00:00', true);
+        }
+        $this->rebuildProjection($first['importId']);
+        $profile = ClosureProfileRef::speciality(0, $first['specialityB']);
+
+        $phase = self::getContainer()->get(ClosureProfilePhaseQuery::class)->phase(
+            $this->criteria([$first['hospitalId'], $second['hospitalId']], '2026-01-01', '2027-01-01')->withProfile($profile),
+            $profile,
+            ClosureVolumeStratum::Sk1,
+        );
+
+        self::assertSame(2, $phase->contributingEvents);
+        self::assertEqualsWithDelta(6.0, (float) $phase->dedupedObserved, 0.0001);
+        self::assertEqualsWithDelta(8.0, (float) $phase->dedupedExpected, 0.0001);
+        self::assertFalse($phase->hoursReused);
+    }
+
     /**
      * @return array{hospitalId: int, importId: int, specialityA: int, specialityB: int, departmentA: int, departmentB: int}
      */
@@ -671,13 +701,18 @@ SQL, [
         ]);
     }
 
-    private function criteria(int $hospitalId, string $from, string $to): ClosureAnalyticsCriteria
+    /**
+     * @param int|list<int> $hospitalIds
+     */
+    private function criteria(int|array $hospitalIds, string $from, string $to): ClosureAnalyticsCriteria
     {
+        $hospitalIds = (array) $hospitalIds;
+
         return new ClosureAnalyticsCriteria(
-            new StatisticsScopeCriteria([$hospitalId]),
+            new StatisticsScopeCriteria($hospitalIds),
             new StatisticsPeriodBounds(new \DateTimeImmutable($from), new \DateTimeImmutable($to)),
             TimeSeriesGrain::Month,
-            new StatisticsFilter(StatisticsFilterScope::Hospital, $hospitalId, null, StatisticsFilterPeriod::AllTime, null),
+            new StatisticsFilter(StatisticsFilterScope::Hospital, $hospitalIds[0], null, StatisticsFilterPeriod::AllTime, null),
         );
     }
 
