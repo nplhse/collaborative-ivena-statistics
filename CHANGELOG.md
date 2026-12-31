@@ -19,6 +19,10 @@ Existing installations: one migration, no configuration changes and no one-time 
 
 - **statistics:** Hotfix v0.5.1-beta for the storage of the closure volume and the total volume and speed of closure profiles (#3507, #3512, #3515, #3517) ([#3513](https://github.com/nplhse/collaborative-ivena-statistics/pull/3513))
 
+### Dependencies
+
+- **deps:** Bump minimatch from 11.0.10 to 11.0.31 (security) ([#3506](https://github.com/nplhse/collaborative-ivena-statistics/pull/3506))
+
 ## [0.5.0-beta] - 2026-12-28
 
 This fifth beta moves the application to a current platform and prepares plugins as separate packages. It runs on Symfony 8.2 and requires PHP 8.5.14 or newer. The test suite now fails on new deprecations. The ED visit plugin is a Composer package of its own (still in this repository), and the plugin API starts with version 1.0.0: plugins can add their own dimensions and measures to the Analysis Explorer, widgets to the statistics overview, roles and access grants, and take part in the removal of data.
