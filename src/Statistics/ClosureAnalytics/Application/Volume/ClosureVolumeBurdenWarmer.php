@@ -21,6 +21,7 @@ use App\Statistics\ClosureAnalytics\UI\Http\Controller\ClosureAnalyticsFilterReq
 use App\Statistics\ClosureAnalytics\UI\Http\Controller\ClosureAnalyticsScopeRedirector;
 use App\Statistics\UI\Http\Controller\StatisticsFilterInputFactory;
 use App\User\Domain\Entity\User;
+use App\User\Infrastructure\Repository\UserRepository;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -31,7 +32,8 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * Warmed are the overview criteria of the users who may see the touched hospitals (owner and grants with the
  * Statistics permission): the default overview, "my hospitals" and each touched hospital alone, without closure
- * filters and in the default period. Other filter combinations stay lazy. The criteria are built like the volume
+ * filters and in the default period. The default overview of the administrators (all hospitals) comes last (#3517).
+ * Other filter combinations stay lazy. The criteria are built like the volume
  * burden frame builds them (scope redirect, statistics filter, closure filter, criteria factory), otherwise the keys
  * (a hash of the serialized criteria) would never be hit. Criteria do not contain the user, so two users with the
  * same scope share one entry.
@@ -49,6 +51,7 @@ final readonly class ClosureVolumeBurdenWarmer
     public function __construct(
         private HospitalRepository $hospitals,
         private HospitalAccessGrantRepository $grants,
+        private UserRepository $userRepository,
         private HospitalAccessInterface $hospitalAccess,
         private ClosureAnalysisRebuilder $analysis,
         private ClosureRebuildScheduler $scheduler,
@@ -120,7 +123,8 @@ final readonly class ClosureVolumeBurdenWarmer
     }
 
     /**
-     * The canonical overview queries of every user who may see one of the hospitals.
+     * The canonical overview queries of every user who may see one of the hospitals, and of one administrator: all
+     * administrators share the same criteria.
      *
      * @param list<int> $hospitalIds
      *
@@ -156,6 +160,11 @@ final readonly class ClosureVolumeBurdenWarmer
             foreach ($userHospitalIds as $hospitalId) {
                 $queries[] = [$user, $this->canonicalQuery(['scope' => StatisticsFilterScope::Hospital->value, 'hospital' => (string) $hospitalId], $user)];
             }
+        }
+
+        $administrator = [] === $hospitalIds ? null : $this->userRepository->findFirstActiveAdministrator();
+        if ($administrator instanceof User) {
+            $queries[] = [$administrator, $this->canonicalQuery([], $administrator)];
         }
 
         return $queries;

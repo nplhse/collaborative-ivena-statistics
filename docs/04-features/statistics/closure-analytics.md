@@ -612,10 +612,12 @@ closure at all; without one it shows no cards. On a cache miss
 projection has rows for the hospitals (#1195). Neither check is cached.
 
 After every successful volume rebuild the cache is warmed again (#1012): the rebuild queues
-`WarmClosureVolumeBurdenCache` with the hospitals it touched (`async_priority_low`, not inside the rebuild, so
-its lock and runtime stay the same). `ClosureVolumeBurdenWarmer` warms, for every user who may see one of
+`WarmClosureVolumeBurdenCache` for all hospitals with closure data (`async_priority_low`, not inside the rebuild, so
+its lock and runtime stay the same). A rebuild of one hospital also clears the entries of the others, so it warms them
+all (#3517). `ClosureVolumeBurdenWarmer` warms, for every user who may see one of
 these hospitals (owner and grants with the Statistics permission), the default overview, "my hospitals" and
-each touched hospital alone, without closure filters and in the default period. It builds the criteria like
+each hospital alone, and last the default overview of the administrators (all hospitals), without closure filters and
+in the default period. It builds the criteria like
 the frame does (scope redirect, statistics filter, closure filter), so the warmed keys are the ones the frame
 asks for; users with the same scope share an entry. It stops early while a closure rebuild is pending and
 after 100 distinct criteria, and logs `closure_volume_burden.warmed` with the counts, the duration and the peak
