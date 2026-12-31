@@ -7,6 +7,7 @@ namespace App\Allocation\Infrastructure\Query;
 use App\Allocation\Application\Contracts\IndicationRawOccurrenceReaderInterface;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Psr\Clock\ClockInterface;
 
 final readonly class IndicationRawOccurrenceQuery implements IndicationRawOccurrenceReaderInterface
@@ -115,13 +116,27 @@ SQL,
             return [];
         }
 
+        // The newest ones are picked from both columns first, each through its own index. With "OR" and the order by
+        // creation time, PostgreSQL walks all allocations until it finds enough matches, which takes seconds for a
+        // rare indication (#3519).
+        $scope = null === $hospitalIds ? '' : ' AND hospital_id IN (:hospitalIds)';
+        $newest = <<<SQL
+SELECT n.id
+FROM (
+    SELECT id, created_at FROM allocation WHERE indication_raw_id = :rawId{$scope}
+    UNION
+    SELECT id, created_at FROM allocation WHERE secondary_indication_raw_id = :rawId{$scope}
+) n
+ORDER BY n.created_at DESC, n.id DESC
+LIMIT :limit
+SQL;
         $allocations = $this->connection->createQueryBuilder()
             ->from('allocation', 'a')
-            ->where('a.indication_raw_id = :rawId OR a.secondary_indication_raw_id = :rawId')
-            ->setParameter('rawId', $rawId);
+            ->where('a.id IN ('.$newest.')')
+            ->setParameter('rawId', $rawId)
+            ->setParameter('limit', $limit, ParameterType::INTEGER);
         if (null !== $hospitalIds) {
-            $allocations->andWhere('a.hospital_id IN (:hospitalIds)')
-                ->setParameter('hospitalIds', $hospitalIds, ArrayParameterType::INTEGER);
+            $allocations->setParameter('hospitalIds', $hospitalIds, ArrayParameterType::INTEGER);
         }
 
         return SampleAllocationRows::newest($allocations, $limit);

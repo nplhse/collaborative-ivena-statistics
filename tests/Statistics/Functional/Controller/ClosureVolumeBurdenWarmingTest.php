@@ -8,6 +8,8 @@ use App\Statistics\Application\Contract\ClosureVolumeProjectionRebuildInterface;
 use App\Statistics\Application\Message\WarmClosureVolumeBurdenCache;
 use App\Tests\Statistics\Support\SeedsBurdenWarmingFixture;
 use App\User\Domain\Entity\User;
+use App\User\Domain\Factory\UserFactory;
+use App\User\Domain\Security\UserRole;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -45,7 +47,7 @@ final class ClosureVolumeBurdenWarmingTest extends WebTestCase
         self::assertQueuedMessageCount(1, 'async_priority_low', WarmClosureVolumeBurdenCache::class);
         $message = self::getQueuedMessages('async_priority_low')[0]->getMessage();
         self::assertInstanceOf(WarmClosureVolumeBurdenCache::class, $message);
-        self::assertSame([$this->northId], $message->hospitalIds);
+        self::assertNull($message->hospitalIds);
     }
 
     public function testWithoutWarmingTheFrameCalculates(): void
@@ -97,11 +99,12 @@ final class ClosureVolumeBurdenWarmingTest extends WebTestCase
         self::assertSame(0, $calculations['stats-closure-duration warm']);
     }
 
-    public function testARebuildOfOneHospitalRewarmsOnlyItsUsers(): void
+    /**
+     * The rebuild of the south clears the whole cache, so the users of the north need their entries again as well (#3517).
+     */
+    public function testARebuildOfOneHospitalRewarmsTheOtherHospitalsToo(): void
     {
-        $southFrame = $this->frameUrl($this->southOwner);
         $northFrame = $this->frameUrl($this->northOwner);
-        // A full rebuild and warming, then a rebuild of the south: it clears the whole cache and queues the south only.
         $rebuildSouthAfterAll = function (): void {
             $this->rebuild();
             $this->warm();
@@ -109,11 +112,27 @@ final class ClosureVolumeBurdenWarmingTest extends WebTestCase
             $this->warm();
         };
 
-        $southCalculations = $this->burdenCalculationsOfAFreshFrameRequest($this->southOwner, $southFrame, $rebuildSouthAfterAll);
         $northCalculations = $this->burdenCalculationsOfAFreshFrameRequest($this->northOwner, $northFrame, $rebuildSouthAfterAll);
 
-        self::assertSame(0, $southCalculations);
-        self::assertGreaterThan(0, $northCalculations);
+        self::assertSame(0, $northCalculations);
+    }
+
+    /**
+     * The overview of an administrator covers both hospitals (#3517). Another administrator than the one the warmer
+     * takes (the first active one) gets the same entry.
+     */
+    public function testAfterWarmingTheDefaultFrameOfAnAdministratorIsACacheHit(): void
+    {
+        UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN], 'locale' => 'en', 'isEnabled' => true, 'isVerified' => true]);
+        $administrator = UserFactory::createOne(['roles' => [UserRole::USER, UserRole::ADMIN], 'locale' => 'en', 'isEnabled' => true, 'isVerified' => true]);
+        $frame = $this->frameUrl($administrator);
+
+        $calculations = $this->burdenCalculationsOfAFreshFrameRequest($administrator, $frame, function (): void {
+            $this->rebuild();
+            $this->warm();
+        });
+
+        self::assertSame(0, $calculations);
     }
 
     /**

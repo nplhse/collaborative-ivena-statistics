@@ -190,7 +190,7 @@ final class VehicleReviewControllerTest extends WebTestCase
         $this->client->submit($crawler->selectButton('vehicle_review[confirm]')->form());
         $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$this->vehicleId('3-83-2'));
 
-        self::assertCount(1, $crawler->filter('.vehicle-candidate-pick'));
+        self::assertCount(1, $crawler->filter('[data-test="vehicle-review-candidate"]'));
 
         $crawler = $this->client->request(Request::METHOD_GET, '/tools/vehicle-review/'.$this->vehicleId('4-85-1'));
         self::assertResponseIsSuccessful();

@@ -121,7 +121,9 @@ final readonly class VehicleReviewQuery implements VehicleReviewReaderInterface
     }
 
     /**
-     * Spellings per status, for the tabs and the progress.
+     * Spellings per status, for the tabs and the progress. The spellings with links are collected once and mapped to
+     * their canonical spelling: a condition per spelling over "itself or its aliases" compares every spelling with
+     * every link and does not finish on production data (#3524).
      *
      * @param list<int>|null $hospitalIds
      *
@@ -140,7 +142,11 @@ final readonly class VehicleReviewQuery implements VehicleReviewReaderInterface
 SELECT v.status, COUNT(*)
 FROM vehicle v
 WHERE v.alias_of_id IS NULL
-  AND EXISTS (SELECT 1 FROM allocation_vehicle av {$scope} WHERE av.vehicle_id IN (SELECT f.id FROM vehicle f WHERE f.id = v.id OR f.alias_of_id = v.id))
+  AND v.id IN (
+    SELECT COALESCE(f.alias_of_id, f.id)
+    FROM vehicle f
+    WHERE EXISTS (SELECT 1 FROM allocation_vehicle av {$scope} WHERE av.vehicle_id = f.id)
+  )
 GROUP BY v.status
 SQL,
             null === $hospitalIds ? [] : ['hospitalIds' => $hospitalIds],

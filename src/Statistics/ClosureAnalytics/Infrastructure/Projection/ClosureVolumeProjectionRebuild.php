@@ -269,7 +269,8 @@ final class ClosureVolumeProjectionRebuild implements ClosureVolumeProjectionReb
         $this->scheduler->complete($claimed->requestIds);
         $this->maxPartitionBytes = $this->rebuilder->maxPartitionBytes;
         // Warm the cache cleared above in a low-priority message, not here: the lock and the run stay as short as before (#1012).
-        $this->messageBus->dispatch(new WarmClosureVolumeBurdenCache($hospitalIds), [new DispatchAfterCurrentBusStamp()]);
+        // For all hospitals, because the clearing also removed the entries of those this run did not touch (#3517).
+        $this->messageBus->dispatch(new WarmClosureVolumeBurdenCache(), [new DispatchAfterCurrentBusStamp()]);
 
         return $hospitals;
     }

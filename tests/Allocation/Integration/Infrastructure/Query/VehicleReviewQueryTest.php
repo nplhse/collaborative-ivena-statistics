@@ -221,6 +221,8 @@ final class VehicleReviewQueryTest extends KernelTestCase
 
         self::assertSame([['MTK', '3-83-1', 4], ['MTK', '3-82-1', 1]], $this->worklist($this->ownerHospitals));
         self::assertSame([['MTK', '3-83-1', 5], ['WM', '3-84-1', 3], ['MTK', '3-82-1', 1]], $this->worklist(null));
+        self::assertSame(['proposed' => 2], $this->query()->countsByStatus($this->ownerHospitals));
+        self::assertSame(['proposed' => 3], $this->query()->countsByStatus(null));
         self::assertSame([
             ['id' => $this->ids['MTK 3-83-2'], 'label' => 'MTK 3-83-2', 'occurrences' => 1],
             ['id' => $noCode, 'label' => '3-83-1', 'occurrences' => 1],
@@ -228,6 +230,18 @@ final class VehicleReviewQueryTest extends KernelTestCase
 
         $this->service()->unlink($this->entityManager()->find(Vehicle::class, $noCode) ?? self::fail());
         self::assertContains([null, '3-83-1', 1], $this->worklist($this->ownerHospitals));
+    }
+
+    /**
+     * Only hospital A names MTK 3-83-2. As an alias of WM 3-84-1, which only hospital B names, it brings the confirmed WM
+     * 3-84-1 into the counts of A's owner, next to the open MTK 3-83-1 and MTK 3-82-1.
+     */
+    public function testASpellingCountsForTheOwnerWhenOnlyItsAliasOccursInTheirHospital(): void
+    {
+        $this->service()->merge($this->vehicle('MTK 3-83-2'), $this->vehicle('WM 3-84-1'));
+        $this->service()->confirm($this->vehicle('WM 3-84-1'), VehicleType::RTW, null);
+
+        self::assertSame(['confirmed' => 1, 'proposed' => 2], $this->sorted($this->query()->countsByStatus($this->ownerHospitals)));
     }
 
     /**
