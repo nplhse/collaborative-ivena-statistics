@@ -46,6 +46,7 @@ doctrine:
             - App\Statistics\ClosureAnalytics\Infrastructure\Entity\ClosureEvent
             - App\Statistics\ClosureAnalytics\Infrastructure\Entity\ClosureRelationCandidate
             - App\Statistics\ClosureAnalytics\Infrastructure\Entity\ClosureVolumeHour
+            - App\Statistics\ClosureAnalytics\Infrastructure\Entity\ClosureVolumePopulation
             - App\Statistics\ClosureAnalytics\Infrastructure\Entity\ClosureVolumePopulationHour
 
 when@test:
