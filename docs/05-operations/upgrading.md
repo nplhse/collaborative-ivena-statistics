@@ -14,7 +14,7 @@ Commands that write data preview by default. Run them without `--apply` first, r
 
 ## v0.5.1-beta → v0.5.2-beta
 
-Hotfix for the review tools (#3518, #3519, #3524). No migration, no configuration changes and no one-time commands.
+Hotfix for the review tools (#3518, #3519, #3524) and the first visit of the closure overview (#3517). No migration, no configuration changes and no one-time commands.
 
 After the deploy, open **Tools → Vehicle review**. It ended with a timeout before. The filter "Vehicle type" of the
 allocation list finds only confirmed vehicles, so it stays empty until spellings are confirmed there.
