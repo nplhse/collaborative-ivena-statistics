@@ -6,11 +6,13 @@ namespace Cois\Plugin\EdVisit\Tests\Integration\DataFixtures;
 
 use App\Allocation\Domain\Entity\Hospital;
 use App\DataFixtures\FixtureVolumeResolver;
+use App\DataFixtures\SampleData\Application\Event\SampleDataGenerated;
 use App\Encounter\Domain\Entity\EncounterAccessGrant;
 use App\Encounter\Domain\Enum\EncounterGrantAction;
 use App\Tests\Support\DataFixtures\LoadsFixtureGroups;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Security\UserRole;
+use Cois\Plugin\EdVisit\DataFixtures\AddSampleVisits;
 use Cois\Plugin\EdVisit\DataFixtures\Application\GeneratedEncounters;
 use Cois\Plugin\EdVisit\DataFixtures\Application\SyntheticVisit;
 use Cois\Plugin\EdVisit\DataFixtures\Infrastructure\SyntheticEncounterLoader;
@@ -22,20 +24,21 @@ use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Console\Output\NullOutput;
+use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
- * The `encounters` fixture group on the synthetic allocations of the test preset (#1052): the demo
- * hospital of `foo` gets one encounter import for each of the last three months of the period (the
- * test preset has two: August and September 2026), built from its allocations; no other hospital gets
- * encounter data; `foo` gets the pilot role and an encounter grant for it; the files command writes
- * the same visits.
+ * The sample visits (ADR 061) on the synthetic allocations of the test preset, with one hospital of each size and two
+ * months: every hospital gets one encounter import per month, built from its allocations and matched with them; `foo`
+ * gets the pilot role and an encounter grant for its hospital; the files command writes the same visits.
  */
 #[ResetDatabase]
 #[ShareSetUpBeforeClassChanges]
-final class EncounterFixtureTest extends KernelTestCase
+final class AddSampleVisitsTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
     use LoadsFixtureGroups;
@@ -52,7 +55,10 @@ final class EncounterFixtureTest extends KernelTestCase
     public static function setUpBeforeClass(): void
     {
         self::mockTime(new \DateTimeImmutable(self::NOW));
-        self::loadFixtureGroupsForTheClass(['encounters']);
+        self::loadFixtureGroupsForTheClass(['allocations']);
+        self::bootKernel();
+        self::addSampleVisits();
+        self::ensureKernelShutdown();
     }
 
     #[\Override]
@@ -71,19 +77,75 @@ final class EncounterFixtureTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function testTheDemoHospitalGetsOneEncounterImportForEachOfTheLastThreeMonths(): void
+    public function testOneHospitalOfEachSizeGetsOneImportForEachMonth(): void
     {
-        $publicId = (string) $this->hospital()->getPublicId();
-
         self::assertSame(
-            array_map(fn (string $month): string => \sprintf('synthetic/encounters/seed-%d/%s/%s.csv', $this->seed(), $publicId, $month), $this->generatedMonths()),
-            $this->connection()->fetchFirstColumn('SELECT i.file_path FROM import i JOIN encounter_import ei ON ei.import_id = i.id ORDER BY i.file_path'),
+            ['Large|2026-08', 'Large|2026-09', 'Medium|2026-08', 'Medium|2026-09', 'Small|2026-08', 'Small|2026-09'],
+            $this->connection()->fetchFirstColumn("SELECT h.size || '|' || substring(i.file_path from '([0-9-]+)[.]csv$') FROM import i JOIN encounter_import ei ON ei.import_id = i.id JOIN hospital h ON h.id = i.hospital_id ORDER BY 1"),
         );
     }
 
-    public function testNoOtherHospitalGetsEncounterData(): void
+    /**
+     * @param list<string> $others sizes of the hospitals after the one of `foo`
+     */
+    #[DataProvider('profiles')]
+    public function testASmallProfileCoversFewerHospitalsStartingWithTheOneOfFoo(string $profile, array $others): void
     {
-        self::assertSame([(int) $this->hospital()->getId()], array_map(intval(...), $this->connection()->fetchFirstColumn('SELECT DISTINCT hospital_id FROM encounter')));
+        self::addSampleVisits($profile, $output = new BufferedOutput());
+
+        $names = $this->connection()->fetchAllKeyValue('SELECT size, name FROM hospital WHERE id IN (SELECT hospital_id FROM encounter)');
+        self::assertSame(
+            [(string) $this->hospital()->getName(), ...array_map(static fn (string $size): string => (string) $names[$size], $others)],
+            array_map(static fn (string $line): string => (string) preg_replace('/^ED visits of (.+): .*$/', '$1', $line), explode("\n", trim($output->fetch()))),
+        );
+    }
+
+    /**
+     * The hospital of `foo` is the medium one of the test preset.
+     *
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function profiles(): iterable
+    {
+        yield 'smallest' => ['minimal', []];
+        yield 'default of the development' => ['medium', ['Small']];
+        yield 'demo' => ['large', ['Small', 'Large']];
+    }
+
+    public function testTheHospitalOfFooIsOneOfThem(): void
+    {
+        self::assertContains((int) $this->hospital()->getId(), array_map(intval(...), $this->connection()->fetchFirstColumn('SELECT DISTINCT hospital_id FROM encounter')));
+    }
+
+    public function testTheVisitsOfEveryHospitalAndMonthAreMatched(): void
+    {
+        self::assertSame(6, (int) $this->connection()->fetchOne("SELECT COUNT(DISTINCT v.import_id) FROM encounter_match m JOIN ed_visit v ON v.encounter_id = m.encounter_id WHERE m.status = 'auto_accepted'"));
+    }
+
+    /**
+     * The interrupted run wrote one month less and stopped before the matcher.
+     */
+    public function testAnotherRunCompletesAnInterruptedOneWithoutDuplicates(): void
+    {
+        $visits = $this->storedVisits();
+        $matches = $this->storedMatches();
+
+        self::addSampleVisits();
+        self::assertSame($visits, $this->storedVisits());
+        self::assertSame($matches, $this->storedMatches());
+
+        $import = $this->importOf('2026-09');
+        $this->connection()->executeStatement('DELETE FROM encounter_match WHERE hospital_id = ?', [$this->hospital()->getId()]);
+        $this->connection()->executeStatement('UPDATE encounter SET allocation_id = NULL, allocation_assigned_at = NULL WHERE hospital_id = ?', [$this->hospital()->getId()]);
+        $this->connection()->executeStatement('WITH visits AS (DELETE FROM ed_visit WHERE import_id = ? RETURNING encounter_id) DELETE FROM encounter WHERE id IN (SELECT encounter_id FROM visits)', [$import['id']]);
+        $this->connection()->executeStatement('DELETE FROM import WHERE id = ?', [$import['id']]);
+        self::assertLessThan(\count($visits), \count($this->storedVisits()));
+
+        self::addSampleVisits();
+        self::assertSame($visits, $this->storedVisits());
+        self::assertSame($matches, $this->storedMatches());
+        $grants = $this->entityManager()->getRepository(EncounterAccessGrant::class)->findBy(['user' => $this->user('foo')]);
+        self::assertCount(1, $grants);
     }
 
     public function testFooOwnsTheDemoHospital(): void
@@ -126,10 +188,10 @@ final class EncounterFixtureTest extends KernelTestCase
     }
 
     /**
-     * Same seed, same visits: the loader generates exactly what the fixture stored.
+     * Same seed, same visits: the loader generates exactly what is stored.
      */
     #[DataProvider('months')]
-    public function testTheLoaderGeneratesTheVisitsTheFixtureStored(string $month): void
+    public function testTheLoaderGeneratesTheStoredVisits(string $month): void
     {
         $generated = $this->regenerate($month);
         $import = $this->importOf($month);
@@ -178,8 +240,6 @@ final class EncounterFixtureTest extends KernelTestCase
     }
 
     /**
-     * The test preset generates at least the two last months; a longer period (`FIXTURES_MONTHS`) adds July.
-     *
      * @return iterable<string, array{string}>
      */
     public static function months(): iterable
@@ -188,12 +248,37 @@ final class EncounterFixtureTest extends KernelTestCase
         yield 'September' => ['2026-09'];
     }
 
+    private static function addSampleVisits(string $profile = 'large', OutputInterface $output = new NullOutput()): void
+    {
+        $listener = self::getContainer()->get(AddSampleVisits::class);
+        self::assertInstanceOf(AddSampleVisits::class, $listener);
+        /** @var list<int> $hospitalIds */
+        $hospitalIds = self::getContainer()->get(Connection::class)->fetchFirstColumn('SELECT DISTINCT hospital_id FROM allocation ORDER BY hospital_id');
+        $seed = self::getContainer()->get(FixtureVolumeResolver::class)->resolve()->seed;
+
+        $listener(new SampleDataGenerated($hospitalIds, new \DateTimeImmutable('2026-08-01'), new \DateTimeImmutable(self::UNTIL), $profile, $seed, $output));
+    }
+
     /**
      * @return list<string>
      */
-    private function generatedMonths(): array
+    private function storedVisits(): array
     {
-        return \array_slice(['2026-07', '2026-08', '2026-09'], -min(3, $this->resolver()->resolve()->months + 1));
+        /** @var list<string> $visits */
+        $visits = $this->connection()->fetchFirstColumn("SELECT hospital_id || '|' || visit_fingerprint FROM ed_visit ORDER BY 1");
+
+        return $visits;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function storedMatches(): array
+    {
+        /** @var list<string> $matches */
+        $matches = $this->connection()->fetchFirstColumn("SELECT m.allocation_id || '|' || v.visit_fingerprint || '|' || m.status FROM encounter_match m JOIN ed_visit v ON v.encounter_id = m.encounter_id ORDER BY 1");
+
+        return $matches;
     }
 
     private function regenerate(string $month): GeneratedEncounters
@@ -209,7 +294,7 @@ final class EncounterFixtureTest extends KernelTestCase
      */
     private function importOf(string $month): array
     {
-        $import = $this->connection()->fetchAssociative('SELECT i.id, ei.inserted FROM import i JOIN encounter_import ei ON ei.import_id = i.id WHERE i.file_path LIKE ?', ['%/'.$month.'.csv']);
+        $import = $this->connection()->fetchAssociative('SELECT i.id, ei.inserted FROM import i JOIN encounter_import ei ON ei.import_id = i.id WHERE i.hospital_id = ? AND i.file_path LIKE ?', [$this->hospital()->getId(), '%/'.$month.'.csv']);
         self::assertIsArray($import);
 
         return $import;

@@ -27,10 +27,10 @@ APP_ENV=demo composer setup-demo
 
 With `APP_ENV=demo` in `.env.local` (an installation that is only a demo), `composer setup-demo` is enough.
 
-This creates `app_demo` if it is missing, runs the migrations, compiles the assets, loads the dev fixtures with the `large` preset (all 20 participating hospitals of the synthetic catalog, 24 months, flu wave, MCI and icy road scenarios), rebuilds the closure volume projection and refreshes the materialized views. Expect 5 to 10 minutes; install before the presentation.
+This creates `app_demo` if it is missing, runs the migrations, compiles the assets, loads the dev fixtures with the `large` preset (all 20 participating hospitals of the synthetic catalog, 24 months, flu wave, MCI and icy road scenarios), rebuilds the closure volume projection and refreshes the materialized views. Expect 10 to 15 minutes, of which the ED visit plugin takes about 4½; install before the presentation.
 
 - The load and the rebuilds run with `XDEBUG_MODE=off` ([../03-development/fixtures.md](../03-development/fixtures.md)).
-- Quicker install: `FIXTURES_PROFILE=realistic APP_ENV=demo composer setup-demo` (15 hospitals, 12 months, about 2 minutes). Presets: [../03-development/fixtures.md](../03-development/fixtures.md).
+- Quicker install: `FIXTURES_PROFILE=realistic APP_ENV=demo composer setup-demo` (15 hospitals, 12 months, about 2 minutes plus about 2½ minutes for the ED visits). Presets: [../03-development/fixtures.md](../03-development/fixtures.md).
 - When `app_demo` already holds an installation, the command asks before it replaces the data, including imports of uploaded files. To reset it without a question, for example on a schedule, run `APP_ENV=demo php bin/console app:fixtures:load --replace-data`. The files in `var/demo` stay. To start without them, [remove the demo](#remove-the-demo) first.
 - Users and passwords are the ones of the dev fixtures (for example `foo`).
 

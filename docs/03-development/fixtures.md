@@ -47,7 +47,7 @@ php bin/console app:fixtures:load-plugins --no-debug
 - Profile and seed come from the current configuration. The command does not know with which values the existing data was loaded.
 - The demo wizard (`app:demo:hospital:create`) does not run the plugins. Run the command afterwards.
 
-The ED visit plugin does not use this yet. Its sample data is still a normal fixture of the group `dev`. How a plugin adds data: [Write a plugin](write-a-plugin.md#sample-data).
+The ED visit plugin adds its visits this way ([sample data](../../plugins/ed-visit/docs/development.md#synthetic-data-generator)). How a plugin adds data: [Write a plugin](write-a-plugin.md#sample-data).
 
 ### Partial groups
 
@@ -58,8 +58,7 @@ The ED visit plugin does not use this yet. Its sample data is still a normal fix
 | `allocations` | Participation plus pattern-based synthetic allocations and imports |
 | `content` | English demo CMS pages, including a nested user guide (`/guide`, three levels, some pages for signed-in users only) |
 | `minimal` | Small scenario for fast smoke tests |
-| `encounters` | Allocations plus synthetic encounter data of the demo hospital of `foo` for the last three months; `foo` gets `ROLE_ENCOUNTER_BETA` and an encounter grant (`UPLOAD`, `REVIEW`, `VIEW_CASES`) for that hospital ([ED visit plugin](../../plugins/ed-visit/docs/development.md#synthetic-data-generator)) |
-| `dev` | Reference + allocations + encounters + content (full local demo) |
+| `dev` | Reference + allocations + content (full local demo without the data of plugins) |
 | `statistics` | Reference data, participation and allocations used by statistics integration tests |
 
 Examples:
@@ -87,7 +86,7 @@ php bin/console doctrine:fixtures:load --group=minimal --no-interaction
 
 The allocation counts are those of the base data; scenarios add a few percent on top (a flu wave about 25 % for 2–4 weeks).
 
-`make reset` takes about 1½ minutes with the default `medium` (load about 60 s, closure rebuild about 20 s, about 1,300 closure intervals) and about 7 minutes with `realistic` (load about 85 s, closure rebuild about 340 s for about 26,000 closure intervals at the full closure shares; measured with #876, `FIXTURES_UNTIL=2026-09-30`). `large` takes longer still, mostly in the closure rebuild. The KPI aggregation inside the load adds about 0.1 s per upload day: about 5 s with `realistic`, about 10 s with `large`. The load runs without debug mode: in debug mode Symfony keeps every SQL query in memory (`large` then needs over 800 MB instead of about 100 MB). A preset can set its own `months`; the synthetic catalog has 20 participating hospitals, so no preset can have more.
+`make reset` takes about 1½ minutes with the default `medium` (load about 60 s, closure rebuild about 20 s, about 1,300 closure intervals) and about 7 minutes with `realistic` (load about 85 s, closure rebuild about 340 s for about 26,000 closure intervals at the full closure shares; measured with #876, `FIXTURES_UNTIL=2026-09-30`). `large` takes longer still, mostly in the closure rebuild. The ED visit plugin comes on top ([duration](../../plugins/ed-visit/docs/development.md#synthetic-data-generator)). The KPI aggregation inside the load adds about 0.1 s per upload day: about 5 s with `realistic`, about 10 s with `large`. The load runs without debug mode: in debug mode Symfony keeps every SQL query in memory (`large` then needs over 800 MB instead of about 100 MB). A preset can set its own `months`; the synthetic catalog has 20 participating hospitals, so no preset can have more.
 
 The demo user `foo` owns one of the active hospitals, drawn with the seed: the same seed gives the same hospital, another seed another one. In `single` it owns the only one.
 

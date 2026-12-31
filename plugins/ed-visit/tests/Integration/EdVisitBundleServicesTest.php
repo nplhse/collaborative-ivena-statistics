@@ -37,7 +37,7 @@ final class EdVisitBundleServicesTest extends TestCase
         $root = new EdVisitBundle()->getPath();
         self::assertContains(realpath($root.'/config/services.php'), $files);
         self::assertSame($fixtures, \in_array(realpath($root.'/config/services_fixtures.php'), $files, true));
-        self::assertSame($fixtures, $container->hasDefinition(\Cois\Plugin\EdVisit\DataFixtures\EncounterFixture::class));
+        self::assertSame($fixtures, $container->hasDefinition(\Cois\Plugin\EdVisit\DataFixtures\AddSampleVisits::class));
     }
 
     /**

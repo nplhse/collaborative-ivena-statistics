@@ -14,8 +14,8 @@ Since #1300 step 4 the bundle holds the ED visit code: schema, import, MTS catal
 matching with review, swap and validation, visit pages, the course in the case file, the admin pages of the
 catalog, the encounter analytics page under Statistics (Statistics page API) and the Stimulus controllers
 `encounter-match-review` and `encounter-overview-chart`, its part of the data preparation tool
-(`UI/DataPrep/EdVisitDataPrepContribution`, #1301, with its files in `data-prep/`), and the synthetic ED data (`src/DataFixtures`, fixture
-group `encounters`, `app:generate:encounter-files`). Its texts are in its own translation domain `EdVisit`; general
+(`UI/DataPrep/EdVisitDataPrepContribution`, #1301, with its files in `data-prep/`), and the synthetic ED data (`src/DataFixtures`:
+the sample data of an installation and `app:generate:encounter-files`). Its texts are in its own translation domain `EdVisit`; general
 labels and labels of core data come from the domains of the application.
 
 ## Layout
