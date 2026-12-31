@@ -112,7 +112,7 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
         self::assertNotNull($first->observedArea);
 
         // Without a rebuild the stored result is served even though the projection changed underneath.
-        $connection->executeStatement('DELETE FROM closure_volume_population_hour WHERE hospital_id = :hospital', ['hospital' => $seed['hospitalId']]);
+        $connection->executeStatement('DELETE FROM closure_volume_population WHERE hospital_id = :hospital', ['hospital' => $seed['hospitalId']]);
         self::assertEquals($first, $cache->burden($criteria, ClosureVolumeStratum::Sk1));
         self::assertFalse(self::getContainer()->get(ClosureVolumeReadModel::class)->burden($criteria, ClosureVolumeStratum::Sk1)->built);
 
@@ -269,7 +269,7 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
         self::assertNotEqualsWithDelta((float) $blocked['expected_area'], (float) $changed, 0.0001);
     }
 
-    public function testEveryPopulationGetsAllMetricsWithTheirClosureRelevance(): void
+    public function testOnlyClosedMetricsOfDepartmentsAndSpecialitiesAreStored(): void
     {
         self::bootKernel();
         $seed = $this->seedComparableTuesday();
@@ -285,15 +285,8 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
             "SELECT DISTINCT metric_kind, closure_relevance FROM closure_volume_hour WHERE event_id = :id AND scope = 'department'",
             ['id' => $eventId],
         );
-        ksort($relevance);
-        self::assertSame([
-            'cathlab' => 'none',
-            'emergency' => 'closed',
-            'inpatient' => 'none',
-            'outpatient' => 'none',
-            'resus' => 'none',
-        ], $relevance);
-        self::assertSame(['department', 'hospital', 'speciality'], $connection->fetchFirstColumn(
+        self::assertSame(['emergency' => 'closed'], $relevance);
+        self::assertSame(['department', 'speciality'], $connection->fetchFirstColumn(
             'SELECT DISTINCT scope FROM closure_volume_hour WHERE event_id = :id ORDER BY scope',
             ['id' => $eventId],
         ));
@@ -593,8 +586,13 @@ final class ClosureVolumeProjectionRebuildTest extends KernelTestCase
         self::assertNotSame([], $expected);
         self::assertSame($expected, $rows());
         self::assertEqualsCanonicalizing(
-            ['uniq_closure_volume_population_hour_grain', 'idx_closure_volume_population_hour_population'],
-            $connection->fetchFirstColumn("SELECT indexname FROM pg_indexes WHERE tablename = 'closure_volume_population_hour'"),
+            [
+                'closure_volume_population_pkey',
+                'uniq_closure_volume_population_grain',
+                'idx_closure_volume_population_hospital',
+                'uniq_closure_volume_population_hour_grain',
+            ],
+            $connection->fetchFirstColumn("SELECT indexname FROM pg_indexes WHERE tablename LIKE 'closure_volume_population%'"),
         );
     }
 

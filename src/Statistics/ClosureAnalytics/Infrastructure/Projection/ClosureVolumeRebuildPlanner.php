@@ -52,7 +52,7 @@ WHERE e.hospital_id = :hospital
           WHERE e.starts_at - make_interval(weeks => :before, hours => :context) < changed.range_to
             AND e.ends_at + make_interval(weeks => :after, hours => :context) > changed.range_from
       )
-      OR EXISTS (SELECT 1 FROM closure_volume_hour h WHERE h.event_id = e.id AND h.provisional)
+      OR EXISTS (SELECT 1 FROM closure_volume_population p WHERE p.event_id = e.id AND p.provisional_reason IS NOT NULL)
   )
 ORDER BY e.id
 SQL,

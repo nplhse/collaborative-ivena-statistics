@@ -24,6 +24,8 @@ use Psr\Clock\ClockInterface;
 /** One closure profile: header data, durations, departments and data coverage. */
 final readonly class ClosureProfileQuery
 {
+    use WithoutJitTrait;
+
     private const int QUARTILE_MINIMUM = 5;
     private const int COVERAGE_YEAR_ORIGIN = 2015;
     private const int COVERAGE_YEAR_COLUMNS = 5;
@@ -53,8 +55,9 @@ final readonly class ClosureProfileQuery
             $hospital = $loaded;
         }
 
+        $eventIds = $this->eventIds($criteria);
         [$base, $params, $types] = ClosureTemporalSql::base($criteria);
-        $duration = $this->duration($base, $params, $types, $profile);
+        $duration = $this->duration($base, $params, $types, $profile, $eventIds);
         $members = ClosureProfileKind::Group === $profile->kind
             ? $this->groupMembers($profile)
             : $this->specialityMembers($base, $params, $types);
@@ -70,6 +73,7 @@ final readonly class ClosureProfileQuery
 
         return $this->assemble(
             $profile,
+            $eventIds,
             $title,
             $hospital,
             $duration,
@@ -77,14 +81,32 @@ final readonly class ClosureProfileQuery
             $members,
             $departments,
             $this->coverage($base, $params, $types),
-            $this->courses->course($criteria, $stratum, false),
-            $this->courses->course($criteria, $stratum, true),
-            $this->phases->phase($criteria, $profile, $stratum),
-            $this->heatmap($base, $params, $types),
+            $this->courses->course($profile, $eventIds, $stratum, false),
+            $this->courses->course($profile, $eventIds, $stratum, true),
+            $this->phases->phase($profile, $eventIds, $stratum),
+            $this->heatmap($eventIds),
         );
     }
 
     /**
+     * The closures of the profile that match the criteria. A page resolves them once and passes the ids on (#3517).
+     *
+     * @return list<int>
+     */
+    public function eventIds(ClosureAnalyticsCriteria $criteria): array
+    {
+        [$base, $params, $types] = ClosureTemporalSql::base($criteria);
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
+WITH {$base}
+SELECT DISTINCT event_key::bigint AS event_id
+FROM valid_closures
+SQL, $params, $types);
+
+        return array_map(static fn (array $row): int => (int) $row['event_id'], $rows);
+    }
+
+    /**
+     * @param list<int>                              $eventIds
      * @param array{name: string, public_id: string} $hospital
      * @param array{
      *     eventCount: int,
@@ -104,6 +126,7 @@ final readonly class ClosureProfileQuery
      */
     private function assemble(
         ClosureProfileRef $profile,
+        array $eventIds,
         string $title,
         array $hospital,
         array $duration,
@@ -118,6 +141,7 @@ final readonly class ClosureProfileQuery
     ): ClosureProfileView {
         return new ClosureProfileView(
             $profile,
+            $eventIds,
             $title,
             $hospital['name'],
             $hospital['public_id'],
@@ -250,6 +274,7 @@ SQL, [
     /**
      * @param array<string, mixed> $params
      * @param array<string, mixed> $types
+     * @param list<int>            $eventIds
      *
      * @return array{
      *     eventCount: int,
@@ -261,10 +286,11 @@ SQL, [
      *     individualMinutes: list<float>
      * }
      */
-    private function duration(string $base, array $params, array $types, ClosureProfileRef $profile): array
+    private function duration(string $base, array $params, array $types, ClosureProfileRef $profile, array $eventIds): array
     {
         $speciality = ClosureProfileSql::volumePredicate($profile, true);
-        $row = $this->connection->fetchAssociative(<<<SQL
+        [$eventParams, $eventTypes] = ClosureProfileSql::eventParams($profile, $eventIds);
+        $row = $this->fetchAssociativeWithoutJit(<<<SQL
 WITH {$base}
 SELECT COUNT(*)::int AS event_count,
        percentile_cont(0.5) WITHIN GROUP (ORDER BY seconds) AS median_seconds,
@@ -274,7 +300,7 @@ SELECT COUNT(*)::int AS event_count,
        (
            SELECT COUNT(DISTINCT h.event_id)
            FROM closure_volume_hour h
-           WHERE h.event_id IN (SELECT DISTINCT event_key::bigint FROM valid_closures)
+           WHERE h.event_id = ANY(:profile_event_ids)
              AND h.scope = 'speciality'
              AND h.closure_relevance <> 'none'
              AND h.quality IN ('reliable', 'limited')
@@ -286,11 +312,11 @@ FROM (
     FROM event_segments
     GROUP BY event_key
 ) durations
-SQL, $params, $types);
+SQL, $eventParams + $params, $eventTypes + $types);
         $eventCount = false === $row ? 0 : (int) $row['event_count'];
         $individuals = [];
         if ($eventCount > 0 && $eventCount < self::QUARTILE_MINIMUM) {
-            $values = $this->connection->fetchAllAssociative(<<<SQL
+            $values = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base}
 SELECT SUM(EXTRACT(EPOCH FROM (segment_end - segment_start))) / 60.0 AS minutes
 FROM event_segments
@@ -331,7 +357,7 @@ SQL, $params, $types);
      */
     private function careLevels(string $base, array $params, array $types): array
     {
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base}
 SELECT care_level, COUNT(DISTINCT event_key)::int AS event_count
 FROM valid_closures
@@ -387,7 +413,7 @@ SQL, [
      */
     private function specialityMembers(string $base, array $params, array $types): array
     {
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base}
 SELECT DISTINCT s.id AS speciality_id,
        s.name AS speciality_name,
@@ -515,7 +541,7 @@ SQL, $assignmentParams, $assignmentTypes);
             return array_values($rows);
         }
 
-        $found = $this->connection->fetchAllAssociative(<<<SQL
+        $found = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
 closure_depts AS (
     SELECT DISTINCT department_id FROM valid_closures
@@ -556,7 +582,7 @@ SQL, $params, $types);
      */
     private function coverage(string $base, array $params, array $types): ClosureProfileCoverage
     {
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
 WITH {$base},
 span AS (
     SELECT DISTINCT event_key::bigint AS event_id, starts_at, ends_at
@@ -666,22 +692,20 @@ SQL, $params, $types);
     }
 
     /**
-     * @param array<string, mixed> $params
-     * @param array<string, mixed> $types
+     * @param list<int> $eventIds
      *
      * @return list<list<int>>
      */
-    private function heatmap(string $base, array $params, array $types): array
+    private function heatmap(array $eventIds): array
     {
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
-WITH {$base}
-SELECT EXTRACT(ISODOW FROM e.starts_at)::int AS weekday,
-       FLOOR(EXTRACT(HOUR FROM e.starts_at) / 2)::int AS slot,
+        $rows = $this->connection->fetchAllAssociative(<<<'SQL'
+SELECT EXTRACT(ISODOW FROM starts_at)::int AS weekday,
+       FLOOR(EXTRACT(HOUR FROM starts_at) / 2)::int AS slot,
        COUNT(*)::int AS event_count
-FROM closure_event e
-WHERE e.id IN (SELECT DISTINCT event_key::bigint FROM valid_closures)
+FROM closure_event
+WHERE id = ANY(:profile_event_ids)
 GROUP BY 1, 2
-SQL, $params, $types);
+SQL, ['profile_event_ids' => '{'.implode(',', $eventIds).'}']);
         $matrix = array_fill(0, 7, array_fill(0, 12, 0));
         foreach ($rows as $row) {
             $weekday = (int) $row['weekday'];

@@ -207,8 +207,8 @@ SELECT :event_key AS event_key, ss.event_type, ss.hospital_id, ss.hospital_name,
        (SELECT ROUND(SUM(EXTRACT(EPOCH FROM (o.segment_end - o.segment_start)) / 60.0))::int
         FROM observed_segments o WHERE o.hospital_id = ss.hospital_id) AS observed_minutes,
        ec.children,
-       (SELECT h.provisional_reason FROM closure_volume_hour h
-        WHERE h.event_id = CAST(:event_key AS bigint) AND h.provisional LIMIT 1) AS provisional_reason
+       (SELECT p.provisional_reason FROM closure_volume_population p
+        WHERE p.event_id = CAST(:event_key AS bigint) AND p.provisional_reason IS NOT NULL LIMIT 1) AS provisional_reason
 FROM selected_stats ss
 CROSS JOIN event_children ec
 SQL, $params, $types);
@@ -338,8 +338,8 @@ SELECT e.event_key, e.event_type, e.hospital_id, h.name AS hospital_name, h.publ
        ROUND(a.actual_minutes)::int AS actual_minutes,
        ROUND(o.observed_minutes)::int AS observed_minutes,
        e.children::text AS children,
-       (SELECT h.provisional_reason FROM closure_volume_hour h
-        WHERE h.event_id = CAST(e.event_key AS bigint) AND h.provisional LIMIT 1) AS provisional_reason
+       (SELECT p.provisional_reason FROM closure_volume_population p
+        WHERE p.event_id = CAST(e.event_key AS bigint) AND p.provisional_reason IS NOT NULL LIMIT 1) AS provisional_reason
 FROM event_totals e
 JOIN listed_event_actual a USING (event_key)
 JOIN hospital_observed o ON o.hospital_id = e.hospital_id

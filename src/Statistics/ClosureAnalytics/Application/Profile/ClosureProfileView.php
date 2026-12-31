@@ -7,6 +7,7 @@ namespace App\Statistics\ClosureAnalytics\Application\Profile;
 final readonly class ClosureProfileView
 {
     /**
+     * @param list<int>                        $eventIds          closures of the profile that match the criteria
      * @param list<float>                      $individualMinutes
      * @param list<ClosureProfileCareCount>    $careLevels
      * @param list<ClosureProfileMember>       $members
@@ -17,6 +18,7 @@ final readonly class ClosureProfileView
      */
     public function __construct(
         public ClosureProfileRef $ref,
+        public array $eventIds,
         public string $title,
         public string $hospitalName,
         public string $hospitalPublicId,

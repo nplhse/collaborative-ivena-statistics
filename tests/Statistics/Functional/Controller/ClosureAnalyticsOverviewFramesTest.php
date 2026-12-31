@@ -227,7 +227,7 @@ final class ClosureAnalyticsOverviewFramesTest extends WebTestCase
         foreach ($collector->getQueries() as $queries) {
             foreach ($queries as $query) {
                 $sql = (string) $query['sql'];
-                if (str_contains($sql, 'valid_closures') || str_contains($sql, 'closure_volume_hour')) {
+                if (str_contains($sql, 'valid_closures') || str_contains($sql, 'closure_volume_')) {
                     $calculations[] = $sql;
                 }
             }

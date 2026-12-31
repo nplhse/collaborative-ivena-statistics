@@ -24,6 +24,7 @@ final readonly class OperationalDataReset
     private const array STEPS = [
         ['table' => 'allocation_stats_projection', 'kind' => 'projection', 'condition' => null],
         ['table' => 'closure_volume_population_hour', 'kind' => 'projection', 'condition' => null],
+        ['table' => 'closure_volume_population', 'kind' => 'projection', 'condition' => null],
         ['table' => 'closure_rebuild_request', 'kind' => 'projection', 'condition' => null],
         ['table' => 'closure_relation_candidate', 'kind' => 'projection', 'condition' => null],
         ['table' => 'closure_analysis_source', 'kind' => 'projection', 'condition' => null],

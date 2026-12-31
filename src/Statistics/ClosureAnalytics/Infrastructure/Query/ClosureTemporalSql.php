@@ -270,7 +270,7 @@ SQL;
     }
 
     /**
-     * An event's provisional flag is the same on all of its volume rows, so one row decides.
+     * An event's provisional reason is the same on all of its volume populations, so one row decides.
      * Events without volume rows match neither state.
      *
      * @param list<string> $states
@@ -284,10 +284,10 @@ SQL;
         }
         $condition = match (true) {
             $final && $provisional => 'TRUE',
-            $final => 'NOT h.provisional',
-            default => 'h.provisional',
+            $final => 'p.provisional_reason IS NULL',
+            default => 'p.provisional_reason IS NOT NULL',
         };
 
-        return "EXISTS (SELECT 1 FROM closure_volume_hour h WHERE h.event_id = CAST(event_key AS bigint) AND {$condition})";
+        return "EXISTS (SELECT 1 FROM closure_volume_population p WHERE p.event_id = CAST(event_key AS bigint) AND {$condition})";
     }
 }

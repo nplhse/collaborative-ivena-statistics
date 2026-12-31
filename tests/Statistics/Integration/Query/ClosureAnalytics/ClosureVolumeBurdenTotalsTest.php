@@ -17,6 +17,7 @@ use App\Statistics\Application\TimeSeries\TimeSeriesGrain;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeStratum;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureVolumeProjectionQuery;
+use App\Tests\Statistics\Support\ClosureVolumeHourRows;
 use App\Tests\Statistics\Support\RebuildsClosureAnalysis;
 use App\User\Domain\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
@@ -49,15 +50,14 @@ final class ClosureVolumeBurdenTotalsTest extends KernelTestCase
 
         // 11:00 of department A from both events: the earlier cutoff wins, so 2 and 4 count, not 9 and 9.
         $this->hour($first, $departmentA, '2026-06-02 11:00:00', '2026-06-02 12:00:00', 9, 9, '2026-06-01 12:00:00');
-        $this->hour($second, $departmentA, '2026-06-02 11:00:00', '2026-06-02 12:00:00', 2, 4, '2026-06-01 11:00:00');
+        $this->hour($second, $departmentA, '2026-06-02 11:00:00', '2026-06-02 12:00:00', 2, 4, '2026-06-01 10:00:00');
         // 10:00 of department A: the period starts at 10:30, so half of 6 and 8 counts. The row with the earlier
         // cutoff ends at 10:20, before the period, and does not take part.
         $this->hour($first, $departmentA, '2026-06-02 10:00:00', '2026-06-02 11:00:00', 6, 8, '2026-06-01 12:00:00');
         $this->hour($second, $departmentA, '2026-06-02 10:00:00', '2026-06-02 10:20:00', 100, 100, '2026-06-01 10:00:00', 1200);
         // 12:00 of department B has no expectation: 1 counts as observed, the reference is partial.
         $this->hour($first, $departmentB, '2026-06-02 12:00:00', '2026-06-02 13:00:00', 1, null, '2026-06-01 12:00:00');
-        // Not part of the burden: an hour without closure relevance and an hour after the period.
-        $this->hour($first, $departmentB, '2026-06-02 13:00:00', '2026-06-02 14:00:00', 50, 50, '2026-06-01 12:00:00', relevance: 'none');
+        // Not part of the burden: an hour after the period.
         $this->hour($second, $departmentB, '2026-06-03 00:00:00', '2026-06-03 01:00:00', 70, 70, '2026-06-01 12:00:00');
 
         $totals = $this->query()->burdenTotals(
@@ -178,22 +178,21 @@ final class ClosureVolumeBurdenTotalsTest extends KernelTestCase
         ?float $expected,
         string $referenceCutoff,
         int $bucketSeconds = 3600,
-        string $relevance = 'closed',
     ): void {
-        self::getContainer()->get(Connection::class)->insert('closure_volume_population_hour', [
+        ClosureVolumeHourRows::insert(self::getContainer()->get(Connection::class), [
             'event_id' => $eventId,
             'scope' => 'department',
             'hospital_id' => $this->hospitalId,
             'speciality_id' => $this->specialityId,
             'department_id' => $departmentId,
+            'metric_kind' => 'emergency',
             'bucket_start' => $start,
-            'emergency_bucket_end' => $end,
-            'emergency_in_closure' => 'true',
-            'emergency_observed_area' => $observed,
-            'emergency_expected_area' => $expected,
-            'emergency_bucket_seconds' => $bucketSeconds,
-            'emergency_closure_relevance' => $relevance,
-            'emergency_reference_cutoff' => $referenceCutoff,
+            'bucket_end' => $end,
+            'in_closure' => true,
+            'observed_area' => $observed,
+            'expected_area' => $expected,
+            'bucket_seconds' => $bucketSeconds,
+            'reference_cutoff' => $referenceCutoff,
         ]);
     }
 
