@@ -125,7 +125,7 @@ The demo uses its own database `app_demo`, and the test database needs its own s
 
 `make start` starts PostgreSQL and Mailpit in Docker. Skip it if you run PostgreSQL yourself.
 
-`composer setup-instance` never drops data, you can run it again at any time. `composer setup-dev` and `composer setup-demo` replace the content of the database with sample data. They ask first if the database already holds an installation.
+`composer setup-instance` never drops data, you can run it again at any time. `composer setup-dev` and `composer setup-demo` replace the content of the database with sample data. They ask first if the database already holds an installation, and in development they refuse a database with real imports.
 
 For development, start the web server and the Messenger workers for asynchronous jobs and scheduled tasks:
 

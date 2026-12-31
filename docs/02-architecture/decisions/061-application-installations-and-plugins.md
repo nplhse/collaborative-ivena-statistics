@@ -227,7 +227,14 @@ or real data of a plugin. The protection therefore depends on the operation:
 - The existing protection is reused and extended only where it has gaps: the guard of ADR 023, which accepts only a
   local demo database, the question before sample data replaces an installation, and the recognition of real imports in
   the generator.
-- Every path that deletes data goes through the same check. `composer load-fixtures` has none today.
+- `app:fixtures:load` loads the sample data and its statistics. It runs the check first and is the command that the scripts
+  of an installation call. `make purge` and `make reset` run the same check with `app:database:confirm-reset`.
+- The purge of a fixture load refuses real imports itself, also when `doctrine:fixtures:load` is called directly. A
+  direct call without interaction deletes a database without real imports without a question: this is the behaviour of
+  Doctrine, and we do not change it.
+- `app:dev:reset-operational-data` is not covered. Deleting operational data, also in a copy of production, is its
+  purpose.
+- A regular installation needs no command of ours: the scripts call the commands of Doctrine and AssetMapper.
 - The approval can be given as a question or, for CI and the regular reset of a demo, as an explicit command line
   option. A run without interaction alone is no approval. The option replaces only the question. It never skips the
   checks, so a development database with real imports stays protected.

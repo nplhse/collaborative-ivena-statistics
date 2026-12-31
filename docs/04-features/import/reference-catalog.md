@@ -113,7 +113,7 @@ php bin/console app:reference:import --mode=replace --apply
 php bin/console app:geo:geocode-hospitals --state=<id> --apply   # only fills missing coordinates
 ```
 
-Then upload and import a real IVENA file. Stop the workers first; reset and restore refuse while queues hold messages, and they share one lock.
+Then upload and import a real IVENA file. With real imports, `make reset` refuses to run; delete them first with `app:dev:reset-operational-data --apply`. Stop the workers first; reset and restore refuse while queues hold messages, and they share one lock.
 
 ### Local development with the private catalog and fictional hospitals
 

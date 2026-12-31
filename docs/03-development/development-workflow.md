@@ -74,6 +74,8 @@ make purge   # clear assets, uploads, imports, logs; drop and recreate the DB; n
 make reset   # like purge, then load demo fixtures (see [fixtures.md](fixtures.md))
 ```
 
+Both ask before they delete anything and refuse a database with real imports ([protection](fixtures.md#protection-of-existing-data)).
+
 ### Run the demo environment
 
 A separate `APP_ENV=demo` with its own database `app_demo` and synthetic data for presentations: `APP_ENV=demo composer setup-demo`, `make demo-start`, `make demo-consume`; `make demo-uninstall` removes it again. See [../05-operations/demo-environment.md](../05-operations/demo-environment.md).

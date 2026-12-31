@@ -12,6 +12,20 @@ cd <deploy_path>/current
 
 Commands that write data preview by default. Run them without `--apply` first, read the output, then apply. A command that finds nothing to do can be skipped.
 
+## v0.5.x-beta → v0.6-beta
+
+### Commands that delete data (#2757)
+
+No step for a running installation. Replace these commands in your own scripts:
+
+| Removed | Use instead |
+|---|---|
+| `composer setup-database` | `make purge` |
+| `app:install:confirm-sample-data` | `app:database:confirm-reset` |
+
+`composer load-fixtures`, `make fixtures`, `make purge` and `make reset` now ask first and refuse a database with real
+imports ([protection](../03-development/fixtures.md#protection-of-existing-data)).
+
 ## v0.4.x-beta → v0.5-beta
 
 This release needs PHP 8.5. It contains database migrations (two of them from the plugin `ed-visit`), a renamed

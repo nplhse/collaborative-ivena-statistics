@@ -6,6 +6,7 @@ namespace App\Tests\DataFixtures\Integration\Purger;
 
 use App\DataFixtures\Purger\FixturePurgeParticipantInterface;
 use App\DataFixtures\Purger\MaterializedViewAwareOrmPurgerFactory;
+use App\Install\Infrastructure\Query\ExistingInstallationQuery;
 use App\Statistics\Infrastructure\MaterializedView\StatisticsMaterializedViewDropper;
 use App\Statistics\Infrastructure\Query\Overview\OverviewMaterializedViewsInstaller;
 use Doctrine\Bundle\FixturesBundle\Purger\ORMPurgerFactory;
@@ -54,6 +55,7 @@ final class FixturePurgeParticipantTest extends KernelTestCase
             $this->service(StatisticsMaterializedViewDropper::class),
             $this->service(OverviewMaterializedViewsInstaller::class),
             [$participant],
+            $this->service(ExistingInstallationQuery::class),
         );
         $factory->createForEntityManager(null, $em)->purge();
 

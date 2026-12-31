@@ -32,6 +32,7 @@ final class MinimalScenarioFixture extends Fixture implements DependentFixtureIn
             'name' => 'Test Import',
             'hospital' => $hospital,
             'status' => ImportStatus::PENDING,
+            'filePath' => 'synthetic/minimal/import.csv',
         ]);
 
         $manager->flush();
