@@ -26,6 +26,80 @@ No step for a running installation. Replace these commands in your own scripts:
 `composer load-fixtures`, `make fixtures`, `make purge` and `make reset` now ask first and refuse a database with real
 imports ([protection](../03-development/fixtures.md#protection-of-existing-data)).
 
+## v0.5.1-beta → v0.5.2-beta
+
+Hotfix for the review tools (#3518, #3519, #3524) and the first visit of the closure overview (#3517). No migration, no configuration changes and no one-time commands.
+
+After the deploy, open **Tools → Vehicle review**. It ended with a timeout before. The filter "Vehicle type" of the
+allocation list finds only confirmed vehicles, so it stays empty until spellings are confirmed there.
+
+Check indications that were matched by picking a suggestion since v0.4.5-beta: if another target was already proposed, the
+picked suggestion could be ignored and the proposed target was saved.
+
+## v0.5.0-beta → v0.5.1-beta
+
+Storage hotfix (#3507): the closure volume projection was the largest table (2.9 GB of 7 GB on the production
+instance). It moves into two compact tables, `closure_volume_population` and `closure_volume_population_hour`, and needs
+about a fifth of the space before. The view `closure_volume_hour` keeps its columns, and the closure analytics show the
+same figures with one exception: the total volume of closure profiles and its deviation from the reference.
+
+- When several events start together, the total is now always calculated from the same event (#3512). It could change
+  slightly between two calls before.
+- Profiles over several hospitals now add up the hours of all hospitals (#3515). Before, the same hour of several hospitals
+  counted only once, so the total was too low. Expect clearly higher totals there. Profiles of one hospital do not change
+  because of this.
+
+One migration, no configuration changes and no one-time commands.
+
+### Before the deploy
+
+1. **Back up** the database and files ([backup-restore.md](backup-restore.md)).
+2. **Free space:** while the migration runs, the old table and the new ones exist side by side, and PostgreSQL sorts on
+   disk. On a copy of the production data the new tables took 0.45 GB, and the migration wrote 1.8 GB of temporary files
+   (not all at the same time) and 0.5 GB of transaction log. Check that about 2.5 GB are free.
+3. Do not start a full rebuild of the closure volume before the deploy: it needs several GB more.
+
+### Deploy
+
+```bash
+vendor/bin/dep deploy -o keep_maintenance=true
+```
+
+The migration converts the rows inside PostgreSQL and drops the old table. It took 30 to 41 s on that copy (3.3 million
+rows) and 28 MB of PHP memory. It first checks that the new tables can store every row unchanged.
+
+If it stops with "closure_volume_population_hour contradicts itself", nothing was changed: the message lists the hospitals.
+Rebuild them with the former release, which is still in `<deploy_path>/current`, then deploy again:
+
+```bash
+php bin/console app:statistics:rebuild-closure-volume-projection --apply --hospital=<id>
+```
+
+After the deploy, switch the maintenance mode off:
+
+```bash
+vendor/bin/dep maintenance:off      # or on the server: php bin/console app:maintenance off
+```
+
+Going back: `php bin/console doctrine:migrations:migrate prev` restores the former table with every row the pages read
+(about 1 minute; it needs the space of the old table again). The rows of the scope `hospital` and of metrics an event did
+not close only come back with a rebuild; v0.5.0-beta shows them only in the reference quality of
+`app:check:closure-volume`.
+
+### Check
+
+- `GET /health` reports `healthy` and the footer shows `v0.5.1-beta`.
+- `php bin/console dbal:run-sql "SELECT pg_size_pretty(pg_total_relation_size('closure_volume_population_hour') + pg_total_relation_size('closure_volume_population'))"`
+  shows the new size, and *Closure analytics* shows the same events and figures as before.
+- `php bin/console app:check:closure-volume` no longer lists the scope `hospital`.
+
+### Later: full rebuilds
+
+A full rebuild (`app:statistics:rebuild-closure-volume-projection --apply`) still needs several times the size of the
+projection as temporary space: 3.8 GB on that copy (3.0 GB tables, 0.8 GB temporary files), plus the transaction log.
+Before v0.7-beta, start one only with at least 5 GB free. Rebuild single hospitals with `--hospital=<id>` when the storage
+is short. Imports rebuild single hospitals only.
+
 ## v0.4.x-beta → v0.5-beta
 
 This release needs PHP 8.5. It contains database migrations (two of them from the plugin `ed-visit`), a renamed

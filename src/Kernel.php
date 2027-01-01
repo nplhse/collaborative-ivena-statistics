@@ -28,7 +28,7 @@ class Kernel extends BaseKernel
 {
     use MicroKernelTrait;
 
-    public const string APP_VERSION = 'v0.5.0-beta';
+    public const string APP_VERSION = 'v0.5.2-beta';
 
     /** Version of the plugin API (ADR 057); `provide` in composer.json names the same version. */
     public const string PLUGIN_API_VERSION = '1.0.0';

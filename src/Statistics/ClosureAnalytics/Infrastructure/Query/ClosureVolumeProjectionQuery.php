@@ -34,7 +34,7 @@ final readonly class ClosureVolumeProjectionQuery
 
         // Only existence matters: EXISTS stops at the first row, COUNT(*) read them all (#1195).
         return (bool) $this->connection->fetchOne(
-            'SELECT EXISTS (SELECT 1 FROM closure_volume_hour WHERE hospital_id IN (:hospital_ids))',
+            'SELECT EXISTS (SELECT 1 FROM closure_volume_population WHERE hospital_id IN (:hospital_ids))',
             ['hospital_ids' => $hospitalIds],
             ['hospital_ids' => ArrayParameterType::INTEGER],
         );
@@ -217,10 +217,17 @@ SQL, [
         /** @var array<string, bool|int|string> $rows */
         $rows = $this->connection->fetchAllKeyValue(
             <<<'SQL'
-SELECT metric_kind, bool_or(closure_relevance <> 'none') AS closed
-FROM closure_volume_hour
-WHERE event_id = :event_id AND scope = 'department' AND hospital_id IN (:hospital_ids)
-GROUP BY metric_kind
+SELECT m.metric_kind, bool_or(m.closure_relevance IS NOT NULL) AS closed
+FROM closure_volume_population p
+CROSS JOIN LATERAL (VALUES
+    ('emergency', p.emergency_closure_relevance),
+    ('inpatient', p.inpatient_closure_relevance),
+    ('outpatient', p.outpatient_closure_relevance),
+    ('resus', p.resus_closure_relevance),
+    ('cathlab', p.cathlab_closure_relevance)
+) m(metric_kind, closure_relevance)
+WHERE p.event_id = :event_id AND p.scope = 'department' AND p.hospital_id IN (:hospital_ids)
+GROUP BY m.metric_kind
 SQL,
             ['event_id' => $eventId, 'hospital_ids' => $hospitalIds],
             ['event_id' => ParameterType::INTEGER, 'hospital_ids' => ArrayParameterType::INTEGER],

@@ -32,7 +32,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * - `ClosureTemporalQuery::hasClosures()` answers what `fetchMetrics()->closureCount > 0` answered before, for the same
  *   criteria. Fixture: one hospital, one emergency closure on 1 June 2026, 08:00–10:00, department "Burden A", reason
  *   `no_bed_capacity`.
- * - `ClosureVolumeProjectionQuery::hasRows()` answers whether `closure_volume_hour` has a row of the hospitals.
+ * - `ClosureVolumeProjectionQuery::hasRows()` answers whether `closure_volume_population` has a row of the hospitals.
  */
 #[ResetDatabase]
 final class ClosureVolumeBurdenExistenceChecksTest extends KernelTestCase
@@ -76,9 +76,7 @@ final class ClosureVolumeBurdenExistenceChecksTest extends KernelTestCase
     {
         self::bootKernel();
         $connection = self::getContainer()->get(Connection::class);
-        // Hospital 7 has a volume hour; hospital 8 has a population row without any measure, which the view leaves out.
-        $connection->executeStatement("INSERT INTO closure_volume_population_hour (event_id, scope, hospital_id, speciality_id, department_id, bucket_start, emergency_bucket_end) VALUES (1, 'department', 7, 1, 1, '2026-06-01 08:00:00', '2026-06-01 09:00:00')");
-        $connection->executeStatement("INSERT INTO closure_volume_population_hour (event_id, scope, hospital_id, speciality_id, department_id, bucket_start) VALUES (2, 'department', 8, 1, 1, '2026-06-01 08:00:00')");
+        $connection->executeStatement("INSERT INTO closure_volume_population (event_id, scope, hospital_id, speciality_id, department_id) VALUES (1, 'department', 7, 1, 1)");
         $query = self::getContainer()->get(ClosureVolumeProjectionQuery::class);
 
         $answers = [$query->hasRows([7]), $query->hasRows([8]), $query->hasRows([8, 7]), $query->hasRows([9]), $query->hasRows([])];

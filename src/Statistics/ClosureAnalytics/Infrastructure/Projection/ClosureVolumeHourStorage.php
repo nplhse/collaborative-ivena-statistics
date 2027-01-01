@@ -7,118 +7,223 @@ namespace App\Statistics\ClosureAnalytics\Infrastructure\Projection;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeMetricKind;
 
 /**
- * Storage of the closure volume projection.
+ * Storage of the closure volume projection (#3507).
  *
- * The rows are stored once per population-hour in `closure_volume_population_hour`, with the values of the five
- * metrics as columns (`<metric>_<column>`), instead of one row per metric: that needs about a third of the space.
- * The view `closure_volume_hour` turns them back into one row per metric with the columns of the former table, so
- * every reader keeps working unchanged. Writes go to the table, never to the view.
+ * `closure_volume_population` holds one row per event and population, with the values that are equal for all its
+ * hours. `closure_volume_population_hour` holds its hours: counters per metric (`<metric>_<column>`) and one bit per
+ * metric in the flag columns. The duration belongs to the key of an hour, so metrics that cut an hour differently get
+ * their own row. A metric without a value in an hour has NULL in its columns.
  *
- * Every value is stored per metric: only the key is shared. The grain stays unique per metric and hour, so the
- * conversion loses nothing. A metric without a row in an hour has NULL in all its columns and no row in the view.
+ * The view `closure_volume_hour` returns one row per metric. Expected volume, quality, reference mode and evaluable
+ * seconds are not stored: the view calculates them from the counters. Writes go to the tables, never to the view.
  *
- * Migration Version20261202095607 creates the same table and view from its own copy of this layout.
+ * Migration Version20261230230359 creates the same tables and view from its own copy of this layout.
  */
 final class ClosureVolumeHourStorage
 {
-    public const string TABLE = 'closure_volume_population_hour';
+    public const string POPULATION_TABLE = 'closure_volume_population';
+
+    public const string HOUR_TABLE = 'closure_volume_population_hour';
 
     public const string VIEW = 'closure_volume_hour';
 
-    /** Columns shared by the metrics of a population-hour: the key, with the hospital of the event. */
-    private const array KEY = [
-        'event_id' => 'BIGINT NOT NULL',
-        'scope' => 'VARCHAR(16) NOT NULL',
-        'hospital_id' => 'INT NOT NULL',
-        'speciality_id' => 'INT NOT NULL',
-        'department_id' => 'INT NOT NULL',
-        'bucket_start' => 'TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL',
-    ];
+    private const string POPULATION_KEY = 'event_id, scope, hospital_id, speciality_id, department_id';
 
-    /** Per-metric columns in the order of the former table; all nullable because a metric may lack an hour. */
-    private const array VALUES = [
-        'bucket_end' => 'TIMESTAMP(0) WITHOUT TIME ZONE',
-        'in_closure' => 'BOOLEAN',
-        'observed_area' => 'NUMERIC(14, 4)',
-        'expected_area' => 'NUMERIC(14, 4)',
-        'observed_hospital' => 'NUMERIC(14, 4)',
-        'expected_hospital' => 'NUMERIC(14, 4)',
-        'evaluable_seconds' => 'INT',
-        'bucket_seconds' => 'INT',
-        'reference_slot_count' => 'INT',
-        'blocked_slot_count' => 'INT',
-        'reference_assignment_count' => 'INT',
-        'reference_mode' => 'VARCHAR(32)',
-        'influenced' => 'BOOLEAN',
-        'quality' => 'VARCHAR(32)',
-        'closure_relevance' => 'VARCHAR(16)',
-        'closed_department_count' => 'INT',
-        'provisional' => 'BOOLEAN',
-        'provisional_reason' => 'VARCHAR(32)',
-        'reference_cutoff' => 'TIMESTAMP(0) WITHOUT TIME ZONE',
-    ];
+    /** Autovacuum runs at 5 % instead of 20 % replaced rows, so the next rebuild reuses their space. */
+    private const string STORAGE_PARAMETERS = 'WITH (autovacuum_vacuum_scale_factor = 0.05)';
 
-    private const array BOOLEANS = ['in_closure', 'influenced', 'provisional'];
-
-    public static function createTableSql(string $table): string
+    /**
+     * @param string $suffix appended to the names of both tables and their indexes, constraints and sequence
+     *
+     * @return list<string>
+     */
+    public static function createTablesSql(string $suffix = ''): array
     {
-        $columns = [];
-        foreach (self::KEY as $name => $type) {
-            $columns[] = "    {$name} {$type}";
-        }
+        $population = self::POPULATION_TABLE.$suffix;
+        $hour = self::HOUR_TABLE.$suffix;
+        $populationColumns = [];
+        $expectedColumns = [];
+        $counterColumns = [];
         foreach (self::metrics() as $metric) {
-            foreach (self::VALUES as $name => $type) {
-                $columns[] = "    {$metric}_{$name} {$type} DEFAULT NULL";
+            $populationColumns[] = "    {$metric}_closure_relevance VARCHAR(16) DEFAULT NULL";
+            $populationColumns[] = "    {$metric}_closed_department_count SMALLINT DEFAULT NULL";
+            $populationColumns[] = "    {$metric}_reference_cutoff TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL";
+            // Expected hospital volume in 1/10000 allocations: the four decimals of the view, without NUMERIC.
+            $expectedColumns[] = "    {$metric}_expected_hospital INT DEFAULT NULL";
+            foreach (['observed_area', 'observed_hospital', 'reference_assignment_count', 'reference_slot_count', 'blocked_slot_count'] as $counter) {
+                $counterColumns[] = "    {$metric}_{$counter} SMALLINT DEFAULT NULL";
             }
         }
 
-        return "CREATE TABLE {$table} (\n".implode(",\n", $columns)."\n)";
-    }
-
-    /**
-     * @return list<string> index statements; the index names carry the table name
-     */
-    public static function createIndexSql(string $table): array
-    {
         return [
-            "CREATE UNIQUE INDEX uniq_{$table}_grain ON {$table} (event_id, scope, speciality_id, department_id, bucket_start)",
-            "CREATE INDEX idx_{$table}_population ON {$table} (hospital_id, scope, speciality_id, department_id, bucket_start)",
+            "CREATE TABLE {$population} (\n"
+                ."    id INT GENERATED BY DEFAULT AS IDENTITY NOT NULL,\n"
+                ."    event_id BIGINT NOT NULL,\n"
+                ."    scope VARCHAR(16) NOT NULL,\n"
+                ."    hospital_id INT NOT NULL,\n"
+                ."    speciality_id INT NOT NULL,\n"
+                ."    department_id INT NOT NULL,\n"
+                ."    provisional_reason VARCHAR(32) DEFAULT NULL,\n"
+                .implode(",\n", $populationColumns).",\n"
+                ."    CONSTRAINT {$population}_pkey PRIMARY KEY (id)\n) ".self::STORAGE_PARAMETERS,
+            "CREATE TABLE {$hour} (\n"
+                ."    bucket_start TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\n"
+                ."    population_id INT NOT NULL,\n"
+                .implode(",\n", $expectedColumns).",\n"
+                ."    wall_seconds SMALLINT NOT NULL,\n"
+                ."    bucket_seconds SMALLINT NOT NULL,\n"
+                ."    in_closure SMALLINT NOT NULL,\n"
+                ."    influenced SMALLINT NOT NULL,\n"
+                ."    weekday_reference SMALLINT NOT NULL,\n"
+                ."    day_time_reference SMALLINT NOT NULL,\n"
+                .implode(",\n", $counterColumns)."\n) ".self::STORAGE_PARAMETERS,
         ];
     }
 
     /**
-     * Rows of `$source`, a table in the layout of the former closure_volume_hour, pivoted into the table layout.
+     * The hour index ends with the start, because the durations repeat: PostgreSQL then stores it a quarter smaller.
+     *
+     * @return list<string>
      */
-    public static function insertFromRowsSql(string $table, string $source): string
+    public static function createIndexesSql(string $suffix = ''): array
     {
-        $key = implode(', ', array_keys(self::KEY));
-        $targets = [$key];
-        $selects = [$key];
-        foreach (self::metrics() as $metric) {
-            foreach (array_keys(self::VALUES) as $name) {
-                $targets[] = "{$metric}_{$name}";
-                $aggregate = \in_array($name, self::BOOLEANS, true) ? 'bool_or' : 'max';
-                $selects[] = "{$aggregate}({$name}) FILTER (WHERE metric_kind = '{$metric}')";
-            }
-        }
+        $population = self::POPULATION_TABLE.$suffix;
+        $hour = self::HOUR_TABLE.$suffix;
 
-        return "INSERT INTO {$table} (".implode(', ', $targets).")\nSELECT ".implode(",\n       ", $selects)
-            ."\nFROM {$source}\nGROUP BY {$key}";
+        return [
+            "CREATE UNIQUE INDEX uniq_{$population}_grain ON {$population} (event_id, scope, speciality_id, department_id)",
+            "CREATE INDEX idx_{$population}_hospital ON {$population} (hospital_id, scope)",
+            "CREATE UNIQUE INDEX uniq_{$hour}_grain ON {$hour} (population_id, wall_seconds, bucket_seconds, bucket_start)",
+            "ALTER TABLE {$hour} ADD CONSTRAINT fk_{$hour}_population FOREIGN KEY (population_id) REFERENCES {$population} (id) ON DELETE CASCADE",
+        ];
     }
 
     /**
-     * One branch per metric, joined with UNION ALL: conditions on a column of the view (in_closure, metric_kind,
-     * closure_relevance, …) reach the metric's own column in each branch, and a branch whose metric a query excludes
-     * is skipped. A lateral VALUES list would unpack every metric of every row before filtering.
+     * Gives the tables created with `$suffix`, and everything named after them, their final names.
+     *
+     * @return list<string>
+     */
+    public static function renameTablesSql(string $suffix): array
+    {
+        $population = self::POPULATION_TABLE;
+        $hour = self::HOUR_TABLE;
+
+        return [
+            "ALTER TABLE {$population}{$suffix} RENAME TO {$population}",
+            "ALTER SEQUENCE {$population}{$suffix}_id_seq RENAME TO {$population}_id_seq",
+            "ALTER INDEX {$population}{$suffix}_pkey RENAME TO {$population}_pkey",
+            "ALTER INDEX uniq_{$population}{$suffix}_grain RENAME TO uniq_{$population}_grain",
+            "ALTER INDEX idx_{$population}{$suffix}_hospital RENAME TO idx_{$population}_hospital",
+            "ALTER TABLE {$hour}{$suffix} RENAME TO {$hour}",
+            "ALTER INDEX uniq_{$hour}{$suffix}_grain RENAME TO uniq_{$hour}_grain",
+            "ALTER TABLE {$hour} RENAME CONSTRAINT fk_{$hour}{$suffix}_population TO fk_{$hour}_population",
+        ];
+    }
+
+    /**
+     * Moves the rows of `$source`, one row per metric with the columns of the view, into both tables.
+     *
+     * @return list<string>
+     */
+    public static function insertFromRowsSql(string $source, string $suffix = ''): array
+    {
+        $population = self::POPULATION_TABLE.$suffix;
+        $hour = self::HOUR_TABLE.$suffix;
+        $key = self::POPULATION_KEY;
+
+        $populationColumns = [];
+        $populationValues = [];
+        $hourColumns = [];
+        $hourValues = [];
+        $bit = 'CASE r.metric_kind';
+        foreach (self::metrics() as $position => $metric) {
+            $ofMetric = "FILTER (WHERE r.metric_kind = '{$metric}')";
+            $bit .= " WHEN '{$metric}' THEN ".(1 << $position);
+            foreach (['closure_relevance', 'closed_department_count', 'reference_cutoff'] as $column) {
+                $populationColumns[] = "{$metric}_{$column}";
+                $populationValues[] = "max(r.{$column}) {$ofMetric}";
+            }
+            $hourColumns[] = "{$metric}_expected_hospital";
+            $hourValues[] = "round(max(r.expected_hospital) {$ofMetric} * 10000)";
+            foreach (['observed_area', 'observed_hospital', 'reference_assignment_count', 'reference_slot_count', 'blocked_slot_count'] as $column) {
+                $hourColumns[] = "{$metric}_{$column}";
+                $hourValues[] = "max(r.{$column}) {$ofMetric}";
+            }
+        }
+        $bit .= ' END';
+        $flags = [
+            'in_closure' => 'r.in_closure',
+            'influenced' => 'r.influenced',
+            'weekday_reference' => "r.reference_mode = 'weekday_hour'",
+            'day_time_reference' => "r.reference_mode = 'day_time_bucket'",
+        ];
+        foreach ($flags as $column => $condition) {
+            $hourColumns[] = $column;
+            $hourValues[] = "coalesce(bit_or({$bit}) FILTER (WHERE {$condition}), 0)";
+        }
+
+        return [
+            "INSERT INTO {$population} ({$key}, provisional_reason, ".implode(', ', $populationColumns).")\n"
+                ."SELECT {$key}, max(r.provisional_reason), ".implode(",\n       ", $populationValues)."\n"
+                ."FROM {$source} r\nGROUP BY {$key}\nORDER BY hospital_id, event_id, scope, speciality_id, department_id",
+            "INSERT INTO {$hour} (population_id, bucket_start, wall_seconds, bucket_seconds, ".implode(', ', $hourColumns).")\n"
+                .'SELECT p.id, r.bucket_start, EXTRACT(EPOCH FROM r.bucket_end - r.bucket_start), r.bucket_seconds, '
+                .implode(",\n       ", $hourValues)."\n"
+                ."FROM {$source} r\n"
+                ."JOIN {$population} p ON p.event_id = r.event_id AND p.scope = r.scope AND p.speciality_id = r.speciality_id AND p.department_id = r.department_id\n"
+                ."GROUP BY p.id, r.bucket_start, r.bucket_end, r.bucket_seconds\nORDER BY p.id, r.bucket_start",
+        ];
+    }
+
+    /**
+     * One branch per metric, joined with UNION ALL: conditions on a column of the view reach the metric's own columns
+     * in each branch, and a branch whose metric a query excludes is skipped.
+     *
+     * The expected volume repeats the floating-point calculation of the rebuild (ClosureVolumeRate) and rounds with
+     * to_char like PHP. NUMERIC arithmetic would differ in the fourth decimal for some hours.
      */
     public static function createViewSql(): string
     {
         $branches = [];
-        foreach (self::metrics() as $metric) {
-            $columns = array_map(static fn (string $name): string => "p.{$metric}_{$name} AS {$name}", array_keys(self::VALUES));
-            $branches[] = "SELECT p.event_id, p.scope, p.hospital_id, p.speciality_id, p.department_id, '{$metric}'::VARCHAR(16) AS metric_kind, p.bucket_start, "
-                .implode(', ', $columns)
-                .' FROM '.self::TABLE." p WHERE p.{$metric}_bucket_end IS NOT NULL";
+        foreach (self::metrics() as $position => $metric) {
+            $bit = 1 << $position;
+            $hasReference = "((h.weekday_reference | h.day_time_reference) & {$bit}) <> 0";
+            $branches[] = <<<SQL
+                SELECT p.event_id, p.scope, p.hospital_id, p.speciality_id, p.department_id,
+                       '{$metric}'::VARCHAR(16) AS metric_kind,
+                       h.bucket_start,
+                       (h.bucket_start + h.wall_seconds * INTERVAL '1 second')::TIMESTAMP(0) AS bucket_end,
+                       (h.in_closure & {$bit}) <> 0 AS in_closure,
+                       h.{$metric}_observed_area::NUMERIC(14, 4) AS observed_area,
+                       (CASE WHEN {$hasReference}
+                            THEN to_char(h.{$metric}_reference_assignment_count::FLOAT8 / h.{$metric}_reference_slot_count * (h.bucket_seconds::FLOAT8 / 3600), 'FM9999999990.0000')::NUMERIC
+                       END)::NUMERIC(14, 4) AS expected_area,
+                       h.{$metric}_observed_hospital::NUMERIC(14, 4) AS observed_hospital,
+                       (h.{$metric}_expected_hospital / 10000.0)::NUMERIC(14, 4) AS expected_hospital,
+                       CASE WHEN h.{$metric}_observed_area IS NULL THEN 0 ELSE h.bucket_seconds::INT END AS evaluable_seconds,
+                       h.bucket_seconds::INT AS bucket_seconds,
+                       h.{$metric}_reference_slot_count::INT AS reference_slot_count,
+                       h.{$metric}_blocked_slot_count::INT AS blocked_slot_count,
+                       h.{$metric}_reference_assignment_count::INT AS reference_assignment_count,
+                       CASE WHEN (h.weekday_reference & {$bit}) <> 0 THEN 'weekday_hour'
+                            WHEN (h.day_time_reference & {$bit}) <> 0 THEN 'day_time_bucket'
+                            ELSE 'insufficient'
+                       END::VARCHAR(32) AS reference_mode,
+                       (h.influenced & {$bit}) <> 0 AS influenced,
+                       CASE WHEN h.{$metric}_observed_area IS NULL THEN 'incomplete'
+                            WHEN (h.weekday_reference & {$bit}) <> 0 THEN 'reliable'
+                            WHEN (h.day_time_reference & {$bit}) <> 0 THEN 'limited'
+                            ELSE 'insufficient'
+                       END::VARCHAR(32) AS quality,
+                       p.{$metric}_closure_relevance AS closure_relevance,
+                       p.{$metric}_closed_department_count::INT AS closed_department_count,
+                       p.provisional_reason IS NOT NULL AS provisional,
+                       p.provisional_reason,
+                       p.{$metric}_reference_cutoff AS reference_cutoff
+                FROM closure_volume_population_hour h
+                JOIN closure_volume_population p ON p.id = h.population_id
+                WHERE h.{$metric}_reference_slot_count IS NOT NULL
+                SQL;
         }
 
         return 'CREATE VIEW '.self::VIEW." AS\n".implode("\nUNION ALL\n", $branches);

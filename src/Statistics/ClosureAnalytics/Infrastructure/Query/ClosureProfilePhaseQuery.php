@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosureAnalytics\Infrastructure\Query;
 
-use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
 use App\Statistics\ClosureAnalytics\Application\DTO\ClosureProfilePhaseStratumBreakdown;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileKind;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfilePhaseTotals;
@@ -18,6 +17,8 @@ use Doctrine\DBAL\Connection;
 /** Totals of a closure profile before, during and after its closures. */
 final readonly class ClosureProfilePhaseQuery
 {
+    use WithoutJitTrait;
+
     public function __construct(
         private Connection $connection,
         private ClosureVolumeReferenceConfig $referenceConfig,
@@ -26,20 +27,17 @@ final readonly class ClosureProfilePhaseQuery
     }
 
     /**
+     * Counts the allocations of `allocation_stats_projection`, like the other statistics surfaces (#1790).
+     *
+     * @param list<int> $eventIds {@see ClosureProfileQuery::eventIds()}
+     *
      * @return list<ClosureProfilePhaseStratumBreakdown>
      */
-    public function assignmentPhaseBreakdown(ClosureAnalyticsCriteria $criteria): array
+    public function assignmentPhaseBreakdown(ClosureProfileRef $profile, array $eventIds): array
     {
-        $profile = $criteria->profile;
-        if (!$profile instanceof ClosureProfileRef) {
-            return [];
-        }
-
-        [$base, $params, $types] = ClosureTemporalSql::base($criteria);
+        [$params, $types] = ClosureProfileSql::eventParams($profile, $eventIds);
         $hours = $this->contextHours();
         $populationSql = $this->assignmentPopulationSql($profile);
-        $candidatePopulationSql = $this->assignmentCandidatePopulationSql($profile);
-        ClosureProfileSql::bindProfileAssignmentParams($profile, $params, $types);
 
         $perEventSelects = [];
         foreach (ClosureVolumeStratum::choices() as $stratum) {
@@ -66,37 +64,11 @@ final readonly class ClosureProfilePhaseQuery
         }
 
         /** @var list<array<string, int|string|float|null>> $rows */
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
-WITH {$base},
-profile_events AS (
-    SELECT DISTINCT CAST(v.event_key AS bigint) AS event_id,
-           v.hospital_id,
-           e.starts_at,
-           e.ends_at
-    FROM valid_closures v
-    INNER JOIN closure_event e ON e.id = CAST(v.event_key AS bigint)
-),
-window_bounds AS (
-    SELECT MIN(starts_at) - ({$hours} * INTERVAL '1 hour') AS min_created,
-           MAX(ends_at) + ({$hours} * INTERVAL '1 hour') AS max_created
-    FROM profile_events
-),
-candidates AS (
-    SELECT a.id,
-           a.hospital_id,
-           a.speciality_id,
-           a.department_id,
-           a.urgency,
-           a.requires_resus,
-           a.requires_cathlab,
-           a.created_at
-    FROM allocation a
-    INNER JOIN window_bounds wb ON TRUE
-    WHERE a.hospital_id IN (SELECT DISTINCT hospital_id FROM profile_events)
-      AND a.created_at >= wb.min_created
-      AND a.created_at < wb.max_created
-      AND {$this->inProjectionSql()}
-      {$candidatePopulationSql}
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
+WITH profile_events AS (
+    SELECT id AS event_id, hospital_id, starts_at, ends_at
+    FROM closure_event
+    WHERE id = ANY(:profile_event_ids)
 )
 SELECT pe.event_id,
        pe.hospital_id,
@@ -105,7 +77,7 @@ SELECT pe.event_id,
        COUNT(a.id)::int AS allocation_count,
        {$this->sqlJoin($perEventSelects)}
 FROM profile_events pe
-LEFT JOIN candidates a ON a.hospital_id = pe.hospital_id
+LEFT JOIN allocation_stats_projection a ON a.hospital_id = pe.hospital_id
    AND a.created_at >= pe.starts_at - ({$hours} * INTERVAL '1 hour')
    AND a.created_at < pe.ends_at + ({$hours} * INTERVAL '1 hour')
    {$populationSql}
@@ -157,22 +129,26 @@ SQL, $params, $types);
         return $breakdown;
     }
 
-    public function phase(ClosureAnalyticsCriteria $criteria, ClosureProfileRef $profile, ClosureVolumeStratum $stratum): ClosureProfilePhaseTotals
+    /**
+     * Observed and expected volume are only both set in hours of the quality `reliable` or `limited`. The queries do
+     * not name the quality as well: the view calculates it, so PostgreSQL would expect far too few rows (#3507).
+     *
+     * @param list<int> $eventIds {@see ClosureProfileQuery::eventIds()}
+     */
+    public function phase(ClosureProfileRef $profile, array $eventIds, ClosureVolumeStratum $stratum): ClosureProfilePhaseTotals
     {
-        [$base, $params, $types] = ClosureTemporalSql::base($criteria);
+        [$params, $types] = ClosureProfileSql::eventParams($profile, $eventIds);
         $stratumSql = ClosureProfileSql::stratumSql($stratum, $params, $types);
         $specialitySql = ClosureProfileSql::volumePredicate($profile, true);
-        $rates = $this->connection->fetchAssociative(<<<SQL
-WITH {$base},
-usable AS (
+        $rates = $this->fetchAssociativeWithoutJit(<<<SQL
+WITH usable AS (
     SELECT h.event_id, h.speciality_id, h.department_id, h.metric_kind,
            h.bucket_start, h.observed_area, h.expected_area, h.evaluable_seconds, h.reference_cutoff
     FROM closure_volume_hour h
-    WHERE h.event_id IN (SELECT DISTINCT event_key::bigint FROM valid_closures)
+    WHERE h.event_id = ANY(:profile_event_ids)
       AND {$stratumSql}
       {$specialitySql}
       AND h.in_closure IS TRUE
-      AND h.quality IN ('reliable', 'limited')
       AND h.evaluable_seconds > 0
       AND h.observed_area IS NOT NULL
       AND h.expected_area IS NOT NULL
@@ -197,46 +173,42 @@ SELECT COUNT(*)::int AS contributing,
        AVG(expected_rate) AS expected_mean
 FROM per_event
 SQL, $params, $types);
-        $volume = $this->connection->fetchAssociative(<<<SQL
-WITH {$base},
-usable AS (
-    SELECT h.speciality_id, h.department_id, h.metric_kind, h.bucket_start,
+        $volume = $this->fetchAssociativeWithoutJit(<<<SQL
+WITH usable AS (
+    SELECT h.hospital_id, h.speciality_id, h.department_id, h.metric_kind, h.bucket_start,
            h.observed_area, h.expected_area, h.reference_cutoff, h.event_id
     FROM closure_volume_hour h
-    WHERE h.event_id IN (SELECT DISTINCT event_key::bigint FROM valid_closures)
+    WHERE h.event_id = ANY(:profile_event_ids)
       AND {$stratumSql}
       {$specialitySql}
       AND h.in_closure IS TRUE
-      AND h.quality IN ('reliable', 'limited')
       AND h.evaluable_seconds > 0
       AND h.observed_area IS NOT NULL
       AND h.expected_area IS NOT NULL
 )
 SELECT SUM(observed_area) AS observed_area, SUM(expected_area) AS expected_area
 FROM (
-    SELECT (array_agg(observed_area ORDER BY reference_cutoff ASC))[1] AS observed_area,
-           (array_agg(expected_area ORDER BY reference_cutoff ASC))[1] AS expected_area
+    SELECT (array_agg(observed_area ORDER BY reference_cutoff ASC, event_id ASC))[1] AS observed_area,
+           (array_agg(expected_area ORDER BY reference_cutoff ASC, event_id ASC))[1] AS expected_area
     FROM usable
-    GROUP BY speciality_id, department_id, metric_kind, bucket_start
+    GROUP BY hospital_id, speciality_id, department_id, metric_kind, bucket_start
 ) deduped
 SQL, $params, $types);
-        $reused = false !== $this->connection->fetchOne(<<<SQL
-WITH {$base},
-usable AS (
-    SELECT h.event_id, h.speciality_id, h.department_id, h.metric_kind, h.bucket_start
+        $reused = false !== $this->fetchOneWithoutJit(<<<SQL
+WITH usable AS (
+    SELECT h.event_id, h.hospital_id, h.speciality_id, h.department_id, h.metric_kind, h.bucket_start
     FROM closure_volume_hour h
-    WHERE h.event_id IN (SELECT DISTINCT event_key::bigint FROM valid_closures)
+    WHERE h.event_id = ANY(:profile_event_ids)
       AND {$stratumSql}
       {$specialitySql}
       AND h.in_closure IS TRUE
-      AND h.quality IN ('reliable', 'limited')
       AND h.evaluable_seconds > 0
       AND h.observed_area IS NOT NULL
       AND h.expected_area IS NOT NULL
 )
 SELECT 1
 FROM usable
-GROUP BY speciality_id, department_id, metric_kind, bucket_start
+GROUP BY hospital_id, speciality_id, department_id, metric_kind, bucket_start
 HAVING COUNT(DISTINCT event_id) > 1
 LIMIT 1
 SQL, $params, $types);
@@ -288,20 +260,11 @@ SQL,
         };
     }
 
-    private function assignmentCandidatePopulationSql(ClosureProfileRef $profile): string
-    {
-        return match ($profile->kind) {
-            ClosureProfileKind::Department => 'AND a.department_id = :profile_department_id',
-            ClosureProfileKind::Speciality => 'AND a.speciality_id = :profile_speciality_id',
-            default => '',
-        };
-    }
-
     private function allocationStratumSql(string $alias, ClosureVolumeStratum $stratum): string
     {
         $urgency = $stratum->urgencyCode();
         if (null !== $urgency) {
-            return sprintf('%s.urgency = %d', $alias, $urgency);
+            return sprintf('%s.urgency_code = %d', $alias, $urgency);
         }
 
         return match ($stratum) {
@@ -312,7 +275,7 @@ SQL,
     }
 
     /**
-     * `allocation.created_at` and the event bounds are both Berlin wall-clock timestamps without a zone, so they are
+     * `created_at` and the event bounds are both Berlin wall-clock timestamps without a zone, so they are
      * compared as they are, like on the event page. Converting only one side shifted the phases by the UTC offset (#1020).
      */
     private function eventPhaseSql(string $phase, int $hours): string
@@ -331,13 +294,5 @@ SQL,
     private function sqlJoin(array $parts): string
     {
         return implode(",\n           ", $parts);
-    }
-
-    /**
-     * Same allocations as the other statistics surfaces (#1790).
-     */
-    private function inProjectionSql(): string
-    {
-        return ClosureAllocationPopulationSql::inProjection('a');
     }
 }

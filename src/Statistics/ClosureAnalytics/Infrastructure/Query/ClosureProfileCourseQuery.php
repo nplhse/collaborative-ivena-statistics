@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Statistics\ClosureAnalytics\Infrastructure\Query;
 
-use App\Statistics\ClosureAnalytics\Application\DTO\ClosureAnalyticsCriteria;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileCoursePoint;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileCourseSeries;
 use App\Statistics\ClosureAnalytics\Application\Profile\ClosureProfileKind;
@@ -17,6 +16,8 @@ use Doctrine\DBAL\ParameterType;
 /** Hourly course of a closure profile around the start or the end of its closures. */
 final readonly class ClosureProfileCourseQuery
 {
+    use WithoutJitTrait;
+
     public function __construct(
         private Connection $connection,
         private ClosureVolumeReferenceConfig $referenceConfig,
@@ -24,35 +25,30 @@ final readonly class ClosureProfileCourseQuery
     }
 
     /**
-     * @return array<string, list<int|float|null>>
+     * The allocations per hour of several course series with one query. Series 0 combines all specialities. The
+     * values are rounded per event and series, so it can differ from the sum of the specialities.
+     *
+     * @param list<int> $eventIds  {@see ClosureProfileQuery::eventIds()}
+     * @param list<int> $seriesIds
+     *
+     * @return array<int, array<string, list<int|null>>> metric => values per hour, by series id
      */
-    public function courseBarSeries(ClosureAnalyticsCriteria $criteria, bool $alignToEnd, int $seriesId): array
+    public function courseBarSeries(ClosureProfileRef $profile, array $eventIds, bool $alignToEnd, array $seriesIds): array
     {
-        $profile = $criteria->profile;
-        if (!$profile instanceof ClosureProfileRef) {
+        if ([] === $seriesIds) {
             return [];
         }
 
-        [$base, $params, $types] = ClosureTemporalSql::base($criteria);
+        [$params, $types] = ClosureProfileSql::eventParams($profile, $eventIds);
         $anchor = $alignToEnd ? 'pe.ends_at' : 'pe.starts_at';
         [$firstOffset, $offsetEnd] = $this->courseOffsets($alignToEnd);
         $populationSql = $this->volumeHourPopulationSql($profile);
-        ClosureProfileSql::bindProfileAssignmentParams($profile, $params, $types);
-        $seriesSql = $seriesId > 0 ? 'AND h.speciality_id = :course_series_id' : '';
-        if ($seriesId > 0) {
-            $params['course_series_id'] = $seriesId;
-            $types['course_series_id'] = ParameterType::INTEGER;
-        }
 
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
-WITH {$base},
-profile_events AS (
-    SELECT DISTINCT CAST(v.event_key AS bigint) AS event_id,
-           v.hospital_id,
-           e.starts_at,
-           e.ends_at
-    FROM valid_closures v
-    INNER JOIN closure_event e ON e.id = CAST(v.event_key AS bigint)
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
+WITH profile_events AS (
+    SELECT id AS event_id, hospital_id, starts_at, ends_at
+    FROM closure_event
+    WHERE id = ANY(:profile_event_ids)
 ),
 offsets AS (
     {$this->courseOffsetsSql($alignToEnd)}
@@ -66,7 +62,8 @@ bins AS (
     CROSS JOIN offsets o
 ),
 per_event_bucket AS (
-    SELECT b.hour_offset,
+    SELECT CASE WHEN GROUPING(h.speciality_id) = 1 THEN 0 ELSE h.speciality_id END AS series_id,
+           b.hour_offset,
            b.event_id,
            COALESCE(SUM(
                CASE WHEN h.metric_kind = 'emergency'
@@ -96,6 +93,7 @@ per_event_bucket AS (
     FROM bins b
     INNER JOIN closure_volume_hour h
         ON h.event_id = b.event_id
+       AND h.event_id = ANY(:profile_event_ids)
        AND h.scope = 'speciality'
        AND h.closure_relevance <> 'none'
        AND h.bucket_start < b.bin_end
@@ -103,48 +101,50 @@ per_event_bucket AS (
        AND h.observed_area IS NOT NULL
        AND h.bucket_seconds > 0
        {$populationSql}
-       {$seriesSql}
-    GROUP BY b.hour_offset, b.event_id
+    GROUP BY GROUPING SETS ((b.hour_offset, b.event_id, h.speciality_id), (b.hour_offset, b.event_id))
 )
-SELECT hour_offset,
+SELECT series_id,
+       hour_offset,
        SUM(sk1)::int AS sk1,
        SUM(sk2)::int AS sk2,
        SUM(sk3)::int AS sk3,
        SUM(resus)::int AS resus,
        SUM(cathlab)::int AS cathlab
 FROM per_event_bucket
-GROUP BY hour_offset
-ORDER BY hour_offset ASC
+GROUP BY series_id, hour_offset
 SQL, $params, $types);
 
-        $byOffset = [];
+        $bySeries = [];
         foreach ($rows as $row) {
-            $byOffset[(int) $row['hour_offset']] = $row;
+            $bySeries[(int) $row['series_id']][(int) $row['hour_offset']] = $row;
         }
 
         $series = [];
-        foreach (['sk1', 'sk2', 'sk3', 'resus', 'cathlab'] as $key) {
-            $values = [];
-            for ($offset = $firstOffset; $offset < $offsetEnd; ++$offset) {
-                $row = $byOffset[$offset] ?? null;
-                $values[] = \is_array($row) ? (int) ($row[$key] ?? 0) : null;
+        foreach ($seriesIds as $seriesId) {
+            foreach (['sk1', 'sk2', 'sk3', 'resus', 'cathlab'] as $key) {
+                $values = [];
+                for ($offset = $firstOffset; $offset < $offsetEnd; ++$offset) {
+                    $row = $bySeries[$seriesId][$offset] ?? null;
+                    $values[] = \is_array($row) ? (int) ($row[$key] ?? 0) : null;
+                }
+                $series[$seriesId][$key] = $values;
             }
-            $series[$key] = $values;
         }
 
         return $series;
     }
 
     /**
+     * Observed and expected volume are only both set in hours of the quality `reliable` or `limited`. The query does
+     * not name the quality as well: the view calculates it, so PostgreSQL would expect far too few rows (#3507).
+     *
+     * @param list<int> $eventIds {@see ClosureProfileQuery::eventIds()}
+     *
      * @return list<ClosureProfileCourseSeries>
      */
-    public function course(ClosureAnalyticsCriteria $criteria, ClosureVolumeStratum $stratum, bool $alignToEnd): array
+    public function course(ClosureProfileRef $profile, array $eventIds, ClosureVolumeStratum $stratum, bool $alignToEnd): array
     {
-        $profile = $criteria->profile;
-        if (!$profile instanceof ClosureProfileRef) {
-            return [];
-        }
-        [$base, $params, $types] = ClosureTemporalSql::base($criteria);
+        [$params, $types] = ClosureProfileSql::eventParams($profile, $eventIds);
         $anchor = $alignToEnd ? 'pe.ends_at' : 'pe.starts_at';
         $stratumSql = ClosureProfileSql::stratumSql($stratum, $params, $types);
         $specialitySql = ClosureProfileSql::volumePredicate($profile, false);
@@ -176,12 +176,11 @@ SQL : '';
             ? 'SELECT * FROM per_series UNION ALL SELECT * FROM per_combined'
             : 'SELECT * FROM per_series';
 
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
-WITH {$base},
-profile_events AS (
-    SELECT DISTINCT e.id AS event_id, e.starts_at, e.ends_at
-    FROM closure_event e
-    WHERE e.id IN (SELECT DISTINCT event_key::bigint FROM valid_closures)
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
+WITH profile_events AS (
+    SELECT id AS event_id, hospital_id, starts_at, ends_at
+    FROM closure_event
+    WHERE id = ANY(:profile_event_ids)
 ),
 offsets AS (
     {$this->courseOffsetsSql($alignToEnd)}
@@ -201,11 +200,11 @@ usable AS (
     FROM closure_volume_hour h
     INNER JOIN bins b
         ON b.event_id = h.event_id
+       AND h.event_id = ANY(:profile_event_ids)
        AND h.bucket_start < b.bin_end
        AND h.bucket_end > b.bin_start
     WHERE {$stratumSql}
       AND {$specialitySql}
-      AND h.quality IN ('reliable', 'limited')
       AND h.evaluable_seconds > 0
       AND h.bucket_seconds > 0
       AND h.observed_area IS NOT NULL
@@ -249,10 +248,15 @@ GROUP BY r.series_id, r.hour_offset, s.name
 ORDER BY s.name ASC, r.series_id ASC, r.hour_offset ASC
 SQL, $params, $types);
 
-        $hospitalSql = $profile->hospitalId > 0 ? 'ai.hospital_id = :profile_hospital_id' : 'TRUE';
-        $influenced = $this->courseFlags($base, $params, $types, $anchor, $stratumSql, $specialitySql, $hospitalSql, true);
-        $boundaries = $this->courseFlags($base, $params, $types, $anchor, $stratumSql, $specialitySql, $hospitalSql, false);
-        $closureShares = $this->courseClosureShares($base, $params, $types, $anchor);
+        $hospitalSql = 'TRUE';
+        if ($profile->hospitalId > 0) {
+            $hospitalSql = 'ai.hospital_id = :profile_hospital_id';
+            $params['profile_hospital_id'] = $profile->hospitalId;
+            $types['profile_hospital_id'] = ParameterType::INTEGER;
+        }
+        $influenced = $this->courseFlags($params, $types, $anchor, $stratumSql, $specialitySql, $hospitalSql, true);
+        $boundaries = $this->courseFlags($params, $types, $anchor, $stratumSql, $specialitySql, $hospitalSql, false);
+        $closureShares = $this->courseClosureShares($params, $types, $anchor);
         $grouped = [];
         foreach ($rows as $row) {
             $seriesId = (int) $row['series_id'];
@@ -303,7 +307,6 @@ SQL, $params, $types);
      * @return array<int, bool>
      */
     private function courseFlags(
-        string $base,
         array $params,
         array $types,
         string $anchor,
@@ -323,6 +326,7 @@ SELECT b.hour_offset, BOOL_OR(h.influenced OR h.quality = 'influenced') AS marke
 FROM bins b
 INNER JOIN closure_volume_hour h
     ON h.event_id = b.event_id
+   AND h.event_id = ANY(:profile_event_ids)
    AND h.bucket_start < b.bin_end
    AND h.bucket_end > b.bin_start
 WHERE {$stratumSql}
@@ -342,12 +346,11 @@ WHERE {$hospitalSql}
 GROUP BY b.hour_offset
 SQL;
 
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
-WITH {$base},
-profile_events AS (
-    SELECT DISTINCT e.id AS event_id, e.starts_at, e.ends_at
-    FROM closure_event e
-    WHERE e.id IN (SELECT DISTINCT event_key::bigint FROM valid_closures)
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
+WITH profile_events AS (
+    SELECT id AS event_id, hospital_id, starts_at, ends_at
+    FROM closure_event
+    WHERE id = ANY(:profile_event_ids)
 ),
 offsets AS (
     {$this->courseOffsetsSql('pe.ends_at' === $anchor)}
@@ -377,17 +380,15 @@ SQL, $params, $types);
      * @return array<int, float>
      */
     private function courseClosureShares(
-        string $base,
         array $params,
         array $types,
         string $anchor,
     ): array {
-        $rows = $this->connection->fetchAllAssociative(<<<SQL
-WITH {$base},
-profile_events AS (
-    SELECT DISTINCT e.id AS event_id, e.starts_at, e.ends_at
-    FROM closure_event e
-    WHERE e.id IN (SELECT DISTINCT event_key::bigint FROM valid_closures)
+        $rows = $this->fetchAllAssociativeWithoutJit(<<<SQL
+WITH profile_events AS (
+    SELECT id AS event_id, hospital_id, starts_at, ends_at
+    FROM closure_event
+    WHERE id = ANY(:profile_event_ids)
 ),
 offsets AS (
     {$this->courseOffsetsSql('pe.ends_at' === $anchor)}

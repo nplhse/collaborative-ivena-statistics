@@ -10,6 +10,7 @@ use App\Statistics\ClosureAnalytics\Infrastructure\Entity\ClosureAnalysisSource;
 use App\Statistics\ClosureAnalytics\Infrastructure\Entity\ClosureEvent;
 use App\Statistics\ClosureAnalytics\Infrastructure\Entity\ClosureRelationCandidate;
 use App\Statistics\ClosureAnalytics\Infrastructure\Entity\ClosureVolumeHour;
+use App\Statistics\ClosureAnalytics\Infrastructure\Entity\ClosureVolumePopulation;
 use App\Statistics\ClosureAnalytics\Infrastructure\Entity\ClosureVolumePopulationHour;
 use App\Tests\Support\Foundry\DatabaseKernelTestCase;
 use Doctrine\DBAL\Connection;
@@ -66,6 +67,7 @@ final class ClosureTableClassesTest extends DatabaseKernelTestCase
         yield 'closure_event' => [ClosureEvent::class];
         yield 'closure_relation_candidate' => [ClosureRelationCandidate::class];
         yield 'closure_volume_hour' => [ClosureVolumeHour::class];
+        yield 'closure_volume_population' => [ClosureVolumePopulation::class];
         yield 'closure_volume_population_hour' => [ClosureVolumePopulationHour::class];
     }
 
@@ -95,6 +97,7 @@ SQL,
         foreach ($rows as $row) {
             $type = match ($row['data_type']) {
                 'integer' => Types::INTEGER,
+                'smallint' => Types::SMALLINT,
                 'bigint' => Types::BIGINT,
                 'boolean' => Types::BOOLEAN,
                 'character varying' => Types::STRING.'('.$row['character_maximum_length'].')',
