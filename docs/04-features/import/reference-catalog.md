@@ -12,7 +12,7 @@ The catalog moves between environments as **one JSON package**. The package form
 | Synthetic reference data for development, tests and demos | built in code from Faker providers ([fixtures.md](../../03-development/fixtures.md)) |
 | Real (private) reference data | production database; exports in `var/reference/` and in a private data repository |
 
-No real reference data is stored in this repository.
+No real reference data is stored in this repository, and the project does not provide any. A package is optional: an installation can enter its reference data in the admin area. To build an own package, see [Build a package](reference-catalog-format.md#build-a-package).
 
 ## A package is not a backup
 
