@@ -22,6 +22,7 @@ use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceCal
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceConfig;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceSelector;
 use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeReferenceWindow;
+use App\Statistics\ClosureAnalytics\Application\Volume\ClosureVolumeRelevance;
 use App\Statistics\ClosureAnalytics\Infrastructure\Monitoring\ClosureRebuildProfile;
 use App\Statistics\ClosureAnalytics\Infrastructure\Monitoring\ClosureRebuildTelemetry;
 use App\Statistics\ClosureAnalytics\Infrastructure\Query\ClosureCoverageQuery;
@@ -36,9 +37,9 @@ use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Rebuilds closure_volume_hour (stored in closure_volume_population_hour, see ClosureVolumeHourStorage) from persisted events.
+ * Rebuilds closure_volume_hour (stored in two tables, see ClosureVolumeHourStorage) from persisted events.
  * One hospital is split into weekly partitions so PHP does not hold the whole hospital.
- * The published table is replaced only after the build table is complete.
+ * The published rows are replaced only after the build table is complete.
  */
 final class ClosureVolumeProjectionRebuilder
 {
@@ -51,8 +52,8 @@ final class ClosureVolumeProjectionRebuilder
         .'reference_slot_count, blocked_slot_count, reference_assignment_count, reference_mode, influenced, quality, '
         .'closure_relevance, closed_department_count, provisional, provisional_reason, reference_cutoff';
 
-    /** Table a full rebuild fills before it replaces ClosureVolumeHourStorage::TABLE. */
-    private const string PUBLISH_TABLE = 'closure_volume_population_hour_build';
+    /** Suffix of the tables a full rebuild fills before they replace the published ones. */
+    private const string PUBLISH_SUFFIX = '_build';
 
     public int $maxPartitionBytes = 0;
 
@@ -129,8 +130,7 @@ final class ClosureVolumeProjectionRebuilder
         $full = null === $hospitalIds;
 
         try {
-            $this->connection->executeStatement('DROP TABLE IF EXISTS closure_volume_hour_build');
-            $this->connection->executeStatement('DROP TABLE IF EXISTS '.self::PUBLISH_TABLE);
+            $this->dropBuildTables();
             $this->createBuildTable();
             $ids = $hospitalIds ?? $this->hospitalIds();
             $pending = [];
@@ -216,7 +216,7 @@ final class ClosureVolumeProjectionRebuilder
             }
             $publishStartedAt = $this->durations->start();
             $this->telemetry->startSpan('closure.rebuild.publish', ['full' => $full, 'hospital_ids' => $ids]);
-            $this->profile->time('publish', fn () => $this->publish($full, $ids), $full ? 11 : 3);
+            $this->profile->time('publish', fn () => $this->publish($full, $ids), $full ? 22 : 4);
             $this->telemetry->finishSpan();
             $this->telemetry->published($full, $ids, $this->durations->elapsedSeconds($publishStartedAt));
             $this->telemetry->countQueries($this->profile->queries());
@@ -249,7 +249,7 @@ final class ClosureVolumeProjectionRebuilder
             $whole = array_values(array_diff($hospitalIds, array_keys($this->eventScope)));
             if ([] !== $whole) {
                 $this->connection->executeStatement(
-                    'DELETE FROM '.ClosureVolumeHourStorage::TABLE.' WHERE hospital_id IN (:ids)',
+                    'DELETE FROM closure_volume_population WHERE hospital_id IN (:ids)',
                     ['ids' => $whole],
                     ['ids' => ArrayParameterType::INTEGER],
                 );
@@ -258,20 +258,21 @@ final class ClosureVolumeProjectionRebuilder
                 if (!\in_array($hospitalId, $hospitalIds, true)) {
                     continue;
                 }
-                // Rebuilt events are replaced; events the analysis removed lose their rows.
+                // Rebuilt events are replaced; events the analysis removed lose their rows. The hours go with their
+                // population (ON DELETE CASCADE).
                 $this->connection->executeStatement(
                     <<<'SQL'
-DELETE FROM closure_volume_population_hour h
-WHERE h.hospital_id = :hospital
-  AND (h.event_id IN (:events) OR NOT EXISTS (SELECT 1 FROM closure_event e WHERE e.id = h.event_id))
+DELETE FROM closure_volume_population p
+WHERE p.hospital_id = :hospital
+  AND (p.event_id IN (:events) OR NOT EXISTS (SELECT 1 FROM closure_event e WHERE e.id = p.event_id))
 SQL,
                     ['hospital' => $hospitalId, 'events' => [] === $eventIds ? [0] : $eventIds],
                     ['hospital' => ParameterType::INTEGER, 'events' => ArrayParameterType::INTEGER],
                 );
             }
-            $this->connection->executeStatement(
-                ClosureVolumeHourStorage::insertFromRowsSql(ClosureVolumeHourStorage::TABLE, 'closure_volume_hour_build'),
-            );
+            foreach (ClosureVolumeHourStorage::insertFromRowsSql('closure_volume_hour_build') as $statement) {
+                $this->connection->executeStatement($statement);
+            }
             $this->connection->executeStatement('DROP TABLE closure_volume_hour_build');
         });
     }
@@ -383,7 +384,11 @@ SQL,
             $coveredDays = $coverage->coveredDays($windowStart->setTime(0, 0), $windowEnd);
         }
         $knownDepartments = $this->knownDepartments($departmentDays, $eventStarts, $eventEnds, $now);
-        $anchors = $this->profile->time('anchors', fn (): array => $this->anchorBuilder->metricAnchors($rows, $hospitalId, $knownDepartments));
+        // Metrics an event did not close are not shown anywhere, so their hours are neither calculated nor stored.
+        $anchors = $this->profile->time('anchors', fn (): array => array_values(array_filter(
+            $this->anchorBuilder->metricAnchors($rows, $hospitalId, $knownDepartments),
+            static fn (ClosureVolumeAnchor $anchor): bool => ClosureVolumeRelevance::None !== $anchor->relevance,
+        )));
         unset($rows, $departmentDays, $knownDepartments);
         $this->profile->time('partial_counts', function () use ($hospitalId, $anchors, $wallNow, &$counts): void {
             $this->fillPartialCounts($hospitalId, $anchors, $wallNow, $counts);
@@ -406,7 +411,7 @@ SQL,
             // By reference: an arrow function would capture a copy, and the cache would not outlive one anchor.
             [$areaRates, $hospitalRates] = $this->profile->time('reference_rates', function () use ($anchor, $series, $hospitalSeries, $groups, $counts, $coveredDays, $blocked, &$rateCache): array {
                 return [
-                    $this->referenceRates($anchor, $series, $groups, $counts, $coveredDays, 'hospital' === $anchor->scope ? [] : ($blocked[$series] ?? []), $rateCache),
+                    $this->referenceRates($anchor, $series, $groups, $counts, $coveredDays, $blocked[$series] ?? [], $rateCache),
                     $this->referenceRates($anchor, $hospitalSeries, $groups, $counts, $coveredDays, [], $rateCache),
                 ];
             });
@@ -1024,8 +1029,7 @@ SQL,
     private function dropBuildTableAfterFailure(\Throwable $cause): void
     {
         try {
-            $this->connection->executeStatement('DROP TABLE IF EXISTS closure_volume_hour_build');
-            $this->connection->executeStatement('DROP TABLE IF EXISTS '.self::PUBLISH_TABLE);
+            $this->dropBuildTables();
         } catch (\Throwable $cleanup) {
             $this->logger->warning('closure_volume.build_table_cleanup_failed', [
                 'cause' => $cause->getMessage(),
@@ -1081,26 +1085,37 @@ SQL);
         $this->connection->executeStatement('CREATE INDEX idx_closure_volume_hour_build_population ON closure_volume_hour_build (hospital_id, scope, speciality_id, department_id, metric_kind, bucket_start)');
     }
 
+    private function dropBuildTables(): void
+    {
+        $this->connection->executeStatement('DROP TABLE IF EXISTS closure_volume_hour_build');
+        $this->connection->executeStatement('DROP TABLE IF EXISTS '.ClosureVolumeHourStorage::HOUR_TABLE.self::PUBLISH_SUFFIX);
+        $this->connection->executeStatement('DROP TABLE IF EXISTS '.ClosureVolumeHourStorage::POPULATION_TABLE.self::PUBLISH_SUFFIX);
+    }
+
     /**
-     * Full rebuild: the build rows go into a new table in the stored layout (ClosureVolumeHourStorage), which then
-     * replaces the published one together with the view. The swap itself only renames, so readers wait briefly.
+     * Full rebuild: the build rows go into new tables in the stored layout (ClosureVolumeHourStorage), which then
+     * replace the published ones together with the view. The swap itself only renames, so readers wait briefly.
      */
     private function swap(): void
     {
-        $this->connection->executeStatement(ClosureVolumeHourStorage::createTableSql(self::PUBLISH_TABLE));
-        $this->connection->executeStatement(ClosureVolumeHourStorage::insertFromRowsSql(self::PUBLISH_TABLE, 'closure_volume_hour_build'));
-        foreach (ClosureVolumeHourStorage::createIndexSql(self::PUBLISH_TABLE) as $statement) {
+        $statements = [
+            ...ClosureVolumeHourStorage::createTablesSql(self::PUBLISH_SUFFIX),
+            ...ClosureVolumeHourStorage::insertFromRowsSql('closure_volume_hour_build', self::PUBLISH_SUFFIX),
+            'DROP TABLE closure_volume_hour_build',
+            ...ClosureVolumeHourStorage::createIndexesSql(self::PUBLISH_SUFFIX),
+            // The view joins both tables, so the first queries need statistics.
+            'ANALYZE '.ClosureVolumeHourStorage::POPULATION_TABLE.self::PUBLISH_SUFFIX.', '.ClosureVolumeHourStorage::HOUR_TABLE.self::PUBLISH_SUFFIX,
+        ];
+        foreach ($statements as $statement) {
             $this->connection->executeStatement($statement);
         }
-        $this->connection->executeStatement('DROP TABLE closure_volume_hour_build');
-        $table = ClosureVolumeHourStorage::TABLE;
-        $publish = self::PUBLISH_TABLE;
-        $this->connection->transactional(function () use ($table, $publish): void {
+        $this->connection->transactional(function (): void {
             $this->connection->executeStatement('DROP VIEW IF EXISTS '.ClosureVolumeHourStorage::VIEW);
-            $this->connection->executeStatement('DROP TABLE IF EXISTS '.$table);
-            $this->connection->executeStatement("ALTER TABLE {$publish} RENAME TO {$table}");
-            $this->connection->executeStatement("ALTER INDEX uniq_{$publish}_grain RENAME TO uniq_{$table}_grain");
-            $this->connection->executeStatement("ALTER INDEX idx_{$publish}_population RENAME TO idx_{$table}_population");
+            $this->connection->executeStatement('DROP TABLE IF EXISTS '.ClosureVolumeHourStorage::HOUR_TABLE);
+            $this->connection->executeStatement('DROP TABLE IF EXISTS '.ClosureVolumeHourStorage::POPULATION_TABLE);
+            foreach (ClosureVolumeHourStorage::renameTablesSql(self::PUBLISH_SUFFIX) as $statement) {
+                $this->connection->executeStatement($statement);
+            }
             $this->connection->executeStatement(ClosureVolumeHourStorage::createViewSql());
         });
     }

@@ -11,13 +11,12 @@ namespace App\Statistics\ClosureAnalytics\Application\Volume;
 final readonly class ClosureVolumeHourPlanner
 {
     /**
-     * Count series of a population and metric. Hospital counts double as the hospital-scope area.
+     * Count series of a population and metric.
      */
     public static function series(string $scope, int $specialityId, int $departmentId, ClosureVolumeMetricKind $metric): string
     {
         return match ($scope) {
             'speciality' => 's|'.$specialityId.'|'.$metric->value,
-            'hospital' => 'h|'.$metric->value,
             default => 'd|'.$departmentId.'|'.$metric->value,
         };
     }

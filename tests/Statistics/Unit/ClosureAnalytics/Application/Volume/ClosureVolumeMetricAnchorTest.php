@@ -22,7 +22,7 @@ final class ClosureVolumeMetricAnchorTest extends TestCase
             [1 => [7 => [11]]],
         );
 
-        self::assertCount(15, $anchors);
+        self::assertCount(10, $anchors);
         $emergency = $this->find($anchors, 'department', ClosureVolumeMetricKind::Emergency);
         self::assertSame(ClosureVolumeRelevance::Closed, $emergency->relevance);
         self::assertSame(1, $emergency->closedDepartmentCount);
@@ -35,7 +35,6 @@ final class ClosureVolumeMetricAnchorTest extends TestCase
 
         self::assertSame(ClosureVolumeRelevance::None, $this->find($anchors, 'department', ClosureVolumeMetricKind::Resus)->relevance);
         self::assertSame(ClosureVolumeRelevance::Closed, $this->find($anchors, 'speciality', ClosureVolumeMetricKind::Emergency)->relevance);
-        self::assertSame(ClosureVolumeRelevance::Closed, $this->find($anchors, 'hospital', ClosureVolumeMetricKind::Emergency)->relevance);
     }
 
     public function testUrgencyMetricsKeepTheirOwnSegments(): void
@@ -74,7 +73,6 @@ final class ClosureVolumeMetricAnchorTest extends TestCase
         ], 40, []);
 
         self::assertSame(ClosureVolumeRelevance::None, $this->find($anchors, 'department', ClosureVolumeMetricKind::Resus)->relevance);
-        self::assertSame(ClosureVolumeRelevance::None, $this->find($anchors, 'hospital', ClosureVolumeMetricKind::Cathlab)->relevance);
     }
 
     public function testAggregatedPopulationsAreClosedOnlyWhenEveryDepartmentIs(): void
@@ -94,14 +92,10 @@ final class ClosureVolumeMetricAnchorTest extends TestCase
         $inpatient = $this->find($anchors, 'speciality', ClosureVolumeMetricKind::Inpatient);
         self::assertSame(1, $inpatient->closedDepartmentCount);
         self::assertSame([['12:00', '18:00']], $this->hours($inpatient));
-        $hospital = $this->find($anchors, 'hospital', ClosureVolumeMetricKind::Emergency);
-        self::assertSame(ClosureVolumeRelevance::Partial, $hospital->relevance);
-        self::assertSame(2, $hospital->closedDepartmentCount);
 
         $closed = $builder->metricAnchors($rows, 40, [1 => [7 => [11, 12]]]);
         self::assertSame(ClosureVolumeRelevance::Closed, $this->find($closed, 'speciality', ClosureVolumeMetricKind::Emergency)->relevance);
         self::assertSame(ClosureVolumeRelevance::Partial, $this->find($closed, 'speciality', ClosureVolumeMetricKind::Inpatient)->relevance);
-        self::assertSame(ClosureVolumeRelevance::Closed, $this->find($closed, 'hospital', ClosureVolumeMetricKind::Emergency)->relevance);
     }
 
     public function testClosedDepartmentsAreAlwaysPartOfTheUniverse(): void
@@ -113,7 +107,6 @@ final class ClosureVolumeMetricAnchorTest extends TestCase
         );
 
         self::assertSame(ClosureVolumeRelevance::Closed, $this->find($anchors, 'speciality', ClosureVolumeMetricKind::Resus)->relevance);
-        self::assertSame(ClosureVolumeRelevance::Closed, $this->find($anchors, 'hospital', ClosureVolumeMetricKind::Outpatient)->relevance);
     }
 
     public function testDepartmentClosedUnderTwoSpecialitiesIsOnePopulationPerSpeciality(): void
@@ -130,9 +123,6 @@ final class ClosureVolumeMetricAnchorTest extends TestCase
         self::assertSame([7, 8], array_map(static fn (ClosureVolumeAnchor $anchor): int => $anchor->specialityId, $departments));
         self::assertSame(ClosureVolumeRelevance::Closed, $departments[0]->relevance);
         self::assertSame(ClosureVolumeRelevance::None, $departments[1]->relevance);
-        $hospital = $this->find($anchors, 'hospital', ClosureVolumeMetricKind::Emergency);
-        self::assertSame(1, $hospital->closedDepartmentCount, 'The department counts once for the hospital.');
-        self::assertSame(ClosureVolumeRelevance::Closed, $hospital->relevance);
     }
 
     public function testSegmentUnionMergesTouchingAndIntersectionNeedsOverlap(): void
