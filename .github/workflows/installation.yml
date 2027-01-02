@@ -1,0 +1,96 @@
+name: Installation
+
+# Builds installations from the project template and adds the ED visit plugin (ADR 061). Not a required check: an
+# installation gets the newest allowed versions of all packages, so a release of another project can break it.
+on:
+    push:
+        branches: [main, develop]
+        paths-ignore:
+            - 'docs/**'
+            - '**.md'
+    pull_request:
+    # The project template calls this workflow for its own pull requests.
+    workflow_call:
+        inputs:
+            application-ref:
+                description: 'Branch, tag or commit of the application'
+                type: string
+                required: true
+            template-ref:
+                description: 'Branch, tag or commit of the project template'
+                type: string
+                required: true
+
+concurrency:
+    group: installation-${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop') && github.run_id || github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    changes:
+        uses: ./.github/workflows/changes.yml
+        permissions:
+            contents: read
+            pull-requests: read
+
+    installation:
+        name: Installation (${{ matrix.kind }})
+        needs: changes
+        if: needs.changes.outputs.code == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        strategy:
+            fail-fast: false
+            matrix:
+                kind: [production, demo]
+        services:
+            postgres:
+                image: postgres:18
+                ports:
+                    - 5432:5432
+                env:
+                    POSTGRES_DB: app
+                    POSTGRES_USER: app
+                    POSTGRES_PASSWORD: password
+                options: >-
+                    --health-cmd pg_isready
+                    --health-interval 10s
+                    --health-timeout 5s
+                    --health-retries 5
+        steps:
+            - name: Checkout application
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  repository: nplhse/collaborative-ivena-statistics
+                  ref: ${{ inputs.application-ref || github.sha }}
+                  path: application
+
+            - name: Checkout project template
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  repository: nplhse/cois-project
+                  ref: ${{ inputs.template-ref }}
+                  path: template
+
+            - name: Checkout ED visit plugin
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  repository: nplhse/cois-ed-visit
+                  path: plugin
+
+            - name: Install PHP with extensions
+              uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+              env:
+                  GITHUB_TOKEN: ${{ github.token }}
+              with:
+                  coverage: none
+                  extensions: "intl, mbstring, pdo_pgsql, pgsql, zip"
+                  php-version: '8.5'
+                  tools: composer:v2
+
+            - name: Build and check the installation
+              env:
+                  KIND: ${{ matrix.kind }}
+              run: application/bin/check-installation "$KIND" template plugin "$RUNNER_TEMP/check"
