@@ -35,9 +35,11 @@ fail() {
 
 # Compares the installation with the template. An unexpected file is usually a recipe of Symfony Flex for a package that
 # is missing in the symfony.lock of the template. Such default files override the settings of the application.
+# The excluded files belong to the repository of the template, composer create-project leaves them out.
 expect_changes() {
     local changes
-    changes=$(GIT_OPTIONAL_LOCKS=0 git -C "$template" --work-tree="$project" status --porcelain --untracked-files=all | cut -c4- | sort)
+    changes=$(GIT_OPTIONAL_LOCKS=0 git -C "$template" --work-tree="$project" status --porcelain --untracked-files=all \
+        -- . ':!.gitattributes' ':!.github' | cut -c4- | sort)
     diff <(printf '%s\n' "$@" | sort) <(printf '%s\n' "$changes") || fail 'unexpected file changes, marked with > (missing ones with <)'
 }
 
