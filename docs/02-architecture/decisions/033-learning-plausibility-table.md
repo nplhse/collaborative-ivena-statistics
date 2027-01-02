@@ -1,8 +1,8 @@
 # ADR 033: Learning plausibility table for PZC and MTS diagram
 
-**Status:** accepted
+**Status:** moved to the ED visit plugin as its [ADR 003](https://github.com/nplhse/cois-ed-visit/blob/main/docs/decisions/003-learning-plausibility-table.md)
 
-Later decisions about this topic that concern only the ED visit plugin are recorded in its [decisions](../../../plugins/ed-visit/docs/decisions/README.md) ([ADR 057](057-plugins-as-separate-packages.md)).
+This decision belongs to the ED visit plugin, which has its own repository since January 2027 ([ADR 061](061-application-installations-and-plugins.md)). The ADR of the plugin is the one that is maintained. This text stays as an archive with its history and its issue numbers, and is not updated any more. Paths that start with `plugins/ed-visit/` are now in the [repository of the plugin](https://github.com/nplhse/cois-ed-visit).
 
 ## Context
 
@@ -113,7 +113,7 @@ diagram is referenced by curated rules (ADR 032).
   "Unwohlsein bei Erwachsenen") belong to no problem area and stay at 0.
 - The draft mapping of the measurement is the starting point; the user reviews and corrects it in the app
   (development environment) before the first snapshot is activated. Carrying the reviewed seed to production
-  is the export/import follow-up of ADR 032 (#1198, [curation package](../../../plugins/ed-visit/docs/curation-package.md):
+  is the export/import follow-up of ADR 032 (#1198, [curation package](https://github.com/nplhse/cois-ed-visit/blob/main/docs/curation-package.md):
   the areas travel, the target rebuilds its seed draft from them).
 - Problem areas are edited by administrators and reviewers; changes are audited. Editing creates or changes a
   draft snapshot, never the active one.
@@ -242,5 +242,5 @@ them apart, and state the share. Pass-1 links and manual decisions are unaffecte
 - [030-encounter-allocation-matching.md](030-encounter-allocation-matching.md)
 - [032-mts-catalog-as-maintained-data.md](032-mts-catalog-as-maintained-data.md)
 - [../permission-model.md](../permission-model.md)
-- [Plausibility table](../../../plugins/ed-visit/docs/plausibility.md) (ED visit plugin)
+- [Plausibility table](https://github.com/nplhse/cois-ed-visit/blob/main/docs/plausibility.md) (ED visit plugin)
 - Issues #1136, #1152, #1153, #1154, #1155, #1156

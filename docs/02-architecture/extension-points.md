@@ -57,7 +57,7 @@ Definitions expose `icon()` for the hub catalog (same Tabler names as Explore), 
 
 **Not a registry:** a page of another context or a plugin that looks and behaves like a statistics page (#1300).
 
-**Implementations:** `EncounterAnalyticsController` of the ED visit plugin (`plugins/ed-visit/`); in the `test`
+**Implementations:** `EncounterAnalyticsController` of the ED visit plugin; in the `test`
 environment `InpatientStayStatisticsController` of the test bundle
 
 **Page API** (the classes such a page may use; `PluginBoundaryTest::ALLOWED`, Deptrac layers
@@ -911,7 +911,7 @@ the plugin API: only the application implements it.
 **Consumers:** `EncounterFactSourcePass` (validation in `Kernel::build()`), `EncounterFactSourceRegistry`,
 `EncounterFactSourceDatabaseCheck`, `DimensionRegistry` through `PluginDimensions`, `ExplorerPluginDimensions` (#2845)
 
-**Implementations:** `EdVisitFactSources` (`plugins/ed-visit/`), `InpatientStayFactSources` (test bundle)
+**Implementations:** `EdVisitFactSources` (ED visit plugin), `InpatientStayFactSources` (test bundle)
 
 A plugin describes a table or view with at most one row per encounter (ADR 059, "Fact sources and matching"): its
 column `encounter_id`, its dimensions (a column with one bucket key per row, the buckets in display order) and its
@@ -966,7 +966,7 @@ encounter, like the ED visit plugin, has one record per encounter by constructio
 **Consumers:** `StatisticsWidgetPass` (validation in `Kernel::build()`); the statistics overview through
 `StatisticsWidgetRegistry`, `OfferedWidgets` and `OverviewWidgetsController`
 
-**Implementations:** `EdVisitWidgets` of the [ED visit plugin](../../plugins/ed-visit/README.md); in the `test`
+**Implementations:** `EdVisitWidgets` of the [ED visit plugin](https://github.com/nplhse/cois-ed-visit); in the `test`
 environment `InpatientStayWidgets` (`tests/Fixtures/Plugin/InpatientStay/`)
 
 A plugin describes cards for the statistics overview (ADR 059, "Privacy"). It has at most one provider, which lists its
@@ -1051,7 +1051,7 @@ The overview shows the widgets of each plugin in a section of their own, between
 `app:plugin:status --strict` that every encounter plugin removes its data of a hospital (#2893). `TimestampMigrationComparator` (`src/Shared/Infrastructure/Doctrine/`,
 registered in `doctrine_migrations.yaml`) orders the migrations of every bundle with the core ones.
 
-**Implementations:** `EdVisitBundle` (`plugins/ed-visit/`, schema `ed_visit`, #1300); in the `test` environment
+**Implementations:** `EdVisitBundle` (ED visit plugin, schema `ed_visit`, #1300); in the `test` environment
 `InpatientStayTestBundle` (`tests/Fixtures/Plugin/InpatientStay/`, schemas `inpatient_stay`, #1274, and `test_visit`,
 #2714)
 

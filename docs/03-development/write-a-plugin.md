@@ -7,7 +7,7 @@ reference for each part is [plugin-api.md](../02-architecture/plugin-api.md); th
 [ADR 057](../02-architecture/decisions/057-plugins-as-separate-packages.md) and, for statistics,
 [ADR 059](../02-architecture/decisions/059-plugin-contributions-to-statistics.md).
 
-Two examples are in the repository. The ED visit plugin in `plugins/ed-visit` is a complete plugin with its own
+There are two examples. The [ED visit plugin](https://github.com/nplhse/cois-ed-visit) is a complete plugin in its own repository, with its own
 `composer.json`, CI and docs. The test bundle in `tests/Fixtures/Plugin/InpatientStay` is small and shows each step in
 one place; the core tests run against it.
 
@@ -19,7 +19,7 @@ It requires two ranges:
 ```json
 "require": {
     "nplhse/cois-plugin-api": "^1.0",
-    "nplhse/collaborative-ivena-statistics": "~0.5.0"
+    "nplhse/collaborative-ivena-statistics": ">=0.6.0-beta <1.0"
 }
 ```
 
@@ -90,7 +90,7 @@ and `encounter_pending_assignment` for a record that is still open. All plugins 
 - A plugin that compares records with allocations by similarity keeps its candidates, scores and decisions in its own
   tables. It writes the result with `EncounterAllocationAssignmentsInterface::apply()`, in the same transaction and under
   the encounter hospital lock. The ED visit plugin works this way
-  ([matching.md](../../plugins/ed-visit/docs/matching.md)).
+  ([matching.md](https://github.com/nplhse/cois-ed-visit/blob/main/docs/matching.md)).
 
 The application has no shared matching process with rules supplied by plugins. If your plugin needs one, describe the case
 in [#3528](https://github.com/nplhse/collaborative-ivena-statistics/issues/3528).

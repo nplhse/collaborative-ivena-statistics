@@ -46,7 +46,7 @@ same version; `composer.json` writes it without the `v` and with three numbers a
 5. When the container is built, `PluginApiCheck` stops the build if the plugin's range does not include the API
    version. The page "Plugins" and `app:plugin:status` show the result.
 
-The ED visit plugin in `plugins/ed-visit` and the test bundle in `tests/Fixtures/Plugin/InpatientStay` are examples.
+The [ED visit plugin](https://github.com/nplhse/cois-ed-visit) and the test bundle in `tests/Fixtures/Plugin/InpatientStay` are examples.
 
 ## Trust and obligations
 

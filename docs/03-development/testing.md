@@ -6,7 +6,7 @@
 - **Fixture and generator tests** under `tests/DataFixtures/` (reference YAML, pattern validation, synthetic data generator), split into `Unit/`, `Integration/` and `Functional/` like every context
 - **Import integration tests** for CSV processing, reject behaviour, and upload validation (Excel / unsupported extensions)
 - **Command tests** for requeue and exit-code behavior
-- **JavaScript tests** with Node's built-in runner: `npm run test:js`, also part of `make lint-js`. They cover the encounter data preparation tool (`tests/Encounter/DataPrep/*.test.js` with the test bundle, `plugins/ed-visit/tests/JavaScript/**/*.test.js` for the ED visit contribution, see [data-preparation-tool.md](../04-features/encounter/data-preparation-tool.md#tests)), admin scripts (`tests/Admin/JS/*.test.js`) and the sidebar search filter (`tests/Shared/JavaScript/*.test.js`). A new directory has to be added to the `test:js`, `lint` and `format` scripts in `package.json`.
+- **JavaScript tests** with Node's built-in runner: `npm run test:js`, also part of `make lint-js`. They cover the encounter data preparation tool (`tests/Encounter/DataPrep/*.test.js` with the test bundle, see [data-preparation-tool.md](../04-features/encounter/data-preparation-tool.md#tests)), admin scripts (`tests/Admin/JS/*.test.js`) and the sidebar search filter (`tests/Shared/JavaScript/*.test.js`). A new directory has to be added to the `test:js`, `lint` and `format` scripts in `package.json`.
 
 ## Test levels and conventions
 
@@ -108,10 +108,11 @@ of this kind is no precedent.
   `EncounterDataFixtures::insertTestVisit()` inserts a visit with its encounter, and
   `EncounterAllocationFixtures::assignAllocation()` assigns an allocation through the core contract. Tests of the ED
   visit plugin and its helpers (`EdVisitFileBuilder`, `EdVisitDataFixtures`, `MatchingDataFixtures` and others) live
-  in `plugins/ed-visit/tests/`. `PluginBoundaryTest` keeps it that way: no file under `tests/` names a class, a table
+  in the [repository of the plugin](https://github.com/nplhse/cois-ed-visit). `PluginBoundaryTest` keeps it that way: no file under `tests/` names a class, a table
   or a path of the plugin (`testTheCoreTestsUseNoCodeOrTableOfTheEdVisitPlugin`,
-  `testTheCoreTestFilesNameNoPathOfTheEdVisitPlugin`). Its short list names the tests that may use the plugin, such
-  as the tests without the plugin (`tests/Encounter/Functional/WithoutEdVisit/`).
+  `testTheCoreTestFilesNameNoPathOfTheEdVisitPlugin`). `NoEncounterSchemaTest` and
+  `AllocationAndClosureImportWithoutSchemaTest` cover the application without any encounter schema
+  (`KernelWithoutEncounterSchemas`).
 - **The test bundle uses every public hook of the plugin API** (ADR 057, #2891). A new hook gets a small class in
   `InpatientStayTestBundle` first, and a test under `tests/Plugin/Integration/TestBundle/` checks that the core
   reaches it. Entries that users would see answer only for the role `ROLE_INPATIENT_STAY_TEST`, which no account has,
@@ -401,15 +402,15 @@ Reviewed for the upgrade to PHPUnit 13 and Psalm 7 (#2465), with Foundry 2.17 an
 
 ## Code coverage
 
-Coverage measures `src/` and `plugins/ed-visit/src`, including `src/Admin` with its EasyAdmin CRUD controllers (#1100). The only exclusion is `src/DataFixtures`: fixture loaders are run by `make fixtures`, not by PHPUnit, so they would only add uncovered lines. It is excluded in two places, `phpunit.dist.xml` (`<source><exclude>`) and `codecov.yml` (`ignore`); keep both in sync when the list changes.
+Coverage measures `src/`, including `src/Admin` with its EasyAdmin CRUD controllers (#1100). The only exclusion is `src/DataFixtures`: fixture loaders are run by `make fixtures`, not by PHPUnit, so they would only add uncovered lines. It is excluded in two places, `phpunit.dist.xml` (`<source><exclude>`) and `codecov.yml` (`ignore`); keep both in sync when the list changes.
 
-**Unit tests must not load classes they do not run** (#2230). For a source file that a run never loads, php-code-coverage takes the executable lines from its static analysis; for a loaded file it keeps only the lines PCOV reports. The two differ for heredocs, arrow functions and `match` arms. Codecov merges the unit and the integration clover, so a line only the static analysis counts becomes a missed line, and a unit test that loads many classes as a side effect (for example by loading a bundle's `services.php`) makes the project coverage change between runs. Such tests belong in the integration suite, which runs those classes anyway (`plugins/ed-visit/tests/Integration/EdVisitBundleServicesTest.php`).
+**Unit tests must not load classes they do not run** (#2230). For a source file that a run never loads, php-code-coverage takes the executable lines from its static analysis; for a loaded file it keeps only the lines PCOV reports. The two differ for heredocs, arrow functions and `match` arms. Codecov merges the unit and the integration clover, so a line only the static analysis counts becomes a missed line, and a unit test that loads many classes as a side effect (for example by loading a bundle's `services.php`) makes the project coverage change between runs. Such tests belong in the integration suite, which runs those classes anyway (`cois-ed-visit/tests/Integration/EdVisitBundleServicesTest.php`).
 
 ## CI reference
 
 - **Unit job** (parallel, no database, PCOV): `make test-unit COVERAGE=1 JUNIT=1`, clover artifact `coverage-unit`
 - **Database job** (parallel, PostgreSQL, PCOV): `make test-database COVERAGE=1 JUNIT=1`, suites `integration,functional,system,acceptance`, clover artifact `coverage-integration`. The list lives in `DATABASE_SUITES` in the `Makefile`; use it, not `all` with `--exclude-testsuite unit`: `all` contains the unit folders too, so they would run twice.
-- **Extra test containers are compiled before the tests** (#1343). Some tests boot another kernel than the regular test kernel: `KernelWithoutEdVisit`, `KernelWithoutEncounterSchemas` (#1300), the kernel of the test installation in `tests/Fixtures/Installation/` (ADR 061) and the demo kernel (`DemoEnvironmentConfigTest`). Compiling such a container inside a test took one to two and a half minutes under PCOV and blocked a ParaTest worker. `make test-database` therefore runs `make test-warmup` first (`bin/warmup-test-kernels`, without PCOV). The test cache itself is warmed without PCOV too. A new test kernel class belongs in `bin/warmup-test-kernels`.
+- **Extra test containers are compiled before the tests** (#1343). Some tests boot another kernel than the regular test kernel: `KernelWithoutEncounterSchemas` (#1300), the kernel of the test installation in `tests/Fixtures/Installation/` (ADR 061) and the demo kernel (`DemoEnvironmentConfigTest`). Compiling such a container inside a test took one to two and a half minutes under PCOV and blocked a ParaTest worker. `make test-database` therefore runs `make test-warmup` first (`bin/warmup-test-kernels`, without PCOV). The test cache itself is warmed without PCOV too. A new test kernel class belongs in `bin/warmup-test-kernels`.
 - **The prod kernel without a database** (#1684, #1685): `bin/check-prod-without-database` points `DATABASE_URL` at a closed port and handles `GET /health` (expects its 503 JSON with `database: unreachable`) and `GET /` with and without the consent cookie (expects the HTML error page with 503), each with its own kernel. It runs in the same job; locally: `APP_ENV=prod APP_DEBUG=0 php bin/check-prod-without-database`.
 - **The prod CSP header is checked outside the test suite** (#1343): `bin/check-prod-csp` runs in the **Prod kernel smoke** job, which builds the prod container anyway, and handles `GET /data-prep/latest.json` with `SENTRY_DSN` empty and set (#974). That job has no database, so the script uses this stateless route, which needs none and answers 200; only the header is checked. Locally: `APP_ENV=prod APP_DEBUG=0 php bin/check-prod-csp`.
 - **The database job runs without the debug kernel** (`APP_DEBUG=0`, #1343). Debug kernels collect query backtraces, trace every event and check container freshness on each boot; without them the DB tests need about 40 % less time and memory. What stays the same:

@@ -299,7 +299,7 @@ When an import is deleted (UI, admin or a [bulk deletion](bulk-actions.md#delete
 - Rows other contexts stored for the import, through `ImportDataRemoverInterface` implementations
   ([extension point](../../02-architecture/extension-points.md#import-data-removers)); today the encounters the import
   created ([encounter README](../encounter/README.md#model)) and the encounter links of its allocations or
-  visits ([matching](../../../plugins/ed-visit/docs/matching.md))
+  visits ([matching](https://github.com/nplhse/cois-ed-visit/blob/main/docs/matching.md))
 - Batch-run history entries for that import
 - The uploaded source file under `var/imports/...`, unless another import still uses it
   ([shared source files](#shared-source-files))
@@ -327,7 +327,7 @@ An existing import can be processed again from its stored source file with **Rep
 > import's allocations and restores them after the next successful run for the new allocation with the same key
 > (hospital, IVENA case id hash, event data); the matcher recreates the automatic links
 > ([ADR 050](../../02-architecture/decisions/050-carry-over-of-match-decisions-on-reprocess.md),
-> [encounter README](../../../plugins/ed-visit/docs/matching.md#carry-over-on-reprocess)). Decisions of allocations whose key changed
+> [encounter README](https://github.com/nplhse/cois-ed-visit/blob/main/docs/matching-runs.md#carry-over-on-reprocess)). Decisions of allocations whose key changed
 > are dropped; the import page shows how many were restored, dropped or ambiguous to people who may review the
 > hospital's matches. Deleting an import still removes everything.
 

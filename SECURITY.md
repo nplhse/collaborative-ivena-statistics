@@ -40,9 +40,9 @@ policy for v1.0 and later will be defined before the v1.0 release.
 ## Plugins
 
 Plugins run with the same trust as the application
-([Trust and obligations](docs/02-architecture/plugin-api.md#trust-and-obligations)). The ED visit plugin in
-`plugins/ed-visit` is part of this repository and covered by this policy. For another plugin, report a vulnerability to
-the plugin's own repository. If you are not sure whether a problem lies in a plugin or in the application, report it
+([Trust and obligations](docs/02-architecture/plugin-api.md#trust-and-obligations)). The application contains no
+plugin. Report a vulnerability in a plugin to the repository of the plugin, for the ED visit plugin to
+[cois-ed-visit](https://github.com/nplhse/cois-ed-visit/security). If you are not sure whether a problem lies in a plugin or in the application, report it
 here.
 
 ## Reporting a Vulnerability

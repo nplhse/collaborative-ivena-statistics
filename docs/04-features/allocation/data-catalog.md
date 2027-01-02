@@ -30,7 +30,7 @@ the catalog, as a small code line per variable, because they describe structure,
 | `dispatch_area`, `state` (regions, #1492) | `AllocationDataCatalogContributor` | Explore users |
 | `speciality`, `department`, `indication_normalized`, `indication_group`, `assignment`, `infection`, `occasion`, `secondary_transport` (reference objects, #1492) | `AllocationDataCatalogContributor` | Explore users |
 | `encounter` (base data) | `EncounterDataCatalogContributor` (`src/Encounter/Application/DataCatalog/`) | `ENCOUNTER_VIEW_CASES_IN_ANY_HOSPITAL` |
-| `ed_visit` (plugin) | `EdVisitDataCatalogContributor` (`plugins/ed-visit/src/Application/DataCatalog/`) | `ENCOUNTER_VIEW_CASES_IN_ANY_HOSPITAL` |
+| `ed_visit` (plugin) | `EdVisitDataCatalogContributor` (`cois-ed-visit/src/Application/DataCatalog/`) | `ENCOUNTER_VIEW_CASES_IN_ANY_HOSPITAL` |
 
 Left out on purpose: owners, the users who created or changed a record (created/updated by), the import reference, the encounter case key
 and key generation (pseudonyms for matching), the user who set an encounter assignment, the ED visit uid and
@@ -100,8 +100,8 @@ restricted. See
 | Area | Path |
 |---|---|
 | Extension point, registry, resolver | `src/Allocation/Application/Explore/DataCatalog/` |
-| Contributors | `src/Allocation/Application/DataCatalog/`, `src/Encounter/Application/DataCatalog/`, `plugins/ed-visit/src/Application/DataCatalog/` |
+| Contributors | `src/Allocation/Application/DataCatalog/`, `src/Encounter/Application/DataCatalog/`, `cois-ed-visit/src/Application/DataCatalog/` |
 | View DTOs | `src/Allocation/Application/DTO/DataCatalog/` |
 | Controllers | `src/Allocation/UI/Http/Controller/DataCatalog/` |
 | Templates | `src/Allocation/UI/Twig/templates/data_catalog/` |
-| Tests | `tests/Allocation/{Unit,Integration,Functional}/**/DataCatalog*`, `tests/Encounter/Functional/DataCatalog/`, `plugins/ed-visit/tests/**/DataCatalog/` |
+| Tests | `tests/Allocation/{Unit,Integration,Functional}/**/DataCatalog*`, `tests/Encounter/Functional/DataCatalog/`, `cois-ed-visit/tests/**/DataCatalog/` |

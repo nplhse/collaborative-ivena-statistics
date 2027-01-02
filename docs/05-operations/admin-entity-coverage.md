@@ -27,12 +27,12 @@ Allocation, Assignment, Department, DispatchArea, IndicationNormalized, Indicati
 
 ## Encounter (MTS catalog)
 
-Controllers live in the ED visit plugin (`plugins/ed-visit/src/UI/Http/Controller/Admin/`). Diagrams and indicators
+Controllers live in the ED visit plugin (`cois-ed-visit/src/UI/Http/Controller/Admin/`). Diagrams and indicators
 are linked from the admin menu by route name (Data → Encounter data, #2719), because no context may depend on the
 plugin. Aliases and assignments have no menu entry: the detail page of a diagram links to its indicators and aliases,
 the detail page of an indicator to its diagrams and aliases, and both index pages to all aliases and all assignments.
 The alias list filters by kind and target code, the assignment list by diagram and indicator. All changes go through
-`MtsCatalogCuration` and are audited ([encounter README](../../plugins/ed-visit/docs/mts-glossary.md), ADR 032).
+`MtsCatalogCuration` and are audited ([encounter README](https://github.com/nplhse/cois-ed-visit/blob/main/docs/mts-glossary.md), ADR 032).
 
 | Entity | CRUD controller | Mode | Notes |
 |--------|-----------------|------|-------|
