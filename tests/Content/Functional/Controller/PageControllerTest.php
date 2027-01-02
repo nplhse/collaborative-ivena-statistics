@@ -219,6 +219,38 @@ final class PageControllerTest extends WebTestCase
         self::assertStringContainsString('Register first.', $children->first()->text());
     }
 
+    public function testPluginsBlockLinksTheRepositoryAndShowsTheCommandOnlyForAPackage(): void
+    {
+        $client = self::createClient();
+        PageFactory::createOne([
+            'title' => 'Plugins',
+            'slug' => 'plugins',
+            'status' => PageTranslation::STATUS_PUBLISHED,
+            'visibility' => Page::VISIBILITY_PUBLIC,
+            'content' => [['type' => 'plugins', 'data' => ['items' => [
+                ['title' => 'ED Visits', 'text' => 'Links <b>visits</b>.', 'linkUrl' => 'https://github.com/nplhse/cois-ed-visit', 'package' => 'nplhse/cois-ed-visit', 'topics' => 'ivena, mts', 'license' => 'MIT', 'release' => 'v0.1.0', 'releasedAt' => '2026-12-31', 'fetchedAt' => '2027-01-02'],
+                ['title' => 'Draft', 'text' => 'Not published yet.', 'linkUrl' => 'https://example.org/draft', 'icon' => 'tabler:user'],
+            ]]]],
+        ]);
+
+        $crawler = $client->request(Request::METHOD_GET, '/plugins');
+
+        self::assertResponseIsSuccessful();
+        $plugins = $crawler->filter('[data-testid="page-plugin"]');
+        self::assertCount(2, $plugins);
+        self::assertSame('https://github.com/nplhse/cois-ed-visit', $plugins->eq(0)->filter('a')->attr('href'));
+        self::assertSame('composer require nplhse/cois-ed-visit', $plugins->eq(0)->filter('code')->text());
+        self::assertStringContainsString('Links <b>visits</b>.', $plugins->eq(0)->text(), 'the description is plain text');
+        self::assertSame(
+            ['Installation composer require nplhse/cois-ed-visit', 'Topics ivena, mts', 'Release v0.1.0 (Dec 31, 2026)', 'License MIT'],
+            $plugins->eq(0)->filter('.datagrid-item')->each(static fn (Crawler $fact): string => $fact->text()),
+        );
+        self::assertStringContainsString('From GitHub, as of Jan 2, 2027', $plugins->eq(0)->text());
+        self::assertSame('View on GitHub', $plugins->eq(0)->filter('a')->text());
+        self::assertCount(0, $plugins->eq(1)->filter('.datagrid'));
+        self::assertSame('View repository', $plugins->eq(1)->filter('a')->text());
+    }
+
     public function testBoardMembersBlockShowsGuestsDisplayNamesOnly(): void
     {
         $client = self::createClient();

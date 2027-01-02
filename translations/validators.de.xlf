@@ -1069,6 +1069,22 @@
         <source>reference_name.variant</source>
         <target>Isolierung und Beatmung müssen zum Eintrag „{{ entry }}“ passen.</target>
       </trans-unit>
+      <trans-unit id="pagePluginsV01de" resname="page.validation.plugins_required">
+        <source>page.validation.plugins_required</source>
+        <target>Mindestens ein Plugin ist erforderlich.</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsV02de" resname="page.validation.plugins_too_many">
+        <source>page.validation.plugins_too_many</source>
+        <target>Höchstens {max} Plugins sind möglich.</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsV03de" resname="page.validation.plugins_invalid_repository">
+        <source>page.validation.plugins_invalid_repository</source>
+        <target>Die Adresse des Repositories muss eine http(s)-Adresse sein.</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsV04de" resname="page.validation.plugins_invalid_package">
+        <source>page.validation.plugins_invalid_package</source>
+        <target>Ungültiger Paketname. Erwartet wird zum Beispiel nplhse/cois-ed-visit.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

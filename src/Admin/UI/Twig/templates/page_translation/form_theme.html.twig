@@ -26,3 +26,28 @@
 {% block page_content_features_images_widget %}
     {{ block('collection_widget')|replace({('action.add_new_item'|trans({}, 'EasyAdminBundle')): 'page.editor.add_feature_image'|trans({}, 'content')})|raw }}
 {% endblock page_content_features_images_widget %}
+
+{# One plugin of the plugins block: the button next to the address fills the entry with the values of GitHub. #}
+{% block page_content_plugin_item_widget %}
+    <div data-controller="plugin-repository"
+         data-plugin-repository-url-value="{{ path('admin_plugin_repository') }}"
+         data-plugin-repository-labels-value="{{ {
+             topics: 'page.editor.repository.topics'|trans({}, 'content'),
+             release: 'page.plugins.release'|trans({}, 'content'),
+             license: 'page.plugins.license'|trans({}, 'content'),
+             fetchedAt: 'page.editor.repository.fetched_at'|trans({}, 'content'),
+             none: 'page.editor.repository.no_release'|trans({}, 'content'),
+             failed: 'page.editor.repository.unavailable'|trans({}, 'content'),
+         }|json_encode|e('html_attr') }}">
+        {{ block('form_widget_compound') }}
+    </div>
+{% endblock page_content_plugin_item_widget %}
+
+{% block plugin_repository_address_widget %}
+    {{ block('form_widget_simple') }}
+    <button type="button" class="btn btn-sm btn-secondary mt-2" data-plugin-repository-target="button" data-action="plugin-repository#load">
+        <i class="fab fa-github" aria-hidden="true"></i> {{ 'page.editor.repository.load'|trans({}, 'content') }}
+    </button>
+    <div class="text-danger mt-2" role="alert" data-plugin-repository-target="message" hidden></div>
+    <div class="text-muted mt-2" role="status" data-plugin-repository-target="summary" hidden></div>
+{% endblock plugin_repository_address_widget %}

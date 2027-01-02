@@ -2061,6 +2061,110 @@
         <source>help.search.show_all</source>
         <target>Alle Hilfethemen anzeigen</target>
       </trans-unit>
+      <trans-unit id="pagePlugins01de" resname="label.block_type.plugins">
+        <source>label.block_type.plugins</source>
+        <target>Plugins</target>
+      </trans-unit>
+      <trans-unit id="pagePlugins02de" resname="label.plugins_items">
+        <source>label.plugins_items</source>
+        <target>Plugins</target>
+      </trans-unit>
+      <trans-unit id="pagePlugins03de" resname="help.page.plugins_items">
+        <source>help.page.plugins_items</source>
+        <target>Ein bis zwölf Plugins. Die Liste wird von Hand gepflegt und zeigt nicht, welche Plugins hier installiert sind.</target>
+      </trans-unit>
+      <trans-unit id="pagePlugins04de" resname="label.plugin_title">
+        <source>label.plugin_title</source>
+        <target>Name</target>
+      </trans-unit>
+      <trans-unit id="pagePlugins05de" resname="label.plugin_text">
+        <source>label.plugin_text</source>
+        <target>Kurzbeschreibung</target>
+      </trans-unit>
+      <trans-unit id="pagePlugins06de" resname="label.plugin_repository">
+        <source>label.plugin_repository</source>
+        <target>Adresse des Repositories</target>
+      </trans-unit>
+      <trans-unit id="pagePlugins07de" resname="help.page.plugin_repository">
+        <source>help.page.plugin_repository</source>
+        <target>Zum Beispiel https://github.com/nplhse/cois-ed-visit. Der Knopf füllt leere Felder und aktualisiert Themen, Release und Lizenz.</target>
+      </trans-unit>
+      <trans-unit id="pagePlugins08de" resname="label.plugin_package">
+        <source>label.plugin_package</source>
+        <target>Composer-Paket</target>
+      </trans-unit>
+      <trans-unit id="pagePlugins09de" resname="help.page.plugin_package">
+        <source>help.page.plugin_package</source>
+        <target>Zum Beispiel nplhse/cois-ed-visit. Die Seite zeigt dann den Installationsbefehl. Bitte leer lassen, solange das Paket nicht veröffentlicht ist.</target>
+      </trans-unit>
+      <trans-unit id="pagePlugins10de" resname="page.plugins.repository">
+        <source>page.plugins.repository</source>
+        <target>Repository ansehen</target>
+      </trans-unit>
+      <trans-unit id="pagePlugins11de" resname="page.plugins.repository_of">
+        <source>page.plugins.repository_of</source>
+        <target>Repository ansehen: {name}</target>
+      </trans-unit>
+      <trans-unit id="pagePlugins12de" resname="page.plugins.copy">
+        <source>page.plugins.copy</source>
+        <target>Installationsbefehl kopieren: {name}</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsGh01de" resname="page.plugins.release">
+        <source>page.plugins.release</source>
+        <target>Release</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsGh02de" resname="page.plugins.license">
+        <source>page.plugins.license</source>
+        <target>Lizenz</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsGh03de" resname="page.plugins.fetched_at">
+        <source>page.plugins.fetched_at</source>
+        <target>Angaben von GitHub, Stand: {date}</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsGh04de" resname="page.editor.repository.load">
+        <source>page.editor.repository.load</source>
+        <target>Infos von GitHub holen</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsGh05de" resname="page.editor.repository.topics">
+        <source>page.editor.repository.topics</source>
+        <target>Themen</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsGh06de" resname="page.editor.repository.fetched_at">
+        <source>page.editor.repository.fetched_at</source>
+        <target>Stand</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsGh07de" resname="page.editor.repository.no_release">
+        <source>page.editor.repository.no_release</source>
+        <target>noch keins</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsGh08de" resname="page.editor.repository.invalid_address">
+        <source>page.editor.repository.invalid_address</source>
+        <target>Bitte die Adresse eines Repositories auf GitHub eintragen, zum Beispiel https://github.com/nplhse/cois-ed-visit.</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsGh09de" resname="page.editor.repository.not_found">
+        <source>page.editor.repository.not_found</source>
+        <target>Unter dieser Adresse gibt es auf GitHub kein öffentliches Repository.</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsGh10de" resname="page.editor.repository.rate_limited">
+        <source>page.editor.repository.rate_limited</source>
+        <target>GitHub nimmt gerade keine weiteren Anfragen an. Bitte versuchen Sie es in einer Stunde erneut.</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsGh11de" resname="page.editor.repository.unavailable">
+        <source>page.editor.repository.unavailable</source>
+        <target>GitHub war nicht erreichbar. Ihre Eingaben sind unverändert.</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsV01de" resname="page.plugins.github">
+        <source>page.plugins.github</source>
+        <target>Auf GitHub ansehen</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsV02de" resname="page.plugins.github_of">
+        <source>page.plugins.github_of</source>
+        <target>{name} auf GitHub ansehen</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsV03de" resname="page.plugins.install">
+        <source>page.plugins.install</source>
+        <target>Installation</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -53,7 +53,7 @@ final readonly class PageContentBlockErrors
     }
 
     /**
-     * Icons of cards (#1578) and features (#433), and the custom highlight icon (#1589), that the icon set does not know.
+     * Icons of cards (#1578), features (#433) and plugins, and the custom highlight icon (#1589), that the icon set does not know.
      *
      * @param array<array-key, mixed> $block
      *
@@ -76,6 +76,7 @@ final readonly class PageContentBlockErrors
         $itemName = match ($type) {
             PageContentBlockType::Cards->value => 'card',
             PageContentBlockType::Features->value => 'item',
+            PageContentBlockType::Plugins->value => 'plugin',
             default => null,
         };
         if (null === $itemName || !is_array($items)) {

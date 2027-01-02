@@ -58,6 +58,7 @@ final class CheckContentIconsCommandTest extends KernelTestCase
                     ['icon' => 'tabler:news', 'title' => 'A', 'html' => '<p>a</p>'],
                     ['icon' => 'tabler:not-installed', 'title' => 'B', 'html' => '<p>b</p>'],
                 ]]],
+                ['type' => 'plugins', 'enabled' => true, 'data' => ['items' => [['icon' => 'tabler:not-installed-either', 'title' => 'C']]]],
             ],
         ]);
 
@@ -68,7 +69,8 @@ final class CheckContentIconsCommandTest extends KernelTestCase
         $this->assertCommandFailed($result);
         self::assertStringContainsString(sprintf('Page %d tabler:arrow-left not in the list', (int) $page->getId()), (string) $display);
         self::assertStringContainsString('block 3, card 2 tabler:not-installed not installed', (string) $display);
-        self::assertStringContainsString('1 icon(s) are not installed', (string) $display);
+        self::assertStringContainsString('block 4, plugin 1 tabler:not-installed-either not installed', (string) $display);
+        self::assertStringContainsString('2 icon(s) are not installed', (string) $display);
         self::assertStringNotContainsString('tabler:bulb', (string) $display);
         self::assertStringNotContainsString('block 2', (string) $display);
     }

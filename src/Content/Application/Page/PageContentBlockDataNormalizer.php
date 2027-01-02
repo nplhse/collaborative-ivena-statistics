@@ -38,6 +38,7 @@ final readonly class PageContentBlockDataNormalizer
         PageContentBlockType::KeyFigures->value => PageKeyFigure::FIELDS,
         PageContentBlockType::Features->value => ['title', 'text', 'layout', 'mediaPosition', 'items', 'media'],
         PageContentBlockType::Statistic->value => ['title', 'text', 'viewId'],
+        PageContentBlockType::Plugins->value => ['items'],
     ];
 
     /** @var list<string> */
@@ -48,6 +49,9 @@ final readonly class PageContentBlockDataNormalizer
 
     /** @var list<string> */
     private const array READ_MORE_ITEM_TEXT_FIELDS = ['linkUrl', 'linkLabel'];
+
+    /** @var list<string> */
+    private const array PLUGIN_ITEM_TEXT_FIELDS = ['icon', 'title', 'text', 'linkUrl', 'package', 'topics', 'license', 'release', 'releasedAt', 'fetchedAt'];
 
     /**
      * @param list<mixed> $content
@@ -84,6 +88,10 @@ final readonly class PageContentBlockDataNormalizer
 
             if (PageContentBlockType::Cards->value === $type) {
                 $filteredData['items'] = $this->normalizeTextItems($data['items'] ?? [], self::CARD_ITEM_TEXT_FIELDS);
+            }
+
+            if (PageContentBlockType::Plugins->value === $type) {
+                $filteredData['items'] = $this->normalizePluginItems($data['items'] ?? []);
             }
 
             if (PageContentBlockType::ReadMore->value === $type) {
@@ -231,6 +239,25 @@ final readonly class PageContentBlockDataNormalizer
         }
 
         return $normalized;
+    }
+
+    /**
+     * Only filled fields are stored. The page formats the two dates, so a value that is no date is dropped.
+     *
+     * @return list<array<string, string>>
+     */
+    private function normalizePluginItems(mixed $items): array
+    {
+        return array_map(static function (array $item): array {
+            foreach (['releasedAt', 'fetchedAt'] as $field) {
+                $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $item[$field] ?? '');
+                if (false === $date || $date->format('Y-m-d') !== $item[$field]) {
+                    unset($item[$field]);
+                }
+            }
+
+            return array_filter($item, static fn (string $value): bool => '' !== $value);
+        }, $this->normalizeTextItems($items, self::PLUGIN_ITEM_TEXT_FIELDS));
     }
 
     /**

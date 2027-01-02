@@ -33,6 +33,8 @@ enum PageContentBlockType: string
     case Features = 'features';
     /** A public view saved in the analysis explorer (#1801), computed as a guest sees it. */
     case Statistic = 'statistic';
+    /** A curated list of plugins with their repositories, maintained in the editor; it does not show what is installed. */
+    case Plugins = 'plugins';
 
     public function translationKey(): string
     {
@@ -54,7 +56,7 @@ enum PageContentBlockType: string
             self::Quote => ['text'],
             self::Headline => ['text'],
             self::Highlight => ['title', 'html', 'icon'],
-            self::Accordion, self::Cards, self::ReadMore => ['items'],
+            self::Accordion, self::Cards, self::ReadMore, self::Plugins => ['items'],
             self::Hero => ['title', 'text', 'buttonLabel', 'buttonUrl', 'secondaryButtonLabel', 'secondaryButtonUrl'],
             self::KeyFigures => PageKeyFigure::FIELDS,
             self::Features => ['title', 'text', 'items', 'media'],

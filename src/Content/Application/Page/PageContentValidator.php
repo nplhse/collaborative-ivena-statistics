@@ -39,6 +39,8 @@ final readonly class PageContentValidator
 
     public const int MAX_READ_MORE_LINKS = 8;
 
+    public const int MAX_PLUGINS = 12;
+
     public const int MAX_FEATURES = 8;
 
     public const int MAX_FEATURE_IMAGES = 8;
@@ -48,6 +50,12 @@ final readonly class PageContentValidator
 
     /** Card links: a path on this site (also with anchor or query) or an http(s) address. */
     private const string LINK_PATTERN = '~^(?:/(?!/)\S*|#\S+|https?://\S+)$~i';
+
+    /** Repository of a plugin: an http(s) address. */
+    private const string REPOSITORY_PATTERN = '~^https?://[^\s/]\S*$~i';
+
+    /** Package name as Composer defines it, for example nplhse/cois-ed-visit. */
+    private const string PACKAGE_PATTERN = '~^[a-z0-9](?:[_.-]?[a-z0-9]+)*/[a-z0-9](?:(?:[_.]|-{1,2})?[a-z0-9]+)*$~D';
 
     /** Button links of call-to-action and hero blocks: as card links, or an email address. */
     private const string BUTTON_LINK_PATTERN = '~^(?:/(?!/)\S*|#\S+|https?://\S+|mailto:\S+)$~i';
@@ -161,6 +169,10 @@ final readonly class PageContentValidator
 
         if (PageContentBlockType::Cards->value === $type) {
             return $this->validateCardsBlock($prefix, $data);
+        }
+
+        if (PageContentBlockType::Plugins->value === $type) {
+            return $this->validatePluginsBlock($prefix, $data);
         }
 
         if (PageContentBlockType::ReadMore->value === $type) {
@@ -423,6 +435,55 @@ final readonly class PageContentValidator
             }
 
             array_push($errors, ...$this->validateIconAndLink($itemPrefix, $item));
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Plugins block: one to twelve plugins, each with a name, a short description and the address of its repository.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return list<string>
+     */
+    private function validatePluginsBlock(string $prefix, array $data): array
+    {
+        $items = $data['items'] ?? null;
+
+        if (!is_array($items) || [] === $items) {
+            return [sprintf('%s: %s', $prefix, $this->translator->trans('page.validation.plugins_required', [], 'validators'))];
+        }
+
+        $errors = [];
+        if (count($items) > self::MAX_PLUGINS) {
+            $errors[] = sprintf('%s: %s', $prefix, $this->translator->trans('page.validation.plugins_too_many', ['{max}' => self::MAX_PLUGINS], 'validators'));
+        }
+
+        foreach (array_values($items) as $index => $item) {
+            $itemPrefix = sprintf('%s plugin %d', $prefix, $index + 1);
+
+            if (!is_array($item)) {
+                $errors[] = sprintf('%s: %s', $itemPrefix, $this->translator->trans('page.validation.accordion_item_must_be_object', [], 'validators'));
+                continue;
+            }
+
+            foreach (['title', 'text', 'linkUrl'] as $fieldName) {
+                if (!$this->isNonEmptyString($item[$fieldName] ?? null)) {
+                    $errors[] = sprintf('%s: %s', $itemPrefix, $this->translator->trans('page.validation.block_required_field', ['{field}' => $fieldName], 'validators'));
+                }
+            }
+
+            foreach ([
+                'linkUrl' => [self::REPOSITORY_PATTERN, 'page.validation.plugins_invalid_repository'],
+                'package' => [self::PACKAGE_PATTERN, 'page.validation.plugins_invalid_package'],
+                'icon' => [self::ICON_PATTERN, 'page.validation.cards_invalid_icon'],
+            ] as $fieldName => [$pattern, $message]) {
+                $value = $item[$fieldName] ?? null;
+                if ($this->isNonEmptyString($value) && 1 !== preg_match($pattern, (string) $value)) {
+                    $errors[] = sprintf('%s: %s', $itemPrefix, $this->translator->trans($message, [], 'validators'));
+                }
+            }
         }
 
         return $errors;
