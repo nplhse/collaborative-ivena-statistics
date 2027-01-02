@@ -1,0 +1,66 @@
+{# Plugins block: a curated list of plugins with a link to the repository and, for a published package, the command that adds it. #}
+{% set items = block.data.items|default([]) %}
+{% if items is not empty %}
+    <div data-testid="page-plugins">
+        {% for item in items %}
+            {% set title = item.title|default('') %}
+            {% set url = item.linkUrl|default('') %}
+            {% set is_github = url|lower starts with 'https://github.com/' %}
+            {% set topics = item.topics|default('')|split(',')|map(topic => topic|trim)|filter(topic => topic is not empty) %}
+            <div class="border-top {{ loop.last ? 'pt-4' : 'py-4' }}" data-testid="page-plugin">
+                <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                    <span class="avatar bg-primary-lt" aria-hidden="true">
+                        <twig:ux:icon name="{{ item.icon|default('') is not empty ? item.icon : 'tabler:puzzle' }}" class="icon" />
+                    </span>
+                    <{{ itemHeading }} class="h3 mb-0 flex-fill text-break">{{ title }}</{{ itemHeading }}>
+                    <a href="{{ url }}" class="btn" aria-label="{{ (is_github ? 'page.plugins.github_of' : 'page.plugins.repository_of')|trans({'{name}': title}, 'content') }}">
+                        <twig:ux:icon name="{{ is_github ? 'tabler:brand-github' : 'tabler:external-link' }}" class="icon" aria-hidden="true" />
+                        {{ (is_github ? 'page.plugins.github' : 'page.plugins.repository')|trans({}, 'content') }}
+                    </a>
+                </div>
+                <p class="mb-0">{{ item.text|default('') }}</p>
+                {% if item.package|default('') is not empty or item.release|default('') is not empty or item.license|default('') is not empty or topics is not empty %}
+                    <div class="datagrid mt-3" data-testid="page-plugin-facts">
+                        {% if item.package|default('') is not empty %}
+                            <div class="datagrid-item" data-controller="copy-to-clipboard">
+                                <div class="datagrid-title">{{ 'page.plugins.install'|trans({}, 'content') }}</div>
+                                <div class="datagrid-content d-flex align-items-center gap-1">
+                                    <code class="text-break" data-copy-to-clipboard-target="source">composer require {{ item.package }}</code>
+                                    <button type="button"
+                                            class="btn btn-action flex-shrink-0 my-n2"
+                                            data-action="copy-to-clipboard#copy"
+                                            data-copy-to-clipboard-target="button"
+                                            aria-label="{{ 'page.plugins.copy'|trans({'{name}': title}, 'content') }}">
+                                        <twig:ux:icon name="tabler:copy" class="icon" aria-hidden="true" data-copy-to-clipboard-target="defaultIcon" />
+                                        <twig:ux:icon name="tabler:check" class="icon d-none" aria-hidden="true" data-copy-to-clipboard-target="successIcon" />
+                                    </button>
+                                </div>
+                            </div>
+                        {% endif %}
+                        {% if topics is not empty %}
+                            <div class="datagrid-item">
+                                <div class="datagrid-title">{{ 'page.editor.repository.topics'|trans({}, 'content') }}</div>
+                                <div class="datagrid-content">{{ topics|join(', ') }}</div>
+                            </div>
+                        {% endif %}
+                        {% if item.release|default('') is not empty %}
+                            <div class="datagrid-item">
+                                <div class="datagrid-title">{{ 'page.plugins.release'|trans({}, 'content') }}</div>
+                                <div class="datagrid-content">{{ item.release }}{% if item.releasedAt|default('') is not empty %} <span class="text-secondary text-nowrap">({{ item.releasedAt|format_date('medium') }})</span>{% endif %}</div>
+                            </div>
+                        {% endif %}
+                        {% if item.license|default('') is not empty %}
+                            <div class="datagrid-item">
+                                <div class="datagrid-title">{{ 'page.plugins.license'|trans({}, 'content') }}</div>
+                                <div class="datagrid-content">{{ item.license }}</div>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+                {% if item.fetchedAt|default('') is not empty %}
+                    <div class="text-secondary small mt-3">{{ 'page.plugins.fetched_at'|trans({'{date}': item.fetchedAt|format_date('medium')}, 'content') }}</div>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}

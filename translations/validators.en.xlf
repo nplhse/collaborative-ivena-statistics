@@ -1069,6 +1069,22 @@
         <source>reference_name.variant</source>
         <target>Isolation and ventilation must match the entry "{{ entry }}".</target>
       </trans-unit>
+      <trans-unit id="pagePluginsV01en" resname="page.validation.plugins_required">
+        <source>page.validation.plugins_required</source>
+        <target>At least one plugin is required.</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsV02en" resname="page.validation.plugins_too_many">
+        <source>page.validation.plugins_too_many</source>
+        <target>At most {max} plugins are allowed.</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsV03en" resname="page.validation.plugins_invalid_repository">
+        <source>page.validation.plugins_invalid_repository</source>
+        <target>The address of the repository must be an http(s) address.</target>
+      </trans-unit>
+      <trans-unit id="pagePluginsV04en" resname="page.validation.plugins_invalid_package">
+        <source>page.validation.plugins_invalid_package</source>
+        <target>Invalid package name. Expected for example nplhse/cois-ed-visit.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

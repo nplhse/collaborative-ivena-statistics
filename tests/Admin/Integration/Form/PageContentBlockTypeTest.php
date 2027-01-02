@@ -64,6 +64,7 @@ final class PageContentBlockTypeTest extends KernelTestCase
         yield 'key figures' => ['key_figures', ['figure1', 'figure2', 'figure3', 'figure4']];
         yield 'features' => ['features', ['title', 'text', 'layout', 'items', 'mediaPosition', 'media']];
         yield 'statistic' => ['statistic', ['title', 'text', 'viewId']];
+        yield 'plugins' => ['plugins', ['items']];
         yield 'unknown type: rich text' => ['no-such-type', ['html']];
         yield 'no type: rich text' => [null, ['html']];
     }

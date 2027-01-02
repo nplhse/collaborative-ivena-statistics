@@ -45,6 +45,7 @@ Subpage cards also show an estimated reading time, from the words of the saved c
 | Key figures (`key_figures`, #433) | one to four of the platform numbers allocations, participating hospitals, users and imports, in the chosen order. The numbers are the same as on the dashboard and are visible to everyone who can see the page |
 | Features (`features`, #433) | an optional heading and subtitle, up to eight entries and up to eight images, at least one of either. An entry has an optional icon, a title, plain text and an optional link; the entries form a centred grid or a list with the icon on the left. Images come from the media library, stand right or left of the entries and below them on small screens. One image stands alone, several form a slider; both open in the lightbox |
 | Statistic (`statistic`, #1801) | a heading, an optional text and a public view saved in the analysis explorer, see [Statistics on pages](#statistics-on-pages) |
+| Plugins (`plugins`) | one to twelve plugins as a list, each with a name, a short plain text, the http(s) address of its repository, an optional Composer package and an optional icon from the content icon list (default: a puzzle piece). With a package, the page shows `composer require <package>` with a copy button. See [Plugins on pages](#plugins-on-pages) |
 | Help search, help topics | see [help.md](help.md) |
 
 Editors choose card icons, the custom icon of a highlight block and the icon of a page or help article from a list
@@ -79,6 +80,21 @@ The statistics block (#1801) shows a public explorer view as a guest may see it
   statistics blocks of all published pages again, in every language, and clears the cached homepage. When a computation fails,
   the old result stays, and the run fails after the other views are done. Between two runs, only a view without a stored result
   is computed, when the page is opened.
+
+## Plugins on pages
+
+The list is maintained by hand and does not show which plugins are installed. In the editor, the button "Get info from
+GitHub" reads a public repository once (`GitHubRepositoryClient`, no key needed):
+
+- An empty name, description and package are filled in. Texts of the editor stay. The package is only taken over when it
+  exists on Packagist, because `composer require` would fail otherwise.
+- Topics, license and the newest release (pre-releases included) always come from GitHub. The editor shows them but cannot
+  change them. Another click updates them, another address clears them.
+- The values are stored in the block when the page is saved, with the date of the request. The page shows this date and
+  never sends a request to GitHub. Each translation has its own values.
+
+The button works for addresses on github.com. GitHub allows 60 requests per hour and IP without a key, and one click needs
+three. When `GITHUB_TOKEN` is set, the request sends it. Private repositories are refused in any case.
 
 ## Block editor
 

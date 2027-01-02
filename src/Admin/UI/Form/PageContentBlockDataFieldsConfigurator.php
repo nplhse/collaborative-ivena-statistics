@@ -77,6 +77,7 @@ final readonly class PageContentBlockDataFieldsConfigurator
             PageContentBlockType::KeyFigures->value => $this->addKeyFiguresFields($dataForm),
             PageContentBlockType::Features->value => $this->addFeaturesFields($dataForm),
             PageContentBlockType::Statistic->value => $this->addStatisticFields($dataForm),
+            PageContentBlockType::Plugins->value => $this->addPluginsFields($dataForm),
             // Help blocks (#596) and the board members block have no settings; their content comes from the help
             // tree or the user accounts.
             PageContentBlockType::HelpSearch->value, PageContentBlockType::HelpTopics->value,
@@ -372,6 +373,23 @@ final readonly class PageContentBlockDataFieldsConfigurator
             'prototype' => true,
             'required' => true,
             'help' => 'help.page.cards_items',
+        ]);
+    }
+
+    /**
+     * @param FormInterface<array<string, mixed>> $dataForm
+     */
+    private function addPluginsFields(FormInterface $dataForm): void
+    {
+        $dataForm->add('items', CollectionType::class, [
+            'label' => 'label.plugins_items',
+            'entry_type' => PageContentPluginItemType::class,
+            'allow_add' => true,
+            'allow_delete' => true,
+            'by_reference' => false,
+            'prototype' => true,
+            'required' => true,
+            'help' => 'help.page.plugins_items',
         ]);
     }
 

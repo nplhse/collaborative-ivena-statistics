@@ -337,6 +337,22 @@ final class PageContentBlockDataNormalizerTest extends TestCase
         );
     }
 
+    public function testPluginsKeepTheirTrimmedFieldsAndEmptyOnesAreDropped(): void
+    {
+        $normalized = new PageContentBlockDataNormalizer()->normalize([[
+            'type' => 'plugins',
+            'data' => ['html' => '<p>dropped</p>', 'items' => [
+                ['title' => ' ED Visits ', 'text' => 'Links visits.', 'linkUrl' => ' https://example.org/repo ', 'package' => '', 'icon' => 'tabler:puzzle', 'html' => 'dropped', 'release' => 'v1.0.0', 'releasedAt' => '2026-02-31', 'fetchedAt' => '2027-01-02'],
+                ['title' => ' ', 'text' => null],
+            ]],
+        ]]);
+
+        self::assertSame([[
+            'type' => 'plugins',
+            'data' => ['items' => [['icon' => 'tabler:puzzle', 'title' => 'ED Visits', 'text' => 'Links visits.', 'linkUrl' => 'https://example.org/repo', 'release' => 'v1.0.0', 'fetchedAt' => '2027-01-02']]],
+        ]], $normalized);
+    }
+
     public function testNormalizesReadMoreLinks(): void
     {
         $normalized = new PageContentBlockDataNormalizer()->normalize([[
