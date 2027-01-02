@@ -1,8 +1,8 @@
 # ADR 032: MTS catalog as maintained data
 
-**Status:** accepted
+**Status:** moved to the ED visit plugin as its [ADR 002](https://github.com/nplhse/cois-ed-visit/blob/main/docs/decisions/002-mts-catalog-as-maintained-data.md)
 
-Later decisions about this topic that concern only the ED visit plugin are recorded in its [decisions](../../../plugins/ed-visit/docs/decisions/README.md) ([ADR 057](057-plugins-as-separate-packages.md)).
+This decision belongs to the ED visit plugin, which has its own repository since January 2027 ([ADR 061](061-application-installations-and-plugins.md)). The ADR of the plugin is the one that is maintained. This text stays as an archive with its history and its issue numbers, and is not updated any more. Paths that start with `plugins/ed-visit/` are now in the [repository of the plugin](https://github.com/nplhse/cois-ed-visit).
 
 ## Context
 
@@ -132,7 +132,7 @@ bundled copy as offline fallback.
   development environment first (ADR 033); carrying them to production needs an export/import like the
   reference catalog package of [ADR 020](020-portable-reference-catalog.md). Follow-up issue at the end of
   #1136. Implemented in #1198 as an add-only
-  [curation package](../../../plugins/ed-visit/docs/curation-package.md).
+  [curation package](https://github.com/nplhse/cois-ed-visit/blob/main/docs/curation-package.md).
 
 ## Consequences
 
@@ -179,5 +179,5 @@ bundled copy as offline fallback.
 - [029-encounter-import-lifecycle.md](029-encounter-import-lifecycle.md)
 - [020-portable-reference-catalog.md](020-portable-reference-catalog.md)
 - [033-learning-plausibility-table.md](033-learning-plausibility-table.md)
-- [MTS glossary](../../../plugins/ed-visit/docs/mts-glossary.md) (ED visit plugin)
+- [MTS glossary](https://github.com/nplhse/cois-ed-visit/blob/main/docs/mts-glossary.md) (ED visit plugin)
 - Issues #1056, #1082, #1136, #1157

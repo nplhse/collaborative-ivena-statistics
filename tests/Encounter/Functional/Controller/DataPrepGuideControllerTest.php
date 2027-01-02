@@ -17,7 +17,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * Landing page of the data preparation tool (#1130): versions, changelog, grant-dependent key link and the local map
  * template downloads. The local map page belongs to the contribution that defines the local map (#2737): the ED visit
  * plugin tests it and the guide's link to it (EdVisitDataPrepLocalMapPageTest); without a local map page the guide
- * links none (EdVisitBundleDisabledTest).
+ * links none (InpatientStayWorkflowTest).
  *
  * Moved/covered:
  * - the notes of the changelog entries 1.5.0, 1.4.0, 1.3.0 and 1.2.0 → DataPrepChangelogTest::testEveryEntryHasNotes and

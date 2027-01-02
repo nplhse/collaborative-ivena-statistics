@@ -49,7 +49,6 @@
         "dragonmantank/cron-expression": "^3.6",
         "easycorp/easyadmin-bundle": "^5.12.0",
         "nelmio/security-bundle": "^3.9.1",
-        "nplhse/cois-ed-visit": "dev-main",
         "phpdocumentor/reflection-docblock": "^6.0.3",
         "phpstan/phpdoc-parser": "^2.3.2",
         "scheb/2fa-backup-code": "^8.10",
@@ -142,8 +141,7 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "App\\Tests\\": "tests/",
-            "Cois\\Plugin\\EdVisit\\Tests\\": "plugins/ed-visit/tests/"
+            "App\\Tests\\": "tests/"
         }
     },
     "provide": {
@@ -268,17 +266,5 @@
         "weirdan/doctrine-psalm-plugin": "^2.13.2",
         "zenstruck/browser": "^1.10.1",
         "zenstruck/foundry": "^2.10.1"
-    },
-    "repositories": [
-        {
-            "name": "ed-visit",
-            "type": "path",
-            "url": "plugins/ed-visit",
-            "options": {
-                "versions": {
-                    "nplhse/cois-ed-visit": "dev-main"
-                }
-            }
-        }
-    ]
+    }
 }

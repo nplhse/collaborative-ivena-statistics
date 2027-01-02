@@ -187,7 +187,7 @@ final class SchemaContributionsControllerTest extends WebTestCase
         );
         // The related tools are the other encounter tools of the reviewer, not this one.
         $related = $crawler->filter('[data-test="encounter-assignment-pool-related"] [data-tool-key]')->each(static fn (Crawler $link): string => (string) $link->attr('data-tool-key'));
-        self::assertContains('encounter_review', $related);
+        self::assertContains('encounter_data_prep', $related);
         self::assertNotContains('encounter_assignments', $related);
     }
 

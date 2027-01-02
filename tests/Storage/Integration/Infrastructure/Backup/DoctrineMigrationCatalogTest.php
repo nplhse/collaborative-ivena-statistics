@@ -32,6 +32,6 @@ final class DoctrineMigrationCatalogTest extends KernelTestCase
         $namespaces = self::getContainer()->get(MigrationCatalogInterface::class)->namespaces();
 
         self::assertSame('DoctrineMigrations', $namespaces[0]);
-        self::assertContains('Cois\\Plugin\\EdVisit\\Migrations', $namespaces);
+        self::assertContains('App\\Tests\\Fixtures\\Plugin\\InpatientStay\\Migrations', $namespaces);
     }
 }

@@ -9,14 +9,15 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
- * Page "Plugins" under System (ADR 057), with the plugins of this repository.
+ * Page "Plugins" under System (ADR 057), without a plugin package: the application is installed
+ * without plugins (ADR 061), and the test bundles belong to no package.
  */
 #[ResetDatabase]
 final class PluginsControllerTest extends WebTestCase
 {
     private const string URL = '/admin/operations/plugins';
 
-    public function testAdministratorSeesTheInstalledPluginAndTheMenuEntry(): void
+    public function testWithoutPluginPackagesTheAdministratorSeesAnEmptyListAndTheMenuEntry(): void
     {
         $client = self::createClient();
         $client->loginUser(UserFactory::new()->asAdmin()->create());
@@ -24,11 +25,10 @@ final class PluginsControllerTest extends WebTestCase
         $client->request('GET', self::URL);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('[data-kpi-card="plugins_installed"] [data-kpi-value]', '1');
+        self::assertSelectorTextSame('[data-kpi-card="plugins_installed"] [data-kpi-value]', '0');
         self::assertSelectorTextSame('[data-kpi-card="plugins_api_version"] [data-kpi-value]', '1.0.0');
         self::assertSelectorNotExists('[data-kpi-card="plugins_without_plugin"]');
-        self::assertSelectorTextSame('[data-plugin="nplhse/cois-ed-visit"] [data-testid="plugin-key"]', 'ed_visit');
-        self::assertSelectorTextContains('[data-plugin="nplhse/cois-ed-visit"]', 'compatible');
+        self::assertSelectorTextContains('[data-testid="plugins-installed"]', 'No plugin is installed.');
         self::assertSelectorTextContains('[data-testid="plugins-without-plugin"]', 'There is no data of a plugin that is not installed.');
         self::assertSelectorTextContains('#main-menu', 'Plugins');
     }

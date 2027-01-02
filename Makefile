@@ -8,7 +8,7 @@
         lint-templates swiss-knife swiss-knife-check rector rector-check fix-php lint-php fix-twig \
         lint-twig fix-js lint-js phpstan psalm deptrac deptrac-strict deptrac-baseline test testdox \
         demo-uninstall demo-start demo-consume demo-reminder \
-        coverage test-unit test-database test-warmup check-without-ed-visit purge-runtime purge reset clear
+        coverage test-unit test-database test-warmup purge-runtime purge reset clear
 
 # Executables
 COMPOSER      = composer
@@ -247,17 +247,17 @@ lint-trans-address: ## Fail on informal address (du, dein…) in German translat
 lint-trans-keys: ## Fail on a translation key defined twice in one file
 	@./bin/check-translation-keys
 
-lint-templates: ## Lint Twig template syntax (templates/, src/ and plugin templates)
-	@$(CONSOLE) lint:twig templates src plugins/ed-visit/templates --env=prod
+lint-templates: ## Lint Twig template syntax (templates/ and src/)
+	@$(CONSOLE) lint:twig templates src --env=prod
 
 # 3. Code style and refactoring (fix / check)
 swiss-knife: ## Apply Swiss Knife fixes (commented code, finalize classes)
-	@$(SWISS_KNIFE) check-commented-code src tests plugins
-	@$(SWISS_KNIFE) finalize-classes src tests plugins $(SWISS_KNIFE_FINALIZE_OPTS)
+	@$(SWISS_KNIFE) check-commented-code src tests
+	@$(SWISS_KNIFE) finalize-classes src tests $(SWISS_KNIFE_FINALIZE_OPTS)
 
 swiss-knife-check: ## Check for commented-out code and non-final classes
-	@$(SWISS_KNIFE) check-commented-code src tests plugins
-	@$(SWISS_KNIFE) finalize-classes src tests plugins --dry-run $(SWISS_KNIFE_FINALIZE_OPTS)
+	@$(SWISS_KNIFE) check-commented-code src tests
+	@$(SWISS_KNIFE) finalize-classes src tests --dry-run $(SWISS_KNIFE_FINALIZE_OPTS)
 
 rector: ## Run Rector
 	@$(RECTOR)
@@ -315,9 +315,6 @@ ARGS ?=
 
 test: ## Run tests (SUITE=all|unit|integration|functional|system|acceptance|materialized-view, PATH_ARG=tests/…, GROUP=, EXCLUDE_GROUP=, ARGS=)
 	@SUITE=$(SUITE) PATH_ARG=$(PATH_ARG) GROUP=$(GROUP) EXCLUDE_GROUP=$(EXCLUDE_GROUP) ./bin/run-tests --stop-on-failure --no-coverage $(ARGS)
-
-check-without-ed-visit: ## Install a temporary copy without the ED visit plugin package and smoke-test it (own test database, about 2 min)
-	@./bin/check-without-ed-visit
 
 testdox: ## Run tests with testdox (same SUITE/PATH_ARG/GROUP/EXCLUDE_GROUP/ARGS as test)
 	@SUITE=$(SUITE) PATH_ARG=$(PATH_ARG) GROUP=$(GROUP) EXCLUDE_GROUP=$(EXCLUDE_GROUP) ./bin/run-tests --testdox --no-coverage $(ARGS)

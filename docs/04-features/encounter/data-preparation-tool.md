@@ -9,7 +9,7 @@ shown on the landing page.
 
 Decisions: [ADR 026](../../02-architecture/decisions/026-encounter-data-context-and-exchange-format.md)
 (tool, CSP, profiles), [ADR 027](../../02-architecture/decisions/027-encounter-pseudonym-key.md) (key
-file, check value, prefixes). Output format: [exchange-format.md](../../../plugins/ed-visit/docs/exchange-format.md).
+file, check value, prefixes). Output format: [exchange-format.md](https://github.com/nplhse/cois-ed-visit/blob/main/docs/exchange-format.md).
 
 ## What it is
 
@@ -24,19 +24,19 @@ never leave the computer.
 | Part | Location |
 |---|---|
 | Core (parse, generic rule types, keys, export boundary, content check, local map storage, the guide's step logic `guide()`; no DOM, no network) | `src/Encounter/UI/DataPrep/js/data-prep-core.js` |
-| `ed_visit` schema module (age and gender, vitals, dispositions and care levels, departments, MTS catalog format) | `plugins/ed-visit/data-prep/js/ed-visit.js` |
+| `ed_visit` schema module (age and gender, vitals, dispositions and care levels, departments, MTS catalog format) | `cois-ed-visit/data-prep/js/ed-visit.js` |
 | Page logic | `src/Encounter/UI/DataPrep/js/data-prep-app.js` |
-| Contributions | `DataPrepContributionInterface` (`src/Encounter/Contract/DataPrep/`), registry `DataPrepContributions`; `EdVisitDataPrepContribution` (`plugins/ed-visit/src/UI/DataPrep/`), in tests `InpatientStayDataPrepContribution` |
-| Public profiles (declarative JSON) | `plugins/ed-visit/data-prep/profiles/` (`ed_visit`) |
-| MTS catalog: loaded at start from `GET /data-prep/mts-catalog.json` (the database catalog, ADR 032); bundled copy as offline fallback | endpoint `MtsCatalogForDataPrepController` (`MtsCatalog::toolCatalog()`); bundled `plugins/ed-visit/src/Application/Catalog/mts-de.json` (`MtsCatalog::bundledToolCatalog()`) |
+| Contributions | `DataPrepContributionInterface` (`src/Encounter/Contract/DataPrep/`), registry `DataPrepContributions`; `EdVisitDataPrepContribution` (`cois-ed-visit/src/UI/DataPrep/`), in tests `InpatientStayDataPrepContribution` |
+| Public profiles (declarative JSON) | `cois-ed-visit/data-prep/profiles/` (`ed_visit`) |
+| MTS catalog: loaded at start from `GET /data-prep/mts-catalog.json` (the database catalog, ADR 032); bundled copy as offline fallback | endpoint `MtsCatalogForDataPrepController` (`MtsCatalog::toolCatalog()`); bundled `cois-ed-visit/src/Application/Catalog/mts-de.json` (`MtsCatalog::bundledToolCatalog()`) |
 | Department names the import resolves (#1638): bundled when the tool is downloaded, no public endpoint (private reference data, ADR 020) | `EdVisitDataPrepContribution::catalogs()` (catalog `department-names`, format `encounter-name-list`, `DepartmentCatalogInterface::uniqueNames()`) |
-| `ed_visit` v1 field contract for the tool | `plugins/ed-visit/data-prep/schema/ed_visit.v1.json` (must equal `EdVisitDimension::fields(1)`, checked by `DataPrepContractTest`; no key rules, see [key rules](#key-rules)) |
+| `ed_visit` v1 field contract for the tool | `cois-ed-visit/data-prep/schema/ed_visit.v1.json` (must equal `EdVisitDimension::fields(1)`, checked by `DataPrepContractTest`; no key rules, see [key rules](#key-rules)) |
 | Template | `src/Encounter/UI/Twig/templates/data_prep/tool.html.twig` |
 | Renderer, version, changelog | `DataPrepToolRenderer`, `DataPrepRelease`, `DataPrepChangelog` in `src/Encounter/UI/DataPrep/` |
-| Local map template and example | `plugins/ed-visit/data-prep/local-map/{template,example}.json` (read by `LocalMapFiles` through the contribution) |
+| Local map template and example | `cois-ed-visit/data-prep/local-map/{template,example}.json` (read by `LocalMapFiles` through the contribution) |
 | Landing page and subpages | `ShowDataPrepGuideController`, `ShowDataPrepKeyController`, `DataPrepHospitals`; templates `guide`, `key` in `src/Encounter/UI/Twig/templates/data_prep/`. The `ed_visit` local map page: `ShowLocalMapController` and `templates/data_prep/local_map.html.twig` in the ED visit plugin (#2737) |
 | Routes (404 without a contribution, and no Tools card) | `GET /tools/data-prep` (landing page), `GET /tools/data-prep/key`, `GET /tools/data-prep/download`, `GET /tools/data-prep/local-map-{template,example}.json` (all `ROLE_ENCOUNTER_BETA`), `GET /data-prep/latest.json` and `GET /data-prep/mts-catalog.json` (public). The ED visit plugin adds `GET /tools/data-prep/local-map` (`ROLE_ENCOUNTER_BETA`) |
-| Tests | Core: `tests/Encounter/DataPrep/*.test.js` (`npm run test:js`), `tests/Encounter/Unit/UI/DataPrep/`, `tests/Encounter/Functional/Controller/DataPrepToolControllerTest.php`, `DataPrepGuideControllerTest.php`, `tests/Encounter/Integration/UI/DataPrep/`, with the `test_visit` contribution of the test bundle. `ed_visit`: `plugins/ed-visit/tests/JavaScript/DataPrep/`, `plugins/ed-visit/tests/{Unit,Integration}/UI/DataPrep/`, `EdVisitDataPrepLocalMapPageTest` |
+| Tests | Core: `tests/Encounter/DataPrep/*.test.js` (`npm run test:js`), `tests/Encounter/Unit/UI/DataPrep/`, `tests/Encounter/Functional/Controller/DataPrepToolControllerTest.php`, `DataPrepGuideControllerTest.php`, `tests/Encounter/Integration/UI/DataPrep/`, with the `test_visit` contribution of the test bundle. `ed_visit`: `cois-ed-visit/tests/JavaScript/DataPrep/`, `cois-ed-visit/tests/{Unit,Integration}/UI/DataPrep/`, `EdVisitDataPrepLocalMapPageTest` |
 
 The scripts are plain scripts without imports; the server inlines the core, the script modules of the
 contributions and the app into the file, and the Node tests load them as side-effect modules
@@ -73,7 +73,7 @@ query):
 
 ### MTS catalog
 
-The endpoint of the maintained MTS catalog is described in [data-preparation.md](../../../plugins/ed-visit/docs/data-preparation.md#mts-catalog) of the ED visit plugin.
+The endpoint of the maintained MTS catalog is described in [data-preparation.md](https://github.com/nplhse/cois-ed-visit/blob/main/docs/mts-catalog.md#where-the-catalog-is-used) of the ED visit plugin.
 
 ### Content Security Policy
 
@@ -119,7 +119,7 @@ key file is loaded or created. "Forget key" deletes the entry.
 
 Hospital-specific codes are never part of the public profile, the repository or the server; each hospital keeps
 its local map next to the key file and loads it per run (optional). The file format belongs to the schema; for
-`ed_visit` it is described in [data-preparation.md](../../../plugins/ed-visit/docs/data-preparation.md#local-map-private-per-hospital) of the ED visit plugin.
+`ed_visit` it is described in [data-preparation.md](https://github.com/nplhse/cois-ed-visit/blob/main/docs/data-preparation.md#local-map) of the ED visit plugin.
 
 ### Local map editor (1.1.0)
 
@@ -185,7 +185,7 @@ user-facing name of the local map (DE "Zuordnungen"). The last step happens in t
    the preview are folded below.
 5. Save: two rows, the changed mappings (only while they are not saved) and the exchange file, each with its
    own button, so that the browser asks for one file at a time. The exchange file name is `<schema>_<profile>_<first anchor date>_<last anchor date>.csv` (for ORBIS `ed_visit_orbis-mts_…`), UTF-8, LF, manifest line
-   first ([exchange-format.md](../../../plugins/ed-visit/docs/exchange-format.md#file)).
+   first ([exchange-format.md](https://github.com/nplhse/cois-ed-visit/blob/main/docs/exchange-format.md#file)).
 6. Upload: in the application; the tool uploads nothing. The step names the saved file, links the upload page
    (`app_import_new`, an absolute URL rendered into the file; a link the user opens, not a request, so the
    Content Security Policy is unchanged) and says where to keep the key file, the mappings, the exchange file
@@ -229,12 +229,12 @@ do not keep the guide at "assign".
 ## Transformation rules
 
 The allow-list is the profile: a column the profile does not map is dropped. Rules of the format
-(ranges, fingerprint, codes) are in [exchange-format.md](../../../plugins/ed-visit/docs/exchange-format.md); the tool implements:
+(ranges, fingerprint, codes) are in [exchange-format.md](https://github.com/nplhse/cois-ed-visit/blob/main/docs/exchange-format.md); the tool implements:
 
 | Topic | Rule |
 |---|---|
 | Rows | rows without case number or without both anchor timestamps are skipped and counted; so are rows without age (and without date of birth) or without a mappable gender, both required fields; a second row with the same fingerprint is skipped as duplicate |
-| Keys | `visit_fingerprint` and `case_key` exactly per [`ed-visit:v1`](../../../plugins/ed-visit/docs/exchange-format.md#visit-fingerprint-ed-visitv1), WebCrypto HMAC-SHA256 with the key file, built from the [key rules](#key-rules) the server renders |
+| Keys | `visit_fingerprint` and `case_key` exactly per [`ed-visit:v1`](https://github.com/nplhse/cois-ed-visit/blob/main/docs/exchange-format.md#visit-fingerprint), WebCrypto HMAC-SHA256 with the key file, built from the [key rules](#key-rules) the server renders |
 | Export boundary | only the fields of the active schema version reach the file (`exportFields()`); a schema module may read source values such as the case number or the date of birth, but never writes them |
 | Age | leading number of `Alter`; without it, age at the anchor date from `Geburtsdatum`; then limited to 0–130, which keeps 0 for infants and ages above 99 (#1981) |
 | Timestamps | `dd.mm.yyyy HH:MM[:SS]` with any whitespace between date and time; output `YYYY-MM-DDTHH:MM`, seconds cut; invalid values are emptied and counted |
@@ -248,7 +248,7 @@ The allow-list is the profile: a column the profile does not map is dropped. Rul
 
 ### ORBIS MTS value mapping (profile v1)
 
-The value mapping of the profile `orbis-mts` is described in the docs of the ED visit plugin: [data-preparation.md](../../../plugins/ed-visit/docs/data-preparation.md#orbis-mts-value-mapping-profile-v1).
+The value mapping of the profile `orbis-mts` is described in the docs of the ED visit plugin: [data-preparation.md](https://github.com/nplhse/cois-ed-visit/blob/main/docs/orbis-profile.md#values).
 
 ## Content check
 
@@ -309,7 +309,7 @@ and runs with the generic core alone.
    `vital`, `bloodPressure`, `disposition`, `department`) and `dropped`. Its required columns must not match
    the exports of another profile: several matches stop the tool.
 2. List it in its contribution's `profileFiles()`. The `ed_visit` contribution bundles the MTS catalog file
-   (`MtsCatalog::bundledToolCatalog()`) as offline fallback; a change to `plugins/ed-visit/src/Application/Catalog/mts-de.json`
+   (`MtsCatalog::bundledToolCatalog()`) as offline fallback; a change to `cois-ed-visit/src/Application/Catalog/mts-de.json`
    changes the tool only. The tool, the MTS glossary and the import read the catalog in the database, maintained
    in the back office (ADR 032).
 3. Add a synthetic sample and tests; `DataPrepContractTest` checks the codes against the schema.
@@ -340,7 +340,7 @@ file of the core tests names a path, a class or a table of the ED visit plugin.
   the regular import. Skipped without `node`.
 - An export-boundary test adds an unknown column; case numbers, names, dates of birth and the unknown column must
   not reach the file.
-- The ED visit plugin tests its contribution in `plugins/ed-visit/tests/JavaScript/DataPrep/` with the ORBIS sample
+- The ED visit plugin tests its contribution in `cois-ed-visit/tests/JavaScript/DataPrep/` with the ORBIS sample
   `orbis-mts-sample.csv`. `ed-visit-exchange-fixture.test.js` keeps the tool's output in
   `orbis-mts-sample.ed_visit.csv` and pins its bytes apart from the `tool=` version in the manifest (SHA-256): a
   change to the page or the guide must not change the exchange file (#2467). `EdVisitShippedDataPrepToolTest` checks

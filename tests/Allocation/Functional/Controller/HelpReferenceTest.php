@@ -27,7 +27,6 @@ final class HelpReferenceTest extends WebTestCase
     {
         yield 'glossary' => ['/help/glossary'];
         yield 'glossary page' => ['/help/glossary/urgency'];
-        yield 'MTS glossary' => ['/help/glossary/mts'];
         yield 'data catalog' => ['/help/data-catalog'];
         yield 'catalog object' => ['/help/data-catalog/allocation'];
     }
@@ -48,8 +47,6 @@ final class HelpReferenceTest extends WebTestCase
     {
         yield 'glossary' => ['/help/glossary'];
         yield 'glossary page' => ['/help/glossary/urgency'];
-        yield 'MTS glossary' => ['/help/glossary/mts'];
-        yield 'MTS diagram' => ['/help/glossary/mts/diagram/thoraxschmerz'];
     }
 
     /**
@@ -113,8 +110,6 @@ final class HelpReferenceTest extends WebTestCase
     {
         yield 'glossary hub' => ['/explore/glossary'];
         yield 'glossary page' => ['/explore/glossary/urgency'];
-        yield 'MTS glossary' => ['/explore/glossary/mts'];
-        yield 'MTS diagram' => ['/explore/glossary/mts/diagram/thoraxschmerz'];
         yield 'data catalog' => ['/explore/data-catalog'];
         yield 'catalog object' => ['/explore/data-catalog/allocation'];
     }

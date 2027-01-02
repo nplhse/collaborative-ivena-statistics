@@ -47,7 +47,7 @@ php bin/console app:fixtures:load-plugins --no-debug
 - Profile and seed come from the current configuration. The command does not know with which values the existing data was loaded.
 - The demo wizard (`app:demo:hospital:create`) does not run the plugins. Run the command afterwards.
 
-The ED visit plugin adds its visits this way ([sample data](../../plugins/ed-visit/docs/development.md#synthetic-data-generator)). How a plugin adds data: [Write a plugin](write-a-plugin.md#sample-data).
+The ED visit plugin adds its visits this way ([sample data](https://github.com/nplhse/cois-ed-visit/blob/main/docs/development/sample-data.md)). How a plugin adds data: [Write a plugin](write-a-plugin.md#sample-data).
 
 ### Partial groups
 
@@ -86,7 +86,7 @@ php bin/console doctrine:fixtures:load --group=minimal --no-interaction
 
 The allocation counts are those of the base data; scenarios add a few percent on top (a flu wave about 25 % for 2–4 weeks).
 
-`make reset` takes about 1½ minutes with the default `medium` (load about 60 s, closure rebuild about 20 s, about 1,300 closure intervals) and about 7 minutes with `realistic` (load about 85 s, closure rebuild about 340 s for about 26,000 closure intervals at the full closure shares; measured with #876, `FIXTURES_UNTIL=2026-09-30`). `large` takes longer still, mostly in the closure rebuild. The ED visit plugin comes on top ([duration](../../plugins/ed-visit/docs/development.md#synthetic-data-generator)). The KPI aggregation inside the load adds about 0.1 s per upload day: about 5 s with `realistic`, about 10 s with `large`. The load runs without debug mode: in debug mode Symfony keeps every SQL query in memory (`large` then needs over 800 MB instead of about 100 MB). A preset can set its own `months`; the synthetic catalog has 20 participating hospitals, so no preset can have more.
+`make reset` takes about 1½ minutes with the default `medium` (load about 60 s, closure rebuild about 20 s, about 1,300 closure intervals) and about 7 minutes with `realistic` (load about 85 s, closure rebuild about 340 s for about 26,000 closure intervals at the full closure shares; measured with #876, `FIXTURES_UNTIL=2026-09-30`). `large` takes longer still, mostly in the closure rebuild. The ED visit plugin comes on top ([duration](https://github.com/nplhse/cois-ed-visit/blob/main/docs/development/sample-data.md)). The KPI aggregation inside the load adds about 0.1 s per upload day: about 5 s with `realistic`, about 10 s with `large`. The load runs without debug mode: in debug mode Symfony keeps every SQL query in memory (`large` then needs over 800 MB instead of about 100 MB). A preset can set its own `months`; the synthetic catalog has 20 participating hospitals, so no preset can have more.
 
 The demo user `foo` owns one of the active hospitals, drawn with the seed: the same seed gives the same hospital, another seed another one. In `single` it owns the only one.
 
@@ -182,7 +182,7 @@ Loading the fixtures deletes everything in the database, including the users. `a
 
 `doctrine:fixtures:load` purges the database before loading. In `dev` and `test`, a materialized-view-aware purger drops overview MVs before truncate and recreates them afterward (`MaterializedViewAwareOrmPurger`).
 
-Loading fixtures is not a complete reset. Curated state that is seeded by a migration and reviewed in the app stays. Plugins name these tables and the work after the purge themselves (`FixturePurgeParticipantInterface`, tag `app.fixtures.purge_participant`, #1300). The ED visit plugin keeps its curated catalog and plausibility areas ([development.md](../../plugins/ed-visit/docs/development.md#fixture-purge)).
+Loading fixtures is not a complete reset. Curated state that is seeded by a migration and reviewed in the app stays. Plugins name these tables and the work after the purge themselves (`FixturePurgeParticipantInterface`, tag `app.fixtures.purge_participant`, #1300). The ED visit plugin keeps its curated catalog and plausibility areas ([sample data](https://github.com/nplhse/cois-ed-visit/blob/main/docs/development/sample-data.md)).
 
 For a complete reset, including the areas back to their migration seed, use `make reset` (drops the database, runs the migrations, loads the fixtures).
 

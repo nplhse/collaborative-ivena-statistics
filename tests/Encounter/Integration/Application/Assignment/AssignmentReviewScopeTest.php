@@ -15,7 +15,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * The conflicts a reviewer may see (#2900): the schemas of the plugins the reviewer holds REVIEW for, with the
- * plugins of the test kernel (`ed_visit`; `inpatient_stay` with the schemas `inpatient_stay` and `test_visit`).
+ * plugins of the test kernel (`inpatient_stay` with the schemas `inpatient_stay` and `test_visit`).
  */
 #[ResetDatabase]
 final class AssignmentReviewScopeTest extends KernelTestCase
@@ -28,7 +28,7 @@ final class AssignmentReviewScopeTest extends KernelTestCase
     public static function grants(): iterable
     {
         yield 'review for all plugins' => [null, [EncounterGrantAction::Review], null];
-        yield 'review for the ED plugin' => ['ed_visit', [EncounterGrantAction::Review], ['ed_visit']];
+        yield 'review for a plugin without schema' => ['hospital_notes', [EncounterGrantAction::Review], []];
         yield 'review for the test bundle' => ['inpatient_stay', [EncounterGrantAction::Review], ['inpatient_stay', 'test_visit']];
         yield 'view cases for all plugins' => [null, [EncounterGrantAction::ViewCases], []];
     }

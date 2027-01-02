@@ -1,8 +1,8 @@
 # ADR 030: Matching ED visits with IVENA allocations
 
-**Status:** accepted
+**Status:** moved to the ED visit plugin as its [ADR 001](https://github.com/nplhse/cois-ed-visit/blob/main/docs/decisions/001-encounter-allocation-matching.md)
 
-Later decisions about this topic that concern only the ED visit plugin are recorded in its [decisions](../../../plugins/ed-visit/docs/decisions/README.md) ([ADR 057](057-plugins-as-separate-packages.md)).
+This decision belongs to the ED visit plugin, which has its own repository since January 2027 ([ADR 061](061-application-installations-and-plugins.md)). The ADR of the plugin is the one that is maintained. This text stays as an archive with its history and its issue numbers, and is not updated any more. Paths that start with `plugins/ed-visit/` are now in the [repository of the plugin](https://github.com/nplhse/cois-ed-visit).
 
 Amended by [ADR 037](037-encounter-case-hub-and-schema-plugins.md): matching belongs to the `ed_visit` schema.
 
@@ -111,7 +111,7 @@ replays (`app:encounter:evaluate-matcher --weights=<version>`) can start from th
 
 | Version | Change | Status |
 |---|---|---|
-| `1.0.0` | points set by judgement (feature table in the [encounter docs](../../../plugins/ed-visit/docs/matching.md)) | replaced by `1.1.0` |
+| `1.0.0` | points set by judgement (feature table in the [encounter docs](https://github.com/nplhse/cois-ed-visit/blob/main/docs/matching.md)) | replaced by `1.1.0` |
 | `1.1.0` | `time.near` +2 → +3; `sex.different` −4 → −2; everything else as in `1.0.0` | replaced by `1.2.0` |
 | `1.2.0` | plausibility bonus in pass 2 from the active snapshot (cap +3); ambulance (RTW) with IVENA "with physician" +1 instead of −1 ([amendment](#amendment-matcher-120)) | production (#1154) |
 

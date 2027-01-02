@@ -20,12 +20,12 @@ use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
- * Removing an assignment by hand in the case file (#1300, #1375) with the ED visit plugin installed: encounter A
+ * Removing an assignment by hand in the case file (#1300, #1375): encounter A
  * has no ED visit (as after its ED import was deleted), only a stay of the test bundle `inpatient_stay`, and is
  * assigned to allocation X. No schema returns a course for A, so a reviewer R may remove the assignment; a case
  * viewer V may not. Both have access to the hospital (#1566). An assignment the ED visit decides cannot be removed:
  * HospitalCourseCardTest::testAnAssignmentTheEdVisitDecidesCannotBeRemovedByHand of the ED visit plugin;
- * without the plugin: EdVisitBundleDisabledTest::testAReviewerRemovesAnAssignmentByHand.
+ * without any record: InpatientStayWorkflowTest::testAReviewerRemovesAnAssignmentByHand.
  *
  * Moved/covered (from InpatientStayImportTest::testUploadReportCaseFileConflictsExploreReprocessingAndDeletion):
  * - offering the schema in the upload form under its label, and no encounter upload without grant →

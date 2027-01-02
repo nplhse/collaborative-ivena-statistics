@@ -25,11 +25,11 @@ plugins; review in [encounter-schema-plugins-review.md](encounter-schema-plugins
 **Where the code lives (#1300):** the core of the treatment case (encounter, keys, grants, import shell,
 assignments and conflicts, cleanup, data preparation tool) is in `src/Encounter`; the ED visit schema with MTS
 (import, catalog and curation, plausibility, matching, review and validation, visit pages, case file course) is
-the plugin [`plugins/ed-visit`](../../../plugins/ed-visit/README.md) (`Cois\Plugin\EdVisit\…`), including the
+the plugin [cois-ed-visit](https://github.com/nplhse/cois-ed-visit) (`Cois\Plugin\EdVisit\…`), including the
 encounter analytics page under Statistics, the synthetic ED data with its fixture and the `ed_visit` contribution
 to the data preparation tool (#1301); what only the plugin does is described in its
-[docs](../../../plugins/ed-visit/docs/README.md). URLs, route names and texts are unchanged. The application also runs without
-the plugin ([plugin README](../../../plugins/ed-visit/README.md#installation)).
+[docs](https://github.com/nplhse/cois-ed-visit/blob/main/docs/README.md). Paths that start with `cois-ed-visit/` are in its repository. The application
+does not contain the plugin; an installation adds it ([installation](https://github.com/nplhse/cois-ed-visit#installation)).
 
 ## Flow
 
@@ -38,7 +38,7 @@ the plugin ([plugin README](../../../plugins/ed-visit/README.md#installation)).
    ([data-preparation-tool.md](data-preparation-tool.md#landing-page)).
 2. In the browser, the tool reads the vendor export and the hospital's key file, drops identifying
    columns, computes the visit fingerprint and writes a canonical `ed_visit` file
-   ([exchange-format.md](../../../plugins/ed-visit/docs/exchange-format.md)).
+   ([exchange-format.md](https://github.com/nplhse/cois-ed-visit/blob/main/docs/exchange-format.md)).
 3. A user with the upload grant uploads that file and confirms that it was produced with the tool and that
    the participation is agreed with the hospital's data protection and the data may be used on the platform.
 4. The server validates manifest, header, key check value and content, skips known visits (counted
@@ -55,7 +55,7 @@ public update check `/data-prep/latest.json` and the version options `app.encoun
 `/tools/data-prep` (getting started, versions, changelog) with subpages for the key file and the
 local map, and the local map editor in the tool (1.1.0). #1157 added the public MTS catalog
 `/data-prep/mts-catalog.json` for the tool (1.2.0) and provisional catalog entries created by the import
-([MTS glossary](../../../plugins/ed-visit/docs/mts-glossary.md)).
+([MTS glossary](https://github.com/nplhse/cois-ed-visit/blob/main/docs/mts-glossary.md)).
 
 ## Model
 
@@ -82,8 +82,8 @@ Implemented in #1047:
   (`retriage_*`), `EncounterDisposition` (`disposition_code`, `disposition_care_level`) and
   `InitialVitals` (`vitals_*`). The admitting department is a foreign key to the department catalog
   (`SET NULL` when the department is deleted). Code lists are backed enums in
-  `plugins/ed-visit/src/Domain/Enum/`; the isolation set is a sorted JSON list of codes. MTS diagram and
-  indicator are stored as codes of the MTS catalog ([MTS glossary](../../../plugins/ed-visit/docs/mts-glossary.md)). No dimension tables:
+  `cois-ed-visit/src/Domain/Enum/`; the isolation set is a sorted JSON list of codes. MTS diagram and
+  indicator are stored as codes of the MTS catalog ([MTS glossary](https://github.com/nplhse/cois-ed-visit/blob/main/docs/mts-glossary.md)). No dimension tables:
   every field belongs to exactly one visit.
 - **Identity:** internal `visit_uid` (UUID v7), unique `(hospital_id, key_generation,
   visit_fingerprint)`. The row also stores the fingerprint anchor (`anchor_at`, `anchor_source`:
@@ -187,7 +187,7 @@ value and inserts row by row with `insertIfNew()`: known visits count as duplica
 the import. The key generation is also checked before a reprocess removes the import's data, so a
 reprocess after a key change keeps the visits. In the same commit, MTS diagram and indicator codes (initial
 triage and retriage) of the new visits that resolve to nothing become provisional catalog entries
-([MTS glossary](../../../plugins/ed-visit/docs/mts-glossary.md), #1157); the visits keep the codes as sent.
+([MTS glossary](https://github.com/nplhse/cois-ed-visit/blob/main/docs/mts-glossary.md), #1157); the visits keep the codes as sent.
 
 **Suspected duplicates**: a new visit with the same `case_key` as another visit of the hospital and key
 generation (earlier, or earlier in the same file) and a time anchor at most 15 minutes away is inserted
@@ -233,7 +233,7 @@ input (for example a later documented ED admission) is handled by `VisitReplacem
 exactly one visit of a `case_key` left the file and exactly one new row with that `case_key` is no known visit, the
 new row takes over the old encounter (id, `visit_uid`/URL, records of other schemas) with its new values; its
 confirmed links become proposals marked "previously confirmed", rejected pairs, automatic links and open proposals
-go, and the effective assignment is released ([carry-over](../../../plugins/ed-visit/docs/matching.md#carry-over-on-reprocess)). With several visits on one
+go, and the effective assignment is released ([carry-over](https://github.com/nplhse/cois-ed-visit/blob/main/docs/matching-runs.md#carry-over-on-reprocess)). With several visits on one
 side of a `case_key` the new rows get new encounters and the old encounters release their assignment at once. Other
 new rows make new visits as before. Schemas without reconciliation (`inpatient_stay`) are removed and written again
 in the same transaction.
@@ -380,7 +380,7 @@ also when Messenger gives up after retries; there are no thresholds until runs h
 ([observability-sentry.md](../../05-operations/observability-sentry.md#imports), #1070).
 
 **Afterwards**: a successful run with new visits dispatches `EncountersImported` (hospital, import, anchor
-days of the inserted visits); the matcher reruns those days ([Matching](../../../plugins/ed-visit/docs/matching.md)).
+days of the inserted visits); the matcher reruns those days ([Matching](https://github.com/nplhse/cois-ed-visit/blob/main/docs/matching.md)).
 
 ## Key change
 
@@ -522,31 +522,31 @@ its visits and adds its MTS diagrams and indicators to that submenu itself (#246
 
 ## Matching
 
-Described in the docs of the ED visit plugin: [matching.md](../../../plugins/ed-visit/docs/matching.md).
+Described in the docs of the ED visit plugin: [matching.md](https://github.com/nplhse/cois-ed-visit/blob/main/docs/matching.md).
 
 ## Plausibility table
 
-Described in the docs of the ED visit plugin: [plausibility.md](../../../plugins/ed-visit/docs/plausibility.md).
+Described in the docs of the ED visit plugin: [plausibility.md](https://github.com/nplhse/cois-ed-visit/blob/main/docs/plausibility.md).
 
 ## Match review
 
-Described in the docs of the ED visit plugin: [match-review.md](../../../plugins/ed-visit/docs/match-review.md).
+Described in the docs of the ED visit plugin: [match-review.md](https://github.com/nplhse/cois-ed-visit/blob/main/docs/match-review.md).
 
 ## Match validation
 
-Described in the docs of the ED visit plugin: [match-review.md](../../../plugins/ed-visit/docs/match-review.md).
+Described in the docs of the ED visit plugin: [match-validation.md](https://github.com/nplhse/cois-ed-visit/blob/main/docs/match-validation.md).
 
 ## Statistics in the pilot
 
-Described in the docs of the ED visit plugin: [statistics-and-pages.md](../../../plugins/ed-visit/docs/statistics-and-pages.md).
+Described in the docs of the ED visit plugin: [statistics.md](https://github.com/nplhse/cois-ed-visit/blob/main/docs/statistics.md).
 
 ## MTS glossary
 
-Described in the docs of the ED visit plugin: [mts-glossary.md](../../../plugins/ed-visit/docs/mts-glossary.md).
+Described in the docs of the ED visit plugin: [mts-glossary.md](https://github.com/nplhse/cois-ed-visit/blob/main/docs/mts-glossary.md).
 
 ## Synthetic data
 
-Described in the docs of the ED visit plugin: [development.md](../../../plugins/ed-visit/docs/development.md).
+Described in the docs of the ED visit plugin: [sample-data.md](https://github.com/nplhse/cois-ed-visit/blob/main/docs/development/sample-data.md).
 
 ## Tools section
 
@@ -562,7 +562,7 @@ naming rules: [tools.md](../tools.md).
 | ED match validation | `app_tools_encounter_review` with `mode=validation` | the same entry with the validation counts per hospital, linking to `/tools/encounter-review/{id}/validation` |
 | Encounter data preparation | `app_tools_data_prep` | `/tools/data-prep`, `/tools/data-prep/key`, `/tools/data-prep/local-map`, `/tools/data-prep/download` |
 | Assignment conflicts (#1274, #1307) | `app_tools_encounter_assignments` | `/tools/encounter-assignments` (data pool: open conflicts, records left unassigned for now and newest open conflict of each hospital with grant `REVIEW`; administrators: every hospital with conflicts; #1402), `/tools/encounter-assignments/{id}` (DataTable with two tabs: open ambiguous and contradictory records of attaching schemas with their candidates, each linking to its detail page `/tools/encounter-assignments/{id}/conflicts/{pendingId}` with the two decisions, and, read only, the records left unassigned for now; each the newest 200, #1402), `POST /tools/encounter-assignments/{id}/conflicts/{pendingId}/assign\|defer` (`app_tools_encounter_assignments_decide`) |
-| PZC × MTS plausibility table (also needs `ROLE_ENCOUNTER_CATALOG_REVIEWER`, [above](../../../plugins/ed-visit/docs/plausibility.md)) | `app_tools_encounter_plausibility*` | `/tools/encounter-plausibility`, `…/areas/new`, `…/areas/{code}/edit`, `…/areas/{code}/delete`, `…/snapshots/{id}`, `…/snapshots/{id}/{activate,retire,delete}` |
+| PZC × MTS plausibility table (also needs `ROLE_ENCOUNTER_CATALOG_REVIEWER`, [above](https://github.com/nplhse/cois-ed-visit/blob/main/docs/plausibility.md)) | `app_tools_encounter_plausibility*` | `/tools/encounter-plausibility`, `…/areas/new`, `…/areas/{code}/edit`, `…/areas/{code}/delete`, `…/snapshots/{id}`, `…/snapshots/{id}/{activate,retire,delete}` |
 
 There is no encounter entry in the main navigation anymore: descriptive figures are in Statistics
 (`/statistics/encounter-analytics`), the MTS glossary and the case card in Explore, the upload in Import and
@@ -577,7 +577,7 @@ where it is.
 ## Governance
 
 Before the first real upload the pilot hospital documents the data flow:
-[governance.md](../../../plugins/ed-visit/docs/governance.md).
+[governance.md](https://github.com/nplhse/cois-ed-visit/blob/main/docs/governance.md).
 
 ## Steps
 

@@ -7,21 +7,19 @@ namespace App\Tests\Support\Kernel;
 use App\Tests\Fixtures\Plugin\InpatientStay\InpatientStayTestBundle;
 use App\Tests\Support\Encounter\Probe\ProbeDimension;
 use App\Tests\Support\Encounter\Probe\ProbeSchemaHandler;
-use Cois\Plugin\EdVisit\EdVisitBundle;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
- * The application without any encounter schema: neither the ED visit plugin nor the test bundle `inpatient_stay`,
- * and without the test-only schema `probe` that config/services/encounter_probe_test.yaml registers.
+ * The application without any encounter schema: without the test bundle `inpatient_stay` and without the test-only schema `probe` that config/services/encounter_probe_test.yaml registers.
  */
 final class KernelWithoutEncounterSchemas extends KernelWithoutBundles
 {
     #[\Override]
     protected function withoutBundles(): array
     {
-        return [EdVisitBundle::class, InpatientStayTestBundle::class];
+        return [InpatientStayTestBundle::class];
     }
 
     #[\Override]

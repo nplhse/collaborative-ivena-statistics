@@ -14,6 +14,15 @@ Commands that write data preview by default. Run them without `--apply` first, r
 
 ## v0.5.x-beta → v0.6-beta
 
+### The application contains no plugin any more (#2758)
+
+The ED visit plugin has its own repository, [cois-ed-visit](https://github.com/nplhse/cois-ed-visit). An instance that
+uses ED visits must not be deployed from the repository of the application alone: the ED pages, imports and matching
+would be missing. The ED data would stay in the database. Such an instance becomes an installation of its own that requires
+the application and the plugin ([ADR 061](../02-architecture/decisions/061-application-installations-and-plugins.md)).
+
+An instance without ED data needs no step.
+
 ### Commands that delete data (#2757)
 
 No step for a running installation. Replace these commands in your own scripts:

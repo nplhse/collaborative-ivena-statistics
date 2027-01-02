@@ -1,8 +1,8 @@
 # ADR 050: Carry over match decisions when an import is reprocessed
 
-**Status:** accepted
+**Status:** moved to the ED visit plugin as its [ADR 004](https://github.com/nplhse/cois-ed-visit/blob/main/docs/decisions/004-carry-over-of-match-decisions-on-reprocess.md)
 
-Later decisions about this topic that concern only the ED visit plugin are recorded in its [decisions](../../../plugins/ed-visit/docs/decisions/README.md) ([ADR 057](057-plugins-as-separate-packages.md)).
+This decision belongs to the ED visit plugin, which has its own repository since January 2027 ([ADR 061](061-application-installations-and-plugins.md)). The ADR of the plugin is the one that is maintained. This text stays as an archive with its history and its issue numbers, and is not updated any more. Paths that start with `plugins/ed-visit/` are now in the [repository of the plugin](https://github.com/nplhse/cois-ed-visit).
 
 Amends the consequences of [ADR 029](029-encounter-import-lifecycle.md) and
 [ADR 030](030-encounter-allocation-matching.md) for reprocessing, requeueing and the deduplication of

@@ -517,6 +517,18 @@ open (#2757). Where the text above says something else, these points apply:
 - **Scope:** application 0.6.0 contains the separation and the changes it needs, and no change of the database schema.
   The migration baseline (#2755) and the removal of plugin data (#2752) follow with 0.7.0. Until then an installation
   without the plugin still has the tables and the MTS data that core migrations create.
+- **Plugin in its own repository:** `plugins/ed-visit` is removed from the application with 0.6.0 (#2758). The plugin lives
+  in [cois-ed-visit](https://github.com/nplhse/cois-ed-visit).
+- **Local development:** there is no `make plugin-link` and no `make plugin-unlink`. `make install` of the plugin adds the
+  plugin to a separate checkout of the application with `composer config` and `composer require`. This uses Composer and
+  Symfony Flex only. It changes files of that checkout, so the checkout is used for nothing else.
+- **Checks without the plugin:** the repository of the application contains no plugin, so its CI tests exactly this case.
+  `make check-without-ed-visit` and its CI job are removed.
+- **Generated migrations:** until #2755, the core migrations create the tables of the ED visit plugin also in an
+  application without the plugin. `EdVisitTables` hides them from the schema diff while the plugin is not installed, so
+  a generated core migration does not drop them. This is not the schema filter that this ADR rejects under
+  "Alternatives": that one was about tables that plugins create. Here the application creates the tables itself, and the
+  list goes with #2755.
 
 The plugin API, its version and the rules for migrations and data of a removed plugin do not change.
 

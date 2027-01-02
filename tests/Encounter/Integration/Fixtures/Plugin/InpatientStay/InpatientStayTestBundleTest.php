@@ -9,7 +9,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The test-only schema bundle `inpatient_stay` (ADR 037) is registered in the test environment like an installed
- * plugin bundle, so the tests of the schema API run against a second schema next to `ed_visit`.
+ * plugin bundle, so the tests of the schema API run against a schema of a plugin.
  */
 final class InpatientStayTestBundleTest extends KernelTestCase
 {

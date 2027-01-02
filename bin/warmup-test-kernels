@@ -6,7 +6,7 @@ declare(strict_types=1);
 /*
  * Compiles the containers the tests boot, so those tests do not build them in-process (#1343): the regular test
  * kernel, whose cache warmers also write the route caches of OpensByIdTargets and RouteMethodCatalog (#2212), the
- * test kernels without bundles (#1300 step 5), the kernel of the test installation (ADR 061) and the demo kernel of
+ * test kernel without encounter schemas (#1300 step 5), the kernel of the test installation (ADR 061) and the demo kernel of
  * DemoEnvironmentConfigTest. Each one takes a minute or more under coverage and blocks a ParaTest worker.
  *
  * Warming the regular test kernel also loads the routes once, which is the only moment EasyAdmin stores its list of
@@ -19,7 +19,6 @@ declare(strict_types=1);
 
 use App\Kernel;
 use App\Tests\Fixtures\Installation\Kernel as InstallationKernel;
-use App\Tests\Support\Kernel\KernelWithoutEdVisit;
 use App\Tests\Support\Kernel\KernelWithoutEncounterSchemas;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -39,7 +38,6 @@ $debug = (bool) $_SERVER['APP_DEBUG'];
 // DemoEnvironmentConfigTest boots it with debug on, so it rebuilds itself when a file changes.
 $kernels = [
     [new Kernel('test', $debug), true],
-    [new KernelWithoutEdVisit('test', $debug), true],
     [new KernelWithoutEncounterSchemas('test', $debug), true],
     [new InstallationKernel('test', $debug), true],
     [new Kernel('demo', true), false],

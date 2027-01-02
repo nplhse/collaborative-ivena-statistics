@@ -37,7 +37,7 @@ final class CrudDefaultSortTest extends KernelTestCase
         $root = \dirname(__DIR__, 4);
         $finder = new Finder()
             ->files()
-            ->in([$root.'/src', $root.'/plugins/*/src'])
+            ->in([$root.'/src', ...glob($root.'/plugins/*/src', \GLOB_ONLYDIR)])
             ->name('*CrudController.php')
             ->notName('Abstract*');
 

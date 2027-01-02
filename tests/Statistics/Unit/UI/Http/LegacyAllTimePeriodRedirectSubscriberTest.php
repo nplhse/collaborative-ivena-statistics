@@ -49,12 +49,12 @@ final class LegacyAllTimePeriodRedirectSubscriberTest extends TestCase
     public function testRedirectsStatisticsPagesOfPlugins(): void
     {
         $response = $this->dispatch(
-            Request::create('/statistics/encounter-analytics?hospital=1&period=all_time'),
+            Request::create('/statistics/plugin-page?hospital=1&period=all_time'),
             'Acme\\Plugin\\UI\\Http\\Controller\\StatisticsPageController::index',
         );
 
         self::assertInstanceOf(RedirectResponse::class, $response);
-        self::assertSame('/statistics/encounter-analytics?hospital=1&period=all', $response->getTargetUrl());
+        self::assertSame('/statistics/plugin-page?hospital=1&period=all', $response->getTargetUrl());
     }
 
     /**

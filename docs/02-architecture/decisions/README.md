@@ -6,7 +6,7 @@ This directory contains Architecture Decision Records (ADRs) for significant, ir
 
 Each ADR includes:
 
-- **Status** — proposed, accepted, deprecated, superseded
+- **Status** — proposed, accepted, deprecated, superseded, moved (a plugin maintains the decision, the text here is an archive)
 - **Context** — the problem or forces at play
 - **Decision** — what was decided
 - **Consequences** — positive and negative outcomes
@@ -45,10 +45,10 @@ Each ADR includes:
 | [027](027-encounter-pseudonym-key.md) | Hospital-held pseudonym key with key generations | accepted |
 | [028](028-encounter-access-grants.md) | Encounter access grants independent of hospital permissions (amended: ADR 059) | accepted |
 | [029](029-encounter-import-lifecycle.md) | Encounter import lifecycle: one visit, one owning import (amended: ADR 037, ADR 050) | accepted |
-| [030](030-encounter-allocation-matching.md) | Matching ED visits with IVENA allocations (amended: matcher 1.2.0, ADR 037, ADR 050) | accepted |
+| [030](030-encounter-allocation-matching.md) | Matching ED visits with IVENA allocations (amended: matcher 1.2.0, ADR 037, ADR 050) | moved to the ED visit plugin |
 | [031](031-tools-section-and-tool-registry.md) | Tools section and tool registry (amended: topics #1201, data export #1633) | accepted |
-| [032](032-mts-catalog-as-maintained-data.md) | MTS catalog as maintained data | accepted |
-| [033](033-learning-plausibility-table.md) | Learning plausibility table for PZC and MTS diagram | accepted |
+| [032](032-mts-catalog-as-maintained-data.md) | MTS catalog as maintained data | moved to the ED visit plugin |
+| [033](033-learning-plausibility-table.md) | Learning plausibility table for PZC and MTS diagram | moved to the ED visit plugin |
 | [034](034-performance-monitoring-in-sentry.md) | Performance monitoring in Sentry, usage analytics without APM | accepted |
 | [035](035-navigation-tree-and-contextual-sidebar.md) | One navigation tree and a contextual sidebar for Statistics and Explore | accepted |
 | [036](036-page-editor-draft-copy.md) | Draft copy for autosave in the page block editor | accepted |
@@ -65,7 +65,7 @@ Each ADR includes:
 | [047](047-inline-style-attributes-allowed-by-csp.md) | Inline style attributes stay allowed by the Content Security Policy | accepted |
 | [048](048-dedicated-key-for-persistent-hashes.md) | Dedicated key for persistent hashes | accepted |
 | [049](049-column-privileges-for-the-export-role.md) | Column privileges for the export role | accepted |
-| [050](050-carry-over-of-match-decisions-on-reprocess.md) | Carry over match decisions when an import is reprocessed | accepted |
+| [050](050-carry-over-of-match-decisions-on-reprocess.md) | Carry over match decisions when an import is reprocessed | moved to the ED visit plugin |
 | [051](051-chosen-submission-rhythm.md) | Chosen submission rhythm per hospital instead of the derived upload cycle | accepted |
 | [052](052-account-removal-by-pseudonymisation-in-place.md) | Account removal by pseudonymisation in place, and removal of a hospital's data (amended: ADR 057) | accepted |
 | [053](053-platform-support-policy.md) | Platform support policy for 1.0 | accepted |
