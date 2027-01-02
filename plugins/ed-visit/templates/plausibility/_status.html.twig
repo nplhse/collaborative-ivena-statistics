@@ -1,3 +1,0 @@
-{# Status of a plausibility snapshot (ADR 033) as a badge. Expects `snapshot`. #}
-{% set variants = {draft: 'yellow', active: 'green', retired: 'secondary'} %}
-<twig:Badge :variant="variants[snapshot.status.value]" data-test="encounter-plausibility-status" data-status="{{ snapshot.status.value }}">{{ snapshot.status|trans }}</twig:Badge>

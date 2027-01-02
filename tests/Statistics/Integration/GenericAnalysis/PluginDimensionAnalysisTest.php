@@ -21,6 +21,7 @@ use App\Statistics\GenericAnalysis\Domain\Enum\AnalysisFilterOperator;
 use App\Statistics\GenericAnalysis\Infrastructure\Query\GenericAllocationAnalysisQuery;
 use App\Tests\Support\Encounter\EncounterAllocationFixtures;
 use App\Tests\Support\Encounter\EncounterDataFixtures;
+use App\Tests\Support\Statistics\PluginAnalysisSupport;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -44,6 +45,7 @@ final class PluginDimensionAnalysisTest extends KernelTestCase
 {
     use EncounterAllocationFixtures;
     use EncounterDataFixtures;
+    use PluginAnalysisSupport;
 
     private Hospital $hospital;
 
@@ -145,6 +147,22 @@ final class PluginDimensionAnalysisTest extends KernelTestCase
         self::assertSame(['total' => 6, 'included' => 2, 'all' => 6], $this->dataBasis($this->query('urgency', [], $lengthOfStay)));
         self::assertSame(['total' => 3, 'included' => 2, 'all' => 3], $this->dataBasis($this->query($lengthOfStay, [$linked])));
         self::assertSame(['total' => 6, 'included' => 2, 'all' => 6], $this->dataBasis($this->query('urgency', [])->withMeasure('inpatient_stay.length_of_stay')));
+    }
+
+    /**
+     * Two plugin dimensions, counted with the test support that plugins use: allocation 3 stays under 3 days, 4 stays 3
+     * to 7 days; the other four have no value on both axes.
+     */
+    public function testTwoPluginDimensionsCountOnlyTheAllocationsWithBothValues(): void
+    {
+        self::bootKernel();
+        $this->seedFixture();
+
+        $counts = $this->countAllocationsByTwo($this->hospital, 'inpatient_stay.linkage', 'inpatient_stay.length_of_stay_class');
+        $basis = $this->dataBasisOf($this->hospital, 'inpatient_stay.linkage', 'inpatient_stay.length_of_stay_class');
+
+        self::assertEqualsCanonicalizing(['linked' => ['3_to_7_days' => 1, 'under_3_days' => 1]], $counts);
+        self::assertSame(['total' => 6, 'included' => 2], $basis);
     }
 
     /**

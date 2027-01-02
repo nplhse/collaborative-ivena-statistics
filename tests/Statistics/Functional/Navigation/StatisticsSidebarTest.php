@@ -25,7 +25,7 @@ final class StatisticsSidebarTest extends WebTestCase
         self::assertSelectorExists('[data-testid="sidebar-statistics"]');
         self::assertSelectorExists('[data-testid="sidebar-entry-top-lists"].active');
         self::assertSelectorNotExists('[data-testid="sidebar-group-closures"]');
-        self::assertSelectorNotExists('[data-testid="sidebar-entry-encounter-analytics"]');
+        self::assertSelectorNotExists('[data-testid="sidebar-entry-inpatient-stays"]');
         self::assertSame(
             ['Allocations', 'Comparisons', 'Capacity & closures', 'Own analyses'],
             $crawler->filter('[data-testid="sidebar-statistics"] .nav-section-title:not(.site-sidebar__divider)')->each(static fn (Crawler $node): string => trim($node->text())),
@@ -38,7 +38,7 @@ final class StatisticsSidebarTest extends WebTestCase
         $this->get($this->client(['ROLE_USER', 'ROLE_PARTICIPANT', 'ROLE_ENCOUNTER_BETA']), '/statistics/top-lists');
 
         self::assertSelectorNotExists('[data-testid="sidebar-group-closures"] .site-sidebar__badge', 'Closure Analytics left the beta (#1350).');
-        self::assertSelectorTextContains('[data-testid="sidebar-entry-encounter-analytics"] .site-sidebar__badge.bg-azure-lt', 'Beta');
+        self::assertSelectorTextContains('[data-testid="sidebar-entry-inpatient-stays"] .site-sidebar__badge.bg-azure-lt', 'Beta');
     }
 
     public function testClosuresAreShownOnlyWithBothRolesThePagesRequire(): void

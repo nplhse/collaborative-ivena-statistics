@@ -48,7 +48,6 @@ final class InpatientStayStatisticsPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-testid="inpatient-stay-statistics-count"]', '2 stays admitted in the period');
         self::assertSelectorExists('[data-testid="sidebar-entry-inpatient-stays"]');
-        self::assertSelectorExists('[data-testid="sidebar-entry-encounter-analytics"]', 'Both plugins add to the clinical group.');
         self::assertSelectorTextContains('.page-header', $hospital->getName());
     }
 

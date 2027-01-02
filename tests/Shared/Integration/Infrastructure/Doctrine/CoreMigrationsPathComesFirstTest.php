@@ -10,7 +10,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 /**
  * Without `--namespace`, `doctrine:migrations:diff` and `doctrine:migrations:generate` write into the first
  * migrations path. Plugin bundles prepend their paths, so they list the core path first; otherwise a core migration
- * lands in a plugin (#1725). The test kernel loads both the ED visit plugin and the InpatientStay test plugin.
+ * lands in a plugin (#1725). The test kernel loads the test plugins InpatientStay and HospitalNotes.
  */
 final class CoreMigrationsPathComesFirstTest extends KernelTestCase
 {
@@ -24,6 +24,6 @@ final class CoreMigrationsPathComesFirstTest extends KernelTestCase
 
         self::assertSame('DoctrineMigrations', array_key_first($directories));
         self::assertSame(self::$kernel?->getProjectDir().'/migrations', $directories['DoctrineMigrations']);
-        self::assertArrayHasKey('Cois\Plugin\EdVisit\Migrations', $directories);
+        self::assertArrayHasKey('App\Tests\Fixtures\Plugin\InpatientStay\Migrations', $directories);
     }
 }

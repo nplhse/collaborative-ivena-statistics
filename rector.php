@@ -7,14 +7,12 @@ use Rector\Doctrine\Set\DoctrineSetList;
 use Rector\Symfony\Set\SymfonySetList;
 
 $entityPath = __DIR__.'/src/**/Domain/Entity/*';
-$pluginEntityPath = __DIR__.'/plugins/*/src/Domain/Entity/*';
 
 $config = RectorConfig::configure()
     ->withPaths([
         __DIR__.'/config',
         __DIR__.'/src',
         __DIR__.'/tests',
-        __DIR__.'/plugins',
     ])
     ->withPhpSets(
         php85: true
@@ -39,13 +37,11 @@ $config = RectorConfig::configure()
     ->withSkip([
         // Fixtures for the wall clock PHPStan rules contain the patterns on purpose.
         __DIR__.'/tests/PHPStan/Unit/Rules/data',
-        // Migrations of encounter schema plugins stay as generated, like the application's (not in the paths).
-        __DIR__.'/plugins/*/migrations',
         // The plugin contract names the classes as text: with ::class it would depend on every released context (#2882).
         Rector\Php55\Rector\String_\StringClassNameToClassConstantRector::class => [__DIR__.'/src/Plugin/Contract/PluginApiSurface.php'],
-        Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector::class => [$entityPath, $pluginEntityPath],
-        Rector\Php81\Rector\Property\ReadOnlyPropertyRector::class => [$entityPath, $pluginEntityPath],
-        Rector\TypeDeclaration\Rector\Property\TypedPropertyFromAssignsRector::class => [$entityPath, $pluginEntityPath],
+        Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector::class => [$entityPath],
+        Rector\Php81\Rector\Property\ReadOnlyPropertyRector::class => [$entityPath],
+        Rector\TypeDeclaration\Rector\Property\TypedPropertyFromAssignsRector::class => [$entityPath],
     ])
     ->withCache(__DIR__.'/var/cache/rector')
     ->withParallel();

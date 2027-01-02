@@ -10,7 +10,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Encounter schema plugins use only the plugin API of the application (ADR 057, the classes listed in PluginApiSurface), and the
- * application knows no plugin (test bundles and `plugins/`). Deptrac reports the same rule (layer Encounter_Plugin)
+ * application knows no plugin. It always checks the test bundles; the CI of a plugin runs it with the plugin in
+ * `plugins/`, which is then checked as well. Deptrac reports the same rule (layer Encounter_Plugin)
  * but does not fail CI, this test does.
  */
 final class PluginBoundaryTest extends TestCase
@@ -27,35 +28,28 @@ final class PluginBoundaryTest extends TestCase
     /** A reference to a class of the ED visit plugin or its tests. */
     private const string PLUGIN_NAMESPACE = '/Cois\\\\Plugin\\\\EdVisit\\\\/';
 
-    /** Core tests that may name the ED visit plugin (#2714); a directory ends with a slash. */
+    /** Core tests that may name the ED visit plugin (#2714). */
     private const array CORE_TESTS_NAMING_THE_PLUGIN = [
-        '/tests/Encounter/Functional/WithoutEdVisit/',
-        '/tests/Support/Kernel/KernelWithoutEdVisit.php',
-        '/tests/Support/Kernel/KernelWithoutEncounterSchemas.php',
         '/tests/Encounter/Unit/Architecture/PluginBoundaryTest.php',
-        '/tests/Shared/Integration/Infrastructure/Doctrine/CoreMigrationsPathComesFirstTest.php',
     ];
 
     /** The directory of the ED visit plugin, as a path in a file of the core tests would name it. */
     private const string PLUGIN_PATH = 'plugins/ed-visit';
 
-    /** Directories of the application that must not name a route, table or class of the ED visit plugin (#2464). */
+    /** Directories of the application that must not name a route, table or class of a plugin (#2464). */
     private const array APPLICATION = ['/src', '/config'];
 
     /** File types in those directories. */
     private const array APPLICATION_FILE_TYPES = ['php', 'yaml', 'twig', 'js'];
 
     /**
-     * Registers the plugin bundle until the installation model of #2757 decides how plugins are enabled; Symfony
-     * generates `config/reference.php` from the enabled bundles, so it holds the configuration `ed_visit:`.
+     * Symfony Flex registers the bundle of a plugin in `config/bundles.php`, and Symfony generates
+     * `config/reference.php` from the enabled bundles. EdVisitTables lists the tables that the migrations of the
+     * application still create (until #2755).
      */
-    private const array APPLICATION_FILES_NAMING_THE_PLUGIN = ['/config/bundles.php', '/config/reference.php'];
+    private const array APPLICATION_FILES_NAMING_THE_PLUGIN = ['/config/bundles.php', '/config/reference.php', '/src/Encounter/Infrastructure/Database/EdVisitTables.php'];
 
-    /** Test bundles and the source of the shipped plugins. */
-    private const array PLUGINS = ['/tests/Fixtures/Plugin', '/plugins/ed-visit/src'];
-
-    /** The tests of the ED visit plugin. */
-    private const string PLUGIN_TESTS = '/plugins/ed-visit/tests';
+    private const string TEST_BUNDLE_DIRECTORY = '/tests/Fixtures/Plugin';
 
     /** The test bundles may import their own classes. */
     private const string TEST_BUNDLES = 'App\\Tests\\Fixtures\\Plugin\\';
@@ -63,7 +57,7 @@ final class PluginBoundaryTest extends TestCase
     public function testPluginsImportOnlyThePluginApiOfTheApplication(): void
     {
         $violations = [];
-        $files = array_merge(...array_map($this->phpFiles(...), self::PLUGINS));
+        $files = $this->filesIn([self::TEST_BUNDLE_DIRECTORY, ...$this->pluginFolders('src')]);
         foreach ($files as $file) {
             preg_match_all(self::APP_IMPORT, (string) file_get_contents($file), $matches);
             foreach ($matches[1] as $import) {
@@ -73,9 +67,7 @@ final class PluginBoundaryTest extends TestCase
             }
         }
 
-        foreach (self::PLUGINS as $directory) {
-            self::assertNotEmpty($this->phpFiles($directory), $directory);
-        }
+        self::assertNotEmpty($files);
         self::assertSame([], $violations);
     }
 
@@ -86,7 +78,7 @@ final class PluginBoundaryTest extends TestCase
     public function testPluginTestsImportOnlyThePluginApiAndTheTestSupport(): void
     {
         $violations = [];
-        foreach ($this->phpFiles(self::PLUGIN_TESTS) as $file) {
+        foreach ($this->filesIn($this->pluginFolders('tests')) as $file) {
             preg_match_all(self::APP_IMPORT, (string) file_get_contents($file), $matches);
             foreach ($matches[1] as $import) {
                 if (!$this->allowed($import) && !$this->listed($import, PluginApiSurface::TEST_SUPPORT)) {
@@ -95,7 +87,6 @@ final class PluginBoundaryTest extends TestCase
             }
         }
 
-        self::assertNotEmpty($this->phpFiles(self::PLUGIN_TESTS));
         self::assertSame([], $violations);
     }
 
@@ -129,10 +120,10 @@ final class PluginBoundaryTest extends TestCase
 
     /**
      * The application reaches the plugin only through its extension points (#1375, ADR 057): no code or configuration
-     * in `src/` and `config/` names a route, a table, a parameter or a class of the ED visit plugin, so the application works the
+     * in `src/` and `config/` names a route or a table of a plugin, or a parameter or a class of the ED visit plugin, so the application works the
      * same when the plugin is installed through Composer or missing (#2464). Comments may name them as examples.
      */
-    public function testTheApplicationNamesNoRouteTableParameterOrClassOfTheEdVisitPlugin(): void
+    public function testTheApplicationNamesNoRouteTableParameterOrClassOfAPlugin(): void
     {
         $names = [...$this->pluginRoutes(), ...$this->pluginTables()];
         $pattern = '/\b(?:'.implode('|', array_map(static fn (string $name): string => preg_quote($name, '/'), $names)).')\b|'.self::PLUGIN_PARAMETER.'|'.trim(self::PLUGIN_NAMESPACE, '/').'/';
@@ -172,8 +163,8 @@ final class PluginBoundaryTest extends TestCase
 
     /**
      * The core tests run against the test bundle, not against the ED visit plugin (#2714, #2731), so the plugin can
-     * live in its own repository with its own tests (#2464). Allowed: the tests of the application without the
-     * plugin, their kernels, this test and the migration path test, which name the plugin on purpose.
+     * live in its own repository with its own tests (#2464). Allowed: this test, which names the plugin on
+     * purpose.
      */
     public function testTheCoreTestsUseNoCodeOrTableOfTheEdVisitPlugin(): void
     {
@@ -274,14 +265,14 @@ final class PluginBoundaryTest extends TestCase
     }
 
     /**
-     * Route names of the plugin's controllers: literal names in `#[Route]` and the `ROUTE` constants they use.
+     * Route names of the plugins' controllers: literal names in `#[Route]` and the `ROUTE` constants they use.
      *
      * @return list<string>
      */
     private function pluginRoutes(): array
     {
         $routes = [];
-        foreach ($this->phpFiles('/plugins/ed-visit/src') as $file) {
+        foreach ($this->filesIn([self::TEST_BUNDLE_DIRECTORY, ...$this->pluginFolders('src')]) as $file) {
             preg_match_all("/#\\[Route\\([^\\]]*?name: '([^']+)'|const string ROUTE = '([^']+)'/", (string) file_get_contents($file), $matches);
             $routes = [...$routes, ...array_filter($matches[1]), ...array_filter($matches[2])];
         }
@@ -290,14 +281,14 @@ final class PluginBoundaryTest extends TestCase
     }
 
     /**
-     * Tables of the plugin: those its entities map and those its migrations create.
+     * Tables of the plugins: those their entities map and those their migrations create.
      *
      * @return list<string>
      */
     private function pluginTables(): array
     {
         $tables = [];
-        foreach ([...$this->phpFiles('/plugins/ed-visit/src'), ...$this->phpFiles('/plugins/ed-visit/migrations')] as $file) {
+        foreach ($this->filesIn([self::TEST_BUNDLE_DIRECTORY, ...$this->pluginFolders('src'), ...$this->pluginFolders('migrations')]) as $file) {
             preg_match_all("/#\\[ORM\\\\Table\\(name: '([a-z_]+)'|CREATE TABLE ([a-z_]+)/", (string) file_get_contents($file), $matches);
             $tables = [...$tables, ...array_filter($matches[1]), ...array_filter($matches[2])];
         }
@@ -375,6 +366,29 @@ final class PluginBoundaryTest extends TestCase
         sort($files);
 
         return $files;
+    }
+
+    /**
+     * @param list<string> $directories
+     *
+     * @return list<string>
+     */
+    private function filesIn(array $directories): array
+    {
+        return array_merge([], ...array_map($this->phpFiles(...), $directories));
+    }
+
+    /**
+     * The folders with this name of the plugins in `plugins/`; the repository of the application has none.
+     *
+     * @return list<string>
+     */
+    private function pluginFolders(string $name): array
+    {
+        return array_map(
+            fn (string $folder): string => substr($folder, \strlen($this->root())),
+            glob($this->root().'/plugins/*/'.$name, \GLOB_ONLYDIR) ?: [],
+        );
     }
 
     private function root(): string

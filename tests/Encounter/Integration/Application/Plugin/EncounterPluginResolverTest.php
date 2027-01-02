@@ -18,7 +18,6 @@ final class EncounterPluginResolverTest extends KernelTestCase
      */
     public static function schemas(): iterable
     {
-        yield 'ED visit plugin' => ['ed_visit', 'ed_visit'];
         yield 'test bundle, first schema' => ['inpatient_stay', 'inpatient_stay'];
         yield 'test bundle, second schema' => ['test_visit', 'inpatient_stay'];
         yield 'schema outside every plugin bundle' => ['probe', null];

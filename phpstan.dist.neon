@@ -19,12 +19,12 @@ parameters:
         - public/
         - src/
         - tests/
-        - plugins/
     excludePaths:
         - config/reference.php
         - tests/PHPStan/Unit/Rules/data/*
 
-    # Reading the wall clock is only forbidden in application code (ADR 021).
+    # Reading the wall clock is only forbidden in application code (ADR 021). `plugins/*` is for the checks of a plugin,
+    # which include this file and run with the plugin in `plugins/` (ADR 057).
     ignoreErrors:
         -
             identifier: wallClock.dateTime

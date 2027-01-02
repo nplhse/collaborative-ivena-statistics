@@ -227,7 +227,7 @@ final class SitemapProviderTest extends DatabaseKernelTestCase
     }
 
     /**
-     * The ED visit plugin and, in the test environment, the inpatient_stay test bundle add their statistics pages.
+     * The `inpatient_stay` test bundle adds its statistics page.
      */
     public function testPluginsAddTheirPagesToClinicalData(): void
     {
@@ -236,7 +236,7 @@ final class SitemapProviderTest extends DatabaseKernelTestCase
         $sections = $this->provider->getSections();
 
         self::assertSame(
-            ['Treatment data', 'Inpatient stays (test)'],
+            ['Inpatient stays (test)'],
             $this->labels($this->group($this->section($sections, 'statistics'), 'Clinical data')->entries),
         );
     }
@@ -247,7 +247,7 @@ final class SitemapProviderTest extends DatabaseKernelTestCase
     public static function toolCases(): iterable
     {
         yield 'participant' => [self::PARTICIPANT, [['Indication review']]];
-        yield 'beta' => [self::BETA, [['Assignment conflicts', 'ED match review', 'ED match validation', 'Indication review'], ['Encounter data preparation']]];
+        yield 'beta' => [self::BETA, [['Assignment conflicts', 'Indication review'], ['Encounter data preparation']]];
     }
 
     /**

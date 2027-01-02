@@ -31,7 +31,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
  * - `/encounter` without the beta role (#1886): the route was removed (::testOldEncounterPageIsGone), the 403 came
  *   from another rule; the beta gate is checked on `/tools/encounter-assignments` instead;
  * - tool keys, routes, categories and the beta flag of the encounter tools →
- *   AssignmentConflictToolProviderTest, EncounterToolProviderTest (ED visit plugin) and DataPrepToolProviderTest.
+ *   AssignmentConflictToolProviderTest, DataPrepToolProviderTest.
  */
 #[ResetDatabase]
 final class EncounterAccessGrantControllerTest extends WebTestCase
@@ -89,13 +89,13 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
         $member = $this->user();
         $this->hospitalGrant($hospital, $member);
         $this->encounterGrant($hospital, $member, [EncounterGrantAction::ViewCases]);
-        $edLabel = self::getContainer()->get(EncounterPluginLabels::class)->installed()['ed_visit'];
+        $pluginLabel = self::getContainer()->get(EncounterPluginLabels::class)->installed()['inpatient_stay'];
         PasswordLogin::loginUser($client, $owner);
         $crawler = $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/encounter-access/new');
-        self::assertSame(['All plugins', $edLabel], \array_slice($crawler->filter('select[name="encounter_access_grant[pluginKey]"] option')->each(static fn ($option): string => trim($option->text())), 0, 2));
+        self::assertSame(['All plugins', $pluginLabel], \array_slice($crawler->filter('select[name="encounter_access_grant[pluginKey]"] option')->each(static fn ($option): string => trim($option->text())), 0, 2));
         $form = $crawler->filter('form[name="encounter_access_grant"]')->form();
         $form['encounter_access_grant[user]'] = (string) $member->getId();
-        $form['encounter_access_grant[pluginKey]'] = 'ed_visit';
+        $form['encounter_access_grant[pluginKey]'] = 'inpatient_stay';
         $this->selectActions($form, [EncounterGrantAction::Review]);
 
         $client->submit($form);
@@ -104,13 +104,13 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
 
         self::assertResponseRedirects('/hospitals/'.$hospital->getId().'/edit/encounter-access/new', message: 'The second grant for the plugin is refused.');
         $pluginKeys = self::getContainer()->get(Connection::class)->fetchFirstColumn('SELECT plugin_key FROM encounter_access_grant WHERE user_id = ? ORDER BY plugin_key NULLS FIRST', [$member->getId()]);
-        self::assertSame([null, 'ed_visit'], $pluginKeys);
+        self::assertSame([null, 'inpatient_stay'], $pluginKeys);
         $list = $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/encounter-access');
-        self::assertStringContainsString($edLabel, $list->filter('[data-test="encounter-grants-table"]')->text());
-        $grantId = (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT id FROM encounter_access_grant WHERE plugin_key = ?', ['ed_visit']);
+        self::assertStringContainsString($pluginLabel, $list->filter('[data-test="encounter-grants-table"]')->text());
+        $grantId = (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT id FROM encounter_access_grant WHERE plugin_key = ?', ['inpatient_stay']);
         $edit = $client->request(Request::METHOD_GET, '/hospitals/'.$hospital->getId().'/edit/encounter-access/'.$grantId);
         self::assertCount(0, $edit->filter('select[name="encounter_access_grant[pluginKey]"]'));
-        self::assertStringContainsString($edLabel, $edit->filter('[data-test="encounter-grant-plugin"]')->text());
+        self::assertStringContainsString($pluginLabel, $edit->filter('[data-test="encounter-grant-plugin"]')->text());
     }
 
     public function testTheGrantOfARemovedPluginIsListedAsNotInstalled(): void
@@ -326,7 +326,6 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
     public static function encounterToolUrls(): iterable
     {
         yield 'data preparation' => ['/tools/data-prep'];
-        yield 'encounter review' => ['/tools/encounter-review'];
         yield 'assignment conflicts' => ['/tools/encounter-assignments'];
     }
 
@@ -362,11 +361,10 @@ final class EncounterAccessGrantControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(
-            ['encounter_assignments', 'encounter_review', 'encounter_validation'],
+            ['encounter_assignments'],
             $crawler->filter('[data-tools-category="matching"] [data-tool-key^="encounter_"]')->each(static fn ($card): string => (string) $card->attr('data-tool-key')),
         );
-        self::assertCount(4, $crawler->filter('[data-tool-key^="encounter_"] [data-testid="tools-card-beta"]'));
-        self::assertSelectorExists('[data-tool-key="encounter_validation"] [data-testid="tools-card-link"][href="/tools/encounter-review?mode=validation"]');
+        self::assertCount(2, $crawler->filter('[data-tool-key^="encounter_"] [data-testid="tools-card-beta"]'));
         self::assertSelectorNotExists('[data-test="nav-encounter"]');
     }
 

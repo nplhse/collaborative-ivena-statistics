@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\Integration\TestBundle;
 use App\Allocation\Infrastructure\Factory\DispatchAreaFactory;
 use App\Allocation\Infrastructure\Factory\HospitalFactory;
 use App\Allocation\Infrastructure\Factory\StateFactory;
+use App\Encounter\Application\Contract\DepartmentCatalogInterface;
 use App\Encounter\Application\Display\EncounterListColumnRegistry;
 use App\Encounter\Application\Event\EncountersImported;
 use App\Encounter\Contract\Assignment\EncounterHospitalLockInterface;
@@ -106,9 +107,10 @@ final class TestBundleImportEncounterHooksTest extends DatabaseKernelTestCase
     public function testThePluginUsesTheCoreServicesOfTheEncounterContract(): void
     {
         $hospitalId = (int) $this->import()->getHospital()?->getId();
-        $services = new InpatientStayCoreServices(self::getContainer()->get(RecordSectionReaderInterface::class), self::getContainer()->get(EncounterHospitalLockInterface::class));
+        $services = new InpatientStayCoreServices(self::getContainer()->get(RecordSectionReaderInterface::class), self::getContainer()->get(EncounterHospitalLockInterface::class), self::getContainer()->get(DepartmentCatalogInterface::class));
 
         self::assertSame([], $services->sectionsOf(999_999, $hospitalId), 'an encounter without records has no section');
+        self::assertNull($services->departmentId('Raumfahrtmedizin'), 'a name outside the catalog has no department');
 
         $connection = self::getContainer()->get(Connection::class);
         $connection->beginTransaction();

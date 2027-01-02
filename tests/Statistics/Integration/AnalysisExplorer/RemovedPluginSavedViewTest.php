@@ -14,7 +14,7 @@ use App\Statistics\Application\DTO\StatisticsFilterScope;
 use App\Statistics\Domain\Entity\SavedExplorerView;
 use App\Statistics\Infrastructure\Repository\SavedExplorerViewRepository;
 use App\Tests\Support\Encounter\EncounterTestFixtures;
-use App\Tests\Support\Kernel\KernelWithoutEdVisit;
+use App\Tests\Support\Kernel\KernelWithoutEncounterSchemas;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -32,27 +32,27 @@ final class RemovedPluginSavedViewTest extends KernelTestCase
         $this->restart(Kernel::class);
         $viewer = $this->user();
         $hospital = $this->hospital($viewer);
-        $this->encounterGrant($hospital, $viewer, [EncounterGrantAction::ViewCases], 'ed_visit');
+        $this->encounterGrant($hospital, $viewer, [EncounterGrantAction::ViewCases], 'inpatient_stay');
         $config = $this->config((int) $hospital->getId());
-        $view = new SavedExplorerView(slug: 'mts-view', title: 'MTS view', category: 'Test', configJson: $config);
+        $view = new SavedExplorerView(slug: 'stay-view', title: 'Stay view', category: 'Test', configJson: $config);
         $view->setCreatedBy($viewer);
         self::getContainer()->get(SavedExplorerViewRepository::class)->save($view);
         $viewerId = (int) $viewer->getId();
         self::assertFalse($this->load($viewerId)->usedFallback);
 
-        $this->restart(KernelWithoutEdVisit::class);
+        $this->restart(KernelWithoutEncounterSchemas::class);
         $removed = $this->load($viewerId);
         self::assertTrue($removed->usedFallback);
         self::assertSame(['stats.analysis_explorer.saved_view.unavailable'], $removed->warnings);
         self::assertSame('time', $removed->state['query']['rows']['dimension']);
-        self::assertSame('MTS view', $removed->view?->getTitle());
+        self::assertSame('Stay view', $removed->view?->getTitle());
         self::assertSame($config, $removed->view->getConfigJson());
 
         $this->restart(Kernel::class);
         $returned = $this->load($viewerId);
         self::assertFalse($returned->usedFallback);
         self::assertSame([], $returned->warnings);
-        self::assertSame('ed_visit.mts_category', $returned->state['query']['rows']['dimension']);
+        self::assertSame('inpatient_stay.length_of_stay_class', $returned->state['query']['rows']['dimension']);
     }
 
     /**
@@ -69,7 +69,7 @@ final class RemovedPluginSavedViewTest extends KernelTestCase
 
     private function load(int $viewerId): SavedExplorerViewLoadResult
     {
-        return self::getContainer()->get(SavedExplorerViewLoader::class)->load('mts-view', new StatisticsFilter(
+        return self::getContainer()->get(SavedExplorerViewLoader::class)->load('stay-view', new StatisticsFilter(
             scope: StatisticsFilterScope::Public,
             hospitalId: null,
             cohortType: null,
@@ -90,10 +90,10 @@ final class RemovedPluginSavedViewTest extends KernelTestCase
                 'period' => ['type' => 'last_12_months', 'year' => null, 'quarter' => null, 'month' => null],
                 'metrics' => ['allocation_count'],
                 'visualMetric' => 'allocation_count',
-                'rows' => ['dimension' => 'ed_visit.mts_category', 'grain' => 'total'],
+                'rows' => ['dimension' => 'inpatient_stay.length_of_stay_class', 'grain' => 'total'],
             ],
             'presentation' => ['chartType' => 'bar'],
-            'title' => 'MTS view',
+            'title' => 'Stay view',
         ];
     }
 }
