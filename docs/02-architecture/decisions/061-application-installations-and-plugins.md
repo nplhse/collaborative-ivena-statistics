@@ -250,8 +250,10 @@ of its own.
 
 - **Three states are tested:** published packages, the current development state of the repositories, and the exact
   combination that is about to be released.
-- **These installations are covered:** regular and demo, each with and without the ED visit plugin, production without
-  development packages, and typical configuration overrides. Changed dependency versions are part of these checks.
+- **These installations are covered:** regular and demo, production without development packages, and typical
+  configuration overrides. Changed dependency versions are part of these checks.
+- **Plugins are not covered here.** The application and the project template do not depend on a certain plugin, and
+  neither do their checks. A plugin tests in its own repository that it works with the application.
 - The check renders pages, serves assets and uses a database. A kernel that boots is not sufficient, because a missing
   template or path can fail without an error.
 - The first release is also tested with packages as Composer distributes them, not only with local checkouts.

@@ -1,23 +1,22 @@
 #!/usr/bin/env bash
-# Builds an installation from the project template and checks it (ADR 061), first without and then with the ED visit
-# plugin. It follows the README of the template: composer create-project, composer setup-*, composer require.
+# Builds an installation from the project template and checks it (ADR 061). It follows the README of the template:
+# composer create-project, composer setup-*. No plugin is involved: plugins are tested in their own repositories.
 #
-#   bin/check-installation production|demo TEMPLATE PLUGIN TARGET
+#   bin/check-installation production|demo TEMPLATE TARGET
 #
-# TEMPLATE and PLUGIN are checkouts of nplhse/cois-project and nplhse/cois-ed-visit. TARGET is a new folder for the
-# installation. The application is the last commit of this repository, without uncommitted changes.
+# TEMPLATE is a checkout of nplhse/cois-project. TARGET is a new folder for the installation.
+# The application is the last commit of this repository, without uncommitted changes.
 # Needs an empty PostgreSQL server on 127.0.0.1 (DATABASE_PORT, default 5432) with the user of compose.yaml.
 set -euo pipefail
 
 kind=${1:-}
-if [[ $# -ne 4 || ! $kind =~ ^(production|demo)$ || -e ${4:-} ]]; then
-    sed -n '2,10p' "$0" >&2
+if [[ $# -ne 3 || ! $kind =~ ^(production|demo)$ || -e ${3:-} ]]; then
+    sed -n '2,9p' "$0" >&2
     exit 2
 fi
 template=$(cd "$2" && pwd)
-plugin=$(cd "$3" && pwd)
-mkdir -p "$4"
-target=$(cd "$4" && pwd)
+mkdir -p "$3"
+target=$(cd "$3" && pwd)
 application=$(cd "$(dirname "$0")/.." && pwd)
 project=$target/installation
 body=$target/body.html
@@ -35,9 +34,11 @@ fail() {
 
 # Compares the installation with the template. An unexpected file is usually a recipe of Symfony Flex for a package that
 # is missing in the symfony.lock of the template. Such default files override the settings of the application.
+# The excluded files belong to the repository of the template, composer create-project leaves them out.
 expect_changes() {
     local changes
-    changes=$(GIT_OPTIONAL_LOCKS=0 git -C "$template" --work-tree="$project" status --porcelain --untracked-files=all | cut -c4- | sort)
+    changes=$(GIT_OPTIONAL_LOCKS=0 git -C "$template" --work-tree="$project" status --porcelain --untracked-files=all \
+        -- . ':!.gitattributes' ':!.github' | cut -c4- | sort)
     diff <(printf '%s\n' "$@" | sort) <(printf '%s\n' "$changes") || fail 'unexpected file changes, marked with > (missing ones with <)'
 }
 
@@ -103,7 +104,6 @@ repository() {
 create=(composer create-project --stability=beta --no-progress --add-repository
     --repository="$(repository "$template" nplhse/cois-project 0.6.0-beta)"
     --repository="$(repository "$target/application" nplhse/collaborative-ivena-statistics 0.6.0-beta)"
-    --repository="$(repository "$plugin" nplhse/cois-ed-visit 0.1.0)"
     nplhse/cois-project "$project")
 if [[ $kind == production ]]; then
     APP_ENV=prod "${create[@]}"
@@ -111,8 +111,7 @@ else
     "${create[@]}"
 fi
 cd "$project"
-changes=(composer.json composer.lock)
-expect_changes "${changes[@]}"
+expect_changes composer.json composer.lock
 
 step 'Set up the installation'
 database() {
@@ -128,7 +127,6 @@ if [[ $kind == production ]]; then
         database installation_check
     } >.env.local
     printf "app:\n    title: 'Title of the installation'\n" >config/packages/app.yaml
-    changes+=(config/packages/app.yaml)
     composer setup-instance
 else
     echo 'APP_ENV=demo' >.env.local
@@ -146,27 +144,6 @@ else
     sign_in
     expect_page 200 /statistics 'data-testid="chart-card-download"'
     expect_page 200 /explore/allocation 'href="/explore/allocation/'
-fi
-stop_server
-
-step 'Add the ED visit plugin'
-composer require --no-progress nplhse/cois-ed-visit
-changes+=(config/bundles.php symfony.lock)
-expect_changes "${changes[@]}"
-composer setup-instance
-php bin/console app:plugin:status --strict
-if [[ $kind == demo ]]; then
-    php bin/console app:fixtures:load-plugins
-fi
-
-step 'Open pages with the plugin'
-start_server
-expect_assets
-if [[ $kind == production ]]; then
-    expect_page 200 /login 'Title of the installation'
-else
-    sign_in
-    expect_page 200 /explore/ed-visits 'data-testid="encounter-visit-list-row"'
 fi
 stop_server
 
